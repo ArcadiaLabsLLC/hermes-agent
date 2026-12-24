@@ -27,6 +27,8 @@ def held(homes):
 @pytest.mark.parametrize("config, env, asked", [
     pytest.param(_model("deepseek"), {}, KEPT, id="a provider at another address"),
     pytest.param(_model("deepseek"), {KEY: "own-key"}, ("elsewhere", "own-key"), id="the agent's own key at its own address"),
+    pytest.param(_model("deepseek", "${MY_ADDRESS}"), {"MY_ADDRESS": ELSE}, KEPT, id="an address by a name of its own"),
+    pytest.param(_model("custom", more="  api_key: '${DEEPSEEK_API_KEY}'\n"), {}, ("elsewhere", "${DEEPSEEK_API_KEY}"), id="the shared key by reference"),
     pytest.param(_model("custom", more=f"  key_env: {KEY}\n"), {}, KEPT, id="the shared key by its name"),
     pytest.param(_model("custom", more=f"  key_env: {KEY}\n"), {KEY: "own-key"}, ("elsewhere", "own-key"), id="its own key under that name"),
     pytest.param(_model("openai-codex"), {}, KEPT, id="a sign-in at another address"),
