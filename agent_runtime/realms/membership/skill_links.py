@@ -48,12 +48,12 @@ def linked_skills(readable: Callable[[str], bool | None]) -> dict[str, Any]:
             answers = {may_read(realm.id), may_read(origin.realm_id or "")}
             if answers != {True}:
                 complete = complete and False in answers
-            elif (state := _state(copy, origin, record.get("content"))) is not None:
+            elif (state := _link_state(copy, origin, record.get("content"))) is not None:
                 links.append({"copy": skill_pointer_row(copy), "origin": skill_pointer_row(origin), "state": state.value})
     return {"links": sorted(links, key=lambda link: link["copy"]["pointer"]), "complete": complete}
 
 
-def _held(pointer: SkillPointer) -> tuple[bool, str | None]:
+def _skill_holds(pointer: SkillPointer) -> tuple[bool, str | None]:
     """Whether the skill is there, and what it holds (None when it does not read)."""
     resolution = resolve_skill_pointer(pointer)
     candidate = resolution.candidate
@@ -62,8 +62,8 @@ def _held(pointer: SkillPointer) -> tuple[bool, str | None]:
     return True, skill_folder_content(candidate.skill_dir)
 
 
-def _state(copy: SkillPointer, origin: SkillPointer, then: Any) -> LinkState | None:
-    (copy_there, copy_holds), (origin_there, origin_holds) = _held(copy), _held(origin)
+def _link_state(copy: SkillPointer, origin: SkillPointer, then: Any) -> LinkState | None:
+    (copy_there, copy_holds), (origin_there, origin_holds) = _skill_holds(copy), _skill_holds(origin)
     if not copy_there:
         return None
     if not origin_there:
