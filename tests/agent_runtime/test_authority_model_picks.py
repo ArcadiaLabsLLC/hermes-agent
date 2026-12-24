@@ -87,43 +87,16 @@ def test_a_saved_local_model_can_be_picked(local, restarted, monkeypatch, named)
     assert _runs_on(model)(authority, chat)[0] == model_alias(model_id)
 
 
-@pytest.mark.parametrize("key", ["api_key: own-key", "key_env: OWN_ENDPOINT_KEY"])
-def test_the_agents_own_endpoint_can_be_picked(persona_turns, restarted, key):  # noqa: F811
-    """From a chat that runs on another endpoint, beside a named one; its key goes with it and the other one's not."""
-    authority, model, _persona = persona_turns
-    other, install = _Model(), Path(os.environ["HERMES_HOME"])  # an agent's keys and providers are its install's
-    (install / ".env").write_text("OWN_ENDPOINT_KEY=own-key\n", encoding="utf-8")
-    (authority.home / "config.yaml").write_text(_signed_in(model).replace("api_key: k", key), encoding="utf-8")
-    (install / "config.yaml").write_text(_named(other), encoding="utf-8")
-    authority.identity = _owner()
-    chat = authority.turn("hello").session_id
-    authority.run(_mutate(authority, chat, "model", model="named-model", provider="custom:named"))
-    assert _runs_on(other)(authority, chat) == ("named-model", "Bearer named-key")
-    authority.run(_mutate(authority, chat, "model", model="own-model", provider="custom:custom"))
-    run = _runs_on(model)
-    assert run(authority, chat) == ("own-model", "Bearer own-key")
-    assert run(restarted(authority), chat) == ("own-model", "Bearer own-key")
-    other.close()
-
-
-def test_a_pick_at_a_provider_never_signed_in_to_says_so(persona_turns):  # noqa: F811
-    """Beside it: an expired sign-in, a provider that does not exist, and a model a signed-in provider does not have."""
-    authority, model, _persona = persona_turns
-    install = Path(os.environ["HERMES_HOME"])
+def _signed_in_to_one_of_three(install):
+    """A key for one provider, an expired sign-in to another; to every other nobody ever signed in."""
     (install / "auth.json").write_text(json.dumps({"credential_pool": {"anthropic": [{
         "id": "a", "auth_type": "oauth", "source": "manual:hermes_pkce", "label": "who@example.test",
         "last_status": "dead", "access_token": "dead-access", "refresh_token": "dead-refresh",
         "last_error_reason": "invalid_grant"}]}}))
-    (install / ".env").write_text("DEEPSEEK_API_KEY=planted-key\n", encoding="utf-8")
-    (authority.home / "config.yaml").write_text(_signed_in(model), encoding="utf-8")
-    authority.identity = _owner()
+    return "DEEPSEEK_API_KEY=planted-key\n"
 
-    async def opened():
-        rpc, _viewer = await authority.client()
-        return (await rpc("session.create", request_id="r", source="gui", profile=authority.home.name))["session_id"]
 
-    chat = authority.run(opened())  # no turn: a refused pick needs none
-
+def _refused_picks_say_why(authority, chat):
     def refused(provider, picked="some-model"):
         with pytest.raises(AssertionError) as answer:
             authority.run(_mutate(authority, chat, "model", model=picked, provider=provider))
@@ -137,6 +110,28 @@ def test_a_pick_at_a_provider_never_signed_in_to_says_so(persona_turns):  # noqa
     assert refused("anthropic")["reason"] == "provider_reauth_required"
     assert refused("no-such-provider")["reason"] == "model_resolution_failed"
     assert refused("deepseek", "no such model")["reason"] == "model_resolution_failed"
+
+
+@pytest.mark.parametrize("key", ["api_key: own-key", "key_env: OWN_ENDPOINT_KEY"])
+def test_the_agents_own_endpoint_can_be_picked(persona_turns, restarted, key):  # noqa: F811
+    """From a chat that runs on another endpoint, beside a named one; its key goes with it and the other one's not. The
+    picks refused before it say why and leave the chat as it was."""
+    authority, model, _persona = persona_turns
+    other, install = _Model(), Path(os.environ["HERMES_HOME"])  # an agent's keys and providers are its install's
+    (install / ".env").write_text("OWN_ENDPOINT_KEY=own-key\n" + _signed_in_to_one_of_three(install), encoding="utf-8")
+    (authority.home / "config.yaml").write_text(_signed_in(model).replace("api_key: k", key), encoding="utf-8")
+    (install / "config.yaml").write_text(_named(other), encoding="utf-8")
+    authority.identity = _owner()
+    chat = authority.turn("hello").session_id
+    if key.startswith("key_env"):  # once is enough
+        _refused_picks_say_why(authority, chat)
+    authority.run(_mutate(authority, chat, "model", model="named-model", provider="custom:named"))
+    assert _runs_on(other)(authority, chat) == ("named-model", "Bearer named-key")
+    authority.run(_mutate(authority, chat, "model", model="own-model", provider="custom:custom"))
+    run = _runs_on(model)
+    assert run(authority, chat) == ("own-model", "Bearer own-key")
+    assert run(restarted(authority), chat) == ("own-model", "Bearer own-key")
+    other.close()
 
 
 def _agent_on_the_installs_model(tmp_path, monkeypatch):

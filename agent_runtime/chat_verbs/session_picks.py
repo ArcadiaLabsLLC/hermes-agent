@@ -111,7 +111,7 @@ def _resolving(resolve):
             if refused.reason != "model_resolution_failed" or not (unsigned := _never_signed_in(provider, model)):
                 raise
             # Its own words name a terminal command. MUTATION: raise ``refused`` and
-            # test_a_pick_at_a_provider_never_signed_in_to_says_so reads the word of a model that does not exist.
+            # test_the_agents_own_endpoint_can_be_picked reads the word of a model that does not exist.
             raise AuthorityRefusal("sign_in_required", field=unsigned,
                                    detail="No sign-in or key is saved for it.") from None
 
