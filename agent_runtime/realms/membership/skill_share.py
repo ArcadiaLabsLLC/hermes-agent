@@ -202,9 +202,9 @@ def copy_skill_into_realm(pointer: SkillPointer, realm_id: str, *, verify: Calla
     source, destination, new = skill_share_plan(pointer, realm_id)
     origin = _realm_or_refused(pointer.realm_id or "")
     slug = source.relative_to(realm_skills_dir(origin)).as_posix()
+    published = all(item.item_key != slug for item in skill_store_drift_items(origin.id))
     with _staged_package(source, destination, verify, keep_source=True):
         content = skill_folder_content(destination)
-    published = all(item.item_key != slug for item in skill_store_drift_items(origin.id))
     # MUTATION: note it as the person's whatever it was and test_an_agents_unpublished_change_is_not_published_by_a_copy
     # reddens.
     if published or person_saved(origin.id, slug, content):
