@@ -17,7 +17,7 @@ __layer__ = "lanes"
 
 MISSION_PARAMS = ("client_scope", "cursor", "expected_item_revision", "install_id", "limit",
                   "mission_id", "mode", "workspace_id")
-_ORDER = ("awaiting_input", "failed", "blocked", "in_progress", "finalizing", "unknown", "ready")
+_ORDER = ("awaiting_input", "failed", "blocked", "in_progress", "unknown", "ready")
 _ATTENTION = frozenset(_ORDER[:3])
 _KEY = secrets.token_bytes(32)
 _LOCK = threading.Lock()
@@ -108,7 +108,7 @@ def _mission_collect(scope, workspace=None, session=None):
 def _mission_summary(rows):
     items = [item for _, item in rows]
     attention = sum(item["needs_attention"] is True for item in items)
-    active = sum(item["phase"] in {"in_progress", "finalizing"} for item in items)
+    active = sum(item["phase"] == "in_progress" for item in items)
     unknown = sum(item["phase"] == "unknown" for item in items)
     pulse = next(name for count, name in ((attention, "attention"), (active, "active"), (unknown, "unknown"),
                                           (len(items), "ready"), (1, "empty")) if count)

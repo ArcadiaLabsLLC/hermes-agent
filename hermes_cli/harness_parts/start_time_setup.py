@@ -77,9 +77,9 @@ def _seed_once_per_stores() -> None:
     """The once-per-stores start-time work: today only the persona profile seed. No migration of a retired
     format runs here (owner 2026-12-05, "Yes, delete them"): an old row or key just stops working. A store of a
     newer Hermes is not seeded: the serve refuses it a moment later, and must have changed nothing in it."""
-    from agent_runtime.install_roots.namespace_manifest import store_is_newer
+    from agent_runtime.install_roots import namespace_manifest
 
-    if store_is_newer():
+    if namespace_manifest.store_is_newer():
         return
     config_frozen = _worker_config_frozen()
     key = _stores_key(config_frozen)

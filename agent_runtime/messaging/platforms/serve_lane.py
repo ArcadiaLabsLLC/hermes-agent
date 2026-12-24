@@ -11,8 +11,9 @@ same executor. The lane is one daemon thread that RECONCILES each tick (and at o
   otherwise it is ``off`` with a typed :class:`LaneReason` — a missing token is a state the status verb
   reports (``credential: absent``), never a raise;
 * the drain (``session.drain_state`` set) stops POLLING at once — an update the poller still holds is
-  dropped unhandled and unacknowledged, so the next serve receives it — while a turn already sent still
-  gets its reply out; ``liveness_stop`` stops the bridge;
+  dropped unhandled and unacknowledged, so the next serve receives it. A drain sets ``liveness_stop`` with
+  it, which stops the bridge: a turn already sent runs on in the session owner, its note is on disk
+  (``owner_turns``), and the next serve sends its reply;
 * ``runtime.messaging.platform.enable|disable`` write the setting and :func:`poke` the lane, which
   converges within one tick;
 * a running platform's approval cards are refreshed every tick (``ApprovalCards.refresh``), so a root the

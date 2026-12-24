@@ -315,7 +315,7 @@ def refuse_tool_call(tool_name=None, args=None, task_id="", session_id="", tool_
     lens = gate_tool_call(tool_name, args, tool_call_id, task_id)
     if lens is not None:
         return {"action": "block", "message": lens}
-    manual = agent_skill_write_refusal(tool_name, args)
+    manual = agent_skill_write_refusal(tool_name, args, task_id)
     if manual is not None:
         return manual
     taught = _generated_tree_write(tool_name, args)

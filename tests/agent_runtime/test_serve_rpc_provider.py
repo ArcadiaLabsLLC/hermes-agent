@@ -541,6 +541,56 @@ def test_refresh_wraps_auth_refresh_and_reports_its_refusal(monkeypatch):
     monkeypatch.setattr(auth_commands, "auth_refresh_command", refuse)
     error = _error(family._runtime_provider_refresh(1, {"provider": "openai-codex"}))
     assert (error["code"], error["data"]["reason"]) == (ERR_CONFLICT, "refresh_refused")
+    assert error["data"]["detail"] == "openai-codex has 2 credentials; pass an index"
+
+
+@pytest.mark.parametrize(("verb", "command", "reason"), [
+    ("_runtime_provider_refresh", "auth_refresh_command", "refresh_refused"),
+    ("_runtime_provider_signout", "auth_logout_command", "signout_refused")])
+def test_a_refusal_says_the_providers_reason_and_no_secret(monkeypatch, verb, command, reason):
+    """KILLING MUTATION: ``ProviderRefused`` keeping ``message`` unmasked -> every planted value on the wire, red."""
+    from hermes_cli import auth_commands
+
+    planted = ["sk-" + "ant-api03-" + "Ab1" * 12, "q7" * 14, "hunter2", "path9secret", "login@example.test",
+               "ghp_" + "Zz9" * 12]
+    key, opaque, password, in_path, email, token = planted
+
+    def refuse(args):
+        raise SystemExit(f"The grant for {email} was revoked: {key} {opaque} Bearer {token}\n"
+                         f"see https://me:{password}@login.example.test/{in_path}?state={opaque}. Sign in again.")
+
+    monkeypatch.setattr(auth_commands, command, refuse)
+    frame = getattr(family, verb)(1, {"provider": "nous"})
+    detail = _error(frame)["data"]["detail"]
+    assert _error(frame)["data"]["reason"] == reason
+    assert detail.startswith("The grant for ") and detail.endswith("Sign in again.")
+    assert "https://login.example.test" in detail
+    assert [value for value in planted if value in json.dumps(frame)] == []
+
+
+def test_a_refusals_reason_hides_a_plain_key_however_it_is_written_and_reads_a_whole_page_at_once(monkeypatch):
+    """KILLING MUTATIONS: ``_NAMED`` asking for ``": "`` alone (the spellings, red); no ``_READ_CHARS`` bound (the key cut
+    by the display bound's page, or the time, red)."""
+    from hermes_cli import auth_commands
+
+    def said(text):
+        def refuse(args):
+            raise SystemExit(text)
+
+        monkeypatch.setattr(auth_commands, "auth_refresh_command", refuse)
+        return _error(family._runtime_provider_refresh(1, {"provider": "nous"}))["data"].get("detail") or ""
+
+    key, jwt = "Zx9" + "qT4mB7wLpK2r", ".".join(["eyJ" + "hbGci1" * 6, "eyJ" + "zdWIi2" * 5, "s1gQ"])
+    for joined in (" ", ": ", ":", "=", " = ", "='", ' "', ' is ', " ("):
+        for word in ("token", "key", "api key", "secret", "password", "credential", "Bearer", "code"):
+            assert key not in said(f"The {word}{joined}{key} expired"), (word, joined)
+    signed = said(f"Authorization: Bearer {jwt} expired")
+    assert "s1g" not in signed and "eyJ" not in signed and signed.endswith("expired")
+    assert said("Model gemini-4-carbon-preview-20261101 is unavailable: token 2 of 3") == (
+        "Model gemini-4-carbon-preview-20261101 is unavailable: token 2 of 3")
+    started = time.perf_counter()
+    assert key not in said("x " * 995 + key + "a1-" * 4000)
+    assert time.perf_counter() - started < 0.5
 
 
 def test_refresh_failure_names_the_class_never_the_message(monkeypatch):
