@@ -18,7 +18,7 @@ import re
 from collections.abc import Mapping
 from typing import Any, NamedTuple
 
-from .grammar import ABSOLUTE_PATH_RE, IMAGE_EXTENSIONS, MEDIA_DECLARATION_PREFIX
+from .grammar import ABSOLUTE_PATH_RE, MEDIA_DECLARATION_PREFIX
 from .typed_remotely import unmarked
 
 __layer__ = "models"
@@ -52,29 +52,43 @@ _REF = re.compile(r"(?<![\w/])@([A-Za-z][\w-]*):(?:([`\"'])([^\n]*?)(?:\2(?::\d+
 _STORED = re.compile(r"(?:^|[\\/])(?:\.hermes|(?:profiles|hermes-namespaces)[\\/][^\\/]+)[\\/]attachments[\\/][^\\/]+$")
 _CUT_REF = re.compile(r"\s*(?<![\w/])@(?:file|image):(?:([`\"'])(?:(?!\1).)*|\S*)\.\.\.$")
 _AT = r"(?:[A-Za-z]:[\\/]|[\\/]|~|file:)"  # where a path of this computer begins
+#: How each line the runtime writes about a file opens, with a path of this computer somewhere behind it.
+_OURS = (r"\[(?:The user (?:sent|attached)|User (?:sent|attached)|Replied-to|voice message could|Video frames|Not attached"
+         r"|(?:Image|Audio|Video) attached|Examine it with|If you need a closer look|(?:image|video|audio|document) ')"
+         rf"[^\n]*?(?<![\w/\\.]){_AT}(?=\S)")
 _PREVIEW_MARK = re.compile(r"\s*(?:\[(?:Image|Audio|Video) attached|\[The user (?:sent|attached) an image|@image:"
                            r"|--- (?:Attached Context|Context Warnings)|Attached files \(.+?\) are on disk at the FILE:"
-                           rf"|(?<!\S)(?:MEDIA|FILE):{_AT}|\[(?:The user (?:sent|attached)|User sent|Replied-to"
-                           rf"|(?:image|video|audio|document) ').*?(?: at|message|image|audio|video|file): {_AT})")
+                           rf"|(?<!\S)(?:MEDIA|FILE):{_AT}|{_OURS})")
 #: A line or note written for the agent about a file, whole and from its line's start: the names or the path it gives.
 _NOTES = re.compile("^(?:" + "|".join((
     r"Attached files \(([^\n]+)\) are on disk at the FILE: paths; read the ones you need with read_file\."
     r"(?:\nFILE:[^\n]+)+",
-    rf"MEDIA:({_AT}[^\n]*(?i:{'|'.join(map(re.escape, IMAGE_EXTENSIONS))}))",
-    rf"FILE:({_AT}[^\n]*)",
+    rf"(?:MEDIA|FILE):({_AT}[^\n]*)",
     r"\[The user sent (?:an audio file attachment|a video attachment|a (?:text )?document): '([^\n]*?)'\. "
-    r"(?:It is|Its content has been included below\. The file is also) saved at: [^\n]*\]",
+    r"(?:It is|Its content has been included below\. The file is also) saved at: [^\n]*\]"
+    r"(?:\n\[Not attached natively: [^\n]*\])?",
     r"\[(?:Replied-to )?(?:image|video|audio|document) '([^\n]*?)' saved at: [^\n]*\]",
+    rf"\[voice message could not be transcribed automatically; the audio is available at: ({_AT}[^\n]*)\]",
     rf"\[The user sent a voice message: ({_AT}[^\n]*?)(?: \(duration: [\d:]+\))?\]",
-    rf"\[(?:The user attached (?:an audio file|a video) at|User sent (?:an image|audio|a video|a file)): ({_AT}[^\n]*)\]",
+    rf"\[(?:The user attached (?:an audio file|a video) at|User (?:sent (?:an image|audio|a video|a file)|attached file)): ({_AT}[^\n]*)\]",
     rf"\[The user attached an image with this message\. [^\n]*? image_url: ({_AT}[^\n]*) instead of asking [^\n]*\]",
 )) + r")[ \t]*(?:\n+|\Z)", re.MULTILINE)
+#: Any other such line, also at the start of a reply's quote: it is nobody's words, so it goes whole.
+_OTHER_NOTE = re.compile(rf"(?:^|(?<=: \")){_OURS}[^\n]*?\](?=[ \t]*(?:\"\]|\n|\Z))", re.MULTILINE)
+#: Where the model took a clip itself (``agent.media_input``), the lines beside its hint are for the model alone.
+_CLIP = re.compile(rf"^\[(?:Audio|Video) attached at: {_AT}[^\n]* \| ", re.MULTILINE)
+_CLIP_PARTS = re.compile(r"^\[(?:Video frames from [^\n]*|audio omitted: not kept in saved history)\](?:\n|\Z)", re.MULTILINE)
 
 
 def typed_and_attached(content: Any) -> tuple[str, list[StoredAttachment]]:
     """``(the words the person typed, what they attached)`` of one stored message, a string or a list of parts."""
 
     text, pictures = _flat(content)
+    if _CLIP.search(text):
+        # MUTATION: leave them in and test_no_line_about_a_file_carries_a_folder_outward reads where the video lies.
+        text, clips = _CLIP_PARTS.subn("", text)
+        pictures += clips
+        text = text.rstrip("\n")
     attached: list[StoredAttachment] = []
     while note := _NOTE.match(text):  # the text-mode description, where no clean copy was stored
         attached.append(StoredAttachment("image", note[1].strip()))
@@ -163,10 +177,10 @@ def by_name(text: str) -> str:
 
     # MUTATION: return ``text`` and test_a_device_reads_a_files_name_from_every_note_about_it is red, and so is
     # test_a_teammate_reads_an_older_messages_files_by_name.
-    words = _NOTES.sub(take, text).strip() if text else ""
+    words = _OTHER_NOTE.sub("", _NOTES.sub(take, text)).strip() if text else ""
     if named and words in _CAPTIONS:
         words = ""
-    return "\n".join(filter(None, (words, *(f"[Attached: {name}]" for name in named)))) if named else text
+    return "\n".join(filter(None, (words, *(f"[Attached: {name}]" for name in named)))) if named or words != text.strip() else text
 
 
 def outward_text(content: Any) -> str:
