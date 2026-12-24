@@ -80,19 +80,19 @@ def _catalog(service, operation, params, granted, own):
         raise DiscussionError("scope_denied") from exc
     if not owner or not granted():
         raise DiscussionError("scope_denied")
-    from .native_context import owner_reader
+    from .native_context import not_listed, owner_reader
     install, reader = service.context.install_id, owner_reader(owner, own)
+    visible, complete, unchecked = service.context.listed_workspaces(reader)
     if operation == "workspaces":
-        rows, complete = service.context.listed_workspaces(reader)
-        return {"workspaces": [{"id": w.id, "name": w.name} for w in rows], "install_id": install, "complete": complete}
-    visible = {k: w for k, w in service.context.authorized_workspaces(reader).items() if not w.archived}
+        return {"workspaces": [{"id": w.id, "name": w.name} for w in visible.values()], "install_id": install,
+                "complete": complete}
     workspace = params["workspace_id"]
-    if workspace not in visible:
-        raise DiscussionError("workspace_not_found")
+    if refusal := not_listed(workspace, visible, unchecked, "workspace_not_found"):
+        raise refusal
     purpose = params["purpose"]
     claimed = service.runs.claimed_instances() if purpose == "table" else set()
     return {"agents": service.context.roster(workspace, purpose=purpose, claimed=claimed, visible=visible),
-            "install_id": install}
+            "install_id": install, "complete": complete}
 
 
 def console_actor_id(caller: Any) -> str:
