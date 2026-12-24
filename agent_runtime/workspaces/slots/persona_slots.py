@@ -22,7 +22,7 @@ declares and fills slots and never assigns agents.
   ``CLAUDE.md``, never one that only points at the other (:func:`default_context_choice`); the
   loaded file's receipt carries ``default_choice`` and the other's says why it did not load
   (``not_default``, or ``missing``). Receipts list every assigned slot and every file — an
-  unbound slot (``slot_unbound_here``, naming the machines that bind it) and a missing file
+  unbound slot (``slot_unbound_here``, saying on how many other machines it is) and a missing file
   (``missing``) included.
 * **The agent's own pick** (RT-SLOT-CONTEXT-FILE-PICKS): an instance may OVERRIDE, per assigned
   slot, which files load — ``CLAUDE.md`` and ``AGENTS.md`` as on/off toggles plus one custom
@@ -277,11 +277,10 @@ def _file_receipt(slot: str, file: str, loaded: Any) -> dict[str, Any]:
 
 
 def _unbound_receipt(slot: str, document: dict[str, Any]) -> dict[str, Any]:
-    from agent_runtime.workspaces.slots.workspace_slot_machine import binding_machines
+    from agent_runtime.workspaces.slots.workspace_slot_machine import set_up_elsewhere
 
-    machines = binding_machines(document, slot)
     return {"slot": slot, "label": slot, "kind": "workspace_context", "included": False, "status": "slot_unbound_here",
-            "evidence": "bound on " + (", ".join(machines) if machines else "no reporting machine")}
+            "evidence": set_up_elsewhere(document, slot)}
 
 
 def load_slot_context(instance: Any, load: ContextLoader) -> SlotContext | None:

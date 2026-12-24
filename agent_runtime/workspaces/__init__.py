@@ -67,7 +67,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "MACHINE_SLOT_RUNS_FILENAME": "agent_runtime.workspaces.slots.workspace_slot_runs",
     "normalize_declaration": "agent_runtime.workspaces.slots.workspace_slots",
     "persona_slots": "agent_runtime.workspaces.slots.persona_slots",
-    "binding_machines": "agent_runtime.workspaces.slots.workspace_slot_machine",
+    "set_up_elsewhere": "agent_runtime.workspaces.slots.workspace_slot_machine",
     "default_clone_paths": "agent_runtime.workspaces.slots.workspace_slot_clone_home",
     "default_context_files": "agent_runtime.workspaces.slots.persona_slots",
     "OVERRIDE_TOGGLE_FILES": "agent_runtime.workspaces.slots.persona_slots",

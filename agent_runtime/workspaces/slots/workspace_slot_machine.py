@@ -4,7 +4,7 @@ A slot document (``workspace_slots``) carries one report per machine under ``mac
 the PC's machine id (RT-MACHINE-ID) and stamped with the namespace it came from. This module names
 that key — minted (:func:`machine_id`) or read without minting (:func:`known_machine_id`, the snapshot
 path writes nothing) — the namespace stamp, the store root's install id the Work writer commits as,
-and which machines a report says bind a slot.
+and on how many other machines a report says a slot is bound.
 """
 
 from __future__ import annotations
@@ -15,7 +15,7 @@ from agent_runtime.install_roots import roots
 from agent_runtime.workspaces.slots.workspace_slots import REASON_MACHINE_UNIDENTIFIED, SlotRefused
 
 __layer__ = "stores"
-__all__ = ["binding_machines", "install_id", "known_machine_id", "machine_id", "report_namespace"]
+__all__ = ["install_id", "known_machine_id", "machine_id", "report_namespace", "set_up_elsewhere"]
 
 
 def machine_id() -> str:
@@ -65,8 +65,12 @@ def known_machine_id() -> str | None:
     return read_machine_id()
 
 
-def binding_machines(document: dict[str, Any], slot: str) -> list[str]:
-    """The machine ids whose last report says they bind ``slot`` (the evidence for ``slot_unbound_here``)."""
+def set_up_elsewhere(document: dict[str, Any], slot: str) -> str:
+    """The evidence for ``slot_unbound_here``, in words a person reads: how many other machines' last report binds ``slot``.
+    A report names its machine by id alone, and the id is never shown."""
 
-    return sorted(machine for machine, entry in (document.get("machines") or {}).items()
-                  if (((entry or {}).get("slots") or {}).get(slot) or {}).get("bound"))
+    me = known_machine_id()
+    # MUTATION: count this machine's own old report too and test_an_unbound_slot_says_how_many_other_computers_have_it is red.
+    others = sum(machine != me and bool((((entry or {}).get("slots") or {}).get(slot) or {}).get("bound"))
+                 for machine, entry in (document.get("machines") or {}).items())
+    return f"set up on {others or 'no'} other computer{'' if others == 1 else 's'}"
