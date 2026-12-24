@@ -873,6 +873,8 @@ class CredentialPool(PoolRotationMixin, CredentialPoolSelectionMixin, Credential
                     return synced
                 return self._refresh_entry_impl(synced, force=force) if allow_post else None
             synced = self._sync_entry_from_pool_store(entry)
+            from agent_runtime.providers import claude_file_row  # fork seam: a peer may have renewed Claude's file meanwhile
+            synced = claude_file_row(self, synced, _singleton_target_for_entry(self, synced))
             # claude_code grants live in one ~/.claude/.credentials.json (or Keychain) every profile reads: take its
             # lock (inner, per ``_auth_store_lock``'s order) and re-read it; a POST a CLI rotation fails is retried once.
             claude_code = self.provider == "anthropic" and synced.source == "claude_code"
