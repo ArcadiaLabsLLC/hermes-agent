@@ -49,7 +49,7 @@ def test_no_op_or_peer_allowlist_entry_names_introduce():
     assert _names_containing(ops, "introduce") == []
 
 
-def test_no_registered_model_tool_names_introduce():
+def test_no_registered_model_tool_names_a_console_only_act():  # over 2 s: it loads every tool, once for both names
     """The TOOL registry, walked separately because it is the door an agent on
     THIS machine reaches through — the residual named in the module docstring is
     about a shell, not about a tool, and this is what keeps that distinction
@@ -61,6 +61,7 @@ def test_no_registered_model_tool_names_introduce():
     names = sorted(registry.get_all_tool_names())
     assert names, "the tool registry is empty; this test would pass vacuously"
     assert _names_containing(names, "introduce") == []
+    assert _names_containing(names, "rights") == []  # ``runtime.realm.rights.set`` (test_known_rights)
     # The peer/gateway family that DOES exist is named here so the assertion
     # above cannot silently become "no tools at all were registered".
     assert any("agent_chat" in name for name in names)

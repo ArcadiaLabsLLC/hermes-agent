@@ -92,12 +92,11 @@ def test_only_this_computers_console_says_it(account):  # noqa: F811
     for context in (_paired(MEMBER), _paired(MEMBER, introduced=False), peer, computer):
         assert "error" in _say({realm: True}, context=context)
     assert known_publish_right(MEMBER, realm) is False
-    # No shell verb and no agent's tool says it: the call has no twin on the argv lane.
+    # No shell verb says it: the call has no twin on the argv lane. That no agent's tool does stands in
+    # test_no_registered_model_tool_names_a_console_only_act, which fills the tool registry once for both.
     from agent_runtime.serve_methods import PEER_METHOD_ALLOWLIST
-    from tools.registry import registry
-    import tools.schemas  # noqa: F401 - importing fills the registry
 
-    assert SET not in PEER_METHOD_ALLOWLIST and not [n for n in registry.get_all_tool_names() if "rights" in n]
+    assert SET not in PEER_METHOD_ALLOWLIST
 
 
 def test_it_holds_for_one_account_in_its_own_namespace(account, monkeypatch):  # noqa: F811
