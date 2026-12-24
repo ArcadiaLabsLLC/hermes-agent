@@ -33,9 +33,20 @@ def run_reader(owner):
     return owner_reader(owner, is_namespace_account(owner))
 
 
-def _placement_visible(instance, workspace, visible):
+def not_listed(workspace, listed, unchecked, reason):
+    """Why *workspace* is not among those *listed* (:meth:`NativeContext.listed_workspaces`), ``None`` when it is: one
+    nobody could check says so and names nothing; any other answers *reason*."""
+    from agent_runtime.install_roots import safe_path_token
+    if workspace in listed:
+        return None
+    # MUTATION: answer *reason* always and test_read_accounts' unchecked team reads as not theirs.
+    unknown = not unchecked.isdisjoint((workspace, safe_path_token(workspace)))
+    return DiscussionError("membership_unavailable" if unknown else reason)
+
+
+def _placement(instance, workspace):
     from agent_runtime.agents import effective_workspace_id
-    return effective_workspace_id(instance, active_workspace_id=workspace) in visible
+    return effective_workspace_id(instance, active_workspace_id=workspace)
 
 
 class NativeContext:
@@ -72,13 +83,14 @@ class NativeContext:
             return rows
 
     def listed_workspaces(self, reader):
-        """The workspaces *reader* may read, archived ones left out, and whether that is all of them."""
+        """The workspaces *reader* may read, by id, archived ones left out; whether that is all of them; and the ids of
+        those nobody could check, never told to the reader (:func:`not_listed`)."""
         from agent_runtime.workspace_access import account_workspace_list
         with self.scope():
-            rows, complete = account_workspace_list(reader)
+            rows, complete, unchecked = account_workspace_list(reader)
             if len(rows) > 10000:
                 raise DiscussionError("workspace_catalog_limit")
-            return [row for row in rows.values() if not row.archived], complete
+            return {key: row for key, row in rows.items() if not row.archived}, complete, unchecked
 
     def workspace_current(self, reviewed, *, write):
         with self.scope():
@@ -97,7 +109,7 @@ class NativeContext:
 
     def resolve(self, ref: ParticipantRef, workspace_id: str, *,
                 require_placement: bool = True, require_ready: bool = True,
-                visible=None) -> dict[str, Any]:
+                visible=None, unchecked=frozenset()) -> dict[str, Any]:
         """One member's live binding at admission or execution."""
         from agent_runtime.agents import PersonaInstanceStore
         if ref.install_id != self.install_id:
@@ -109,8 +121,9 @@ class NativeContext:
                 instance = store.get(ref.instance_id)
             except (KeyError, FileNotFoundError, NotFound) as exc:
                 raise DiscussionError("instance_not_found", instance_id=ref.instance_id) from exc
-            if visible is not None and not _placement_visible(instance, workspace_id, visible):
-                raise DiscussionError("scope_denied")
+            if visible is not None and (refusal := not_listed(
+                    _placement(instance, workspace_id), visible, unchecked, "scope_denied")):
+                raise refusal
             return self._resolve_binding(store, instance, ref, workspace_id, self._personas(),
                                          require_placement=require_placement, require_ready=require_ready)
 
@@ -148,15 +161,17 @@ class NativeContext:
         return home
 
     def room_resolver(self, reader):
-        visible = {k: w for k, w in self.authorized_workspaces(reader).items() if not w.archived}
+        """Resolves the agents *reader* may bring into a room. Every membership is asked here, before the caller locks
+        anything. Whether *reader* may run in the room's own workspace is ``definition_rpc.workspace_access``'s."""
+        visible, _, unchecked = self.listed_workspaces(reader)
 
         def resolve(ref, workspace_id):
-            return self.resolve_room(ref, workspace_id, visible=visible)
+            return self.resolve_room(ref, workspace_id, visible=visible, unchecked=unchecked)
         return resolve
 
-    def resolve_room(self, ref: ParticipantRef, workspace_id: str, *, visible=None) -> dict[str, Any]:
+    def resolve_room(self, ref: ParticipantRef, workspace_id: str, **listed) -> dict[str, Any]:
         """Explicit room membership does not move an agent or require its profile online."""
-        return self.resolve(ref, workspace_id, require_placement=False, require_ready=False, visible=visible)
+        return self.resolve(ref, workspace_id, require_placement=False, require_ready=False, **listed)
 
     def resolve_member(self, run: Mapping[str, Any], member: Mapping[str, Any]) -> dict[str, Any]:
         return self.resolve(ParticipantRef(member["install_id"], member["instance_id"]),
@@ -184,7 +199,7 @@ class NativeContext:
             table = purpose == "table"
             result = []
             for instance in scan.instances:
-                if not _placement_visible(instance, workspace_id, visible):
+                if _placement(instance, workspace_id) not in visible:
                     continue
                 ref = ParticipantRef(self.install_id, instance.id)
                 try:

@@ -761,7 +761,8 @@
         "role": null
       }
     ],
-    "install_id": "install_A"
+    "install_id": "install_A",
+    "complete": true
   },
   "runs": {
     "contract_version": 1,
