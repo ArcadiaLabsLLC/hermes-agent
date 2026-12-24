@@ -146,6 +146,8 @@ def _claim_scan_text(line: str) -> str:
 def claim_mark(line: str) -> re.Match | None:
     """The row's own ``**TAKEN <date> <who>**`` mark (:data:`TAKEN` groups), never one quoted in its title."""
 
+    if "**TAKEN " not in line:  # most rows: blanking a line costs more than the rest of its parse
+        return None
     found = TAKEN.search(_claim_scan_text(line))
     return TAKEN.match(line, found.start()) if found else None
 
