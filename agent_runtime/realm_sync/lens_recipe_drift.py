@@ -33,7 +33,7 @@ def lens_recipe_store_drift_items(realm_id: str, workspaces: list[Workspace]) ->
     one a pull HELD (a conflict is parked for it), gives no row — the level family's two guards."""
 
     from agent_runtime.lens import LENS_RECIPE_FAMILY, lens_recipe_publish_scan
-    from agent_runtime.realm_kit import DocumentStore, read_document_baseline
+    from agent_runtime.realm_kit import DocumentStore, held_tokens, read_document_baseline
     from agent_runtime.realm_sync.drift_items import DRIFT_KIND_ADDED, DRIFT_KIND_CHANGED, DRIFT_KIND_REMOVED, StoreDriftItem
 
     family = LENS_RECIPE_FAMILY
@@ -42,7 +42,7 @@ def lens_recipe_store_drift_items(realm_id: str, workspaces: list[Workspace]) ->
     prefix = family.baseline_key("")
     baselined = {key[len(prefix):] for key in baseline if key.startswith(prefix)}
     refused = {str(row.get(family.token_field)) for row in scan.refused}
-    held = {token for token in baselined | set(scan.hashes) if family.conflict_path(realm_id, token).is_file()}
+    held = held_tokens(family, realm_id)
 
     def _row(token: str, kind: str) -> StoreDriftItem:
         return StoreDriftItem(family=SyncFamily.LENS_RECIPE, container=token.split("/", 1)[0],

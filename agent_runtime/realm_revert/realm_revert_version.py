@@ -37,7 +37,7 @@ from pathlib import Path
 from typing import Any
 
 from agent_runtime.install_roots import roots
-from agent_runtime.realm_kit import level_conflict_path
+from agent_runtime.realm_kit import held_tokens
 from agent_runtime.realm_revert.realm_revert import (
     admission_refusal,
     apply_revert,
@@ -210,7 +210,7 @@ def _level_moved_rows(realm_id: str, current_subtree: Path, version_subtree: Pat
     that will not read on either side still pairs, so ``_restore_one`` refuses it
     as unreadable rather than treating it as absent."""
 
-    from agent_runtime.realm_families import level_document_hash, read_remote_levels
+    from agent_runtime.realm_families import LEVEL_FAMILY, level_document_hash, read_remote_levels
 
     def _hashes(subtree: Path) -> dict[str, str]:
         levels, refused = read_remote_levels(subtree)
@@ -219,7 +219,7 @@ def _level_moved_rows(realm_id: str, current_subtree: Path, version_subtree: Pat
         return hashes
 
     cur, ver = _hashes(current_subtree), _hashes(version_subtree)
-    held = {token for token in set(cur) | set(ver) if level_conflict_path(realm_id, token).is_file()}
+    held = held_tokens(LEVEL_FAMILY, realm_id)
     return _pair_rows(SyncFamily.LEVEL, lambda token: token,
                       {k: v for k, v in cur.items() if k not in held},
                       {k: v for k, v in ver.items() if k not in held})

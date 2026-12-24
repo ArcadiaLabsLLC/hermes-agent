@@ -11,6 +11,8 @@ from agent_runtime.realm_families import profile_artifact_sync as profiles
 from agent_runtime.store import WorkspaceStore
 from agent_runtime.vocabulary import NotFound
 from . import record_merge as records
+from .artifacts import _workspaces_for_realm
+from .held_documents import DOCUMENT_FAMILIES, choosable_document, document_label, settle_document
 from agent_runtime.realm_git import compare, digest, seal
 from agent_runtime.realm_kit import RealmSyncError
 from agent_runtime.realm_git import _realm_subtree, sync_repo_path
@@ -28,6 +30,8 @@ class Candidate:
     files: tuple[Path, ...]
     team: object
     effect: str
+    #: The team's copy cannot be taken, so only this person's own can stand.
+    only_mine: bool = False
 
     def review(self, scope):
         row = self.row
@@ -39,7 +43,7 @@ class Candidate:
         token = None
         if not reason:
             token = seal("hold", scope.key, row, [(str(p), digest(p)) for p in self.files], self.team)
-        return dict(row, hold_revision=token, offers={"local": offer(reason), "remote": offer(reason)})
+        return dict(row, hold_revision=token, offers={"local": offer(reason), "remote": offer(reason or ("hold_unavailable" if self.only_mine else None))})
 
 
 def _entries(path):
@@ -109,6 +113,26 @@ def _profile_rows(realm, subtree):
         yield Candidate(row, (target, path), entry.content_hash if entry else None, "profile_file")
 
 
+def _document_candidates(realm):
+    """One row per held map, prefab, level and recipe. A level and a recipe belong to a workspace, chosen for in it."""
+
+    from agent_runtime.realm_kit import DocumentStore, held_tokens
+
+    subtree = _realm_subtree(sync_repo_path(realm), realm.id)
+    workspaces = {roots.safe_path_token(ws.id): ws for ws in _workspaces_for_realm(realm)}
+    for kind, family_of in DOCUMENT_FAMILIES.items():
+        family = family_of()
+        for token in sorted(held_tokens(family, realm.id)):
+            parked = family.conflict_path(realm.id, token)
+            owner = workspaces.get(token.partition("/")[0]) if kind in {"level", "lens_recipe"} else None
+            label = owner.name if kind == "level" and owner else document_label(DocumentStore(family).read(token), token)
+            row = dict(family=kind, key=token, label=label, workspace_id=owner.id if owner else None)
+            published = digest(subtree / family.published_relative_path(token))
+            gone = choosable_document(family, subtree, token) is None
+            files = (family.document_path(token), family.baseline_path(realm.id), parked)
+            yield Candidate(row, files, published or "gone", kind, only_mine=gone)
+
+
 def _candidates(realm):
     subtree = _realm_subtree(sync_repo_path(realm), realm.id)
     root = record_conflicts_root(realm.id)
@@ -119,9 +143,16 @@ def _candidates(realm):
     yield from _profile_rows(realm, subtree)
 
 
-def live_holds(scope):
+def document_holds(scope):
+    """:func:`live_holds` for whole documents, beside it and not in it: an older Eternia refuses a whole status answer
+    over one kind in ``holds`` it does not know."""
+
+    return live_holds(scope, _document_candidates)
+
+
+def live_holds(scope, candidates=_candidates):
     try:
-        rows = [item.review(scope) for item in _candidates(scope.realm)]
+        rows = [item.review(scope) for item in candidates(scope.realm)]
         complete = all(row["offers"]["local"]["reason"] != "hold_unavailable" for row in rows)
         return dict(complete=complete, items=rows, reason=None if complete else "hold_unavailable")
     except (NotFound, ValueError, OSError, TypeError, KeyError, AttributeError, RealmSyncError):
@@ -147,23 +178,32 @@ def resolve(scope, params):
     from agent_runtime.realm_sync.realm_scope import invalid, text
 
     family, key, take = (text(params, k) for k in ("family", "key", "take"))
-    if family not in {"record", "profile_file"} or take not in {"local", "remote"} or key.startswith("skill::"):
+    if family not in {"record", "profile_file", *DOCUMENT_FAMILIES} or take not in {"local", "remote"} or key.startswith("skill::"):
         invalid("family/key/take")
+    candidates = _document_candidates if family in DOCUMENT_FAMILIES else _candidates
     token = params.get("expected_hold_revision")
     try:
-        item = next((c for c in _candidates(scope.realm) if (c.row["family"], c.row["key"]) == (family, key)), None)
+        item = next((c for c in candidates(scope.realm) if (c.row["family"], c.row["key"]) == (family, key)), None)
         reviewed = item.review(scope) if item else None
     except (NotFound, ValueError, OSError, TypeError, KeyError, AttributeError) as exc:
         raise RealmSyncError("row_changed", "The held item can no longer be verified.") from exc
     if reviewed and reviewed["offers"][take]["reason"] == "target_mismatch":
         raise RealmSyncError("target_mismatch", "Open this hold in its workspace.")
     compare(token, reviewed and reviewed["hold_revision"], "row_changed")
+    if not reviewed["offers"][take]["allowed"]:
+        raise RealmSyncError("hold_unavailable", "The realm has no version of this to use.")
     dry = params["dry_run"]
     result = scope.result(item.effect) | item.row | dict(take=take, dry_run=dry, changed=take == "remote")
     if not dry:
         # Re-classify both sides immediately before recording any intent.
-        observed = next((c for c in _candidates(scope.realm) if c.row == item.row), None)
+        observed = next((c for c in candidates(scope.realm) if c.row == item.row), None)
         compare(token, observed and observed.review(scope)["hold_revision"], "row_changed")
-        with transaction(scope.realm.id, "repair", item.files):
-            resolve_hold(scope.realm.id, key=key, take=take)
+        # Putting a whole document's old bytes back would undo an edit saved during the choice; its write refuses one itself.
+        # MUTATION: hand over every file and test_what_can_go_wrong_with_a_choice loses that edit.
+        with transaction(scope.realm.id, "repair", item.files[1:] if family in DOCUMENT_FAMILIES else item.files):
+            if family in DOCUMENT_FAMILIES:
+                subtree = _realm_subtree(sync_repo_path(scope.realm), scope.realm.id)
+                result["kept_at"] = settle_document(scope.realm.id, family, subtree, key, take=take)
+            else:
+                resolve_hold(scope.realm.id, key=key, take=take)
     return result

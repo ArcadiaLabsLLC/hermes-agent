@@ -15,7 +15,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from agent_runtime.realm_kit import level_conflict_path
+from agent_runtime.realm_kit import held_tokens
 from agent_runtime.vocabulary import Workspace
 from agent_runtime.realm_kit import SyncFamily
 
@@ -45,7 +45,7 @@ def level_store_drift_items(realm_id: str, workspaces: list[Workspace]) -> list[
       adopt the realm's copy around the hold — the skill family's rule.
     """
 
-    from agent_runtime.realm_families import LevelStore, level_baseline_key, read_level_baseline
+    from agent_runtime.realm_families import LEVEL_FAMILY, LevelStore, level_baseline_key, read_level_baseline
     from agent_runtime.realm_sync.drift_items import DRIFT_KIND_ADDED, DRIFT_KIND_CHANGED, DRIFT_KIND_REMOVED, StoreDriftItem
     from agent_runtime.realm_sync.publish_scans import _level_publish_scan
 
@@ -54,8 +54,7 @@ def level_store_drift_items(realm_id: str, workspaces: list[Workspace]) -> list[
     prefix = level_baseline_key("")
     baselined = {key[len(prefix):] for key in baseline if key.startswith(prefix)}
     refused = {str(row.get("workspace_token")) for row in scan.refused}
-    held = {token for token in baselined | set(scan.hashes)
-            if level_conflict_path(realm_id, token).is_file()}
+    held = held_tokens(LEVEL_FAMILY, realm_id)
 
     def _row(token: str, kind: str) -> StoreDriftItem:
         return StoreDriftItem(family=SyncFamily.LEVEL, container=token, item_key=token, kind=kind)
