@@ -65,6 +65,7 @@ WRITES = {
     "runtime.realm.unarchive": R,
     "runtime.realm.agents.set": R,
     "runtime.realm.skills.share": R,
+    "runtime.realm.skills.sync": R,
     "runtime.realm.publishing.push": R,
     "runtime.realm.sync.pull": R,
     "runtime.realm.sync.publish": R,
@@ -162,8 +163,20 @@ def test_a_skill_is_copied_only_out_of_a_realm_the_account_may_read_and_its_link
         return [link["state"] for link in answer["links"]], answer["complete"]
 
     assert (linked(MEMBER), linked(STRANGER)) == ((["same"], True), ([], True))
+    manifest = places[0] / "review" / "SKILL.md"
+    manifest.write_text(manifest.read_text(encoding="utf-8") + "more\n", encoding="utf-8")
+    ready = {account: reviewed("runtime.realm.skills.sync", {
+        "realm_id": realm.id, "pointer": f"realm/{world['realm']}/review"}, lambda name, **sent: _send(
+            account, "runtime.realm." + name, sent)) for account in (STRANGER, MEMBER)}
+    assert ready[STRANGER]["expected_link_revision"] == "unavailable"  # shown nothing
+    assert _reason(_send(STRANGER, "runtime.realm.skills.sync", ready[STRANGER])) == "skill_not_found"
     world["backend"]["up"] = False
     assert linked(MEMBER) == ([], False)
+    # The right is asked again at the press, not only at the preview.
+    assert _reason(_send(MEMBER, "runtime.realm.skills.sync", ready[MEMBER])) == "membership_unavailable"
+    world["backend"]["up"] = True
+    assert "result" in _send(MEMBER, "runtime.realm.skills.sync", ready[MEMBER])
+    assert "more" in (places[1] / "review" / "SKILL.md").read_text(encoding="utf-8")
 
 
 def test_no_other_spelling_reaches_it(world):  # noqa: F811

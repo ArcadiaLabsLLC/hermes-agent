@@ -17,7 +17,7 @@ def reviewed(method, params, request=call):
         return params
     name = method.removeprefix("runtime.realm.")
     if name not in {"get", "adopt", "revoked", "sync.status", "sync.pull", "sync.publish", "agents.show",
-                    "skills.list", "skills.share", "sync.history"}:
+                    "skills.list", "skills.share", "skills.sync", "sync.history"}:
         return params
     identity = ensure_install_identity(roots.store_root()).install_id
     p = dict(params, install_id=identity)
@@ -36,6 +36,9 @@ def reviewed(method, params, request=call):
     if name == "skills.share":
         preview = request(name, **p, dry_run=True)
         p.update(dry_run=False, expected_share_revision=preview.get("result", {}).get("share_revision", "unavailable"))
+    if name == "skills.sync":
+        preview = request(name, **p, dry_run=True)
+        p.update(dry_run=False, expected_link_revision=preview.get("result", {}).get("link_revision", "unavailable"))
     return p
 
 

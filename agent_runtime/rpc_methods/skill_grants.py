@@ -153,18 +153,31 @@ def runtime_skills_links_list(rid, params, context=None):
 def runtime_realm_skills_share(rid, params, context=None):
     """A local skill moves into the realm; one that ``pointer`` names in another realm is copied, if the caller may
     read that realm."""
+    return _takes_from_a_realm(rid, params, context, "runtime.realm.skills.share")
+
+
+def _takes_from_a_realm(rid, params, context, name):
     from agent_runtime.serve_methods import defer_or_inline
     from .realm import _request
 
     def answer():
         # MUTATION: skip this fence and test_a_skill_is_copied_only_out_of_a_realm_the_account_may_read's stranger
         # copies another account's skill.
-        return _unreadable_origin(rid, params, context) or ok(rid, _request("skills.share", params, context=context))
+        return _unreadable_origin(rid, params, context, name) or ok(rid, _request(
+            name.removeprefix("runtime.realm."), params, context=context))
 
-    return defer_or_inline(rid, "runtime.realm.skills.share", context, answer)
+    return defer_or_inline(rid, name, context, answer)
 
 
-def _unreadable_origin(rid, params, context):
+@method("runtime.realm.skills.sync", tier=TIER_CONSOLE, takes_client_scope=False)
+@changes("realm_id")
+def runtime_realm_skills_sync(rid, params, context=None):
+    """The realm's linked skill is brought in step with the one ``pointer`` names in the other realm, on this computer:
+    previewed with the difference (``dry_run``), then pressed. The right to read that realm is asked each time."""
+    return _takes_from_a_realm(rid, params, context, "runtime.realm.skills.sync")
+
+
+def _unreadable_origin(rid, params, context, name):
     from agent_runtime.serve_methods import refused_frame
     from agent_runtime.skills import SkillGrantReason, SkillGrantRefused
     from agent_runtime.vocabulary import SkillPointerError, parse_skill_pointer
@@ -177,5 +190,5 @@ def _unreadable_origin(rid, params, context):
     if pointer.realm_id is None:
         return None
     return realm_read_refusal(rid, context, pointer.realm_id, lambda: refused_frame(
-        rid, "runtime.realm.skills.share", SkillGrantRefused(
+        rid, name, SkillGrantRefused(
             SkillGrantReason.SKILL_NOT_FOUND, f"no skill package at {str(pointer)!r} on this machine")))

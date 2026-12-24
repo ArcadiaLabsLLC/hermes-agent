@@ -250,3 +250,89 @@ def test_a_copy_says_how_far_it_and_its_origin_moved_apart(tmp_path):
     assert state()[0][2] == "origin_gone"
     shutil.rmtree(ours / "review")
     assert state() == []
+
+
+@pytest.fixture
+def linked(tmp_path):
+    """``review``, published in one realm and copied into another: ``(the first realm's id, its skills, the second's)``."""
+    (first, repo), (second, copy_repo) = _cloned_realm(tmp_path), _cloned_realm(tmp_path, "second")
+    _skill(realm_skills_dir(first), "review", "v1")
+    pointer = f"realm/{first.id}/review"
+    assert "result" in _rpc("runtime.realm.skills.share", realm_id=second.id, pointer=pointer)
+    for clone in (repo, copy_repo):
+        _git(clone, "add", "-A")
+        _git(clone, "commit", "-m", "v1")
+    return first, second, repo
+
+
+@pytest.mark.parametrize("known", [False, True], ids=["an agent's text", "published text"])
+def test_a_sync_brings_one_side_in_step_and_publishes_nothing(linked, known):
+    """KILLING MUTATION: note the written skill as the person's always -> nobody is asked about what an agent wrote."""
+    from agent_runtime.realm_sync import realm_sync_status
+    from tests.agent_runtime.realm_reviews import call
+
+    first, second, repo = linked
+    manifest = _skill(realm_skills_dir(first), "review", "v2")
+    (manifest.parent / "notes.md").write_text("new", encoding="utf-8")
+    if known:
+        _git(repo, "add", "-A")
+        _git(repo, "commit", "-m", "v2")
+    asked = reviewed("runtime.realm.skills.list", dict(realm_id=second.id)) | {"pointer": f"realm/{first.id}/review"}
+    shown = call("skills.sync", **asked, dry_run=True)["result"]
+    assert shown["files"] == 2 and [row["path"] for row in shown["diff"]] == ["SKILL.md", "notes.md"]
+    assert "-v1" in shown["diff"][0]["text"] and "+v2" in shown["diff"][0]["text"]
+    copy = realm_skills_dir(second) / "review"
+    assert "v1" in (copy / "SKILL.md").read_text(encoding="utf-8")  # a preview writes nothing
+
+    assert "result" in _rpc("runtime.realm.skills.sync", realm_id=second.id, pointer=f"realm/{first.id}/review")
+    assert (copy / "SKILL.md").read_bytes() == manifest.read_bytes() and (copy / "notes.md").is_file()
+    assert [path.name for path in copy.parent.iterdir()] == ["review"]
+    assert _rpc("runtime.skills.links.list")["result"]["links"][0]["state"] == "same"
+    status = realm_sync_status(second.id)
+    assert status["unpublished_changes"] is True  # the realm's own publish sends it
+    assert [row["skill"] for row in status["agent_skills"]] == ([] if known else ["review"])
+
+    _skill(realm_skills_dir(second), "review", "v3")  # and the other way
+    assert "result" in _rpc("runtime.realm.skills.sync", realm_id=first.id, pointer=f"realm/{second.id}/review")
+    assert "v3" in manifest.read_text(encoding="utf-8")
+
+
+def test_a_sync_is_refused_once_either_side_moved(linked, monkeypatch):
+    """KILLING MUTATION: skip the comparison with what was shown, or the check of the new folder -> it is written."""
+    from agent_runtime.realms.membership import realm_sharing, skill_links
+    from tests.agent_runtime.realm_reviews import call
+
+    first, second, _repo = linked
+    theirs, ours = realm_skills_dir(first), realm_skills_dir(second)
+    _skill(theirs, "review", "v2")
+
+    def ready():
+        return reviewed("runtime.realm.skills.sync", dict(realm_id=second.id, pointer=f"realm/{first.id}/review"))
+
+    for folder, text in ((theirs, "v3"), (ours, "mine")):
+        stale = ready()
+        _skill(folder, "review", text)
+        assert call("skills.sync", **stale)["error"]["data"]["reason"] == "row_changed"
+    pressed, copytree = ready(), skill_links.shutil.copytree
+
+    def half(source, staged, **kwargs):
+        copytree(source, staged, **kwargs)
+        (staged / "SKILL.md").write_text("half", encoding="utf-8")
+
+    read, reads = realm_sharing.tree_digest, []
+
+    def late(folder):  # the new folder no longer holds what was shown, once it stands where the old one was
+        reads.append(folder)
+        return read(folder) if len(reads) < 5 else None
+
+    for module, name, fault in ((skill_links.shutil, "copytree", half), (realm_sharing, "tree_digest", late)):
+        with monkeypatch.context() as patch:
+            patch.setattr(module, name, fault)
+            assert call("skills.sync", **pressed)["error"]["data"]["reason"] == "row_changed"
+    assert "mine" in (ours / "review" / "SKILL.md").read_text(encoding="utf-8")
+    assert [path.name for path in ours.iterdir()] == ["review"]
+
+    _skill(theirs, "other", "x")
+    _skill(ours, "other", "y")
+    apart = _rpc("runtime.realm.skills.sync", realm_id=second.id, pointer=f"realm/{first.id}/other")
+    assert apart["error"]["data"]["reason"] == "skill_not_linked"
