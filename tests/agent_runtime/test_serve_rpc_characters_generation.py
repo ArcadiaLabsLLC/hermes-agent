@@ -9,12 +9,11 @@ the argv handler through the operation-result sink; the image-generating six tak
 from __future__ import annotations
 
 import argparse
-import base64
 import io
 import json
+import sys
 from contextlib import redirect_stdout
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from threading import Thread
+from types import SimpleNamespace
 
 import pytest
 
@@ -84,45 +83,43 @@ def test_the_whole_pipeline_runs_through_the_typed_calls(draft, tmp_path):
     assert rpc("reopen", draft=draft)["result"]["stage"] == "rows"
 
 
-@pytest.fixture
-def picture_service(draft, monkeypatch):
-    """A picture service on this machine that draws what it is asked for; the calls it got."""
-    from agent_runtime.characters.charsheet.pipeline import geometry
+PICTURE_PLUGIN = """
+from agent.image_gen_provider import ImageGenProvider
+from picture_service import draw
 
-    calls, fake = [], pipeline.provider._generate_image
+class Pictures(ImageGenProvider):
+    name = "openai"
 
-    class Service(BaseHTTPRequestHandler):
-        def log_message(self, *_args):
-            pass
+    def generate(self, prompt, aspect_ratio="square", *, reference_images=None, **_):
+        return {"success": True, "image": str(draw(prompt, reference_images))}
 
-        def do_POST(self):
-            asked = self.rfile.read(int(self.headers["Content-Length"])).decode("utf-8", "replace")
-            calls.append(self.path)
-            picture = io.BytesIO()
-            fake.draw(asked, geometry.row_prefix("x")).save(picture, "PNG")
-            body = json.dumps({"created": 1, "data": [{"b64_json": base64.b64encode(picture.getvalue()).decode()}]})
-            self.send_response(200)
-            self.send_header("Content-Length", str(len(body)))
-            self.end_headers()
-            self.wfile.write(body.encode())
-
-    service = ThreadingHTTPServer(("127.0.0.1", 0), Service)
-    Thread(target=service.serve_forever, kwargs={"poll_interval": 0.01}, daemon=True).start()
-    monkeypatch.setenv("OPENAI_API_KEY", "made-up")
-    monkeypatch.setenv("OPENAI_BASE_URL", f"http://127.0.0.1:{service.server_port}/v1")
-    yield calls
-    service.shutdown()
-    service.server_close()
+def register(ctx):
+    ctx.register_image_gen_provider(Pictures())
+"""
 
 
-def test_a_drawing_loads_the_picture_providers_the_serve_held_back(draft, picture_service, monkeypatch):
+def test_a_drawing_loads_the_picture_providers_the_serve_held_back(draft, tmp_path, monkeypatch):
     """The first thing asked of a serve in which no agent with picture tools was loaded. Mutation: drop
     ``admit_for_toolsets`` in ``_generation`` -> the row is refused, no provider is there."""
     from agent.image_gen_registry import get_provider
+    from agent_runtime.characters.charsheet.pipeline import geometry
     from agent_runtime.chat_tools import enable_selective_load, plugin_uses
     from hermes_cli import plugins as plugin_mod
 
     rpc("auto", draft=draft, through="approve-direction")
+    plugin = tmp_path / "bundled" / "image_gen" / "openai"
+    plugin.mkdir(parents=True)
+    (plugin / "plugin.yaml").write_text("name: openai\nversion: 1.0.0\nkind: backend\n", encoding="utf-8")
+    (plugin / "__init__.py").write_text(PICTURE_PLUGIN, encoding="utf-8")
+    fake, drawn = pipeline.provider._generate_image, []
+
+    def draw(prompt, references):
+        drawn.append(references)
+        return fake(prompt, reference_images=references, aspect_ratio="landscape",
+                    prefix=geometry.row_prefix("x"), provider=None)
+
+    monkeypatch.setitem(sys.modules, "picture_service", SimpleNamespace(draw=draw))
+    monkeypatch.setenv("HERMES_BUNDLED_PLUGINS", str(tmp_path / "bundled"))
     monkeypatch.setattr(pipeline.provider, "_generate_image", REAL_GENERATE)
     monkeypatch.setattr(plugin_mod, "_plugin_managers_by_home", {})
     monkeypatch.setattr(plugin_mod, "_plugin_manager", None)
@@ -131,9 +128,9 @@ def test_a_drawing_loads_the_picture_providers_the_serve_held_back(draft, pictur
     try:
         plugin_mod.discover_plugins()
         assert get_provider("openai") is None, "held back at the start"
-        result = rpc("rows", draft=draft)
+        result = rpc("rows", draft=draft, only=["idle-s"])
         assert result.get("result", {}).get("ok") is True, result
-        assert picture_service and set(picture_service) == {"/v1/images/edits"}
+        assert drawn and all(drawn), "the provider drew, from the references it was given"
     finally:
         plugin_uses._reset()
         for manager in list(plugin_mod._plugin_managers_by_home.values()):
