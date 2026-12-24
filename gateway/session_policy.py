@@ -503,6 +503,9 @@ def build_policy(params, config, *, private_secrets=None, profile_terminal=True,
             cwd = profile_cwd
         elif not Path(cwd).is_absolute() or not Path(cwd).is_dir():
             cwd, cwd_named = str(resolve_agent_cwd()), False
+    if not cwd_named and _profile_workspace_cwd(get_hermes_home()) is None:
+        from agent_runtime.turn_run import folder_for_a_new_chat  # fork seam: HOME is another agent's while it runs
+        cwd = folder_for_a_new_chat(cwd)
     if not isinstance(cwd, str) or not Path(cwd).is_absolute() or not Path(cwd).is_dir():
         _refuse('cwd', 'must be an absolute path to an existing directory')
     row_cwd = params.get('row_cwd')
