@@ -104,7 +104,7 @@ def test_template_scopes_feed_the_create_and_ride_the_row():
 @pytest.mark.parametrize("scopes, agents, desks", [(["agents"], 2, 0), (["office"], 0, 1), (None, 2, 1)])
 def test_copied_agents_are_new_instances(scopes, agents, desks):
     """Copy agents places each agent of the source once more: its own instance, no chat, the source untouched. Without
-    it the layout brings desks and no agent."""
+    it the layout brings desks and no agent. A name the person gave one comes along, numbered as any second one."""
     from agent_runtime.agents import AgentStore, PersonaInstanceStore
     from agent_runtime.office import OfficeStore
     from agent_runtime.vocabulary import AgentPersona
@@ -124,6 +124,8 @@ def test_copied_agents_are_new_instances(scopes, agents, desks):
     for n in (1, 2):
         call("runtime.agent.place", persona_id="qa", workspace_id=source.id, idempotency_key=f"seat-{n}",
              position=[n, 5.0])
+    renamed = next(iter(placed(source.id)))
+    PersonaInstanceStore().update_profile(renamed, display_name="Scout")
     call("runtime.office.upsert", workspace_id=source.id, actor={
         "persona_id": "desk_aaaaaaaa", "actor_kind": "furniture", "items": [
             {"item_id": "desk_aaaaaaaa", "persona_id": "desk_aaaaaaaa", "kind": "desk", "position": [9.0, 9.0]}]})
@@ -136,11 +138,32 @@ def test_copied_agents_are_new_instances(scopes, agents, desks):
     assert made["warnings"] == [] and len(copies) == made["agents"] == agents
     assert (placed(source.id), standing(source.id)) == before
     assert {(row.persona_id, row.default_chat_session_id) for row in copies.values()} <= {("qa", None)}
+    # MUTATION: leave the given name behind in ``_place_copies`` and the copy is called "QA Agent · 3".
+    assert sum(row.display_name == "Scout · 2" for row in copies.values()) == (1 if agents else 0)
     here = standing(made["id"])
     assert {key for key, kind, _ in here if kind == "agent"} == set(copies)
     assert [at for _, kind, at in here if kind == "desk"] == [(9.0, 9.0)] * desks
     if scopes is None:
         assert {at for _, kind, at in here if kind == "agent"} == {(1.0, 5.0), (2.0, 5.0)}
+
+
+def test_an_agent_that_cannot_be_copied_is_named_and_the_others_come():
+    """MUTATION: drop the name from the warning, or stop at the first refusal."""
+    from agent_runtime.agents import AgentStore, PersonaInstanceStore
+    from agent_runtime.agents.locations import agent_path
+    from agent_runtime.vocabulary import AgentPersona
+
+    source = WorkspaceStore().create(name="Golden")
+    for agent in ("qa", "gone"):
+        AgentStore().save(AgentPersona(id=agent, display_name=agent.title(), role="qa"))
+        serve_rpc.handle_request({"jsonrpc": "2.0", "id": agent, "method": "runtime.agent.place", "params": {
+            "persona_id": agent, "workspace_id": source.id, "idempotency_key": agent}})
+    lost, = [row for row in PersonaInstanceStore().list_all() if row.persona_id == "gone"]
+    agent_path("gone").unlink()
+    made = _rpc({"name": "Second", "idempotency_key": "copy-2", "template_workspace_id": source.id})["result"]
+    said, = made["warnings"]
+    assert (said["code"], said["persona_instance_id"], said["display_name"]) == ("agent_copy_failed", lost.id, "Gone")
+    assert made["agents"] == 1
 
 
 def test_a_refused_template_does_not_burn_the_key():

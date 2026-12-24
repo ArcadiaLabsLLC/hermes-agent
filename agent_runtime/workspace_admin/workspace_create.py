@@ -176,13 +176,14 @@ def apply_workspace_create(
 
 def _place_copies(source_workspace_id: str, workspace_id: str, warnings: list[dict]) -> dict[str, dict]:
     """Each agent placed in the source workspace gets one more instance of its own here, never the source's own: the
-    same agent, named by the runtime, with no chat. The placements, by the id of the instance each copies. An agent
-    that cannot be placed is a warning and the others still come."""
+    same agent, with no chat, named by the runtime from the name the operator gave the source, else from the agent's.
+    The placements, by the id of the instance each copies. An agent that cannot be placed is a warning and the others
+    still come."""
     from agent_runtime.agent_lifecycle import place_agent_seat
-    from agent_runtime.agents import PersonaInstanceStore
+    from agent_runtime.agents import PersonaInstanceStore, placed_seat_display_name
 
-    placed = {}
-    for source in PersonaInstanceStore().list_all():
+    placed, store = {}, PersonaInstanceStore()
+    for source in store.list_all():
         if source.workspace_id != source_workspace_id:
             continue
         # MUTATION: drop ``without_chat`` and test_copied_agents_are_new_instances finds a chat no account owns.
@@ -191,9 +192,14 @@ def _place_copies(source_workspace_id: str, workspace_id: str, warnings: list[di
                                     "idempotency_key": key, "without_chat": True})
         if outcome.refusal is not None:
             warnings.append({"code": "agent_copy_failed", "persona_instance_id": source.id,
-                             "message": str(outcome.refusal.message)})
-        else:
-            placed[source.id] = outcome.result
+                             "display_name": source.display_name, "message": str(outcome.refusal.message)})
+            continue
+        placed[source.id] = outcome.result
+        if source.display_name_custom:
+            made = outcome.result["persona_instance_id"]
+            name = placed_seat_display_name(source.display_name, source.persona_id, made)
+            store.update_profile(made, display_name=name)
+            placed[source.id] = {**outcome.result, "display_name": name}
     return placed
 
 
