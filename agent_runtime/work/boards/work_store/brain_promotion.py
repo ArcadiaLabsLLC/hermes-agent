@@ -43,6 +43,7 @@ from agent_runtime.work.boards.work_store.board import (
 )
 from agent_runtime.work.boards.work_store.brain_naming import PERSONAL_REPO_NAME, _free_names, free_brain_repo_name
 from agent_runtime.work.boards.work_store.brain_skeleton import QUEUE_DIR, QUEUE_NOTE, _skeleton_notes, _write_binding, this_machine
+from agent_runtime.work.boards.work_store.grammar import Row
 from agent_runtime.work.boards.work_store.reasons import Reason, WorkRefused
 
 __layer__ = "stores"
@@ -201,19 +202,21 @@ def _adopt_personal_remote(record: dict[str, Any], account: Any, issued_at: str)
     return url
 
 
-def _append_rows(adopted: Board, local: Board, workspace_id: str) -> str | None:
-    """Append every row of ``local`` to ``adopted``'s queue note in ONE writer commit, IDs and lines kept;
+def _append_rows(adopted: Board, local: Board, workspace_id: str, rows: list[Row] | None = None, *,
+                 after: str | None = None) -> str | None:
+    """Append every row of ``local`` (or ``rows`` of them, written ``after`` a commit) to ``adopted``'s queue note in ONE writer commit, IDs and lines kept;
     the commit (None: no rows). A clash, a grammar defect or a push failure raises :class:`WorkRefused`."""
 
     from agent_runtime.work.boards.work_store.grammar import Op, RowRef
     from agent_runtime.work.boards.work_store.writer import RowOp, Writer
 
-    rows = board_rows(local)
+    rows = board_rows(local) if rows is None else rows
     if not rows:
         return None
     first = next((row.ref.id for row in rows if row.ref.id), None)
     machine = this_machine()
-    request = re.sub(r"[^A-Za-z0-9_.:-]+", "-", f"brain-fold.{roots.safe_path_token(workspace_id)}.{machine}")[:200]
+    request = re.sub(r"[^A-Za-z0-9_.:-]+", "-", 
+                     f"brain-fold.{(after or '')[:12]}{roots.safe_path_token(workspace_id)}.{machine}")[:200]
     ref = RowRef(DEFAULT_BRAIN_SLOT, f"{QUEUE_DIR}/{QUEUE_NOTE}", str(first or ""))
     receipt = Writer(adopted, machine_id=machine).apply(
         RowOp(ref, Op.APPEND, "harness", request, {"rows": [row.raw for row in rows], "files": {}}))
