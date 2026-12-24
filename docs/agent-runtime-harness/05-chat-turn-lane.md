@@ -307,7 +307,8 @@ under `skills_dropped`, with the manifest key to change (`chat_lane_toolsets.py:
 
 `runtime.operator.conversation.skills` with `operation: history` lists proven loads only: skills preloaded with a message and
 successful `skill_view` calls (`agent_runtime/skills/activity.py`). Its `list` marks the ones loaded every turn
-(`requiredEveryTurn`).
+(`requiredEveryTurn`). A `list` with no `session_id` answers for an agent that has no chat yet, with the agent's own rights,
+to whoever may read that agent (`agent_runtime/rpc_methods/operator_inspection.py::skills`). `detail` and `history` need a chat.
 
 ### Which hand-off an agent picks
 

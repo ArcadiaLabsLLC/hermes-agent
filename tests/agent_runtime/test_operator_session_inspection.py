@@ -24,10 +24,14 @@ from tests.agent_runtime.test_instance_history import create
 from tests.agent_runtime.test_skill_inspection import put_skill
 
 
-def target(instance, persona=PERSONA):
+def address(instance, persona=PERSONA):
     return dict(install_id=ensure_install_identity(roots.store_root()).install_id,
-                workspace_id=WORKSPACE, persona_id=persona, persona_instance_id=instance,
-                session_id=create({"persona_instance_id": instance}, "inspect", persona=persona), client_scope=OWNER)
+                workspace_id=WORKSPACE, persona_id=persona, persona_instance_id=instance, client_scope=OWNER)
+
+
+def target(instance, persona=PERSONA):
+    return {**address(instance, persona),
+            "session_id": create({"persona_instance_id": instance}, "inspect", persona=persona)}
 
 
 def inspect(operation, params, caller=None):
@@ -145,6 +149,40 @@ def test_skills_use_the_named_profile_and_durable_session_evidence(
     recorded_owner.start(params["session_id"], chat_store_home(params["session_id"]))
     assert not inspect("skills", {**params, "operation": "history"})["result"]["historyComplete"]
     assert inspect("skills", {**targets[1], "operation": "history"})["result"]["loaded"] == []
+
+
+def test_an_agent_with_no_chat_lists_its_own_skills(placed_agent):
+    """Eternia's skill picker before the first message: the agent's own list, with its own limits, and nothing else."""
+    home, personas = profiles._get_profiles_root() / "gamma", AgentStore()
+    personas.save(replace(personas.get(PERSONA), hermes_profile="gamma"))
+    for name in ("ready", "paused"):
+        put_skill(home, name)
+    config = home / "config.yaml"
+    config.write_text("skills:\n  disabled: [paused]\n", encoding="utf-8")
+    agent = {**address(placed_agent["persona_instance_id"]), "operation": "list"}
+
+    def status(params):
+        rows = inspect("skills", params)["result"]["skills"]
+        return {row["name"]: row["status"] for row in rows if row["name"] in ("ready", "paused")}
+
+    reason = lambda params: inspect("skills", params)["error"]["data"]["reason"]
+    assert status(agent) == {"ready": "available", "paused": "disabled"}
+    chat = target(agent["persona_instance_id"])["session_id"]
+    assert status({**agent, "session_id": chat}) == status(agent)
+    # An agent whose profile declares no skill tools loads none.
+    config.write_text("toolsets: [agent_chat]\n", encoding="utf-8")
+    assert status(agent)["ready"] == "tool_unavailable"
+    # A chat that is named is asked for itself, however it is named.
+    for wrong in ("", None, 7):
+        assert reason({**agent, "session_id": wrong}) == "conversation_identity_required"
+    assert reason({**agent, "session_id": chat[:-6] + "abcdef"}) == "session_not_found"
+    for operation in ("history", "detail"):
+        assert reason({**agent, "operation": operation, "skill_id": "ready"}) == "conversation_identity_required"
+    assert reason({**agent, "persona_instance_id": "personainst_ghost"}) == "not_found"
+    assert reason({**agent, "workspace_id": "other"}) == "workspace_changed"
+    assert reason({**agent, "install_id": "other"}) == "installation_changed"
+    PersonaInstanceStore().retire(agent["persona_instance_id"])
+    assert reason(agent) == "not_found"
 
 
 def test_a_shared_workspaces_skill_is_listed_and_read_where_its_agent_points(placed_agent):

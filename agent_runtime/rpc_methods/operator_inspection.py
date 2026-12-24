@@ -18,7 +18,7 @@ from agent_runtime.chat_verbs import (
 from agent_runtime.skills import SkillInspectionError
 from agent_runtime.serve_methods import RpcContext, defer_or_inline, defer_read, err, ok
 from agent_runtime.serve_methods import method
-from agent_runtime.rpc_methods.account_fence import changes
+from agent_runtime.rpc_methods.account_fence import InstancePlaces, access_check, changes, refusal
 
 __layer__ = "lanes"
 
@@ -39,19 +39,26 @@ def _inspect_reply(rid, params, inspect):
                    {"reason": "inspection_failed", "error_class": type(exc).__name__})
 
 
-def _inspect_off_reader(rid, params, context, operation, inspect, *, read_lane=False):
+def _inspect_off_reader(rid, params, context, operation, inspect, *, read_lane=False, fence=None):
     """An inspection off the reader thread: on the shared lane, or (``read_lane``) on the read lane —
     only a local, bounded read a person waits on goes there (history recovery); a model list that dials
-    a provider, or a write, stays on the shared lane (live 2026-11-23: ``conversation.models`` ran 16 s)."""
+    a provider, or a write, stays on the shared lane (live 2026-11-23: ``conversation.models`` ran 16 s).
+    ``fence`` answers the frame of a caller who may not ask, there too: it may ask the backend."""
 
-    build = lambda: _inspect_reply(rid, params, inspect)
+    build = lambda: (fence() if fence else None) or _inspect_reply(rid, params, inspect)
     return (defer_read if read_lane else defer_or_inline)(rid, operation, context, build)
 
 
 @method("runtime.operator.conversation.skills", tier=TIER_CONSOLE)
 def skills(rid, params: dict, context: RpcContext | None = None):
+    """A chat's skills, by its owner; with no ``session_id``, the list of an agent the caller may read."""
+    def fence():
+        agent = params.get("persona_instance_id")
+        # MUTATION: skip this and test_read_accounts' stranger lists another account's agent.
+        return refusal(rid, InstancePlaces(access_check(params, context)).answer(agent), "persona_instance_id", agent)
+
     return _inspect_off_reader(rid, params, context, "runtime.operator.conversation.skills",
-                               inspect_operator_skills)
+                               inspect_operator_skills, fence=None if "session_id" in params else fence)
 
 
 @method("runtime.operator.conversation.permissions", tier=TIER_CONSOLE)

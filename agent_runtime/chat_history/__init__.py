@@ -41,6 +41,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "answer": "agent_runtime.chat_history.harness_query.core",
     "chat_media_messages": "agent_runtime.chat_history.media_messages",
     "conversation_access": "agent_runtime.chat_history.conversation_access",
+    "exact_operator_agent": "agent_runtime.chat_history.operator_session_access",
     "exact_operator_target": "agent_runtime.chat_history.operator_session_access",
     "harness_query": "agent_runtime.chat_history.harness_query",
     "inspection_identity": "agent_runtime.chat_history.operator_session_access",

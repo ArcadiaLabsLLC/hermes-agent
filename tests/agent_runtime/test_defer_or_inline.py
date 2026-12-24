@@ -43,7 +43,7 @@ FAMILIES = [
      "console"),
     ("runtime.operator.conversation.list", {}, _pin("instance_history", "_list_reply", _frame("history.list")),
      "history.list"),
-    ("runtime.operator.conversation.skills", {}, _pin("operator_inspection", "_inspect_reply", _frame("inspection")),
+    ("runtime.operator.conversation.skills", {"session_id": "chat"}, _pin("operator_inspection", "_inspect_reply", _frame("inspection")),
      "inspection"),
     ("runtime.operator.conversation.undo.recover", {}, _pin("operator_history", "recover_operator_undo",
                                                             _result("undo.recover")), "undo.recover"),

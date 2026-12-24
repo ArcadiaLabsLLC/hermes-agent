@@ -11,7 +11,8 @@ from agent_runtime.agents import ensure_persisted_personas
 from agent_runtime.agent_readiness import persona_profile_context
 from agent_runtime.vocabulary import AgentPersona, PersonaInstance, apply_instance_model_overrides
 from agent_runtime.runtime_config import AgentRuntimeConfig
-from agent_runtime.chat_history import OperatorConversationRefused, inspection_identity, operator_session_read
+from agent_runtime.chat_history import (
+    OperatorConversationRefused, exact_operator_agent, inspection_identity, operator_session_read)
 from agent_runtime.chat_history import chat_lineage_aggregate, token_usage_fields
 from agent_runtime.chat_settings import persona_chat_native_history, next_turn_model_selection
 from agent_runtime.chats import persona_chat_native_tip
@@ -60,24 +61,35 @@ def inspect_operator_permissions(params: dict[str, Any]) -> dict[str, Any]:
 
 
 def inspect_operator_skills(params: dict[str, Any]) -> dict[str, Any]:
-    """The conversation's skills."""
-    from agent_runtime.skills import agent_skill_pointers, skill_pointer_scope
+    """The conversation's skills; a ``list`` that names no chat answers the agent's, as its next new chat has them.
+    Whether the asker may read that agent is the caller's to check (``rpc_methods.operator_inspection``): the check
+    of a chat's owner is not made without one."""
     from agent_runtime.subagents import SKILLS_OPERATIONS
 
     operation = params.get("operation")
     if operation not in SKILLS_OPERATIONS:
         raise OperatorConversationRefused("invalid_skill_operation")
+    # MUTATION: read an empty session_id as no chat and test_an_agent_with_no_chat_lists_its_own_skills reddens.
+    if operation == "list" and "session_id" not in params:
+        return {**inspection_identity(params, params.get("client_scope")),
+                **_agent_skill_document(exact_operator_agent(params), params, cwd=None)}
     with operator_session_read(params) as (instance, session):
         if operation == "history":
             data = _operator_skill_history(session.db, params["session_id"])
         else:
-            persona = inspection_persona(instance, load_agent_runtime_config())
-            persona = apply_instance_model_overrides(persona, instance)
             tip = persona_chat_native_tip(session.db, params["session_id"])
             current = session_record_row(session.db, tip) or session.row
-            with skill_pointer_scope(agent_skill_pointers(persona.skills, instance.workspace_id)):
-                data = _operator_skill_document(persona, params, cwd=current.get("cwd"))
+            data = _agent_skill_document(instance, params, cwd=current.get("cwd"))
         return {**inspection_identity(params, session.owner), **data}
+
+
+def _agent_skill_document(instance: PersonaInstance, params: dict[str, Any], *, cwd: str | None) -> dict[str, Any]:
+    from agent_runtime.skills import agent_skill_pointers, skill_pointer_scope
+
+    persona = inspection_persona(instance, load_agent_runtime_config())
+    persona = apply_instance_model_overrides(persona, instance)
+    with skill_pointer_scope(agent_skill_pointers(persona.skills, instance.workspace_id)):
+        return _operator_skill_document(persona, params, cwd=cwd)
 
 
 def _operator_skill_document(persona: AgentPersona, params: dict[str, Any], *, cwd: str | None) -> dict[str, Any]:
@@ -92,8 +104,10 @@ def _operator_skill_document(persona: AgentPersona, params: dict[str, Any], *, c
     if binding.readiness != "ready":
         raise OperatorConversationRefused("profile_unavailable")
     with persona_profile_context(binding, runtime_root=roots.store_root()):
-        options = permission_options_for_chat(persona, session_id=params["session_id"])
-        options = apply_chat_lane_tool_scope(persona, options, session_id=params["session_id"])
+        # No chat, no grant of one: the agent's own rights.
+        session_id = params.get("session_id")
+        options = permission_options_for_chat(persona, session_id=session_id)
+        options = apply_chat_lane_tool_scope(persona, options, session_id=session_id)
         visibility = resolve_tool_visibility(persona, options)
         can_load = "skill_view" in visibility["final_model_tools"]
         token = set_session_cwd(cwd or mission_chat_workdir_for_persona(persona).path)
