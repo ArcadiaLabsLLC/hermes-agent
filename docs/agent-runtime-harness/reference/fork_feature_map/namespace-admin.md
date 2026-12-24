@@ -23,7 +23,7 @@ Extraction: done (`RT-END-SIX-PARTS-THAT-SHARE-NO-IMPORTS-WITH-THEIR-FEATURE-MOV
 - Waits on: install-roots, upstream-doors, vocabulary.
 - Waited on by: harness-cli, project-files, serve-process, skill-review.
 - Uses (links): install-roots (53), vocabulary (13), upstream-doors (1).
-- Used by (links): harness-cli (4), project-files (2), serve-process (1), skill-review (1).
+- Used by (links): harness-cli (4), project-files (2), skill-review (2), serve-process (1).
 
 ### Upward edges it owns
 
@@ -35,7 +35,7 @@ Each file's job is its line in its package's docstring (`scripts/fork_feature_jo
 
 | file | job | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---|---:|---|---|---|---|---|
-| `agent_runtime/namespace_admin/__init__.py` |  |  | 38 | good | move whole | Reached and used, no copy found; each file does one job (a root or home resolver, an identity, a namespace seed step, a bundle-profile manifest reader, or a data or doc file the manifest, packager, licence script or an error message reads) with no design signal from the gate baselines. | harness-cli, plugin-doors, project-files |  |
+| `agent_runtime/namespace_admin/__init__.py` |  |  | 38 | good | move whole | Reached and used, no copy found; each file does one job (a root or home resolver, an identity, a namespace seed step, a bundle-profile manifest reader, or a data or doc file the manifest, packager, licence script or an error message reads) with no design signal from the gate baselines. | harness-cli, plugin-doors, project-files, skill-review |  |
 | `agent_runtime/namespace_admin/namespace_admin.py` | the ``hermes namespace probe \| list \| reset \| delete \| move`` verbs. |  | 409 | good | move whole | The admin verbs take the serve's marks as ServeEvidence (lane w1127m-hmdoors-install-roots-3), and the store shape guard is one small check in namespace_manifest with no migrations or consent (RT-PKG-AN-OLDER-EDITION-JUST-DOES-NOT-OPEN-A-NEWER-NAMESPACE, lane w1127m-hminstall4). The namespace id rules, layout and refusals are namespace_layout, stdlib only at import, moved down from the install code's namespace_bootstrap so install-roots reaches nothing above it (lane w1219ah-hmstores). | harness-cli, serve-process |  |
 | `agent_runtime/namespace_admin/namespace_config_guard.py` | on a bundled install, an agent's file tools never write a config that steers another profile. |  | 308 | good | move whole | Reached and used, no copy found; each file does one job (a root or home resolver, an identity, a namespace seed step, a bundle-profile manifest reader, or a data or doc file the manifest, packager, licence script or an error message reads) with no design signal from the gate baselines. | skill-review |  |
 | `agent_runtime/namespace_admin/namespace_seed/__init__.py` |  |  | 38 | good | move whole | Reached and used, no copy found; each file does one job (a root or home resolver, an identity, a namespace seed step, a bundle-profile manifest reader, or a data or doc file the manifest, packager, licence script or an error message reads) with no design signal from the gate baselines. | harness-cli |  |
