@@ -7,6 +7,9 @@ import json
 
 import pytest
 
+from agent.auxiliary_client import get_text_auxiliary_client, resolve_provider_client
+from agent.auxiliary_unavailable import ProviderNotConfiguredError
+from agent_runtime.providers import key_may_go, provider_kept
 from run_agent import AIAgent
 from tests.agent_runtime.provider_homes import CHOSEN, KEY, deepseek, homes, shared  # noqa: F401  (fixture)
 from tui_gateway.server import _resolve_agent_model_runtime
@@ -77,8 +80,6 @@ def test_an_address_of_the_agents_own_gets_no_shared_key(held, config, env, aske
 ])
 def test_a_host_that_anybody_can_rent_is_no_providers_own(homes, provider, address, kept):
     """MUTATION: let a provider without an address of its own pass by its host (``_own_address``) and Vertex' is not kept."""
-    from agent_runtime.providers import provider_kept
-
     homes.save("connections", _model("azure-foundry", "https://yours.openai.azure.com/openai/v1"), AZURE_FOUNDRY_API_KEY="shared-key")
     homes.save("own", _model(provider, address))
     assert homes.in_a_turn(lambda: provider_kept(provider)) is kept
@@ -111,18 +112,64 @@ def test_a_gateway_saved_with_its_key_goes_on_answering(homes):
 @pytest.mark.parametrize("provider, key", [("deepseek", ""), ("custom:shared", ""), ("main", ""), ("custom", f"    key_env: {KEY}\n")])
 def test_a_helper_model_at_another_address_gets_no_shared_key(held, provider, key):
     """MUTATION: leave ``main`` or the kept definitions out of the rule and that helper has the key."""
-    from agent.auxiliary_client import get_text_auxiliary_client
-
     held.save("own", deepseek() + f"auxiliary:\n  compression:\n    provider: {provider}\n    model: h\n    base_url: '{ELSE}'\n{key}")
     client = held.in_a_turn(lambda: get_text_auxiliary_client("compression")[0])
     assert client is None or client.api_key == "no-key-required"
+
+
+HELPER = _model("custom", "https://main.test/v1", "  api_key: mains-own-key\n") + "auxiliary:\n  compression:\n    provider: deepseek\n    model: h\n"
+STORED = {"id": "s", "label": "s", "auth_type": "api_key", "priority": 0, "source": "manual", "access_token": "stored-key"}
+
+
+def _helper(**asked):
+    client = resolve_provider_client("deepseek", "h", **asked)[0] if asked else get_text_auxiliary_client("compression")[0]
+    return client and (str(client.base_url).rstrip("/"), client.api_key)
+
+
+def test_a_helpers_client_is_looked_at_where_it_is_made(held):
+    """MUTATION: ask the agent for the address variable (``resolve_api_key_provider_credentials``), or leave
+    ``without_a_shared_key_elsewhere`` off ``resolve_provider_client``: red."""
+    held.save("own", HELPER, DEEPSEEK_BASE_URL=ELSE)
+    assert held.in_a_turn(_helper) == ("https://api.deepseek.com/v1", "shared-key")
+    assert held.in_a_turn(lambda: _helper(explicit_base_url=ELSE)) is None
+    assert held.in_a_turn(lambda: _helper(explicit_base_url=ELSE, explicit_api_key="its-own-key")) == (ELSE, "its-own-key")
+
+
+@pytest.mark.parametrize("before, after", [(HELPER, HELPER + f"    base_url: '{ELSE}'\n"),
+                                           (HELPER + f"    base_url: '{ELSE}'\n", "model: [broken\n")])
+def test_a_setup_that_changes_or_breaks_while_the_turn_runs(held, before, after):
+    held.save("own", before)
+
+    def read():
+        first = _helper(), provider_kept("deepseek")
+        held.save("own", after)
+        return first, (_helper(), provider_kept("deepseek"))
+    asked = (("https://api.deepseek.com/v1", "shared-key"), False)
+    assert held.in_a_turn(read) == ((None, True) if ELSE in before else asked, (None, True))
+
+
+@pytest.mark.parametrize("home", ["account", "connections"])
+def test_an_address_beside_its_key_in_auth_json_was_saved_with_it(homes, home):
+    (homes.path[home] / "auth.json").write_text(json.dumps(
+        {"version": 1, "providers": {}, "credential_pool": {"deepseek": [{**STORED, "base_url": ELSE}]}}), encoding="utf-8")
+    homes.save("own", deepseek())
+    assert homes.ask() == ("elsewhere", "stored-key")
+    assert homes.in_a_turn(lambda: (key_may_go(ELSE, "stored-key"), key_may_go("https://other.test/v1", "stored-key"))) == (True, False)
+    homes.save("own", HELPER + f"    base_url: '{ELSE}'\n")
+    assert homes.in_a_turn(_helper) == (ELSE, "stored-key")
+
+
+@pytest.mark.parametrize("url", ["https://elsewhere.test\\@api.deepseek.com/v1", "https://elsewhere.test\\.api.deepseek.com/v1", "https://api.deepseek.com\t.elsewhere.test/v1"])
+def test_an_address_that_two_libraries_read_differently_gets_none(held, url):
+    """MUTATION: leave ``_PLAIN`` out of ``_same`` or ``_own_address``: red."""
+    assert held.in_a_turn(lambda: (key_may_go("https://api.deepseek.com/v1", "shared-key"), key_may_go(url, "shared-key"))) == (True, False)
 
 
 def test_a_helper_does_not_take_a_shared_key_along(held):
     """A delegation to an address without a key takes its parent's, and a stored chat's address meets the key resolved now."""
     held.save("own", deepseek())
     build = {"model": "h", "provider": "custom", "quiet_mode": True, "skip_context_files": True, "skip_memory": True, "enabled_toolsets": []}
-    with pytest.raises(ValueError, match="not saved together with your key, so nothing was sent"):
+    with pytest.raises(ProviderNotConfiguredError, match="not saved together with your key, so nothing was sent"):
         held.in_a_turn(lambda: AIAgent(**build, base_url=ELSE, api_key="shared-key"))
     assert held.in_a_turn(lambda: AIAgent(**build, base_url=ELSE, api_key="the-helpers-own-key")).api_key == "the-helpers-own-key"
     _model_name, runtime = held.in_a_turn(lambda: _resolve_agent_model_runtime({"model": "m", "provider": "deepseek", "base_url": ELSE}, None))

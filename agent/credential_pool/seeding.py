@@ -230,6 +230,7 @@ def _seed_anthropic_singletons(seed: _Seeder) -> None:
         seed.changed |= _retain_sources_not_in(seed.entries, {"claude_code"})
     if _fork_source.borrowed_login_fenced("anthropic"):  # fork seam: Eternia never seeds Claude Code's login
         sources = [(name, creds) for name, creds in sources if name != "claude_code"]
+    sources = _fork_source.not_older_than_their_rows(sources, seed.entries)  # fork seam: a spent pair of a file left behind
     for source_name, creds in sources:
         if creds and creds.get("accessToken"):
             seed.upsert(source_name, {
