@@ -42,6 +42,7 @@ WRITES = {
     "runtime.agent.create": {**W, "persona_id": "dev"},
     "runtime.agent.place": {**W, "persona_id": "dev"},
     "runtime.agent.retire": A,
+    "runtime.messaging.binding.set": {**A, "platform": "telegram", "chat_id": "7"},
     "runtime.agent.duplicate": {"persona_id": "dev", "instance_id": "<team>"},
     "runtime.agent.delete": {"persona_id": "dev"},
     "runtime.agent.edit.preview": {"subject": {}, "copy": W},
@@ -108,6 +109,7 @@ def test_a_change_needs_the_accounts_publish_right(world, publishes_later):  # n
     # An add says why to a member who reads the realm; a stranger still learns nothing.
     for add in ("runtime.agent.create", "runtime.agent.place"):
         refused[add] = ["not_found", "role_insufficient", "membership_unavailable"]
+    refused["runtime.messaging.binding.set"] = ["unknown_instance", "unknown_instance", "membership_unavailable"]
     assert {method: reasons for method, reasons in told.items() if reasons != refused[method]} == {}
     publishes_later()
     assert result(MEMBER, "runtime.workspace.rename", workspace_id=TEAM, name="Still here")["name"] == "Still here"
@@ -127,6 +129,67 @@ def test_the_operator_and_a_member_who_may_publish_change_it(world, publishes): 
         assert result(account, "runtime.persona.instance.set_model", persona_instance_id=world["team"], model="m",
                       provider="openrouter")["applied"] is True
     assert _reason(call(STRANGER, "runtime.workspace.rename", workspace_id=TEAM, name="taken")) == "not_found"
+
+
+def test_a_messaging_chat_goes_to_and_from_no_agent_the_account_may_not_see(world, publishes_later):  # noqa: F811
+    def ask(account, verb, chat="7", agent=None):
+        named = {"platform": "telegram", "chat_id": chat} if verb != "list" else {}
+        return call(account, "runtime.messaging.binding." + verb, **named,
+                    **({"persona_instance_id": agent} if agent else {}))
+
+    def bound(account):
+        answer = ask(account, "list")["result"]
+        return {row["chat_id"]: row["persona_instance_id"] for row in answer["bindings"]}, answer.get("complete")
+
+    team, local = world["team"], world["local"]
+    for account, chat, agent in ((None, "1", team), (STRANGER, "2", local)):
+        assert ask(account, "set", chat, agent)["result"]["binding"]["persona_instance_id"] == agent
+    # An agent of the team is one there is not, and its chat one that is bound to nobody or not there.
+    assert ask(STRANGER, "set", "3", team) == ask(STRANGER, "set", "3", "personainst_ghost")
+    assert ask(STRANGER, "clear", "1") == ask(STRANGER, "clear", "404")
+    taken = ask(STRANGER, "set", "1", local)
+    assert _reason(taken) == "not_found" and team not in str(taken)
+    assert bound(STRANGER) == ({"2": local}, None)
+    assert bound(MEMBER) == bound(None) == ({"1": team, "2": local}, None)
+    world["backend"]["up"] = False
+    assert bound(MEMBER) == ({"2": local}, False)
+    assert {_reason(ask(MEMBER, *verb)) for verb in (("clear", "1"), ("set", "1", local))} == {"membership_unavailable"}
+    publishes_later()
+    assert ask(MEMBER, "clear", "1")["result"] == {"cleared": True}
+
+
+def test_a_task_goes_to_no_agent_the_account_may_not_see(world):  # noqa: F811
+    from agent_runtime.work.boards.model import WorkScope
+    from tests.agent_runtime.test_read_accounts import _install
+
+    install, told = {"install_id": _install()}, iter(range(99))
+    board = {**install, "owner": WorkScope(_install(), WORKSPACE).owner}
+
+    def ask(account, verb, **params):
+        built = []
+        _send(account, "runtime.work." + verb, params, spawn_reply=lambda build: built.append(build) or True)
+        return built[0]()
+
+    def write(account, verb, **params):
+        return ask(account, verb, **board, request_id=f"r{next(told)}", **params)
+
+    def reasons(account, agent):
+        """A new task for *agent*, one given to it, one it is to take, and the list of its own."""
+        who = f"persona:{agent}"
+        return [_reason(frame) for frame in (
+            write(account, "start", title="For it", assignee=who), write(account, "assign", **task, assignee=who),
+            write(account, "claim", **task, who=who), ask(account, "list", **install, kind="agent", assignee=who))]
+
+    assert "result" in write(None, "create_brain")
+    made = write(None, "start", title="Whose")["result"]["task"]
+    task = {"task_id": made["id"], "slot": made["slot"]}
+    # An agent of the team is one there is not.
+    assert reasons(STRANGER, world["team"]) == reasons(STRANGER, "personainst_ghost") == ["assignee_unknown"] * 4
+    # No serve is behind these calls, so a claim that is allowed finds nobody to start its turn.
+    allowed = [None, None, "door_unbound", None]
+    assert reasons(STRANGER, world["local"]) == reasons(MEMBER, world["team"]) == reasons(None, world["team"]) == allowed
+    world["backend"]["up"] = False
+    assert reasons(MEMBER, world["team"]) == ["work_unavailable"] * 4
 
 
 def test_a_skill_is_copied_only_out_of_a_realm_the_account_may_read_and_its_link_told_to_no_other(world, tmp_path):  # noqa: F811

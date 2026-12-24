@@ -48,6 +48,7 @@ __all__ = [
     "changes",
     "list_notice_readable",
     "on_this_account",
+    "readable_agent_rows",
     "readable_placements",
     "reads",
     "refusal",
@@ -183,7 +184,9 @@ def refusal(rid: Any, answer, key: str, value: Any, missing: Callable[[], dict] 
     return err(rid, ERR_NOT_FOUND, f"No such {key.removesuffix('_id')}.", {"reason": "not_found", key: value})
 
 
-def changes(*keys: str, when: Callable[[dict], bool] = lambda params: True, pulls: bool = False):
+def changes(*keys: str, when: Callable[[dict], bool] = lambda params: True, pulls: bool = False,
+            holds: Callable[[dict], dict[str, str]] = lambda params: {},
+            missing: Callable[[Any, str, Any], dict] | None = None):
     """Declare, under ``@method``, the params naming what a call changes (``workspace_id``, ``realm_id``, an agent's id;
     dotted for a nested one). A paired caller's call on a SERVER realm's workspace, realm or agent then runs only if
     its account may ``publish`` that realm now, asked of THE access rule; else it answers as a missing thing does,
@@ -191,7 +194,10 @@ def changes(*keys: str, when: Callable[[dict], bool] = lambda params: True, pull
     vouches for it, so it proves nothing here. What no account owns any paired device changes, as the owner's own
     (owner ruling 2026-12-21, in place of 2026-12-18's; row
     ``RT-PKG-A-PAIRED-ACCOUNT-CHANGES-NO-LOCAL-AGENTS-MODEL-PROFILE-SKILLS-OR-PERMISSIONS``). A call that only takes
-    what the realm already shares (*pulls*) needs no ``publish`` of this namespace's own account."""
+    what the realm already shares (*pulls*) needs no ``publish`` of this namespace's own account.
+    *holds* names the agents that what the call replaces or removes belongs to, each by the param that names the thing:
+    asked too, and answered by that param alone. *missing* (rid, param, value): the method's own answer for an id that
+    names nothing."""
 
     def declare(handler):
         @functools.wraps(handler)
@@ -201,6 +207,9 @@ def changes(*keys: str, when: Callable[[dict], bool] = lambda params: True, pull
             if context is None or is_machine_owner(context.caller) or not isinstance(params, dict) or not when(params):
                 return handler(rid, params, context)
             named = [(_last(key), *found) for key in keys for found in _server_realms(key, params)]
+            # MUTATION: leave these out and test_paired_account_writes' stranger takes a chat from the team's agent.
+            named += [(key, params.get(key), realm) for key, agent in holds(params).items()
+                      for _, realm in _server_realms("persona_instance_id", {"persona_instance_id": agent})]
             if not named:
                 return handler(rid, params, context)
 
@@ -215,7 +224,8 @@ def changes(*keys: str, when: Callable[[dict], bool] = lambda params: True, pull
                     # Whose a realm with no record was cannot be told: this namespace's own account goes on with it.
                     # MUTATION: answer ALLOWED to all and test_a_realm_with_no_record's stranger does too.
                     told = check.realm(realm) if realm else Access.ALLOWED if reader.own else Access.DENIED
-                    frame = refusal(rid, told, key, value)
+                    frame = refusal(rid, told, key, value,
+                                    missing=functools.partial(missing, rid, key, value) if missing else None)
                     if frame is not None:
                         return frame
                 return handler(rid, params, replace(context, spawn_reply=None))
@@ -229,10 +239,10 @@ def changes(*keys: str, when: Callable[[dict], bool] = lambda params: True, pull
     return declare
 
 
-def reads(*keys: str, missing: Callable[[Any], dict] | None = None):
+def reads(*keys: str, missing: Callable[[Any, str, Any], dict] | None = None):
     """Declare, under ``@method`` of a console-tier call that tells of what its params name and changes nothing, those
     params (as :func:`changes` names them). A paired caller's is answered where its account may read each now; else as a
-    missing thing is (*missing*: the method's own answer for an id that names nothing; default ``not_found``)."""
+    missing thing is (*missing* as :func:`changes` takes it; default ``not_found``)."""
 
     def declare(handler):
         @functools.wraps(handler)
@@ -249,7 +259,7 @@ def reads(*keys: str, missing: Callable[[Any], dict] | None = None):
                 for key in keys:
                     ask = {"realm_id": check.realm, "workspace_id": check.workspace}.get(_last(key), check.instance)
                     value, ids = _ids(key, params)
-                    unknown = functools.partial(missing, value) if missing else None
+                    unknown = functools.partial(missing, rid, _last(key), value) if missing else None
                     # MUTATION: skip this loop and test_a_console_read_tells_a_stranger_nothing reads the team's level.
                     for thing in _stored(_last(key), ids):
                         if (frame := refusal(rid, ask(thing), _last(key), value, missing=unknown)) is not None:
@@ -293,6 +303,21 @@ def workspace_reader(context: RpcContext | None) -> Callable[[str | None], bool 
     # MUTATION: ask ``placed`` for it too and test_what_is_the_accounts_own's other account lists the personal board.
     return functools.cache(lambda workspace_id: on_this_account(context) if workspace_id == PERSONAL_BOARD_ID
                            else told.get(check.placed(workspace_id), False))
+
+
+def readable_agent_rows(rows: list[dict], context: RpcContext | None) -> tuple[list[dict], bool]:
+    """Of a console-tier list's *rows* (each naming its ``persona_instance_id``), those of agents the caller's account
+    may read now, and whether each could be checked. This computer's own console and its account's devices read all."""
+
+    from agent_runtime.serve_methods import is_machine_owner
+    from agent_runtime.workspace_access import Access, AccessCheck
+
+    if context is None or is_machine_owner(context.caller) or on_this_account(context):
+        return rows, True
+    places = InstancePlaces(AccessCheck(_asker(context)))
+    told = [places.answer(row["persona_instance_id"]) for row in rows]
+    # MUTATION: keep every row and test_paired_account_writes' stranger reads which chat the team's agent answers.
+    return [row for row, answer in zip(rows, told) if answer is Access.ALLOWED], not any(item.unasked for item in told)
 
 
 def on_this_account(context: RpcContext | None) -> bool:

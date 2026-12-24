@@ -239,7 +239,7 @@ def _scoped_work_request(operation, params, caller, install, *, executor=None, s
 
     principal = fingerprint([install, _actor(caller), params.get("client_scope"), params.get("conversation")])
     params = {**params, "_principal": principal, "_actor": _actor(caller), "_runs": functools.partial(current_runs, sees=sees),
-              "_turns": row_turns(executor)}
+              "_turns": row_turns(executor), "_reads": reads}
     kind = params.get("kind")
     view = _KIND_VIEWS.get((kind, operation))
     if view is not None:
@@ -298,7 +298,8 @@ def _agent_reach(install, token, reads=None):
     except (NotFound, FileNotFoundError, KeyError, ValueError, OSError):
         instance = None
     if instance is None:
-        return frozenset({assignee.resolve_assignee(token).token}), scopes(install, reads)
+        return frozenset({assignee.resolve_assignee(token, reads).token}), scopes(install, reads)
+    assignee.resolve_assignee(token, reads)
     tokens = frozenset({instance.id, *([instance.persona_id] if instance.persona_id else [])})
     workspace = effective_workspace_id(instance, active_workspace_id=None)
     # MUTATION: let ``workspace is None`` see every owner again and

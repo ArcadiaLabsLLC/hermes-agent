@@ -162,7 +162,7 @@ def _recipe_script(params):
 
 # ── the per-instance assignment (the Agent Console's editor — owner correction 2026-10-04) ──
 
-def _no_such_instance(instance_id):
+def _no_such_instance(_rid, _key, instance_id):
     """``slots.show``'s own answer for an id that names no agent."""
     from agent_runtime.agents import SlotAssignmentRefused
 

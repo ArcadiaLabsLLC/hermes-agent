@@ -13,19 +13,31 @@ __layer__ = "stores"
 __all__ = ["resolve_assignee"]
 
 
-def resolve_assignee(token: str) -> Assignee:
-    """Instance first, then a persona id with at least one instance; else ``assignee_unknown``."""
+def _told(instance: Any, reads: Any) -> bool | None:
+    return True if reads is None else reads(instance.workspace_id)
+
+
+def _unchecked() -> WorkRefused:
+    return WorkRefused(Reason.UNAVAILABLE, "Membership could not be checked; try again.")
+
+
+def resolve_assignee(token: str, reads: Any = None) -> Assignee:
+    """Instance first, then a persona id with at least one instance; else ``assignee_unknown``. ``reads``
+    (``account_fence.workspace_reader``): only agents of a workspace the caller's account may read are there for it."""
 
     from agent_runtime.agents import PersonaInstanceStore
 
     store = PersonaInstanceStore()
     try:
-        store.get(token)
-        return Assignee(token)
+        named = [store.get(token)]
     except (NotFound, FileNotFoundError, KeyError, ValueError, OSError):
-        pass
-    if any(instance.persona_id == token for instance in store.list_all()):
+        named = [instance for instance in store.list_all() if instance.persona_id == token]
+    # MUTATION: hand ``reads`` nothing here and test_paired_account_writes' stranger files a task for the team's agent.
+    told = {_told(instance, reads) for instance in named}
+    if True in told:
         return Assignee(token)
+    if None in told:
+        raise _unchecked()
     raise WorkRefused(Reason.ASSIGNEE_UNKNOWN, token)
 
 
@@ -46,10 +58,16 @@ def _writer_who(params: Mapping[str, Any], actor: str) -> str:
     return who
 
 
-def _instance_exists(instance: str) -> None:
+def _instance_exists(instance: str, reads: Any = None) -> None:
+    """Refuses an instance there is not, and as such one, one ``reads`` does not admit (:func:`resolve_assignee`)."""
+
     from agent_runtime.agents import PersonaInstanceStore
 
     try:
-        PersonaInstanceStore().get(instance)
+        told = _told(PersonaInstanceStore().get(instance), reads)
     except (NotFound, FileNotFoundError, KeyError, ValueError, OSError) as exc:
         raise WorkRefused(Reason.ASSIGNEE_UNKNOWN, instance) from exc
+    if told is None:
+        raise _unchecked()
+    if not told:
+        raise WorkRefused(Reason.ASSIGNEE_UNKNOWN, instance)

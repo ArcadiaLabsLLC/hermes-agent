@@ -94,7 +94,7 @@ def start(scope, params, actor, *, context=None):
     # (RT-WORK-START-FOR-NOBODY-FROM-A-CHAT); only an omitted or empty one takes the default.
     here = context.assignee if context is not None else None
     assigned = None if "assignee" in params and params["assignee"] is None else params.get("assignee") or here
-    token = resolve_assignee(_assignee_token(assigned)).token if assigned else None
+    token = resolve_assignee(_assignee_token(assigned), params.get("_reads")).token if assigned else None
     view, board = _create_target(scope.workspace_id, params.get("slot"))
     writer = view.writers[board.key]
     row_id = mint_id()
@@ -178,7 +178,8 @@ def _row_write(scope, params, op: Op, who: str, payload: Mapping[str, Any], *, c
 
 
 def assign(scope, params, actor, *, context=None):
-    token = resolve_assignee(_assignee_token(params["assignee"])).token if params.get("assignee") is not None else None
+    token = (resolve_assignee(_assignee_token(params["assignee"]), params.get("_reads")).token
+             if params.get("assignee") is not None else None)
     writer, receipt = _row_write(scope, params, Op.ASSIGN, _writer_who(params, actor), {"assignee": token},
                                  context=context)
     return {"task": _task(writer, receipt.ref, context), "receipt": receipt.wire()}
@@ -240,7 +241,7 @@ def claim(scope, params, actor, *, context=None):
     instance = _assignee_token(who) if who else None
     if instance is None:
         raise WorkRefused(Reason.INVALID, "a claim names who: persona:<instance_id>")
-    _instance_exists(instance)
+    _instance_exists(instance, params.get("_reads"))
     turns = _turns(params)
     parent: dict[str, Any] = {}
     goal_mode = until_done.goal_mode_of(params.get("goal_mode"))
