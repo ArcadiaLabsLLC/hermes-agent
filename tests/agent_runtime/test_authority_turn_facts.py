@@ -181,6 +181,7 @@ def test_what_is_put_under_a_reply_is_there_when_the_chat_is_reopened(served, tm
     assert "reply_added" not in plain and "reply_added" in empty, empty
 
 
+# Over 2 s: it stops a turn of a real gateway, and only a running one can be stopped.
 @pytest.mark.parametrize("steps", [0, 1], ids=["before_a_word", "after_an_edit_that_failed"])
 def test_a_stopped_turn_puts_no_words_in_the_agents_mouth(served, tmp_path, steps):
     """Upstream answers a stopped turn with its own account of where the stop landed, and no warning about an edit."""
