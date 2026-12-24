@@ -47,6 +47,7 @@ Stores and reviews:
 - ``skill_swap``: replaces one skill's folder in the clone, and gives it its old one back after a kill halfway.
 - ``first_pull``: brings the team's copy into the clone, also when the two never shared a commit.
 - ``own_skills``: a skill both sides changed gives way to the team's, and the person's own goes to the skills archive.
+- ``held_documents``: a map, prefab, level or recipe both sides changed waits for the choice; the other copy is kept.
 - ``drift_items``: the drift words, the one drifted-item shape and each family's baseline key.
 - ``drift_counts``: the per-family unpublished-change count tables and the any-drift check.
 - ``level_drift``: the workspace level family's part of the drift walk.
@@ -121,6 +122,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "last_pull": "agent_runtime.realm_sync.pull_receipt",
     "lens_recipe_content_hash": "agent_runtime.realm_sync.lens_recipe_drift",
     "LevelPublishScan": "agent_runtime.realm_sync.publish_scans",
+    "document_holds": "agent_runtime.realm_sync.holds",
     "live_holds": "agent_runtime.realm_sync.holds",
     "MapPublishScan": "agent_runtime.realm_sync.publish_scans",
     "merge_deleted_workspace_ledgers": "agent_runtime.realm_sync.ledgers",

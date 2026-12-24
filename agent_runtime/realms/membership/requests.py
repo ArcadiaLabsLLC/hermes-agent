@@ -8,7 +8,7 @@ from agent_runtime.realm_membership import _authorize
 from agent_runtime.realm_kit import record_baseline_path
 from agent_runtime.realm_git import compare, digest, pinned, seal, tips, tree_digest
 from agent_runtime.realm_sync import realm_sync_history, require_history_version
-from agent_runtime.realm_sync import live_holds, offer, resolve
+from agent_runtime.realm_sync import document_holds, live_holds, offer, resolve
 from agent_runtime.realm_kit import RealmSyncError
 from agent_runtime.realm_sync import last_pull
 from agent_runtime.realm_kit import MEMBER_ACCESS_REASONS
@@ -38,7 +38,7 @@ def _status(scope, p, credential, caller):
     data = verbs.realm_sync_status(scope.realm.id, credential=credential)
     scope = checked_scope(p, caller)
     realm = scope.realm
-    holds = live_holds(scope)
+    holds, documents = live_holds(scope), document_holds(scope)
     try:
         _authorize(realm, "pull", None, credential, preview=True)
         pull = offer()
@@ -48,12 +48,12 @@ def _status(scope, p, credential, caller):
     publish = blocked or ("sync_behind" if data["behind"] else None)
     if not data["store_adopted"]:
         publish = "sync_not_adopted"
-    any_held = any(row["hold_revision"] for row in holds["items"])
+    any_held = any(row["hold_revision"] for row in [*holds["items"], *documents["items"]])
     actions = dict(history=offer(), pull=offer(blocked) if blocked else pull,
                    publish=offer(publish) if publish else publish_offer(realm, credential),
                    revert=offer(), resolve=offer(None if any_held else "hold_unavailable"))
     return data | scope.result() | dict(sync_revision=sync_revision(realm, scope.key), actions=actions,
-                                        holds=holds, last_pull_outcome=last_pull(realm))
+                                        holds=holds, document_holds=documents, last_pull_outcome=last_pull(realm))
 
 
 def _revert(scope, p):
@@ -99,7 +99,7 @@ def _transfer(name, scope, p, credential):
             return scope.result() | _revert(scope, p)
         if name == "sync.pull":
             result = verbs.realm_sync_pull(realm.id, dry_run=p["dry_run"], credential=credential)
-            return scope.result() | result | dict(holds=live_holds(scope))
+            return scope.result() | result | dict(holds=live_holds(scope), document_holds=document_holds(scope))
         seen = p.get("agent_skills", {})
         if not isinstance(seen, dict) or any(not isinstance(text, str) for pair in seen.items() for text in pair):
             invalid("agent_skills")
