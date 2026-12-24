@@ -164,7 +164,7 @@ def _only_ours_connect(gateway: Any, wanted: Callable[[Any, Any], bool]) -> tupl
             _making.reset(token)
         if adapter is not None:
             _gateway[0] = weakref.ref(self)
-            _guard_the_adapter(self, adapter, profile, _ours(platform))
+            _guard(self, adapter, profile, _ours(platform))
         return adapter
 
     @functools.wraps(connect)
@@ -269,7 +269,7 @@ def _settle(config: Any) -> None:
     config.gateway_restart_notification = False
 
 
-def _guard_the_adapter(gateway: Any, adapter: Any, profile: str, platform: Platform) -> None:
+def _guard(gateway: Any, adapter: Any, profile: str, platform: Platform) -> None:
     may = functools.partial(bots.admits, profile, platform)
     take, card, prompt = adapter.handle_message, adapter.send_exec_approval, adapter._send_exec_approval_prompt
     parts = adapter._extract_response_content
