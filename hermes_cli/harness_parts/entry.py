@@ -55,13 +55,9 @@ def _harness_entry(fn):
             try:
                 run_start_time_setup()
                 try:
-                    from hermes_cli.harness_parts.agent_terminal import agent_at_the_terminal, record_agent_change
+                    from hermes_cli.harness_parts.agent_terminal import run_at_the_terminal
 
-                    agent = agent_at_the_terminal(fn.__name__)
-                    code = fn(args, *rest, **kwargs)
-                    if agent is not None and not code:
-                        record_agent_change(agent, fn.__name__, args)
-                    return code
+                    return run_at_the_terminal(fn, args, *rest, **kwargs)
                 except Exception as exc:
                     from hermes_cli.harness_parts.errors import emit_harness_error
 

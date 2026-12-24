@@ -142,6 +142,7 @@
     "runtime.gateway.reverse.reoffer",
     "runtime.gateway.reverse.revoke",
     "runtime.gateway.reverse.withdraw",
+    "runtime.gateway.turn_chat",
     "runtime.gateway.turn_token",
     "runtime.harness.skills.sync",
     "runtime.health",
@@ -797,6 +798,9 @@
       "host",
       "payload",
       "port"
+    ],
+    "runtime.gateway.turn_chat": [
+      "token"
     ],
     "runtime.gateway.turn_token": [
       "origin",

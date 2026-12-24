@@ -4,12 +4,16 @@ from __future__ import annotations
 
 import argparse
 import json
+from contextlib import contextmanager
 
 import pytest
 
 from agent_runtime.chat_turn import TURN_AUTHORITY_ENV
+from agent_runtime.serve import turn_chat
+from tests._downstream.load_wait import wait_for
 from tests.agent_runtime.event_rows import newest_events
 from tests.agent_runtime.test_serve_rpc_agent_create import WORKSPACE, dev_persona, qa_persona
+from tests.agent_runtime.test_serve_socket_lane import client, running_serve
 from tests.agent_runtime.test_terminal_coordinator_doors import _chat, seat
 
 PERSONS = {
@@ -38,7 +42,7 @@ def _run(argv: list[str], capsys) -> tuple[int, dict]:
 
 @pytest.mark.parametrize("door", PERSONS)
 def test_what_only_the_person_decides_is_refused_in_an_agents_terminal(door, seat, capsys, monkeypatch):
-    """Mutation: drop the ``ASKS_THE_PERSON`` arm in ``agent_at_the_terminal``."""
+    """Mutation: drop the ``ASKS_THE_PERSON`` arm in ``_asking_agent``."""
     ran = []
 
     def handler(args):
@@ -58,35 +62,92 @@ def test_what_only_the_person_decides_is_refused_in_an_agents_terminal(door, sea
     assert len(ran) == 2
 
 
-def test_a_turns_shell_that_names_no_chat_runs_nothing(seat, capsys, monkeypatch):
-    """Mutation: drop the token arm in ``agent_at_the_terminal`` -> the workspace is renamed as if you did it."""
+def _changes() -> list[dict]:
+    return [event.payload for event in newest_events(200) if event.type == "agent.terminal_change"]
+
+
+def _workspace() -> str:
     from agent_runtime.store import WorkspaceStore
 
-    monkeypatch.setenv(TURN_AUTHORITY_ENV, "tok")
-    monkeypatch.delenv("HERMES_SESSION_ID", raising=False)
-    before = WorkspaceStore().get(WORKSPACE).name
-    code, refused = _run(["workspace", "rename", WORKSPACE, "Renamed"], capsys)
-    assert code != 0 and refused["error"]["code"] == "needs_operator_confirm"
-    assert WorkspaceStore().get(WORKSPACE).name == before
+    return WorkspaceStore().get(WORKSPACE).name
+
+
+@contextmanager
+def _turn_in(serve, chat: str):
+    """The token the serve lends a turn in *chat*, as long as the turn's own connection is open."""
+    with client(serve, name="turn") as (connection, _hello):
+        connection.send({"jsonrpc": "2.0", "id": "lend", "method": "runtime.gateway.turn_token",
+                         "params": {"origin": "local", "session_id": chat}})
+        while (answer := connection.read_frame()).get("id") != "lend":
+            pass
+        yield answer["result"]["token"]
+
+
+def test_a_turns_shell_acts_in_the_chat_its_token_was_lent_for(seat, capsys, monkeypatch):
+    """Whatever chat the shell names; once the turn has ended, or with no serve, it changes nothing and still reads.
+    Mutations: keep the shell's word in ``run_at_the_terminal``; keep the token past the turn in ``TurnRequesters.drop``."""
+    agents, yours = _chat(agent=seat[0]), _chat(source="cli", session_id="20261224_120000_abcdef04")
+    rename = ["workspace", "rename", WORKSPACE]
+
+    def changes_nothing(token):
+        monkeypatch.setenv(TURN_AUTHORITY_ENV, token)
+        name = _workspace()
+        code, _ = _run([*rename, "Nobody's"], capsys)  # the serve in this process takes what is printed
+        assert (code != 0, _workspace()) == (True, name)
+        assert _run(["workspace", "show", WORKSPACE], capsys)[0] == 0
+
+    with running_serve() as serve:
+        with _turn_in(serve, agents) as token:
+            monkeypatch.setenv(TURN_AUTHORITY_ENV, token)
+            for named in ("", yours, "local-in-no-store"):
+                monkeypatch.setenv("HERMES_SESSION_ID", named)
+                assert _run([*rename, f"Theirs {named}"], capsys)[0] == 0
+                assert _run(PERSONS["workspace_commands._cmd_workspace_delete"], capsys)[0] != 0
+        assert _changes() == [{"actor": seat[0]["persona_instance_id"], "command": "workspace rename"}] * 3
+        monkeypatch.setenv("HERMES_SESSION_ID", yours)
+        wait_for(lambda: turn_chat(token) == "", 5)  # the serve hears the closed connection on its own thread
+        changes_nothing(token)
+        with _turn_in(serve, yours) as token:  # a turn in the chat of your own terminal is yours
+            monkeypatch.setenv(TURN_AUTHORITY_ENV, token)
+            monkeypatch.setenv("HERMES_SESSION_ID", agents)
+            assert _run([*rename, "Yours"], capsys)[0] == 0
+    changes_nothing(token)
+    assert len(_changes()) == 3
+
+
+def test_a_turn_with_no_token_is_never_the_person(seat, capsys, monkeypatch):
+    """A script an agent runs, a turn another agent or a guest started: with no chat, or the person's, nothing changes;
+    in the agent's own it is recorded. Mutation: drop the lineage arm in ``run_at_the_terminal``."""
+    from agent.turn_lineage import TURN_LINEAGE_ENV
+
+    monkeypatch.setenv(TURN_LINEAGE_ENV, "1")
+    name = _workspace()
+    for named in ("", _chat(source="cli", session_id="20261224_120000_abcdef05")):
+        monkeypatch.setenv("HERMES_SESSION_ID", named)
+        for argv in (["workspace", "rename", WORKSPACE, "X"], *PERSONS.values()):
+            code, refused = _run(argv, capsys)
+            assert (code != 0, refused["error"]["code"]) == (True, "needs_operator_confirm"), argv
+        assert _run(["workspace", "show", WORKSPACE], capsys)[0] == 0
+    assert _workspace() == name
+    monkeypatch.setenv("HERMES_SESSION_ID", _chat(agent=seat[0]))
+    assert _run(["workspace", "rename", WORKSPACE, "Theirs"], capsys)[0] == 0
+    assert [change["actor"] for change in _changes()] == [seat[0]["persona_instance_id"]]
 
 
 def test_what_an_agents_terminal_changes_names_that_agent(seat, capsys, monkeypatch):
     """A change is recorded under the agent; a read, a dry run and what you change yourself are not. Mutation: skip
-    ``record_agent_change`` in ``_harness_entry``."""
+    ``_record`` in ``run_at_the_terminal``."""
     lead = seat[0]["persona_instance_id"]
     rename = ["workspace", "rename", WORKSPACE]
-
-    def changes():
-        return [event.payload for event in newest_events(200) if event.type == "agent.terminal_change"]
 
     monkeypatch.delenv("HERMES_SESSION_ID", raising=False)
     assert _run([*rename, "Yours"], capsys)[0] == 0
     monkeypatch.setenv("HERMES_SESSION_ID", _chat(agent=seat[0]))
     assert _run(["workspace", "show", WORKSPACE], capsys)[0] == 0
     assert _run(["office", "set-folders", "--workspace", WORKSPACE, "--folders", "a", "--dry-run"], capsys)[0] == 0
-    assert changes() == []
+    assert _changes() == []
     assert _run([*rename, "Theirs"], capsys)[0] == 0
-    assert changes() == [{"actor": lead, "command": "workspace rename"}]
+    assert _changes() == [{"actor": lead, "command": "workspace rename"}]
 
 
 def test_a_move_from_an_agents_terminal_names_that_agent(seat, capsys, monkeypatch):
