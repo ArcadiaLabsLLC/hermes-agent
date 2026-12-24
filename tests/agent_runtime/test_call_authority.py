@@ -123,6 +123,7 @@ def test_only_runtime_steps_place_a_seat_without_a_call_check():
         "agent_runtime/agent_lifecycle/perform.py",  # where the body lives
         "agent_runtime/chat_start/staff.py",  # staffing, from open_chat and agent_add_instance
         "agent_runtime/agent_edits/copy.py",  # an edit's copy places its new seat
+        "agent_runtime/workspace_admin/workspace_create.py",  # a workspace copied with its agents places each copy
     }
     callers = {
         str(path.relative_to(_REPO))

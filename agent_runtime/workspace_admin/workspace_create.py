@@ -71,6 +71,7 @@ class WorkspaceCreatePlan:
     template: Any  # Workspace | None
     scopes: tuple[str, ...]
     agent_ids: tuple[str, ...]
+    copies_agents: bool
     blueprint: str | None
     isolation: str | None
     max_lanes: int | None
@@ -112,14 +113,15 @@ def plan_workspace_create(
     # Template settings/roster feed the create itself; explicit values always
     # win over the template so the operator can override any copied field.
     agents = list(agent_ids)
+    copies_agents = "agents" in scopes and not agents
     if template is not None:
-        if "agents" in scopes and not agents:
+        if copies_agents:
             agents = list(template.agent_ids or [])
         if "settings" in scopes:
             blueprint = template.default_blueprint_id if blueprint is None else blueprint
             isolation = template.isolation if isolation is None else isolation
             max_lanes = template.max_concurrent_lanes if max_lanes is None else max_lanes
-    return WorkspaceCreatePlan(name, realm_id, template, scopes, tuple(agents), blueprint, isolation, max_lanes)
+    return WorkspaceCreatePlan(name, realm_id, template, scopes, tuple(agents), copies_agents, blueprint, isolation, max_lanes)
 
 
 def _creation_realm(realm_id: str | None) -> Realm | None:
@@ -158,9 +160,10 @@ def apply_workspace_create(
     warnings: list[dict] = []
     copied = None
     if plan.template is not None:
+        seats = _place_copies(plan.template.id, item.id, warnings) if plan.copies_agents else {}
         content_scopes = tuple(scope for scope in plan.scopes if scope in CONTENT_COPY_SCOPES)
         if content_scopes:
-            outcome = copy_workspace_content(plan.template.id, item.id, scopes=content_scopes)
+            outcome = copy_workspace_content(plan.template.id, item.id, scopes=content_scopes, seats=seats)
             copied = outcome["copied"]
             warnings.extend(outcome["warnings"])
     # A workspace created inside the ACTIVE realm becomes active immediately —
@@ -169,6 +172,29 @@ def apply_workspace_create(
     if item.realm_id and item.realm_id == RealmStore().active_id():
         store.set_active(item.id)
     return item, _workspace_row(item, plan, copied), warnings
+
+
+def _place_copies(source_workspace_id: str, workspace_id: str, warnings: list[dict]) -> dict[str, dict]:
+    """Each agent placed in the source workspace gets one more instance of its own here, never the source's own: the
+    same agent, named by the runtime, with no chat. The placements, by the id of the instance each copies. An agent
+    that cannot be placed is a warning and the others still come."""
+    from agent_runtime.agent_lifecycle import place_agent_seat
+    from agent_runtime.agents import PersonaInstanceStore
+
+    placed = {}
+    for source in PersonaInstanceStore().list_all():
+        if source.workspace_id != source_workspace_id:
+            continue
+        # MUTATION: drop ``without_chat`` and test_copied_agents_are_new_instances finds a chat no account owns.
+        key = hashlib.sha256(f"{workspace_id}:{source.id}".encode()).hexdigest()
+        outcome = place_agent_seat({"persona_id": source.persona_id, "workspace_id": workspace_id,
+                                    "idempotency_key": key, "without_chat": True})
+        if outcome.refusal is not None:
+            warnings.append({"code": "agent_copy_failed", "persona_instance_id": source.id,
+                             "message": str(outcome.refusal.message)})
+        else:
+            placed[source.id] = outcome.result
+    return placed
 
 
 def _join_realm(item) -> None:
