@@ -89,9 +89,7 @@ def _refuse_unresolvable_workspace(store: OfficeStore, wsid: str) -> None:
     """THE door, spelled once, so every caller refuses in the same words.
 
     ``workspace_resolves`` is the SHARED predicate — the one
-    ``archive_orphaned_surface`` refuses on, derived from the same
-    membership the ``orphaned_office`` parity warning uses — so the door and
-    the diagnostic cannot answer differently about one id. Archived
+    ``archive_orphaned_surface`` refuses on. Archived
     workspaces resolve, deliberately: an archived workspace is a real record
     and its office is not an orphan.
 

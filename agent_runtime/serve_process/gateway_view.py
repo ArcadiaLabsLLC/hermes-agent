@@ -75,6 +75,8 @@ _PROVIDER = frozenset({
 _REFUSED = frozenset({"execution_generation", "field", "fields", "reason", "retryable", "revision"})
 #: Why ``chat_owner.move`` moved nothing: words of its own, which the owner hands on in the detail alone.
 _MOVE_REFUSED = frozenset({"chat_busy", "persona_instance_busy", "persona_instance_not_found"})
+#: ``chat_settings.queue_skill.SkillsNotLoadable`` by its name, as the owner hands it on in the detail.
+_SKILLS_REFUSED = "SkillsNotLoadable"
 #: Never in an event, whatever carries it.
 _NEVER = frozenset({"api_content", "attachments", "attachments_v1", "cwd", "display_messages", "open_requests", "path",
                     "paths"})
@@ -145,7 +147,8 @@ def device_rows(rows: Iterable[Any]) -> list[dict[str, Any]]:
 
 
 def device_refusal(error: Any) -> dict[str, Any]:
-    """The owner's refusal: its code and typed reason, never its detail, which may name a path."""
+    """The owner's refusal: its code and typed reason, never its detail, which may name a path. One detail is told: why
+    the skills a person picked do not load, their names and Hermes' own words."""
 
     error = error if isinstance(error, Mapping) else {}
     told = error.get("data") if isinstance(error.get("data"), Mapping) else {}
@@ -153,6 +156,9 @@ def device_refusal(error: Any) -> dict[str, Any]:
     # MUTATION: drop it and test_a_device_moves_its_own_chat_alone cannot tell why, so its person's chat never opens.
     if data.get("reason") == "plugin_rpc_failed" and kind == "ConversationOwnerError" and word in _MOVE_REFUSED:
         data["reason"] = word
+    # MUTATION: drop it and test_a_bad_lend_is_refused_before_its_message_is_sent leaves a phone without the words.
+    if data.get("reason") == "plugin_rpc_failed" and kind == _SKILLS_REFUSED:
+        data["detail"] = f"{kind}: {word}"
     code = error.get("code")
     return {"code": code if type(code) is int else -32000, "message": str(data.get("reason") or "refused"),
             "data": data}

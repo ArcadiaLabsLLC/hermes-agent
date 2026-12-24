@@ -15,12 +15,15 @@ Manual: ``docs/agent-runtime-harness/09-multi-device-runtime.md`` § The runtime
   pid when its identity is verified (:func:`launcher_environ`), because one serve can be shared by several
   launchers and its own environment is only its spawner's (row ``RT-RELAUNCH-ENV-FROM-SPAWNER``; the
   watchdog decides which environment applies).
+* **Sign-in** (:func:`signin`) — names the sign-in this process runs in, so a return owed before a sign-out,
+  a shutdown or a power cut is not made in the next one.
 """
 
 from __future__ import annotations
 
 import os
 import subprocess
+import sys
 from collections.abc import Mapping, Sequence
 
 from agent_runtime.launcher_supervision.policy import RelaunchReason
@@ -36,6 +39,7 @@ __all__ = [
     "relaunch_argv",
     "relaunch_env",
     "same_executable",
+    "signin",
     "spawn_detached",
 ]
 
@@ -108,6 +112,39 @@ def launcher_environ(pid: int) -> dict[str, str] | None:
     return dict(environ) if environ else None
 
 
+def signin() -> str | None:
+    """The sign-in this process runs in, the same for every process of it; ``None`` when it cannot be read.
+
+    Windows: the logon session's id, new at every sign-in, fast startup included; both ids where an
+    administrator's sign-in is split in two, so an elevated process says the same as an ordinary one. Linux: the boot id and the
+    user's graphical session. macOS: when the console was signed in to. A start time of the machine would not
+    do: fast startup keeps Windows' uptime running, and a sign-out never touches it."""
+    try:
+        if sys.platform == "win32":
+            import win32api
+            import win32security
+
+            read = win32security.GetTokenInformation
+            tokens = [win32security.OpenProcessToken(win32api.GetCurrentProcess(), win32security.TOKEN_QUERY)]
+            if read(tokens[0], win32security.TokenElevationType) != win32security.TokenElevationTypeDefault:
+                tokens.append(read(tokens[0], win32security.TokenLinkedToken))
+            ids = sorted(read(token, win32security.TokenStatistics)["AuthenticationId"] for token in tokens)
+            return ":".join(map(str, ids))
+        if sys.platform == "darwin":
+            import getpass
+
+            import psutil
+
+            return next(str(user.started) for user in psutil.users()
+                        if user.terminal == "console" and user.name == getpass.getuser())
+        with open("/proc/sys/kernel/random/boot_id", encoding="utf-8") as boot:
+            shown = subprocess.run(["loginctl", "show-user", str(os.getuid()), "--property=Display", "--value"],
+                                   capture_output=True, text=True, timeout=5, check=True)
+            return f"{boot.read().strip()}:{shown.stdout.strip()}"
+    except Exception:
+        return None
+
+
 def spawn_detached(argv: Sequence[str], environ: Mapping[str, str]) -> int | None:
     """Start ``argv`` outside this process tree with ``environ`` minus ``HERMES_*``; its pid, or ``None``.
 
@@ -130,6 +167,9 @@ class Relauncher:
 
     def environment(self, pid: int) -> dict[str, str] | None:
         return launcher_environ(pid)
+
+    def signin(self) -> str | None:
+        return signin()
 
     def kill(self, pid: int, create_time: float | None) -> bool:
         return kill_one(pid, create_time)

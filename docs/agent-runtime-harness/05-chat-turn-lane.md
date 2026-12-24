@@ -476,7 +476,9 @@ Retiring is [06 — The inverse](06-office-and-board.md#the-inverse--one-call-ta
 3. the seat's lock is taken, so two keys cannot make the same seat;
 4. whatever could still be refused is asked: a seat or agent that stands (`placement_conflict`), and the desk, by a dry run
    of the real write. A refusal up to here made nothing and leaves no receipt;
-5. the receipt is written, then the agent, its chat and its desk, each only if missing.
+5. the receipt is written, then the agent, its chat and its desk, each only if missing. A place asked
+   `without_chat` makes no chat: a saved one is moved onto the copy next, by Eternia or, for a chat on an agent's
+   bare name, by `chat_binding/current_chat.py`.
 
 A create that was cut short is finished by the same key. If the desk fails after the agent was made, the agent stays, the
 refusal says `rolled_back: false`, and the same key gives it its desk.

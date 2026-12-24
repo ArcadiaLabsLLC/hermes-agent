@@ -16,7 +16,7 @@ from typing import Any
 
 __layer__ = "models"
 
-__all__ = ["BeatRefused", "LauncherBeat", "LauncherState", "parse_beat"]
+__all__ = ["BeatRefused", "Handed", "LauncherBeat", "LauncherState", "parse_beat"]
 
 
 class LauncherState(StrEnum):
@@ -26,6 +26,15 @@ class LauncherState(StrEnum):
     SUSPENDED = "suspended"
     CLOSING_FOR_GAME = "closing_for_game"
     QUITTING = "quitting"
+
+
+class Handed(StrEnum):
+    """What became of a beat's ``game``."""
+
+    WATCHED = "watched"
+    #: It was watched and is over: a record with its session id is still here.
+    ENDED = "ended"
+    REFUSED = "refused"
 
 
 #: The states a ``game`` object may ride (§2: ``closing_for_game``, and hermes also accepts ``suspended``).

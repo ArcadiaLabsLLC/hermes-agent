@@ -93,13 +93,16 @@ class ReverseAccept:
     #: The phone's machine id, copied off the phone's device row here (bound at its pairing), so
     #: this computer's Eternia checks the phone's engine answers from it before it sends a request.
     machine_id: str = ""
+    #: Set only for a phone that let THIS phone in by a code: no pairing stands behind it here, so ``device_id`` is
+    #: this same account device id, and the accept stands until Eternia declines it or that phone's grant ends.
+    account_device_id: str | None = None
 
     def describe(self) -> dict[str, Any]:
         """The accept as a surface shows it."""
 
         return {"device_id": self.device_id, "computer_id": self.computer_id, "level": self.level,
                 "phone_install_id": self.phone_install_id, "accepted_at": self.accepted_at,
-                "machine_id": self.machine_id}
+                "machine_id": self.machine_id, "account_device_id": self.account_device_id}
 
 
 def _id_text(value: Any) -> str | None:
@@ -207,21 +210,25 @@ def _paired_here(store_root: Path | str, device_id: str) -> bool:
     return record is not None and not record.revoked and not record.expired
 
 
-def record_accept(store_root: Path | str, offer: ReverseOffer, *, machine_id: str) -> ReverseAccept:
+def record_accept(store_root: Path | str, offer: ReverseOffer, *, machine_id: str,
+                  by_code: bool = False) -> ReverseAccept:
     """Write down that this computer's owner accepted *offer*. One row per phone device.
 
-    *machine_id* is the phone's, read off its device row (never off the offer the phone sent)."""
+    *machine_id* is the phone's, read off its device row (never off the offer the phone sent). *by_code*: the offer is
+    another phone's answer to a code, and its ``device_id`` that phone's account device id."""
 
     machine = clean_machine_id(machine_id)
     if machine is None:
         raise ValueError(f"not a machine id: {machine_id!r}")
     accept = ReverseAccept(device_id=offer.device_id, computer_id=offer.computer_id, level=offer.level,
-                           phone_install_id=offer.phone_install_id, accepted_at=now_iso(), machine_id=machine)
+                           phone_install_id=offer.phone_install_id, accepted_at=now_iso(), machine_id=machine,
+                           account_device_id=offer.device_id if by_code else None)
     with _lock(store_root):
         rows = _rows(store_root)
         rows[accept.device_id] = {"computer_id": accept.computer_id, "level": accept.level,
                                   "phone_install_id": accept.phone_install_id,
-                                  "accepted_at": accept.accepted_at, "machine_id": machine}
+                                  "accepted_at": accept.accepted_at, "machine_id": machine,
+                                  **({"by_code": True} if by_code else {})}
         _write(store_root, rows)
     return accept
 
@@ -253,13 +260,16 @@ def list_accepts(store_root: Path | str) -> list[ReverseAccept]:
             # test_reverse_grant's retired-level test still lists a stored ``look`` accept.
             machine = clean_machine_id(row.get("machine_id"))
             # An accept with no machine id was written before the binding: dropped, no legacy.
-            if row.get("level") not in GRANT_LEVELS or machine is None or not _paired_here(store_root, device_id):
+            # MUTATION: ask a pairing of a by_code row too and test_a_phone_keeps_the_grant_it_got finds none.
+            stands = row.get("by_code") is True or _paired_here(store_root, device_id)
+            if row.get("level") not in GRANT_LEVELS or machine is None or not stands:
                 gone.append(device_id)
                 continue
             live.append(ReverseAccept(device_id=device_id, computer_id=str(row.get("computer_id") or ""),
                                       level=str(row["level"]),
                                       phone_install_id=str(row.get("phone_install_id") or ""),
-                                      accepted_at=str(row.get("accepted_at") or ""), machine_id=machine))
+                                      accepted_at=str(row.get("accepted_at") or ""), machine_id=machine,
+                                      account_device_id=device_id if row.get("by_code") is True else None))
         if gone:
             for device_id in gone:
                 rows.pop(device_id, None)

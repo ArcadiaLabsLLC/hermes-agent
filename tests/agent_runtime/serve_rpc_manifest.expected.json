@@ -135,6 +135,8 @@
     "runtime.gateway.reverse.decline",
     "runtime.gateway.reverse.grant",
     "runtime.gateway.reverse.held",
+    "runtime.gateway.reverse.introduce",
+    "runtime.gateway.reverse.join",
     "runtime.gateway.reverse.lanes",
     "runtime.gateway.reverse.offer",
     "runtime.gateway.reverse.reoffer",
@@ -496,7 +498,8 @@
       "folder",
       "correlation_id",
       "client_scope",
-      "review"
+      "review",
+      "without_chat"
     ],
     "runtime.batch.status": [
       "batch_id",

@@ -62,8 +62,6 @@ READ_METHOD_PARAMS: Mapping[str, tuple[str, ...]] = MappingProxyType({
 _BATCH = ("batch_id", "client_scope", "install_id", "owner")
 BATCH_METHOD_PARAMS = {
     "runtime.batch.status": _BATCH,
-    "runtime.batch.stop": tuple(sorted((*_BATCH, "lane", "request_id", "review_id"))),
-    "runtime.batch.release": (*_BATCH, "request_id", "review_id"),
 }
 
 

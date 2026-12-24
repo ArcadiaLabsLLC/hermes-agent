@@ -66,17 +66,28 @@ def owner_chat(persona_turns):  # noqa: F811
         assert turn.outcome == "completed" and len(model.requests) > asked
         return turn.session_id, model.requests[asked:]
 
-    return SimpleNamespace(says=says, authority=authority, model=model, home=authority.home)
+    return SimpleNamespace(says=says, seat=seat, authority=authority, model=model, home=authority.home)
+
+
+def _paired_channel(agent):
+    from agent_runtime.devices.hello_address import hello_fields
+    from agent_runtime.devices.serve_gateway_auth import mint_pairing_code, redeem_pairing_code
+    from agent_runtime.install_roots import roots
+    from agent_runtime.vocabulary import DEVICE_KIND_CHANNEL
+
+    root = roots.store_root()
+    code = mint_pairing_code(root, name="gw", kind=DEVICE_KIND_CHANNEL, bound_instances=[agent], client_scope="a" * 64)
+    return redeem_pairing_code(root, code.code, **hello_fields()).device_id
 
 
 def test_a_mark_opens_a_file_only_for_the_person_at_this_computer(owner_chat):
-    marks = _marks(owner_chat.home)
+    marks, channel = _marks(owner_chat.home), _paired_channel(owner_chat.seat)  # an unpaired one's message only waits
     session_id, asked = owner_chat.says(marks)
     assert _opened(asked, session_id) == {"heron words", "listing", "Attached Context", "Context Warnings",
                                           "heron.png"}
 
     for sender, author in ((_signed("eternia-messaging", "telegram", "42"), "messaging:telegram:42"),
-                           (_signed("eternia-channel", "", "gw"), "channel:gw"),
+                           (_signed("eternia-channel", "", channel), f"channel:{channel}"),
                            (_signed("eternia-agent", "far", "neko"), "agent:neko"), (None, "agent:neko"),
                            (_signed("eternia-room", "discussion", "guest"), "discussion:1"), (None, "discussion:1"),
                            (None, "schedule:daily"), (None, "work:row"), (_signed("eternia-lens", "", "m"), "lens:m"),

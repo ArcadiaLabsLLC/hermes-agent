@@ -53,15 +53,24 @@ def agent_add_instance(agent=None, workspace=None, count=None, *, requested_by_s
     from agent_runtime.chat_start import StaffRefused, staff_agent_instances
     from agent_runtime.vocabulary import chat_session_owner_instance_id
     from agent_runtime.agents import request_actor
+    from agent_runtime.chat_history import recall_reader
 
     session = str(requested_by_session or "").strip() or None
     # The asking agent instance, read off the turn's own chat session — never a param the model fills.
     # MUTATION: pass requested_by=None and test_the_tool_places_a_numbered_instance_that_names_the_asking_instance reddens.
     asker = request_actor(chat_session_owner_instance_id(session))
     wanted = 1 if count is None else count
+    asking = recall_reader(session)
+    if asking.unread:
+        # MUTATION: go on and test_no_agent_is_added_from_a_chat_that_does_not_read adds one whose chat is nobody's.
+        return json.dumps({"ok": False, "reason": "asking_chat_unread", "error":
+                           "Your own chat could not be read just now, so no agent was added. Try again in a moment; if "
+                           "it keeps happening, tell the person you work for."})
     try:
         answer = staff_agent_instances(
             agent, workspace=workspace, count=wanted, requested_by=asker, asking_session=session,
+            # MUTATION: leave it out and test_an_added_agents_chat_is_its_askers_accounts is in nobody's Chat history.
+            chat_account=(asking.thread_owner or {}).get("client_scope"),
         )
     except StaffRefused as exc:
         return json.dumps({"ok": False, "error": str(exc), "reason": exc.reason,

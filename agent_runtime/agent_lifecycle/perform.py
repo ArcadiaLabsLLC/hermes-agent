@@ -95,6 +95,9 @@ def perform_agent_place(
     ``spawned_by``: ``operator`` for the RPC door (the
     stamp it always wrote), the asking agent instance for the agent tool
     (``chat_start.staff``, RT-AGENTS-HAVE-A-TOOL-TO-ADD-AN-INSTANCE).
+
+    ``without_chat`` makes no chat root and answers ``default_chat_session_id: null``: the caller moves a saved chat
+    onto the seat next, which would leave the made one empty in the history for ever.
     """
 
     return AgentPlace(
@@ -235,7 +238,9 @@ class AgentCreate:
         # MUTATION: ask it too and test_an_add_where_you_may_only_read's first message finds no agent to answer it.
         if not self.call and self.requested_by == "operator":
             return None
-        return refuse_only_read(workspace.realm_id, workspace.id, scope=request.client_scope)
+        # An agent's own add is judged by this computer's account, which publishes it, whoever's chat asked.
+        # MUTATION: name the chat's and test_an_agents_own_add's agent, asked in another account's chat, is seated.
+        return refuse_only_read(workspace.realm_id, workspace.id, scope=request.client_scope if self.call else None)
 
     def intent(self) -> str:
         """What the press asked and who asked it: the same key with anything else here is refused."""
@@ -248,6 +253,7 @@ class AgentCreate:
             )],
             request.persona_id, request.source_instance_id, request.display_name,
             request.workspace_id, request.realm_id, request.placement_id, request.position, request.folder,
+            *(["without_chat"] if request.without_chat else []),
         ])
 
     def reserve(self) -> AgentCreateOutcome:
@@ -304,7 +310,7 @@ class AgentCreate:
         if refusal is None:
             seat = request.persona_instance_id if request.seated else None
             receipt.open(intent=self.intent(), instance_id=seat,
-                         session_id=persona_chat_session_id_for(seat) if seat else None)
+                         session_id=persona_chat_session_id_for(seat) if seat and not request.without_chat else None)
         return refusal
 
     def make_seated(self, fresh: bool) -> dict[str, Any] | AgentCreateOutcome:
@@ -413,4 +419,5 @@ class AgentPlace(AgentCreate):
             workspace_id=request.workspace_id,
             realm_id=request.realm_id,
             client_scope=request.client_scope,
+            without_chat=request.without_chat,
         )

@@ -76,6 +76,46 @@ def test_a_place_replays_its_key_without_a_second_instance(qa_persona):
     assert [i for i in _instances() if i != "personainst_qa"] == ["personainst_qa_agent_2"]
 
 
+def test_a_place_without_a_chat_leaves_none_in_the_history(qa_persona, monkeypatch):
+    """Eternia moves a saved chat onto the copy next: the copy's own would stay behind, empty."""
+    # Mutation: drop ``without_chat`` from ``AgentPlace.new_instance`` → the seat holds a chat and the list shows it.
+    from agent_runtime.agents import install_id
+    from agent_runtime.install_roots import ensure_install_identity, roots
+    from hermes_constants import get_hermes_home
+
+    mine = "a" * 64
+    monkeypatch.setenv("HERMES_HEAD_HOME", str(get_hermes_home()))
+    ensure_install_identity(roots.store_root())
+
+    def chats():
+        reply = serve_rpc.handle_request({
+            "jsonrpc": "2.0", "id": "l1", "method": "runtime.operator.conversation.list",
+            "params": {"install_id": install_id(), "client_scope": mine, "limit": 20}})
+        assert "result" in reply, reply
+        return [row["persona_instance_id"] for row in reply["result"]["conversations"]]
+
+    _seed_workspace()
+    bare = _params(display_name=None, idempotency_key="drop-1", placement_id="qa_agent_2", client_scope=mine,
+                   without_chat=True)
+    made = _place(bare)["result"]
+    seat = _instances()[made["persona_instance_id"]]
+    assert (made["default_chat_session_id"], seat.default_chat_session_id, chats()) == (None, None, [])
+    assert (seat.persona_id, seat.workspace_id, seat.spawned_by) == ("qa", WORKSPACE, "operator")
+    assert _actors()[made["actor_key"]].persona_id == "qa"
+    again = _place(bare)["result"]
+    assert (again["idempotent_replay"], again["default_chat_session_id"]) == (True, None)
+    # The same press may not ask for something else, and a new agent always has its chat.
+    asked = {**bare, "without_chat": False}
+    assert _place(asked)["error"]["data"]["reason"] == "idempotency_conflict"
+    for method, value in (("runtime.agent.place", "yes"), ("runtime.agent.create", True)):
+        refused = serve_rpc.handle_request({"jsonrpc": "2.0", "id": "r1", "method": method,
+                                            "params": _params(idempotency_key="drop-3", without_chat=value)})
+        assert refused["error"]["data"]["reason"] == "invalid_params"
+
+    with_one = _place(_params(display_name=None, idempotency_key="drop-2", client_scope=mine))["result"]
+    assert with_one["default_chat_session_id"] and chats() == [with_one["persona_instance_id"]]
+
+
 def test_a_place_finished_before_is_not_replayed_to_a_caller_refused_now(qa_persona, monkeypatch):
     # Mutation (red recorded 2026-12-22): drop the ``authorize_placement`` call in ``AgentPlace.authorize_access``
     # → the receipt answers a caller the action check refuses.
@@ -114,7 +154,7 @@ def test_the_place_verb_is_advertised_without_a_source_instance(qa_persona):
     assert "source_instance_id" not in params
     create = set(manifest["params"]["runtime.agent.create"])
     assert create - set(params) == {"source_instance_id", "request_id", "install_id"}
-    assert set(params) - create == {"review"}
+    assert set(params) - create == {"review", "without_chat"}
 
 
 def test_the_add_instance_twin_places_and_only_independent_agent_mints(qa_persona, capsys):

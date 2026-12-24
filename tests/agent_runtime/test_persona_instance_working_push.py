@@ -154,3 +154,19 @@ def test_a_caller_with_no_push_channel_is_refused(two_agents):
     reply = serve_rpc.handle_request({"jsonrpc": "2.0", "id": "s", "method": "runtime.persona.instance.subscribe",
                                       "params": {"workspace_id": WORKSPACE}})
     assert reply["error"]["data"]["reason"] == "no_push_channel"
+
+
+def test_a_side_question_lights_no_agent_but_still_guards_it(two_agents, monkeypatch, tmp_path):
+    """It runs beside the chats and names none, so its end is told to nobody: a light it set would stay on."""
+    from agent_runtime.agents import AgentStore, PersonaInstanceStore
+    from agent_runtime.agents.identity.persona_assignments import in_turn
+    from agent_runtime.store import OwnerChat, OwnerWork
+
+    _, _, talker, _ = two_agents
+    agent = PersonaInstanceStore().get(talker)
+    profile = AgentStore().get(agent.persona_id).hermes_profile or "default"
+    aside = OwnerWork((OwnerChat(profile, tmp_path, ""),))
+    monkeypatch.setattr(in_turn, "shown_work", lambda: aside)
+    monkeypatch.setattr(in_turn, "owner_work", lambda: aside)
+    assert not any(_working().values())
+    assert in_turn.agent_in_turn(agent)

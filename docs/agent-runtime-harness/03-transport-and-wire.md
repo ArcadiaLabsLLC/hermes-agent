@@ -717,7 +717,10 @@ Each answer adds `identity {request_id, target, profile, changed_fields, idempot
 **Making and placing.** `runtime.agent.create` makes a new agent, and places it when a `workspace_id` is
 given. `runtime.agent.place` places one that exists. Send one of them per gesture, never both. Each takes an
 `idempotency_key` or a `request_id`, not both, and a repeat returns the same ids with
-`idempotent_replay: true`. `runtime.agent.duplicate` copies an agent, and `runtime.agent.delete` deletes such a copy and nothing else
+`idempotent_replay: true`. Both also make the agent's first chat (`default_chat_session_id`). A caller that moves a
+saved chat onto the new copy next (`chat_owner.move`) sends `without_chat: true` to `runtime.agent.place`: the copy
+gets none, the answer names none (null), and no empty chat stays behind in the history. `runtime.agent.duplicate` copies an agent, and `runtime.agent.delete` deletes such a copy
+and nothing else
 (`shipped_agent`, `not_a_copy`, `held_by_realm`, `instance_active`).
 `runtime.agent.retire` takes one placement off the map ([06](06-office-and-board.md)). `agent_name_taken`
 and `agent_name_required` guard names.

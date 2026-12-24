@@ -5,11 +5,11 @@ The door of the fork feature ``supervision``: upstream code, the serve's RPC met
 import only the names in ``__all__``; the modules here import one another, never this door. Its modules:
 
 - ``contract``: parses the ``launcher_beat`` op.
-- ``policy``: the pure transition table (Quit vs crash vs hang, the restart budget).
+- ``policy``: the pure transition table (Quit vs crash vs hang, the owed return, the restart budget).
 - ``relaunch``: the process I/O: identity, the one-pid kill, the detached spawn.
 - ``watchdog``: wires the policy to the parent watch and the beat clock.
 - ``game_watch``: watches a handed-over game, resumed after a harness restart.
-- ``play_sessions``: the records handed back at least once, deleted only by the ack, capped.
+- ``play_sessions``: the records handed back at least once until the ack, capped.
 - ``locations``: where supervision keeps its files under the store root.
 
 The surface is served lazily (PEP 562, ``lazy_door``) so importing the door loads nothing until a name is read.

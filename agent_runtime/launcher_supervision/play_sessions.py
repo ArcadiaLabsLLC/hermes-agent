@@ -3,16 +3,18 @@
 Manual: ``docs/agent-runtime-harness/09-multi-device-runtime.md`` § The runtime outlives the launcher
 (slice P1, row ``RT-PLAY-SESSION-HANDBACK``). The records are the game watch's own files
 (``game_watch.GameRecord`` in ``launcher_supervision_games_dir()``); this module only reads them out
-in §2's wire shape and deletes the ones the launcher acknowledged.
+in §2's wire shape and marks the ones the launcher acknowledged. Every watched game is offered, whether
+Eternia closed for it, crashed, quit or is still there.
 
-* **Pending** (:func:`pending`) — every record, oldest receipt first, as ``{session_id, game_id, ended_at,
-  last_seen_at, exit_code, outcome}``. Reading deletes nothing, so delivery is AT LEAST ONCE: the
-  launcher de-duplicates by ``session_id`` (decision 18). Hermes computes no duration.
-* **Ack** (:func:`ack`) — the only delete, and only of a record whose game has ENDED (``exited`` /
-  ``lost``): a ``still_running`` record is the live watch's state on disk (decision 15), so an ack of
-  one is kept and logged, and its end is handed back later.
+* **Pending** (:func:`pending`) — every record not yet acked, oldest receipt first, as ``{session_id,
+  game_id, ended_at, last_seen_at, exit_code, outcome}``. Reading ends nothing, so delivery is AT LEAST
+  ONCE: the launcher de-duplicates by ``session_id`` (decision 18). Hermes computes no duration.
+* **Ack** (:func:`ack`) — ends the offer, and only of a record whose game has ENDED (``exited`` / ``lost``).
+  The record stays, marked, so a repeated beat does not watch the session again. A ``still_running`` record
+  is the live watch's state on disk (decision 15), so an ack of one is kept and logged, and its end is
+  handed back later.
 * **The cap** (:func:`prune`, decision 17) — at most :data:`MAX_RECORDS` records and none older than
-  :data:`MAX_AGE_SECONDS`, oldest ended record dropped first, each drop logged with its session id.
+  :data:`MAX_AGE_SECONDS`, acked ones dropped first, then the oldest ended, each drop logged with its id.
   It runs when a new game is watched and on every pending read. A still-running record is never
   dropped (it is the watch itself).
 """
@@ -22,11 +24,12 @@ from __future__ import annotations
 import logging
 import time
 from collections.abc import Iterable
+from dataclasses import replace
 from typing import Any
 
 from agent_runtime.launcher_supervision.locations import launcher_supervision_games_dir
 from agent_runtime.vocabulary import safe_id
-from agent_runtime.launcher_supervision.game_watch import GameRecord, load_records
+from agent_runtime.launcher_supervision.game_watch import GameRecord, _write_game_record, load_records
 
 __layer__ = "lanes"
 
@@ -82,7 +85,7 @@ def prune(now: float | None = None) -> list[str]:
                         record.game_id or "-", record.outcome)
     kept = [record for record in records if record.session_id not in dropped]
     over = len(kept) - MAX_RECORDS
-    for record in kept:
+    for record in sorted(kept, key=lambda record: not record.acked):
         if over <= 0:
             break
         if record.active or not _delete(record):
@@ -95,26 +98,26 @@ def prune(now: float | None = None) -> list[str]:
 
 
 def pending(now: float | None = None) -> list[dict[str, Any]]:
-    """Every record still held, in the wire shape, oldest receipt first; nothing is deleted but the cap's drops."""
+    """Every record not yet acked, in the wire shape, oldest receipt first; nothing is deleted but the cap's drops."""
 
     prune(now)
-    return [wire_record(record) for record in load_records()]
+    return [wire_record(record) for record in load_records() if not record.acked]
 
 
 def ack(session_ids: Iterable[str]) -> list[str]:
-    """Forget the named records whose game has ended; the deleted session ids. An unknown id is a no-op."""
+    """Stop offering the named records whose game has ended; their session ids. An unknown id is a no-op."""
 
     wanted = {safe_id(sid) for sid in session_ids if isinstance(sid, str) and sid}
-    deleted: list[str] = []
+    done: list[str] = []
     for record in load_records():
-        if record.session_id not in wanted:
+        if record.session_id not in wanted or record.acked:
             continue
         if record.active:
             logger.info(PLAY_SESSION_RECEIPT, "play_session_ack_kept_running", record.session_id,
                         record.game_id or "-", record.outcome)
             continue
-        if _delete(record):
-            deleted.append(record.session_id)
+        if _write_game_record(replace(record, acked=True)):
+            done.append(record.session_id)
             logger.info(PLAY_SESSION_RECEIPT, "play_session_acked", record.session_id,
                         record.game_id or "-", record.outcome)
-    return deleted
+    return done
