@@ -30,7 +30,7 @@ class _FakePopen:
         self.calls.append(kwargs)
         if self.refuse is not None and kwargs.get("creationflags", 0) & BREAKAWAY:
             raise self.refuse
-        return SimpleNamespace(pid=4242, argv=argv, kwargs=kwargs)
+        return SimpleNamespace(pid=4242, argv=argv, kwargs=kwargs, wait=lambda: 0)
 
 
 @pytest.fixture
@@ -45,7 +45,7 @@ def _flags(popen: _FakePopen) -> list[int]:
 def test_the_relaunch_breaks_away_when_the_job_allows_it(monkeypatch, windows):
     popen = _FakePopen()
     monkeypatch.setattr(_subprocess_compat.subprocess, "Popen", popen)
-    assert relaunch.spawn_detached(["launcher"], {}) == 4242
+    assert relaunch.spawn_detached(["launcher"], {}).pid == 4242
     assert _flags(popen) == [_subprocess_compat.windows_detach_flags()]
     assert _flags(popen)[0] & BREAKAWAY
 
@@ -55,7 +55,7 @@ def test_a_refused_breakaway_relaunches_inside_the_job(monkeypatch, windows):
     refused.winerror = 5  # ERROR_ACCESS_DENIED, as CreateProcess reports it (set by hand off Windows)
     popen = _FakePopen(refuse=refused)
     monkeypatch.setattr(_subprocess_compat.subprocess, "Popen", popen)
-    assert relaunch.spawn_detached(["launcher"], {}) == 4242
+    assert relaunch.spawn_detached(["launcher"], {}).pid == 4242
     assert _flags(popen) == [_subprocess_compat.windows_detach_flags(),
                              _subprocess_compat.windows_detach_flags_without_breakaway()]
 
@@ -71,7 +71,7 @@ def test_off_windows_the_relaunch_starts_a_new_session(monkeypatch):
     monkeypatch.setattr(_subprocess_compat, "IS_WINDOWS", False)
     popen = _FakePopen()
     monkeypatch.setattr(_subprocess_compat.subprocess, "Popen", popen)
-    assert relaunch.spawn_detached(["launcher"], {"HERMES_HOME": "x", "PATH": "p"}) == 4242
+    assert relaunch.spawn_detached(["launcher"], {"HERMES_HOME": "x", "PATH": "p"}).pid == 4242
     (call,) = popen.calls
     assert call["start_new_session"] is True and "creationflags" not in call
     assert "HERMES_HOME" not in call["env"]

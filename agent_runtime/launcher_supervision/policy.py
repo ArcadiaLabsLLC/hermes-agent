@@ -7,7 +7,8 @@ that crashes, or hangs 45 awake seconds while ``running``, is relaunched from it
 first kills that one pid — after a 2 s / 10 s / 30 s backoff, at most :data:`RESTART_LIMIT` times per
 rolling :data:`RESTART_WINDOW_SECONDS`; the next one drains ``launcher_restart_limit`` instead. A
 relaunch no beat answers within :data:`RELAUNCH_BEAT_SECONDS` awake seconds counts as failed and
-spends the budget again. ``quitting``, ``closing_for_game``, ``supervise: false`` and a ``suspended``
+spends the budget again, unless the started launcher still runs or ended with code 0 (:func:`_came_up`).
+``quitting``, ``closing_for_game``, ``supervise: false`` and a ``suspended``
 launcher handed a ``game`` keep W1's rows: a runtime started with ``--parent-pid`` (``bound``) drains,
 any other records. A runtime no launcher ever beat to behaves as it did before this module existed.
 
@@ -114,6 +115,7 @@ class Record(StrEnum):
     HUNG = "hung"
     CONNECTION_DROPPED = "connection_dropped"
     RELAUNCH_FAILED = "relaunch_failed"
+    RELAUNCH_UNLINKED = "relaunch_unlinked"
     RESTART_LIMIT = "restart_limit"
     GAME_ENDED = "game_ended"
 
@@ -320,10 +322,20 @@ def on_connection_dropped(state: SupervisionState) -> tuple[SupervisionState, li
     return state, [Decision(Record.CONNECTION_DROPPED)]
 
 
-def on_tick(state: SupervisionState, wall: float, *,
-            ending: bool = False) -> tuple[SupervisionState, list[Decision]]:
+def _came_up(state: SupervisionState, pid: int, code: int | None) -> tuple[SupervisionState, list[Decision]]:
+    """The started launcher ``pid`` is there and only has no link (one that uses no agent opens none), or it ended with
+    code 0: it handed over to one that was open already, or was closed. No failure, so nothing is started over it. One
+    that runs is from now on what a ``--parent-pid`` is before its first beat: a bound runtime ends with it."""
+    runs = pid if code is None else None
+    return (replace(state, last_beat=None, watched_pid=runs, relaunch_awaiting=None, owed=None),
+            [Decision(Record.RELAUNCH_UNLINKED, retarget_pid=runs)])
+
+
+def on_tick(state: SupervisionState, wall: float, *, ending: bool = False,
+            started: tuple[int, int | None] | None = None) -> tuple[SupervisionState, list[Decision]]:
     """One beat-clock tick at wall-clock ``wall``: advance the awake clock, then judge hang and quit grace. A runtime
-    that is ``ending`` judges no silence: its launcher has let go of it and beats to the next one."""
+    that is ``ending`` judges no silence: its launcher has let go of it and beats to the next one. ``started``: the pid
+    of the last relaunch and the code it ended with (``None``: it runs)."""
 
     if state.last_tick_wall is None:
         return replace(state, last_tick_wall=wall), []
@@ -336,6 +348,9 @@ def on_tick(state: SupervisionState, wall: float, *,
     if beat is None:
         return state, []
     if not ending and awaiting is not None and awaiting >= RELAUNCH_BEAT_SECONDS:
+        # MUTATION: leave this out and test_a_relaunched_eternia_that_only_has_no_link reddens.
+        if started is not None and not started[1]:
+            return _came_up(state, *started)
         return _budgeted(state, Record.RELAUNCH_FAILED, state.owed or RelaunchReason.CRASHED, wall)
     if (not ending and beat.state is LauncherState.RUNNING and not state.hang_recorded and state.watched_pid is not None
             and state.awake_since_beat >= HANG_SECONDS):

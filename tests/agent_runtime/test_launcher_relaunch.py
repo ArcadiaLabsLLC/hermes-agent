@@ -14,6 +14,7 @@ import subprocess
 import sys
 import threading
 import time
+from types import SimpleNamespace
 
 import pytest
 
@@ -139,7 +140,7 @@ class _Relauncher:
         self.spawned.append(list(argv))
         self.environs.append(dict(environ))
         self.spawn_done.set()
-        return 4242
+        return SimpleNamespace(pid=4242, poll=lambda: 1)
 
 
 class _Effects:
@@ -244,6 +245,54 @@ def test_an_unreadable_launcher_environment_relaunches_only_where_the_serves_is_
         assert "event=relaunch_no_environment" in caplog.text
 
 
+# An Eternia that uses no agent opens no link. MUTATION: drop ``_came_up``'s call in ``policy.on_tick`` -> the first three
+# red (more starts, and a drain); give the pid no watch -> "never links" reds; count any exit as handed over -> "breaks" reds.
+@pytest.mark.parametrize(("code", "then", "starts", "ends"), [
+    ("time.sleep(60)", "links", 2, []),  # it links late and crashes: brought back as ever
+    ("time.sleep(60)", "never links", 1, ["parent_exited"]),  # its own exit ends the runtime that is bound to it
+    ("sys.exit(0)", None, 1, []),  # handed over to one that is open, or closed
+    ("sys.exit(3)", None, 3, ["launcher_restart_limit"]),
+], ids=["links late", "never links", "handed over", "breaks"])
+def test_a_relaunched_eternia_that_only_has_no_link_is_neither_doubled_nor_drained(monkeypatch, code, then, starts, ends):
+    monkeypatch.setattr(policy, "BACKOFF_SECONDS", (0.0, 0.0, 0.0))
+    monkeypatch.setattr(policy, "RELAUNCH_BEAT_SECONDS", 0.2)
+    children = []
+
+    class _Starts(_Relauncher):
+        def spawn(self, argv, environ):
+            children.append(relaunch.spawn_detached([sys.executable, "-c", f"import sys, time; {code}"], os.environ))
+            if then is None:
+                children[-1].wait(10)  # it has ended before it is asked, however slowly this machine starts it
+            return children[-1]
+
+    def until(holds):
+        end = time.monotonic() + 5
+        while not holds() and time.monotonic() < end:
+            time.sleep(0.01)
+        assert holds()
+
+    effects = _Effects()
+    first = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)"])
+    watchdog = LauncherWatchdog(parent_pid=first.pid, effects=effects, tick_seconds=0.02, relauncher=_Starts(),
+                                poll_seconds=0.02).start()
+    try:
+        watchdog.beat(_beat(pid=first.pid))
+        first.kill()
+        first.wait()
+        until(lambda: children and (effects.drained or watchdog.state.relaunch_awaiting is None))
+        if then:
+            assert (len(children), children[0].poll(), effects.drained) == (1, None, [])
+            if then == "links":
+                watchdog.beat(_beat(pid=children[0].pid))
+            children[0].kill()
+        until(lambda: (len(children), effects.drained) == (starts, ends))
+        assert len(watchdog.state.relaunches) == starts  # one for each start, none for the missing link
+    finally:
+        watchdog.stop()
+        for child in [first, *children]:
+            child.kill()
+
+
 def test_the_budget_survives_a_harness_restart(monkeypatch):
     monkeypatch.setattr(policy, "BACKOFF_SECONDS", (3600.0, 3600.0, 3600.0))  # never fires in the test
     first = _watchdog(_Relauncher(), _Effects())
@@ -312,9 +361,9 @@ def test_a_real_spawn_carries_the_relaunch_flag_and_no_hermes_env(tmp_path, monk
     # lazy-install kill-switch to every rebuilt child env; lifted here so the child sees only what
     # relaunch_env hands it (the stand-in installs nothing).
     monkeypatch.delenv("HERMES_DISABLE_LAZY_INSTALLS", raising=False)
-    pid = relaunch.spawn_detached(relaunch.relaunch_argv(str(launcher), "crashed", start_hidden=True),
-                                  {**os.environ, "HERMES_HOME": str(tmp_path)})
-    assert pid
+    started = relaunch.spawn_detached(relaunch.relaunch_argv(str(launcher), "crashed", start_hidden=True),
+                                      {**os.environ, "HERMES_HOME": str(tmp_path)})
+    assert started
     deadline = time.monotonic() + 10
     while not out.exists() and time.monotonic() < deadline:
         time.sleep(0.05)
@@ -334,8 +383,6 @@ def test_a_hidden_beat_starts_hidden_except_after_a_game(reason, hidden_flag):
 
 
 def test_an_administrators_hermes_and_an_ordinary_one_name_the_same_sign_in(monkeypatch):
-    from types import SimpleNamespace
-
     split = {"ordinary": (30, "admin", 3), "admin": (20, "ordinary", 2), "unsplit": (30, None, 1)}
     readable = True
 
