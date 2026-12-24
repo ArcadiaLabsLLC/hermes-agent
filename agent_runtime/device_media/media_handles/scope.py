@@ -59,14 +59,10 @@ def build_media_scope(
 ) -> MediaScope:
     """Derive, right now, the set of artifacts a chat-reading caller may fetch.
 
-    The local half is the media the saved chats declare, read from the session store
-    (``chat_media_messages``: the newest ``max_messages`` declaring messages, newest first, in every
-    chat store).
+    The local half is the media the saved chats declare: the newest ``max_messages`` declaring messages of every chat
+    store (``chat_media_messages``, which ``persons`` is handed on to).
     Never raises: a store that cannot be read yields an EMPTY scope, and an empty scope refuses
     every handle.
-
-    ``persons=False`` leaves out what a person's own messages declare: another device reads those by name, so it has no
-    reference to join on.
 
     ``remote_completions`` (Stage P4) is the SECOND source: stored cross-install
     dispatch completions carrying the ``reference → handle`` maps paired

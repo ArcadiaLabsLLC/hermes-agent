@@ -31,7 +31,7 @@ _SQL = (
 
 def chat_media_messages(*, limit: int, persons: bool = True) -> tuple[list[tuple[str, str]], bool]:
     """``([(session_id, text), ...], truncated)``: at most ``limit`` declaring messages, newest first; ``persons``:
-    those a person wrote too."""
+    those a person wrote too, which another device reads by name and so has no reference to join on."""
 
     rows: list[Any] = []
     truncated = False
