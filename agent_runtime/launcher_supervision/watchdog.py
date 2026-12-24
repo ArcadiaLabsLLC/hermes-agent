@@ -133,6 +133,8 @@ class LauncherWatchdog:
         #: The verified launcher's pid and the environment read from it then (``None``: unreadable).
         self._launcher_environ: tuple[int, dict[str, str] | None] | None = None
         self._spawner_pid = parent_pid
+        #: The launcher this runtime started last: its handle, so a reused pid is never taken for it.
+        self._started: Any = None
         self._tick_seconds = tick_seconds
         self._clock = clock
         self._poll_seconds = poll_seconds
@@ -255,9 +257,10 @@ class LauncherWatchdog:
     def _tick_once(self) -> None:
         if self.state.relaunch_awaiting is not None:
             self._hear_left_quit()
-        ending = not self._effects.may_relaunch()
+        ending, last = not self._effects.may_relaunch(), self._started
+        started = None if last is None else (last.pid, last.poll())
         with self._lock:
-            self._state, decisions = policy.on_tick(self._state, self._clock(), ending=ending)
+            self._state, decisions = policy.on_tick(self._state, self._clock(), ending=ending, started=started)
         self._apply(decisions)
 
     def _ensure_ticker(self) -> None:
@@ -323,20 +326,21 @@ class LauncherWatchdog:
                     self._state = policy.on_signed_out(self._state)
                 self._save_facts()
                 return
+            self._started = None
             environ = self._relaunch_environ(beat.pid)
             if environ is None:
                 logger.warning(RELAUNCH_RECEIPT, "relaunch_no_environment", reason.value, beat.pid, "-", "-")
                 return
             argv = relaunch_argv(beat.executable, reason.value, start_hidden=not beat.window_visible)
-            new_pid = self._relauncher.spawn(argv, environ)
+            self._started = started = self._relauncher.spawn(argv, environ)
             if returning:
                 with self._lock:
                     if self._state.last_beat is beat:  # not when it has beaten already
-                        self._state = policy.on_returned(self._state, started=new_pid is not None)
+                        self._state = policy.on_returned(self._state, started=started is not None)
                 self._save_facts()
                 self._ensure_ticker()  # a start that failed is retried by the clock
-        logger.info(RELAUNCH_RECEIPT, "relaunched" if new_pid else "relaunch_unspawned", reason.value,
-                    beat.pid, new_pid or "-", "-")
+        logger.info(RELAUNCH_RECEIPT, "relaunched" if started else "relaunch_unspawned", reason.value,
+                    beat.pid, started.pid if started else "-", "-")
 
     def _relaunch_environ(self, pid: int) -> dict[str, str] | None:
         """The environment the launcher ``pid`` ran with, or ``None`` when this serve cannot know it."""
