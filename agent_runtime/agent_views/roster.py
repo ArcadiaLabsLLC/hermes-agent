@@ -11,11 +11,12 @@ workspace, or the :data:`UNSCOPED_RECENT_INSTANCES` most recently updated when u
 from __future__ import annotations
 
 from collections.abc import Iterable, Mapping
+from functools import cache
 from typing import Any
 
 from agent_runtime.agents import (
     AgentStore, agents_in_turn, ensure_persisted_personas, instances_by_identity, is_runtime_persona, offered,
-    persona_profiles, resolve_persona_instance_ids,
+    persona_profiles, profile_avatar_version, resolve_persona_instance_ids,
 )
 from agent_runtime.vocabulary import AgentPersona, PersonaInstance, looks_like_persona_instance_id
 from agent_runtime.agent_views.summary import persona_instance_list_row
@@ -96,7 +97,7 @@ def read_persona_instance_list(*, workspace_id: str | None = None, realm_id: str
     if readable is None:
         readable = readable_chat_ids((instance.default_chat_session_id for _, instance in agents),
                                      client_scope=client_scope)
-    rows = []
+    rows, avatar_version = [], cache(profile_avatar_version)  # one look per profile and list
     for agent_id, instance in agents:
         row = persona_instance_list_row(instance, _persona_for(instance, personas_by_id),
                                         roster=ensure_persisted_personas, instance_id=agent_id, in_turn=in_turn)
@@ -104,7 +105,7 @@ def read_persona_instance_list(*, workspace_id: str | None = None, realm_id: str
         if row["loaded_chat_session_id"] not in readable:
             row["loaded_chat_session_id"] = None
         # MUTATION: drop ``working`` and test_the_list_says_which_agent_is_mid_turn reddens.
-        rows.append(row)
+        rows.append({**row, "avatar_version": avatar_version(row["profile_id"])})
     return rows
 
 

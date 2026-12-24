@@ -26,7 +26,7 @@ runtime.persona.instance.list    ``{persona_instances: [{                     ``
 ``client_scope?``)               display_name, state,
                                  effective_model, character_assignment,
                                  workspace_id, updated_at, address,
-                                 working}]}`` — ``working`` is Hermes'
+                                 avatar_version, working}]}`` — ``working`` is Hermes'
                                  busy verdict (active lane or a chat turn
                                  in flight); ``.subscribe``
                                  (``workspace_id``, ``client_scope?``)
@@ -46,10 +46,10 @@ runtime.persona.instance.list    ``{persona_instances: [{                     ``
                                  canonical id or an alias of it)
 runtime.persona.list             ``{agents: [{persona_id, display_name,       ``agent_views.template_listing.
                                  profile_readiness, home_agent,               read_persona_list_with_new_profiles``
-                                 gateway_running, placements}],
+                                 gateway_running, avatar_version, placements}],
                                  available_personas: [{persona_id,
                                  display_name, profile_readiness,
-                                 gateway_running, placements}],
+                                 gateway_running, avatar_version, placements}],
                                  unlisted_instances}`` — few
                                  templates, so unscoped; a placement is
                                  ``{persona_instance_id, workspace_id}``

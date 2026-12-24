@@ -279,3 +279,36 @@ def test_a_list_or_detail_call_refuses_a_bad_param(method, params):
     reply = _call(method, params)
     assert reply["error"]["code"] == -32602
     assert reply["error"]["data"]["reason"] == ("invalid_request" if method == "runtime.realm.get" else "invalid_params")
+
+
+def test_a_list_row_says_when_its_picture_changed(seeded):
+    from hermes_cli.profiles import get_profile_dir
+
+    def rows():
+        personas = _result("runtime.persona.list")
+        placed = _result("runtime.persona.instance.list")["persona_instances"]
+        return [*(row for key in ("agents", "available_personas") for row in personas[key] if row["persona_id"] == "qa"),
+                next(row for row in placed if row["display_name"] == "Placed Agent"),  # it has a profile of its own
+                next(row for row in placed if row["display_name"] == "Busy Agent")]  # and this one none
+
+    homes = [get_profile_dir(name) for name in ("qa", rows()[2]["profile_id"])]
+    pictures = [home / "assets" / "avatar.png" for home in homes]
+
+    def versions():
+        agent, template, placed, bare = (row["avatar_version"] for row in rows())
+        assert agent == template and bare is None
+        return agent, placed
+
+    assert versions() == (None, None)
+    seen = []
+    for drawn in (b"one", b"two", b"three"):  # the first two are of one size
+        for picture in pictures:
+            picture.parent.mkdir(exist_ok=True)
+            picture.write_bytes(drawn)
+        seen.append(versions())
+        assert versions() == seen[-1]
+    for one in zip(*seen):
+        assert None not in one and len(set(one)) == 3
+    for picture in pictures:
+        picture.unlink()
+    assert versions() == (None, None)
