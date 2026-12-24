@@ -179,7 +179,7 @@ def _persona_definition_store_drift_items(
     ids = published_realm_persona_ids(
         realm, workspaces, records, office_persona_ids=_office_publish_scan(workspaces, visibility=visibility).persona_ids
     )
-    bodies = local_persona_bodies(ids, records=records)
+    bodies = local_persona_bodies(ids, records=records, realm_id=realm_id)
     baseline = read_persona_config_baseline(realm_id)
     items: list[StoreDriftItem] = []
     for persona_id in sorted(bodies):
@@ -327,7 +327,7 @@ def _persona_instance_store_drift_items(
             continue
         current_ids.add(instance.id)
         base_hash = baseline.get(instance_baseline_key(instance.id))
-        body = shared_instance_body(project_persona_instance(instance), visibility.local_ids)
+        body = shared_instance_body(project_persona_instance(instance, realm_id=realm_id), visibility.local_ids)
         # A replica the pull minted with an edge dropped (its parent is absent here) is counted
         # against the realm's body, read from the pull's own ledger — never as a local change
         # nobody made (RT-REALM-PULL-SHOWS-AN-UNTOUCHED-AGENT-AS-CHANGED).

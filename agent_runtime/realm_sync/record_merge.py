@@ -96,6 +96,10 @@ def _same(left: Any, right: Any) -> bool:
     return json.dumps(left, sort_keys=True, default=str) == json.dumps(right, sort_keys=True, default=str)
 
 
+def _record_bytes(record: dict[str, Any]) -> bytes:
+    return json.dumps(record, indent=2, sort_keys=True, default=str).encode("utf-8")
+
+
 def _hash(record: dict[str, Any], name: str) -> str | None:
     return json.dumps(record[name], sort_keys=True, default=str) if name in record else None
 
@@ -264,6 +268,15 @@ def _load_record(data: bytes) -> dict[str, Any] | None:
     return value if isinstance(value, dict) else None
 
 
+def _with_own_skills(record: dict[str, Any], mine: dict[str, Any] | None, realm_id: str) -> dict[str, Any]:
+    """``record`` and this machine's own links to skills of its other realms, which a publish never ships."""
+    from agent_runtime.realm_families import keep_other_realms_skills
+
+    team = record.get("skills")
+    skills = keep_other_realms_skills(team, (mine or {}).get("skills"), realm_id)
+    return record if skills == team else {**record, "skills": sorted(skills or ())}
+
+
 def merge_record_pull(realm_id: str, artifact: RealmSyncArtifact, team: bytes) -> bytes:
     """The bytes the pull writes for one workspace or realm record: ``team`` (the team copy, reconciled)
     merged field-wise with this machine's file against the baseline. Records the baseline and the hold.
@@ -284,22 +297,29 @@ def merge_record_pull(realm_id: str, artifact: RealmSyncArtifact, team: bytes) -
     local = _load_record(artifact.destination.read_bytes()) if artifact.destination.is_file() else None
     if remote is None:
         return team
+    from agent_runtime.realm_families import without_other_realms
+
+    shared = without_other_realms(remote, realm_id)
+    if shared != remote:
+        remote, team = shared, _record_bytes(shared)
     if local is None or base is None:
         baselines[key] = remote
         _write_baseline(realm_id, baselines)
-        return team
-    result = merge_record(kind, local, remote, base)
+        merged = _with_own_skills(remote, local, realm_id)
+        return team if merged is remote else _record_bytes(merged)
+    result = merge_record(kind, without_other_realms(local, realm_id), remote, base)
     baselines[key] = result.baseline
     _write_baseline(realm_id, baselines)
     if result.held:
         _write_hold(realm_id, kind, record_id, result.held)
     else:
         _clear_hold(realm_id, kind, record_id)
-    if _same(result.merged, remote):
+    merged = _with_own_skills(result.merged, local, realm_id)
+    if _same(merged, remote):
         return team
-    if _same(result.merged, local):
+    if _same(merged, local):
         return artifact.destination.read_bytes()
-    return json.dumps(result.merged, indent=2, sort_keys=True, default=str).encode("utf-8")
+    return _record_bytes(merged)
 
 
 # --- the publish ---------------------------------------------------------------------------------
@@ -318,8 +338,7 @@ def keep_team_fields(realm_id: str, artifacts: list[RealmSyncArtifact]) -> list[
         if record is None:
             out.append(artifact)
             continue
-        record = _with_team_values(record, held)
-        out.append(replace(artifact, content=json.dumps(record, indent=2, sort_keys=True, default=str).encode("utf-8")))
+        out.append(replace(artifact, content=_record_bytes(_with_team_values(record, held))))
     return out
 
 
@@ -378,7 +397,7 @@ def resolve_record_hold(realm_id: str, key: str, *, take: str, dry_run: bool = F
         record = _load_record(destination.read_bytes()) if destination.is_file() else None
         if record is None:
             raise RecordHoldResolveError("not_found", f"{key} is not on this machine")
-        record = _with_team_values(record, held)
+        record = _with_own_skills(_with_team_values(record, held), record, realm_id)
         from utils import atomic_json_write
         atomic_json_write(destination, record, indent=2, sort_keys=True, default=str)
     baselines = _read_baseline(realm_id)

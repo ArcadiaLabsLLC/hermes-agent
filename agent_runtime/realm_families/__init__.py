@@ -9,6 +9,7 @@ applier) and ``realms``: upstream code, the serve's RPC methods and every other 
 - ``level_sync``: a workspace's level as a synced family.
 - ``map_sync``: the map catalogue as a synced family.
 - ``flow_graph_sync``: the operator's canvas as a synced projection.
+- ``other_realms``: what a realm's copy may say of the publisher's other realms: nothing.
 - ``persona_config_projection``: the portable persona-definition projection a publish ships.
 - ``persona_config_local``: this machine's persona config reads (the raw ``config.yaml`` overrides, the resolved
   records).
@@ -43,6 +44,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "body_as_pulled": "agent_runtime.realm_families.persona_instance_sync.pull",
     "flow_graph_def_hash": "agent_runtime.realm_families.flow_graph_sync",
     "instance_baseline_key": "agent_runtime.realm_families.persona_instance_sync.sidecars",
+    "keep_other_realms_skills": "agent_runtime.realm_families.other_realms",
     "level_document_hash": "agent_runtime.realm_families.level_sync",
     "level_document_row": "agent_runtime.realm_families.level_sync",
     "local_persona_bodies": "agent_runtime.realm_families.persona_config_projection",
@@ -113,6 +115,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "update_persona_instance_baseline_after_publish": "agent_runtime.realm_families.persona_instance_sync",
     "update_profile_artifact_baseline_after_publish": "agent_runtime.realm_families.profile_artifact_sync",
     "without_machine_reports": "agent_runtime.realm_families.workspace_slots_sync",
+    "without_other_realms": "agent_runtime.realm_families.other_realms",
 }
 
 __all__ = sorted(_LAZY_EXPORTS)
