@@ -200,7 +200,7 @@ def _raise_before_the_policy(_turn_runner):
 
 
 @pytest.mark.parametrize("why, refused, says", [
-    ("no provider", "provider_unavailable", "'fakeco' is not set up on this computer"),
+    ("no provider", "provider_unavailable", "fakeco is not set up on this computer"),
     ("no record", "turn_failed", "Something went wrong"),
     ("before the policy", "turn_failed", "Something went wrong"),
 ])
