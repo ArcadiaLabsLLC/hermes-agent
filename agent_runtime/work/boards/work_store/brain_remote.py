@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import re
 from contextlib import ExitStack
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
@@ -29,6 +30,7 @@ from agent_runtime.work.boards.work_store.board import (
     read_binding,
     workspace_boards,
 )
+from agent_runtime.work.boards.work_store.checked_out import branch_kept_here
 from agent_runtime.work.boards.work_store.brain_naming import free_brain_repo_name
 from agent_runtime.work.boards.work_store.brain_skeleton import _write_binding, this_machine
 from agent_runtime.work.boards.work_store.reasons import Reason, WorkRefused
@@ -103,7 +105,8 @@ def detach_left_remote(workspace_id: str, *, at: str, server_id: str | None = No
     The local copy is the member's (owner 2026-11-12), so its Work writes stay on this machine: the brain's git
     remotes at that URL are removed (history kept, ``branch.*`` upstreams with them), the folder is no longer the
     slot ``brain``'s, and the binding goes back to a local brain (no ``remote_url``, no declaration) recording
-    ``left_remote`` ``{url, at, head}``. Nothing of this leaves the machine: the slot document that declared the URL is
+    ``left_remote`` ``{url, at, head}``. Every task the board listed stays listed (:func:`branch_kept_here`); where
+    that cannot be made sure the receipt ``work.board_let_go`` says ``tasks_incomplete``. Nothing of this leaves the machine: the slot document that declared the URL is
     :func:`retire_left_slot`'s. The board is then the default
     board, ``local``: the writer advances the branch and pushes nowhere. Nothing promotes on its own, and
     ``remote_state`` does not offer it a remote (owner 2026-11-12): it stays on this machine until the member
@@ -134,10 +137,13 @@ def detach_left_remote(workspace_id: str, *, at: str, server_id: str | None = No
         for board in {str(board.checkout): board for board in boards}.values():
             # A write under way ends first; one that cannot be waited out refuses, and nothing was let go.
             held.enter_context(Writer(board, machine_id=this_machine()).admitted())
+        # MUTATION: take the remotes away first and test_a_let_go_board_lists_what_it_listed lists nothing.
+        boards = [_on_its_own_branch(board) for board in boards]
         for root in roots:
             _remove_remotes(root, urls)
         board = next((board for root in roots for board in boards if board.checkout == root), None)
-        head = str(run_git(["rev-parse", "HEAD"], repo=board.checkout, timeout=60).stdout).strip() if board else None
+        head = str(run_git(["rev-parse", f"refs/heads/{board.default_branch}"], repo=board.checkout,
+                           timeout=60).stdout).strip() if board else None
         # Written where no board was opened yet too: its first press makes a board of this machine's own.
         # MUTATION: write it for a board or a record alone and the computer that never opened it joins on its press.
         _write_binding(workspace_id, {
@@ -159,15 +165,29 @@ def detach_left_remote(workspace_id: str, *, at: str, server_id: str | None = No
     return urls[0] if boards else None
 
 
+def _on_its_own_branch(board: Board) -> Board:
+    """``board`` as this machine's own, over the branch that holds every task it listed."""
+
+    from agent_runtime.vocabulary import run_git
+
+    if board.local:
+        return board
+    branch, whole = branch_kept_here(run_git, board.checkout, board.default_branch)
+    receipts.emit("work.board_let_go", workspace_id=board.workspace_id, branch=branch, tasks_incomplete=not whole)
+    return replace(board, local=True, clone_url=None, default_branch=branch)
+
+
 def _keep_rows(workspace_id: str, other: Board) -> None:
     """The tasks listed from a second repository are appended to the board that stays: it is the only one listed now."""
 
     from agent_runtime.work.boards.work_store.brain_promotion import _append_rows
+    from agent_runtime.work.boards.work_store.writer import Writer
 
     kept = default_board(workspace_id)
     # MUTATION: skip the append and "joined it and made another" loses the task only its own repository had.
     held = ids_in_brain(kept)
     try:
+        other = replace(other, read_root=Writer(other, machine_id=this_machine()).sync())
         _append_rows(kept, other, workspace_id, [row for row in board_rows(other) if row.ref.id not in held])
     except WorkRefused as refused:
         receipts.emit("work.brain_fold_refused", workspace_id=workspace_id, reason=refused.reason.value,
