@@ -163,6 +163,8 @@ class SyncGit(Protocol):
     def fetch(self, auth: RealmSyncCredential | None, *, branch: str | None = None) -> FetchOutcome:
         """Fetch every remote ref, or only ``origin/<branch>`` (``EMPTY_REMOTE`` when it has none)."""
     def pull_fast_forward(self, auth: RealmSyncCredential | None) -> None: ...
+    def fast_forward(self, tip: str) -> None:
+        """Move the branch and its files to ``tip``, which is fetched already; refused where git would write over a file."""
     def merge_remote_theirs(self, auth: RealmSyncCredential | None) -> MergeOutcome:
         """Fetch and merge the upstream; where both sides changed the same lines, or one side deleted a file the
         other edited, the remote wins (``MergeOutcome.dropped`` names the latter)."""

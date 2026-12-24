@@ -131,7 +131,8 @@ class BinarySyncGit:
         return self._out("rev-parse", "-q", "--verify", f"{ref}^{{commit}}") or None
 
     def upstream(self) -> str | None:
-        return self._out("rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{u}") or None
+        name = self._out("rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{u}")
+        return None if name in ("", "@{u}") else name  # git echoes it while the branch it tracks was never fetched
 
     def set_upstream(self, branch: str) -> None:
         self._step("branch", f"--set-upstream-to=origin/{branch}")
@@ -168,7 +169,10 @@ class BinarySyncGit:
     def state(self) -> RepoState:
         conflicts = tuple(path for path in self._step("diff", "--name-only", "--diff-filter=U", "-z", check=False).split("\0") if path)
         ahead = behind = 0
-        if self.upstream():
+        # MUTATION: answer 0 for a clone with no commit and test_a_team_that_published_first_is_seen_and_pulled reddens.
+        if (upstream := self.upstream()) and not self.resolve("HEAD"):
+            behind = int(self._step("rev-list", "--count", upstream))
+        elif upstream:
             counts = self._step("rev-list", "--left-right", "--count", "HEAD...@{u}", check=False).split()
             if len(counts) == 2:
                 ahead, behind = int(counts[0]), int(counts[1])
@@ -250,7 +254,10 @@ class BinarySyncGit:
         self._step("fetch", extra=_credential_git_config(auth))
         from agent_runtime.realm_git.review_pin import verify_fetch
         verify_fetch(self, fetch_head=True)
-        self._step("merge", "--ff-only", "FETCH_HEAD")  # its filters and hooks never see the credential
+        self.fast_forward("FETCH_HEAD")
+
+    def fast_forward(self, tip: str) -> None:
+        self._step("merge", "--ff-only", tip)  # its filters and hooks never see the credential
 
     def merge_remote_theirs(self, auth: RealmSyncCredential | None) -> MergeOutcome:
         extra = _credential_git_config(auth)

@@ -58,6 +58,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "_realm_subtree": "agent_runtime.realm_git.realm_clone",
     "_redact_text": "agent_runtime.realm_git.git_redaction",
     "_refresh_remote_tracking": "agent_runtime.realm_git.git_plumbing",
+    "fetch_remote": "agent_runtime.realm_git.git_plumbing",
     "_reset_clone_to_team_copy": "agent_runtime.realm_git.git_plumbing",
     "_review_checkout": "agent_runtime.realm_git.realm_clone",
     "_sync_git_stdout": "agent_runtime.realm_git.git_program",

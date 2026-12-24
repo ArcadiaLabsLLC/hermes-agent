@@ -45,6 +45,7 @@ Stores and reviews:
   pull.
 - ``drift``: walks every family for unpublished local changes.
 - ``skill_swap``: replaces one skill's folder in the clone, and gives it its old one back after a kill halfway.
+- ``first_pull``: brings the team's copy into the clone, also when the two never shared a commit.
 - ``drift_items``: the drift words, the one drifted-item shape and each family's baseline key.
 - ``drift_counts``: the per-family unpublished-change count tables and the any-drift check.
 - ``level_drift``: the workspace level family's part of the drift walk.

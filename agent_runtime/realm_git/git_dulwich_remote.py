@@ -150,9 +150,8 @@ class DulwichRemoteSteps(DulwichMergeSteps):
                 head = symrefs.get(b"HEAD")
                 if head not in heads:
                     head = next((ref for ref in (HEADS + b"main", HEADS + b"master") if ref in heads),
-                                min(heads) if heads else head)
-                if head:
-                    repo.refs.set_symbolic_ref(b"HEAD", head)
+                                min(heads) if heads else head or HEADS + b"main")
+                repo.refs.set_symbolic_ref(b"HEAD", head)
                 if head in heads:
                     repo.refs[head] = heads[head]
                     section = (b"branch", head[len(HEADS):])
@@ -175,7 +174,14 @@ class DulwichRemoteSteps(DulwichMergeSteps):
             upstream = self._upstream(repo)
             if upstream is None:
                 raise failure(step, "There is no tracking information for the current branch.")
-            theirs, head, branch = repo.refs[upstream[0]], self._resolve(repo, "HEAD"), self._head_ref(repo)
+        self.fast_forward(upstream[1])
+
+    def fast_forward(self, tip: str) -> None:
+        step = ["pull", "--ff-only"]
+        with self._open() as repo:
+            theirs, head, branch = self._resolve(repo, tip), self._resolve(repo, "HEAD"), self._head_ref(repo)
+            if theirs is None:
+                raise failure(step, f"merge: {tip} - not something we can merge")
             if head == theirs or (head is not None and can_fast_forward(repo, theirs, head)):
                 return  # already up to date
             if head is not None and not can_fast_forward(repo, head, theirs):

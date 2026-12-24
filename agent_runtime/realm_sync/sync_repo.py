@@ -28,6 +28,7 @@ __all__ = [
     "_ensure_skill_folder_excludes",
     "_ensure_sync_repo",
     "_pull_remote_into_repo",
+    "pin_is_ours",
 ]
 
 
@@ -240,7 +241,16 @@ def _ensure_repo_gitattributes(repo: Path) -> None:
         return
 
 
-def _pull_remote_into_repo(repo: Path, *, credential: RealmSyncCredential | None = None) -> tuple[str, ...]:
+def pin_is_ours(repo: Path) -> bool:
+    """Whether the clone's ``.gitattributes`` is the one hermes writes."""
+
+    try:
+        return _REALM_SYNC_GITATTRIBUTES_MARKER in (repo / ".gitattributes").read_bytes()
+    except OSError:
+        return False
+
+
+def _pull_remote_into_repo(repo: Path, *, credential: RealmSyncCredential | None = None, tip: str | None = None) -> tuple[str, ...]:
     """``git pull``, past the one untracked file hermes itself writes.
 
     Fast-forward while the local branch only TRAILS the remote — the ordinary case. A branch
@@ -262,21 +272,22 @@ def _pull_remote_into_repo(repo: Path, *, credential: RealmSyncCredential | None
     commit brings the tracked one, and the pin is re-materialized after (a remote that tracks none
     gets the untracked copy back). A foreign untracked ``.gitattributes`` is left for git to refuse.
 
+    ``tip``: a commit that is here already; the branch goes to it and nothing is fetched.
+
     Answers the repository paths whose local change a diverged merge dropped for the team's copy
     (``_merge_remote``); ``()`` for a fast-forward.
     """
     path = repo / ".gitattributes"
-    try:
-        ours = path.is_file() and _REALM_SYNC_GITATTRIBUTES_MARKER in path.read_bytes()
-    except OSError:
-        ours = False
     git = sync_git(repo)
-    if ours and not git.is_tracked(".gitattributes"):
+    if pin_is_ours(repo) and not git.is_tracked(".gitattributes"):
         try:
             path.unlink()
         except OSError:
             pass
     try:
+        if tip is not None:
+            git.fast_forward(tip)
+            return ()
         if _git_state(repo)["ahead"]:
             return _merge_remote(repo, credential=credential)
         git.pull_fast_forward(credential)

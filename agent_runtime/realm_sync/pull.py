@@ -24,11 +24,12 @@ from agent_runtime.realm_kit import RealmMembershipProvider, RealmSyncError
 from agent_runtime.realm_membership import host_refusal_reported
 from agent_runtime.realm_membership import _authorize
 from agent_runtime.realm_git import _git_state, _has_remote, sync_git
-from agent_runtime.realm_sync.sync_repo import _ensure_sync_repo, _pull_remote_into_repo
+from agent_runtime.realm_sync.sync_repo import _ensure_sync_repo
+from agent_runtime.realm_sync.first_pull import pull_team_copy
 from agent_runtime.realm_git import _realm_subtree
 from agent_runtime.realm_sync.persona_artifacts import _artifacts_from_subtree
 from agent_runtime.realm_sync.artifacts import skill_folder_artifacts
-from agent_runtime.realm_sync.sidecar import _append_realm_sync_event, _sync_result, _write_sync_sidecar
+from agent_runtime.realm_sync.sidecar import _append_realm_sync_event, _sync_result, _timestamp_file, _write_sync_sidecar
 from agent_runtime.realm_sync.record_merge import held_record_keys
 from agent_runtime.realm_sync.pull_overwrite import _overwrite_generic_families
 from agent_runtime.realm_sync.secret_scan import _assert_no_secret_artifacts
@@ -100,11 +101,10 @@ def _pull_realm_sync(realm, repo: Path, *, dry_run: bool, credential, operation=
     git = _git_state(repo)
     if git["conflicts"]:
         raise RealmSyncError("sync_conflict", "Realm sync repo has unresolved git conflicts.", safe_details={"conflicts": git["conflicts"]})
-    # An adopted personal repo that is still EMPTY (no remote-tracking ref after the
-    # adopter's fetch, p10-work §2.6) has nothing to pull and no upstream to pull from.
     dropped: tuple[str, ...] = ()
-    if _has_remote(repo) and sync_git(repo).has_remote_refs():
-        dropped = _pull_remote_into_repo(repo, credential=credential)
+    if _has_remote(repo):
+        dropped = pull_team_copy(realm, repo, credential=credential, dry_run=dry_run,
+                                 published_before=bool(_timestamp_file(repo, "last_publish.txt")))
     subtree = _realm_subtree(repo, realm.id)
     artifacts = _artifacts_from_subtree(subtree)
     # The skills folder has no destination (the folder is their home), so its files are scanned beside the
