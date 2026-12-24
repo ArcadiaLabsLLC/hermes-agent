@@ -55,14 +55,3 @@ config_schema:
     type: number
     default: 300
     description: Ceiling on one charsheet image-provider call, in seconds; 0 or negative disables the bound
-  # Messaging (agent_runtime/messaging/): off by default everywhere; no bundle manifest sets it.
-  messaging_enabled:
-    type: bool
-    default: false
-    description: Run the messaging-platform bridge (Telegram) in this runtime's serve
-  messaging_default_persona:
-    type: str
-    description: Display name of the persona an unbound platform chat is offered first (optional)
-  messaging_telegram_api_base:
-    type: str
-    description: A local stand-in Telegram Bot API for a live check, as an origin (http://127.0.0.1:<port>); loopback only, since the bot token rides every request (unset = the real Bot API)

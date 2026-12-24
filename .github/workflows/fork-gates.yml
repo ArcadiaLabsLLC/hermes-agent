@@ -240,9 +240,9 @@ jobs:
             uv.lock
 
       # `--extra telegram`: upstream's `[all]` leaves python-telegram-bot out (pyproject.toml's 2026-05-12
-      # policy, upstream-owned, untouched), and without it the shim's stranger-before-media pin and the
-      # token and text log pins skip in silence. HERMES_REQUIRE_TELEGRAM_EXTRA turns that skip into a red
-      # here (RT-MESSAGING-TESTS-NEED-THE-MESSAGING-EXTRA; tests/agent_runtime/messaging/_telegram_extra.py).
+      # policy, upstream-owned, untouched), and without it the tests of an agent's own bot
+      # (tests/agent_runtime/test_agent_bots.py) skip in silence. HERMES_REQUIRE_TELEGRAM_EXTRA turns that skip into a red
+      # here (RT-MESSAGING-TESTS-NEED-THE-MESSAGING-EXTRA; tests/agent_runtime/telegram_extra.py).
       - name: Install test environment
         uses: ./.github/actions/retry
         with:
