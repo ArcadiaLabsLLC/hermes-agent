@@ -171,10 +171,12 @@ def test_an_agents_own_add_is_refused_by_what_the_serve_was_told(account, monkey
     from contextlib import contextmanager
     from types import SimpleNamespace
 
+    from agent_runtime.agent_lifecycle import perform_agent_place
     from agent_runtime.chat_start import staff_agent_instances
     from agent_runtime.realm_membership import ask_who_was_told
     from agent_runtime.serve import realm_only_read_on_the_serve
     from agent_runtime.serve.socket.serve_socket import cli_route, target
+    from tests.serve_authority import authorized_verb
 
     said = {account["realm"]: False}
 
@@ -200,6 +202,11 @@ def test_an_agents_own_add_is_refused_by_what_the_serve_was_told(account, monkey
     _say(said)  # told in this process too: asked in a chat of an account that cannot even read the realm
     elsewhere = staff_agent_instances("dev", workspace=TEAM, requested_by=account["team"], chat_account=STRANGER)
     assert elsewhere["stopped"]["reason"] == "role_insufficient" and _seats() == before
+    # The same ask from its terminal. MUTATION: judge it by ``client_scope`` in ``AgentCreate`` and it is seated.
+    typed = authorized_verb(perform_agent_place, "runtime.agent.place")(
+        {"persona_id": "dev", "workspace_id": TEAM, "idempotency_key": "typed", "client_scope": STRANGER},
+        requested_by=account["team"], agents_own=True)
+    assert typed.refusal.data["reason"] == "role_insufficient" and _seats() == before
     _say(None)
     stopped = add()["stopped"]
     assert stopped["reason"] == "role_insufficient" and "Tell the person" in stopped["message"] and _seats() == before
