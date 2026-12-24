@@ -48,7 +48,7 @@ A monitor is one closed JSON manifest (`manifest.py::read_manifest`): 1 to 4 fee
 - **No word of a page is stored, its key names included**, so an `http_html` read has no skeleton and its source counts as broken only after three shape faults in a row.
 - A page is read up to 1 MiB and only what is complete in that part is used; no product data in it is `too_large`.
 - `robots.txt` is read first (`sources/robots.py`), as `EterniaLens`, under the same address rules and never with the feed's sign-in. A 4xx other than 429 allows all; a server error, a 429, a redirect or no answer means the page is not read now. The rules are kept in memory for a day, the extra request is charged to the host's budget, and a crawl delay pauses the host.
-- The site's refusal is the reason (`robots_refused`, or `http_status` with its 403 or 429). It is never worked round: no other name, no captcha.
+- The site's refusal is the reason: `robots_refused`, `blocked` (403 or 451), `captcha` (a bot check, also one sent as an ordinary page), or `http_status` with its 429. It is never worked round: no other name, no captcha.
 
 ### Typed readings
 
@@ -71,7 +71,7 @@ A money feed may store its total: `(price + shipping) x (1 + tax)`, converted by
 ## Pacing
 
 - A failing feed backs off to at most 8 times its interval. While a deadline is ahead, the monitor's feeds are read at most a quarter of the remaining time apart, never under 5 s (`poller.py::_FeedClock.period`).
-- **One budget per host, shared by all monitors** (`host_budget.py`): 30 reads a minute for a public host, 120 for a private one, both root-config knobs (`settings.py`). A refused read is deferred, never dropped; a long defer records one `host_budget_deferred` gap. `Retry-After` on a 429 or 503 pauses the whole host, at most an hour.
+- **One budget per host, shared by all monitors** (`host_budget.py`): 30 reads a minute for a public host, 120 for a private one, both root-config knobs (`settings.py`). A refused read is deferred, never dropped; a long defer records one `host_budget_deferred` gap. A host is read by one reader at a time, and a preview spends from the same budget (`HostBudget.begin`): one that must wait asks nothing and answers `host_budget_deferred` with `retry_after_ms`. `Retry-After` on a 429 or 503 pauses the whole host, at most an hour.
 - `http_json` and `http_html` reads are conditional: a 304 repeats the last answer with reason `not_modified`, which is a reading and not a gap. Validators live in memory only. A feed given another source starts with fresh validators, recent values and backoff (`LensPoller._clock`), else a 304 would record the old source's value as the new one's.
 - After a stop, each polled feed not read in time gets one `watcher_offline` gap (`LensPoller.catch_up`).
 

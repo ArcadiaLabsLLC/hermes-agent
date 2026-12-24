@@ -1,8 +1,8 @@
 """The ``http_html`` poll source: GET a shop's page, take the price or the stock it states.
 
 It reads what the site gives any reader that says its name: the page as sent, no script run, no
-browser. The site's own refusal ends the read and is the reason (``robots_refused``, or
-``http_status`` with its 403 / 429); it is never worked round.
+browser. The site's own refusal ends the read and is the reason (``robots_refused``,
+``blocked``, ``captcha``, or ``http_status`` with its 429); it is never worked round.
 
 ``robots.txt`` is read first, through the same transport and so under the same address rules, and
 never with the feed's sign-in. A site without one (any 4xx but 429) allows all; a server error, no
@@ -21,10 +21,16 @@ from ..feed import PageField, feed_address, listing_currency
 from .product_data import product_answer
 from .robots import Robots, read_robots
 from .transport import (
-    MAXIMUM_RETRY_AFTER_MS, Reach, ReadReason, ReadResult, Validators, fetch, replayed, unavailable,
+    MAXIMUM_RETRY_AFTER_MS, REFUSING_STATUSES, Reach, ReadReason, ReadResult, Validators, fetch, replayed,
+    unavailable,
 )
 
 __layer__ = "lanes"
+
+#: Words that stand only in the pages bot checks send in place of the one asked for. A captcha beside a
+#: shop's own form has none of them.
+_BOT_CHECKS = (b"_cf_chl_opt", b"captcha-delivery.com", b"px-captcha", b"Incapsula incident ID",
+               b"/errors/validateCaptcha")
 
 
 def read(feed: dict[str, Any], *, headers: dict[str, str], reach: Reach, client: Any = None,
@@ -66,11 +72,15 @@ def _page(feed: dict[str, Any], url: str, *, headers: dict[str, str], reach: Rea
     answer, failed = fetch(url, headers={**headers, "Accept": "text/html, application/xhtml+xml"},
                            reach=reach, client=client, validators=validators, keep_start=True)
     if failed is not None:
+        if failed.reason is ReadReason.HTTP_STATUS and failed.http_status in REFUSING_STATUSES:
+            return replace(failed, reason=ReadReason.BLOCKED)
         return replayed(failed, validators)
     source = feed["source"]
     # Prices, currencies and schema.org words are ASCII in every encoding a page is sent in.
     value, reason = product_answer(answer.body.decode("utf-8", "replace"), field=PageField(source["field"]),
                                    item=source.get("item"), currency=listing_currency(feed))
+    if reason is ReadReason.NO_PRODUCT_DATA and any(word in answer.body for word in _BOT_CHECKS):
+        return unavailable(ReadReason.CAPTCHA, answer.http_status)
     if answer.cut and reason is ReadReason.NO_PRODUCT_DATA:
         reason = ReadReason.TOO_LARGE
     result = ReadResult(value=value, reason=reason, http_status=answer.http_status)

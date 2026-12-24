@@ -30,6 +30,7 @@ Its modules:
 from __future__ import annotations
 
 from dataclasses import replace
+from datetime import UTC, datetime
 from typing import Any, Callable, Collection, Sequence
 
 from agent_runtime.upstream_doors import private_addresses_allowed
@@ -37,7 +38,7 @@ from agent_runtime.upstream_doors import private_addresses_allowed
 from ..feed import (
     SEALED_ONLY_FEED_KINDS, FeedKind, ReadingRefusal, fx_feed_id, outlier_refused, total_cost, typed_reading,
 )
-from ..host_budget import host_key, is_private_reader
+from ..host_budget import HostBudget, host_key, is_private_reader, shared_budget
 from . import command, http_html, http_json, prometheus, sql_readonly
 from .transport import Reach, ReadReason, ReadResult, Validators, unavailable
 
@@ -88,13 +89,16 @@ def _needs_seal(feed: dict[str, Any], reach: Reach) -> bool:
 
 
 def read_feed_source(feed: dict[str, Any], *, owner: str | None, client: Any = None,
-                     sealed: bool = False, approved: Collection[str] = (),
+                     sealed: bool = False, approved: Collection[str] = (), budget: HostBudget | None = None,
                      validators: Validators | None = None) -> ReadResult:
     """``sealed`` is True only for a read of a SEALED manifest (the poller): a command feed
     runs from nothing else, so a draft's preview never executes a proposed argv, and a private
     address is asked from nothing else, so no proposal reads the operator's own network before a
     person says yes (``private_needs_seal``). ``approved`` names the :func:`private_hosts` the
     monitor's sealed revision already reads, which its next draft's preview may ask.
+
+    With ``budget`` the read is one of its host's: when it may not start now nothing is asked, and the
+    answer is ``host_budget_deferred`` with the time to wait. The poller asks its budget itself.
 
     ``validators`` makes a :data:`CONDITIONAL_KINDS` read conditional (the poller's, per
     feed); other kinds ignore them."""
@@ -128,10 +132,20 @@ def read_feed_source(feed: dict[str, Any], *, owner: str | None, client: Any = N
     extra: dict[str, Any] = {"reach": reach} if kind in _HTTP_KINDS else {}
     if validators is not None and kind in CONDITIONAL_KINDS:
         extra["validators"] = validators
+    key = None if budget is None else host_key(feed)
+    if key is not None:
+        started = datetime.now(UTC)
+        wait_ms = budget.begin(key, started, private=is_private_reader(feed))
+        if wait_ms:
+            return replace(unavailable(ReadReason.HOST_BUDGET_DEFERRED), retry_after_ms=wait_ms)
+    result = unavailable(ReadReason.SOURCE_FAILED)
     try:
         result = reader(feed, headers=headers, client=client, **extra)
     except Exception:
-        return unavailable(ReadReason.SOURCE_FAILED)
+        return result
+    finally:
+        if key is not None:
+            budget.finish(key, started, reads=result.host_reads, retry_after_ms=result.retry_after_ms)
     if owner is None and not sealed and result.reason in _ADDRESS_REFUSALS and _needs_seal(feed, reach):
         return unavailable(ReadReason.PRIVATE_NEEDS_SEAL)
     return result
@@ -159,12 +173,14 @@ def preview_reads(manifest: dict[str, Any], *, owner: str | None, client: Any = 
                   approved: Collection[str] = ()) -> dict[str, ReadResult]:
     """One read per feed, typed as the poller would store it, in manifest order. A preview
     is of a manifest that is not sealed, so a command feed answers ``not_sealed`` and a private
-    address outside ``approved`` ``private_needs_seal``.
+    address outside ``approved`` ``private_needs_seal``. It spends from the same host budget as the
+    watcher, and a read that must wait answers how long instead of waiting.
 
     A converting feed's rate is this preview's own read of its rate feed (W5); the
     outlier guard has no history in a preview, so it abstains."""
 
-    raw = {feed["id"]: read_feed_source(feed, owner=owner, client=client, approved=approved)
+    raw = {feed["id"]: read_feed_source(feed, owner=owner, client=client, approved=approved,
+                                       budget=shared_budget())
            for feed in manifest["feeds"]}
     feeds = {feed["id"]: feed for feed in manifest["feeds"]}
     out: dict[str, ReadResult] = {}

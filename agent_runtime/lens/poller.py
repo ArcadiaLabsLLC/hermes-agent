@@ -59,7 +59,7 @@ from typing import Any, Callable
 
 from .episode import EPISODE_WRITE_ATTEMPTS, Episode, EpisodeState, observe
 from .feed import is_push_feed
-from .host_budget import HostBudget, host_key, is_private_reader
+from .host_budget import HostBudget, host_key, is_private_reader, shared_budget
 from .missed_deadlines import continues_missed, record_missed_deadlines, recorded_deadline
 from .rules import CLOCK_FORMS, DEADLINE_FORMS, RuleForm, Verdict, continuity_limit, evaluate, rule_feed_ids, source_broken_rule_id
 from .sources import read_feed_source
@@ -212,7 +212,7 @@ class LensPoller:
         drops it; a defer past the continuity limit records one ``host_budget_deferred`` gap."""
 
         key = host_key(feed)
-        if key is None or self._budget().take(key, now, private=is_private_reader(feed)):
+        if key is None or self._budget().begin(key, now, private=is_private_reader(feed)) == 0:
             clock.deferred_since = None
             return True
         if clock.deferred_since is None:
@@ -225,24 +225,19 @@ class LensPoller:
         return False
 
     def _budget(self) -> HostBudget:
-        if self.host_budget is None:
-            from .settings import lens_setting
-
-            self.host_budget = HostBudget(public_per_minute=lens_setting("host_reads_per_minute_public"),
-                                          private_per_minute=lens_setting("host_reads_per_minute_private"))
-        return self.host_budget
+        return shared_budget() if self.host_budget is None else self.host_budget
 
     def _read(self, store: LensStore, monitor_id: str, manifest: dict[str, Any], feed: dict[str, Any],
               now: datetime) -> None:
-        clock = self._clock(monitor_id, feed)
-        result = read_feed_source(feed, owner=store.owner_of(monitor_id), client=self.client,
-                                  sealed=True, validators=clock.validators)
+        clock, key, result = self._clock(monitor_id, feed), host_key(feed), None
+        try:
+            result = read_feed_source(feed, owner=store.owner_of(monitor_id), client=self.client,
+                                      sealed=True, validators=clock.validators)
+        finally:
+            if key is not None:
+                self._budget().finish(key, now, reads=1 if result is None else result.host_reads,
+                                      retry_after_ms=None if result is None else result.retry_after_ms)
         received = self.clock()
-        key = host_key(feed)
-        if result.retry_after_ms is not None and key is not None:
-            self._budget().pause(key, now + timedelta(milliseconds=result.retry_after_ms))
-        if result.host_reads > 1 and key is not None:
-            self._budget().charge(key, result.host_reads - 1)
         self._record(store, monitor_id, manifest, feed, result, observed=now, received=received,
                      history=list(clock.recent))
         if result.value is not None:
