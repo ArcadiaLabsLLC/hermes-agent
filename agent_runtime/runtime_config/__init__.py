@@ -70,7 +70,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "harness_settings": "agent_runtime.runtime_config.harness_settings",
     "knobs": "agent_runtime.runtime_config.knobs",
     "configuration_at": "agent_runtime.runtime_config.loader",
-    "filled_from_the_install": "agent_runtime.runtime_config.loader",
     "load_agent_runtime_config": "agent_runtime.runtime_config.loader",
     "load_root_runtime_config": "agent_runtime.runtime_config.loader",
     "loader": "agent_runtime.runtime_config.loader",
