@@ -616,6 +616,9 @@ def _resolve_agent_model_runtime(model_override, provider_override) -> tuple[str
         # A pick's key belongs to the address the pick resolved; the server that serves the alias
         # now is called with the key resolved for it.
         overrides.pop("api_key", None)
+    from agent_runtime.providers import key_may_go  # fork seam: a key goes to no address a chat stored without it
+    if not key_may_go(overrides.get("base_url"), overrides.get("api_key") or resolution.runtime.get("api_key")):
+        overrides.pop("base_url")
     resolution.runtime.update({k: v for k, v in overrides.items() if v})
     if any(overrides.values()):
         _rederive_per_model_route(model, resolution.runtime)
