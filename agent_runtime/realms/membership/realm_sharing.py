@@ -4,7 +4,7 @@ from __future__ import annotations
 from agent_runtime.agents import AgentStore, PersonaInstanceStore, agent_path, persona_instance_path
 from agent_runtime.realms.membership.skill_repoint import repoint_agent_skill
 from agent_runtime.realms.membership.skill_share import (
-    copy_skill_into_realm, realm_folder_skills, share_skill_into_realm, skill_share_plan,
+    as_published, copy_skill_into_realm, realm_folder_skills, share_skill_into_realm, skill_share_plan,
 )
 from agent_runtime.realms.membership.skill_links import link_sides, replace_linked
 from agent_runtime.store import WorkspaceStore, workspace_path
@@ -54,7 +54,9 @@ def sync_link(scope, p, credential):
     trees = tree_digest(sides.source), tree_digest(sides.target)
     revision = seal("link", scope.key, str(sides.pointer), str(sides.source), str(sides.target), *trees)
     result = scope.result() | {"from": skill_pointer_row(sides.pointer), "to": skill_pointer_row(sides.held),
-                               "dry_run": p["dry_run"], **sides.difference(*trees)}
+                               "dry_run": p["dry_run"], **sides.difference(*trees),
+                               # MUTATION: answer False and a preview hides what no version of the realm can give back.
+                               "unpublished": not as_published(sides.held, sides.target)}
     if p["dry_run"]:
         if "expected_link_revision" in p:
             invalid("expected_link_revision")

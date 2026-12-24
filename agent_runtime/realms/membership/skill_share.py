@@ -194,15 +194,23 @@ def share_skill_into_realm(pointer: SkillPointer, realm_id: str, *, repoint_agen
     return SkillShared(pointer, new, agents, workspaces)
 
 
-def holds_the_persons_text(pointer: SkillPointer, package: Path) -> bool:
-    """Whether the realm skill in ``package`` is as it was published, or as the person last saved it."""
+def as_published(pointer: SkillPointer, package: Path) -> bool:
+    """Whether the realm skill in ``package`` is as its realm's last version holds it (the drift walk's answer)."""
     from agent_runtime.realm_git import realm_skills_dir
     from agent_runtime.realm_sync import skill_store_drift_items
 
     realm = _realm_or_refused(pointer.realm_id or "")
     slug = package.relative_to(realm_skills_dir(realm)).as_posix()
-    return all(item.item_key != slug for item in skill_store_drift_items(realm.id)) or person_saved(
-        realm.id, slug, skill_folder_content(package))
+    return all(item.item_key != slug for item in skill_store_drift_items(realm.id))
+
+
+def holds_the_persons_text(pointer: SkillPointer, package: Path) -> bool:
+    """Whether the realm skill in ``package`` is as it was published, or as the person last saved it."""
+    from agent_runtime.realm_git import realm_skills_dir
+
+    realm = _realm_or_refused(pointer.realm_id or "")
+    return as_published(pointer, package) or person_saved(
+        realm.id, package.relative_to(realm_skills_dir(realm)).as_posix(), skill_folder_content(package))
 
 
 def copy_skill_into_realm(pointer: SkillPointer, realm_id: str, *, verify: Callable) -> SkillShared:
@@ -219,4 +227,4 @@ def copy_skill_into_realm(pointer: SkillPointer, realm_id: str, *, verify: Calla
     return SkillShared(pointer, new, 0, 0)
 
 
-__all__ = ["SkillShared", "copy_skill_into_realm", "holds_the_persons_text", "package_to_share", "realm_folder_skills", "repointed_skill_list", "share_skill_into_realm", "skill_share_plan"]
+__all__ = ["SkillShared", "as_published", "copy_skill_into_realm", "holds_the_persons_text", "package_to_share", "realm_folder_skills", "repointed_skill_list", "share_skill_into_realm", "skill_share_plan"]

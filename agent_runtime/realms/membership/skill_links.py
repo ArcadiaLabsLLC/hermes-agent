@@ -9,9 +9,6 @@ own publish sends it.
 from __future__ import annotations
 
 import functools
-import logging
-import shutil
-import tempfile
 from collections.abc import Callable
 from dataclasses import dataclass
 from enum import StrEnum
@@ -21,7 +18,9 @@ from typing import Any
 from agent_runtime.realm_git import changed_files, realm_skills_dir, shown_diff, skill_folder_content
 from agent_runtime.realm_kit import copied_skills, note_person_saved, note_skill_origin
 from agent_runtime.realms.membership.skill_share import holds_the_persons_text, package_to_share
-from agent_runtime.skills import SkillGrantReason, SkillGrantRefused, resolve_skill_pointer, share_refusal
+from agent_runtime.skills import (
+    SkillGrantReason, SkillGrantRefused, resolve_skill_pointer, share_refusal, skill_pointer_folder,
+)
 from agent_runtime.store import RealmStore
 from agent_runtime.vocabulary import SkillPointer, SkillPointerError, parse_skill_pointer, skill_pointer_row
 
@@ -63,11 +62,20 @@ def linked_skills(readable: Callable[[str], bool | None]) -> dict[str, Any]:
 
 def _skill_holds(pointer: SkillPointer) -> tuple[bool, str | None]:
     """Whether the skill is there, and what it holds (None when it does not read)."""
+    _whole(pointer)
     resolution = resolve_skill_pointer(pointer)
     candidate = resolution.candidate
     if candidate is None or candidate.skill_dir is None:
         return resolution.status != "missing", None
     return True, skill_folder_content(candidate.skill_dir)
+
+
+def _whole(pointer: SkillPointer) -> None:
+    """The folder ``pointer`` leads into misses no skill that a sync cut off halfway took away."""
+    from agent_runtime.realm_sync import put_back_interrupted
+
+    if (skills := skill_pointer_folder(pointer)) is not None:
+        put_back_interrupted(skills)
 
 
 def _link_state(copy: SkillPointer, origin: SkillPointer, then: Any) -> LinkState | None:
@@ -116,6 +124,8 @@ def link_sides(pointer: SkillPointer, realm_id: str) -> LinkSides:
             break
     else:
         raise SkillGrantRefused(SkillGrantReason.SKILL_NOT_LINKED, "these two skills are not linked copies")
+    _whole(pointer)
+    _whole(held)
     source, target = package_to_share(pointer), package_to_share(held)
     refusal = share_refusal(pointer.skill, source)
     if refusal is not None:
@@ -124,36 +134,17 @@ def link_sides(pointer: SkillPointer, realm_id: str) -> LinkSides:
 
 
 def replace_linked(sides: LinkSides, verify: Callable, source_tree: list, target_tree: list) -> None:
-    """The written side holds the other's files. Its old folder stays until the new one is verified, and comes back
-    when anything fails."""
-    persons = holds_the_persons_text(sides.pointer, sides.source)
-    directory = Path(tempfile.mkdtemp(dir=sides.target.parent, prefix=".syncing-"))
-    staged, replaced = directory / "package", directory / "replaced"
-    try:
-        shutil.copytree(sides.source, staged, symlinks=True)
-        verify(staged, source_tree)
-        verify(sides.target, target_tree)
-        sides.target.rename(replaced)
-        try:
-            staged.rename(sides.target)
-            verify(sides.target, source_tree)
-            verify(sides.source, source_tree)
-        except Exception:
-            if sides.target.exists():
-                sides.target.rename(staged)
-            replaced.rename(sides.target)
-            raise
-    finally:
-        # The old folder is cleared away only beside its verified replacement, or once it is back.
-        if sides.target.exists():
-            try:
-                shutil.rmtree(directory)
-            except OSError:
-                logging.getLogger(__name__).warning("Skill sync cleanup pending for %s", directory.name)
-    content = skill_folder_content(sides.target)
+    """The written side holds the other's files, or what it held when anything fails (``realm_sync.swap_skill_folder``)."""
+    from agent_runtime.realm_sync import swap_skill_folder
+
+    skills = realm_skills_dir(RealmStore().get(sides.held.realm_id or ""))
+    skill = sides.target.relative_to(skills).as_posix()
+    # Read before the swap: what somebody writes right after it is no longer what was shown.
+    persons, content = holds_the_persons_text(sides.pointer, sides.source), skill_folder_content(sides.source)
+    swap_skill_folder(skills, skill, sides.source, verify_new=lambda folder: verify(folder, source_tree),
+                      verify_old=lambda folder: verify(folder, target_tree))
     # MUTATION: note it as the person's whatever it was and test_a_sync_brings_one_side_in_step_and_publishes_nothing
     # asks nobody about an agent's text.
     if persons:
-        realm = RealmStore().get(sides.held.realm_id or "")
-        note_person_saved(realm.id, sides.target.relative_to(realm_skills_dir(realm)).as_posix(), content)
+        note_person_saved(sides.held.realm_id or "", skill, content)
     note_skill_origin(sides.copy.realm_id or "", sides.copy.skill, sides.origin, content)

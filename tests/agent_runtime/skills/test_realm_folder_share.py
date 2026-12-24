@@ -279,6 +279,7 @@ def test_a_sync_brings_one_side_in_step_and_publishes_nothing(linked, known):
         _git(repo, "commit", "-m", "v2")
     asked = reviewed("runtime.realm.skills.list", dict(realm_id=second.id)) | {"pointer": f"realm/{first.id}/review"}
     shown = call("skills.sync", **asked, dry_run=True)["result"]
+    assert shown["unpublished"] is False
     assert shown["files"] == 2 and [row["path"] for row in shown["diff"]] == ["SKILL.md", "notes.md"]
     assert "-v1" in shown["diff"][0]["text"] and "+v2" in shown["diff"][0]["text"]
     copy = realm_skills_dir(second) / "review"
@@ -292,14 +293,16 @@ def test_a_sync_brings_one_side_in_step_and_publishes_nothing(linked, known):
     assert status["unpublished_changes"] is True  # the realm's own publish sends it
     assert [row["skill"] for row in status["agent_skills"]] == ([] if known else ["review"])
 
+    # What the sync wrote was never published, and neither is what the person writes now.
+    assert call("skills.sync", **asked, dry_run=True)["result"]["unpublished"] is True
     _skill(realm_skills_dir(second), "review", "v3")  # and the other way
     assert "result" in _rpc("runtime.realm.skills.sync", realm_id=first.id, pointer=f"realm/{second.id}/review")
     assert "v3" in manifest.read_text(encoding="utf-8")
 
 
 def test_a_sync_is_refused_once_either_side_moved(linked, monkeypatch):
-    """KILLING MUTATION: skip the comparison with what was shown, or the check of the new folder -> it is written."""
-    from agent_runtime.realms.membership import realm_sharing, skill_links
+    """KILLING MUTATION: skip the comparison with what was shown, or judge the old folder before it is moved -> what
+    was written since is lost."""
     from tests.agent_runtime.realm_reviews import call
 
     first, second, _repo = linked
@@ -313,26 +316,59 @@ def test_a_sync_is_refused_once_either_side_moved(linked, monkeypatch):
         stale = ready()
         _skill(folder, "review", text)
         assert call("skills.sync", **stale)["error"]["data"]["reason"] == "row_changed"
-    pressed, copytree = ready(), skill_links.shutil.copytree
+    pressed, rename = ready(), Path.rename
 
-    def half(source, staged, **kwargs):
-        copytree(source, staged, **kwargs)
-        (staged / "SKILL.md").write_text("half", encoding="utf-8")
+    def written_just_before(folder, to):  # an agent writes after the last look, before the old folder is moved away
+        if folder == ours / "review" and to.name == "replaced":
+            _skill(ours, "review", "just now")
+        return rename(folder, to)
 
-    read, reads = realm_sharing.tree_digest, []
-
-    def late(folder):  # the new folder no longer holds what was shown, once it stands where the old one was
-        reads.append(folder)
-        return read(folder) if len(reads) < 5 else None
-
-    for module, name, fault in ((skill_links.shutil, "copytree", half), (realm_sharing, "tree_digest", late)):
-        with monkeypatch.context() as patch:
-            patch.setattr(module, name, fault)
-            assert call("skills.sync", **pressed)["error"]["data"]["reason"] == "row_changed"
-    assert "mine" in (ours / "review" / "SKILL.md").read_text(encoding="utf-8")
+    with monkeypatch.context() as patch:
+        patch.setattr(Path, "rename", written_just_before)
+        assert call("skills.sync", **pressed)["error"]["data"]["reason"] == "row_changed"
+    assert "just now" in (ours / "review" / "SKILL.md").read_text(encoding="utf-8")
     assert [path.name for path in ours.iterdir()] == ["review"]
 
     _skill(theirs, "other", "x")
     _skill(ours, "other", "y")
     apart = _rpc("runtime.realm.skills.sync", realm_id=second.id, pointer=f"realm/{first.id}/other")
     assert apart["error"]["data"]["reason"] == "skill_not_linked"
+
+
+def test_a_sync_cut_off_between_its_renames_loses_no_skill(linked, monkeypatch):
+    """KILLING MUTATION: put nothing back -> the realm's next publish would send a deletion."""
+    import shutil
+
+    from agent_runtime.realm_sync import skill_store_drift_items
+    from agent_runtime.realms.membership import realm_sharing
+
+    first, second, _repo = linked
+    _skill(realm_skills_dir(first), "review", "v2")
+    skill, read = realm_skills_dir(second) / "review", realm_sharing.tree_digest
+
+    def drift():  # a real clone keeps the scratch folder out of git; this one is bare of that
+        return [item.kind for item in skill_store_drift_items(second.id) if item.item_key == "review"]
+
+    def killed(folder):
+        if folder.name == "replaced":
+            raise KeyboardInterrupt
+        return read(folder)
+
+    def cut_off():
+        params = reviewed("runtime.realm.skills.sync", dict(realm_id=second.id, pointer=f"realm/{first.id}/review"))
+        with monkeypatch.context() as patch, pytest.raises(KeyboardInterrupt):
+            patch.setattr(realm_sharing, "tree_digest", killed)
+            serve_rpc.handle_request({"jsonrpc": "2.0", "id": "t", "method": "runtime.realm.skills.sync", "params": params})
+        assert not skill.exists()
+
+    cut_off()
+    assert drift() == [] and "v1" in (skill / "SKILL.md").read_text(encoding="utf-8")
+    assert [path.name for path in skill.parent.iterdir()] == ["review"]
+    cut_off()
+    assert _rpc("runtime.skills.links.list")["result"]["links"][0]["state"] == "origin_changed"
+    cut_off()
+    _skill(skill.parent, "review", "made since")
+    assert drift() == ["changed"]
+    assert "made since" in (skill / "SKILL.md").read_text(encoding="utf-8")
+    shutil.rmtree(skill)
+    assert drift() == ["removed"]  # the person's own deletion stays one

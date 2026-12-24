@@ -29,6 +29,7 @@ from agent_runtime.realm_sync.level_drift import level_store_drift_items
 from agent_runtime.realm_sync.lens_recipe_drift import lens_recipe_store_drift_items
 from agent_runtime.realm_sync.publish_scans import _office_publish_scan
 from agent_runtime.realm_sync.artifacts import _flow_graph_projection
+from agent_runtime.realm_sync.skill_swap import put_back_interrupted
 
 __layer__ = "stores"
 __all__ = [
@@ -87,6 +88,7 @@ def skill_store_drift_items(realm_id: str) -> list[StoreDriftItem]:
         return []
     subtree_rel = f"realms/{roots.safe_path_token(realm.id)}"
     skills_rel = f"{subtree_rel}/skills"
+    put_back_interrupted(_realm_subtree(repo, realm.id) / "skills")  # or its skill would read as deleted
     git = sync_git(repo)
     changed = git.changed([skills_rel], untracked_all=True)
     if not changed:
