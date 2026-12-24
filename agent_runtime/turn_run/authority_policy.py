@@ -227,6 +227,61 @@ def _a_copy_that_is_here(seen, chat):
         raise
 
 
+def _is_with_a_guest(turn_runner, seen, chat):
+    """Whether the chat is with somebody who is not marked as the agent's owner; ends a turn none of them wrote."""
+    from agent_runtime import chat_binding
+    from agent_runtime.turn_run.guest_turn import keep_reply
+    from hermes_constants import get_hermes_home
+
+    ctx = turn_runner._ctx
+    guest = chat_binding.with_a_guest(get_hermes_home(), chat.root if chat is not None else {"source": ctx.source.platform.value})
+    # Nobody can write there from here (``acting_account``); this ends what was waiting when its person was unmarked, and
+    # what the gateway starts by itself.
+    # MUTATION: run it and test_a_guests_chat_takes_only_the_guests_words sends Ana the answer to it.
+    if guest and not _sent_from_an_app(turn_runner._approval_owner):
+        keep_reply(get_hermes_home(), ctx.source, None)
+        _refuse(seen, "chat_of_a_guest", "This is somebody else's chat with your agent, so nothing was sent. Write in a chat "
+                                         "of your own.")
+    if guest:
+        keep_reply(get_hermes_home(), ctx.source, {})  # nothing left of a turn before
+    return guest
+
+
+def _prepare(turn, seen):
+    """The turn made ready to run, or refused in words where its provider cannot be used."""
+    from agent_runtime.providers import refuse_an_unusable_chosen_credential, unsent_reason
+
+    request = turn.request
+    try:
+        # MUTATION: leave it out and test_a_used_up_sign_in_says_so's saved key is spent.
+        refuse_an_unusable_chosen_credential(request)
+        turn.prepare(turn.ledger)
+    except Exception as exc:  # asked here, where the install's keys are the ones read
+        # MUTATION: raise it as it is and test_a_provider_that_cannot_be_used's chat only says something went wrong.
+        if (unsent := unsent_reason(exc, request.provider)) is not None:
+            _refuse(seen, *unsent)
+        raise
+
+
+def _offer_its_tools(turn, turn_runner, guest):
+    """Sets the toolsets the turn is offered, and answers the tools it is refused."""
+    from agent_runtime.chat_tools import AllToolsBut
+    from agent_runtime.turn_run.guest_turn import TOOLS
+    from agent_runtime.turn_run.operator_turn_runtime import _blocked_tool_names_for_run, _enabled_toolsets_for_run
+
+    ctx, request = turn_runner._ctx, turn.request
+    # MUTATION: block by name and test_a_guest_only_talks's guest gets no turn at all.
+    blocked = AllToolsBut(TOOLS) if guest else _blocked_tool_names_for_run(request)
+    _leave_an_agent_built_with_other_tools(turn_runner, blocked)
+    turn.toolsets = _enabled_toolsets_for_run(request, turn.admitted_servers)
+    if turn.toolsets is not None and not guest and "bot_room" in (ctx.enabled_toolsets or ()):
+        turn.toolsets = [*turn.toolsets, "bot_room"]  # a hosted room member keeps the room's own tools
+    ctx.enabled_toolsets = turn.toolsets
+    # Union: what the authority already took away (a room's clarify) stays away.
+    ctx.disabled_toolsets = sorted({*(ctx.disabled_toolsets or ()), *(request.disabled_toolsets or ())}) or None
+    return blocked
+
+
 @contextmanager
 def _policy(turn_runner, run, record, lent, seen, held):
     """The persona's policy around the turn, composed with this chat's app functions already bound (the lane
@@ -239,16 +294,14 @@ def _policy(turn_runner, run, record, lent, seen, held):
     from agent_runtime.turn_run.authority_turn_facts import own_message, skipped_question_note
     from agent_runtime.chat_turn import chat_folder_path_for, chosen_folder
     from agent_runtime.turn_run.owner_suggestions import suggestion_after
-    from agent_runtime.chat_tools import AllToolsBut, bound_tool_block
-    from agent_runtime.turn_run.guest_turn import TOOLS, as_a_guest, keep_reply
+    from agent_runtime.chat_tools import bound_tool_block
+    from agent_runtime.turn_run.guest_turn import as_a_guest, keep_reply
     from agent_runtime.turn_run.operator_turn_policy import OperatorTurn
-    from agent_runtime.turn_run.operator_turn_runtime import _blocked_tool_names_for_run, _enabled_toolsets_for_run
     from agent_runtime.chat_turn import ProfileRunnerError
     from agent_runtime.turn_run.profile_runner.status import _binding_for_profile
     from agent_runtime.turn_run.profile_runner.workdir import _validate_workdir
     from agent_runtime.turn_run.submission_lends import lent_text
     from agent_runtime.chat_turn import sent_by_a_person
-    from agent_runtime.providers import refuse_an_unusable_chosen_credential, unsent_reason
     from gateway.session_authorities import active_authority
     from gateway.session_persistence import authority_persistence
     from gateway.session_policy import active_policy
@@ -258,16 +311,7 @@ def _policy(turn_runner, run, record, lent, seen, held):
     store = authority_persistence(active_authority(turn_runner._runner))
     chat = _claimed(seen, ctx, store)
     _refuse_a_chat_that_says_too_little(seen, store, chat)
-    guest = chat_binding.with_a_guest(get_hermes_home(), chat.root if chat is not None else {"source": ctx.source.platform.value})
-    # Nobody can write there from here (``acting_account``); this ends what was waiting when its person was unmarked, and
-    # what the gateway starts by itself.
-    # MUTATION: run it and test_a_guests_chat_takes_only_the_guests_words sends Ana the answer to it.
-    if guest and not _sent_from_an_app(turn_runner._approval_owner):
-        keep_reply(get_hermes_home(), ctx.source, None)
-        _refuse(seen, "chat_of_a_guest", "This is somebody else's chat with your agent, so nothing was sent. Write in a chat "
-                                         "of your own.")
-    if guest:
-        keep_reply(get_hermes_home(), ctx.source, {})  # nothing left of a turn before
+    guest = _is_with_a_guest(turn_runner, seen, chat)
     # The agent's current chat follows the person, from this computer, their phone or their other one. The old engine
     # moved it on every turn but a separate chat's, so another agent's request took the person's schedules along.
     # Before the model is asked: an owner that dies mid-reply has it already. Before the turn is composed: a chat on its
@@ -307,24 +351,8 @@ def _policy(turn_runner, run, record, lent, seen, held):
         turn.stopped = functools.partial(_stopped_before_its_agent, turn_runner)
         turn.waits_for_servers = functools.partial(_say_what_it_waits_for, turn_runner)
         scope.enter_context(_local_model(turn_runner, request, seen))
-        try:
-            # MUTATION: leave it out and test_a_used_up_sign_in_says_so's saved key is spent.
-            refuse_an_unusable_chosen_credential(request)
-            turn.prepare(turn.ledger)
-        except Exception as exc:  # asked here, where the install's keys are the ones read
-            # MUTATION: raise it as it is and test_a_provider_that_cannot_be_used's chat only says something went wrong.
-            if (unsent := unsent_reason(exc, request.provider)) is not None:
-                _refuse(seen, *unsent)
-            raise
-        # MUTATION: block by name and test_a_guest_only_talks's guest gets no turn at all.
-        blocked = AllToolsBut(TOOLS) if guest else _blocked_tool_names_for_run(request)
-        _leave_an_agent_built_with_other_tools(turn_runner, blocked)
-        turn.toolsets = _enabled_toolsets_for_run(request, turn.admitted_servers)
-        if turn.toolsets is not None and not guest and "bot_room" in (ctx.enabled_toolsets or ()):
-            turn.toolsets = [*turn.toolsets, "bot_room"]  # a hosted room member keeps the room's own tools
-        ctx.enabled_toolsets = turn.toolsets
-        # Union: what the authority already took away (a room's clarify) stays away.
-        ctx.disabled_toolsets = sorted({*(ctx.disabled_toolsets or ()), *(request.disabled_toolsets or ())}) or None
+        _prepare(turn, seen)
+        blocked = _offer_its_tools(turn, turn_runner, guest)
         scope.enter_context(bound_tool_block(blocked, session_ids=(ctx.session_id, request.session_id)))
         scope.enter_context(_lens_limits(run, record, request, ProfileRunnerError))
         turn.live = scope.enter_context(live_turns.live_turn(

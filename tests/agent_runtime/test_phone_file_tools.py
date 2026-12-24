@@ -188,7 +188,7 @@ def test_a_write_through_a_symlinked_folder_out_of_the_root_is_refused(project, 
 
 def test_a_write_to_a_profile_config_is_refused_by_the_guard(project):
     """A hard link inside the project to the namespace's ``config.yaml`` stays inside the root, so only
-    the agent's write guard stops it. Killing mutation: drop ``protected_reason`` from ``writer._guard``."""
+    the agent's write guard stops it. Killing mutation: drop ``protected_reason`` from ``writer._refuse_a_guarded_place``."""
 
     from hermes_constants import get_hermes_home
 

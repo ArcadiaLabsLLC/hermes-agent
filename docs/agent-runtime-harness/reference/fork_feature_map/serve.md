@@ -9,7 +9,7 @@ Carries Eternia's calls to the long-running Hermes process: its socket and pushe
 - **socket** (The socket): One durable socket per runtime root: its hello and connections, the CLI relay, request control, and its pushes and subscriptions.
 - **registry** (Which serves run): Which serves run on this root, who started them, their secret and boot timeline.
 - **lifecycle** (Local serve recovery and gateway listener): Reconciles the desktop gateway in place and reports its live address, recovers an authenticated serve on request, and says when the serve is busy or idle.
-Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 41 / 7,497; not sorted yet 9 / 1,352.
+Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 41 / 7,527; not sorted yet 9 / 1,352.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.engines.in_use`: no Eternia caller
@@ -73,7 +73,7 @@ Each file's job is its line in its package's docstring (`scripts/fork_feature_jo
 | `agent_runtime/serve/registry/serve_starter.py` | who started this serve, read once at boot, never the process that merely adopted it. | registry | 47 | good | move whole | One method family or one socket-lane piece each, behind the registry or the lane's own door, all reached by the running serve, no copy found, no per-account global (the two registry dicts are the method table itself). |  |  |
 | `agent_runtime/serve/socket/__init__.py` |  | socket | 14 | good | move whole | Part folder docstrings and the two per-call pushes (lane w1127m-hmdoors-serve). |  |  |
 | `agent_runtime/serve/socket/instance_push.py` | ``runtime.persona.instance.changed``, the push that says an agent's working state moved. | socket | 40 | good | move whole | Part folder docstrings and the two per-call pushes (lane w1127m-hmdoors-serve). |  |  |
-| `agent_runtime/serve/socket/list_changes.py` | ``runtime.lists.changed``, which list a subscribed Eternia should read again, and nothing else. | socket | 287 | good | move whole | Part folder docstrings and the two per-call pushes (lane w1127m-hmdoors-serve). |  |  |
+| `agent_runtime/serve/socket/list_changes.py` | ``runtime.lists.changed``, which list a subscribed Eternia should read again, and nothing else. | socket | 317 | good | move whole | Part folder docstrings and the two per-call pushes (lane w1127m-hmdoors-serve). |  |  |
 | `agent_runtime/serve/socket/owner_activity.py` | what the session owner logged about its chats, told to the lists, the working light and the approvals watchers. | socket | 135 | not sorted yet |  |  |  |  |
 | `agent_runtime/serve/socket/serve_peer_directory_subscriptions.py` | the serve's push lane for the paired-install directory. | socket | 69 | good | move whole | One method family or one socket-lane piece each, behind the registry or the lane's own door, all reached by the running serve, no copy found, no per-account global (the two registry dicts are the method table itself). |  |  |
 | `agent_runtime/serve/socket/serve_socket/__init__.py` |  | socket | 152 | good | move whole | One method family or one socket-lane piece each, behind the registry or the lane's own door, all reached by the running serve, no copy found, no per-account global (the two registry dicts are the method table itself). |  |  |

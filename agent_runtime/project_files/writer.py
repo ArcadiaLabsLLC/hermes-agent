@@ -78,7 +78,7 @@ def _write_target(root: str, path: str) -> tuple[str, str]:
     return actual, shown
 
 
-def _guard(actual: str) -> None:
+def _refuse_a_guarded_place(actual: str) -> None:
     """The agent's write guards on the real path: upstream's deny list, then the namespace config guard."""
 
     from agent.file_safety import get_write_denied_error
@@ -136,7 +136,7 @@ def checked_text(root: str, path: str) -> str | None:
     actual, shown = _write_target(root, path)
     # MUTATION: skip the guard here and a V4A patch writes its first file before the guard refuses a
     # later one (test_phone_file_tools: test_a_v4a_patch_writes_nothing_when_one_file_is_refused).
-    _guard(actual)
+    _refuse_a_guarded_place(actual)
     if not os.path.lexists(actual):
         return None
     if not os.path.isfile(actual):
@@ -153,7 +153,7 @@ def write(root: str, path: str, content: str) -> dict:
     if len(data) > MAX_READ_BYTES:
         raise ProjectFileRefusal("too_large", f"the content is over {MAX_READ_BYTES} bytes")
     actual, shown = _write_target(root, path)
-    _guard(actual)
+    _refuse_a_guarded_place(actual)
     created = _put_file_whole(actual, data)
     return {"path": shown, "size": len(data), "created": created}
 
@@ -188,7 +188,7 @@ def patch(root: str, path: str, old: str, new: str, *, replace_all: bool = False
     encoded = updated.encode("utf-8")
     if len(encoded) > MAX_READ_BYTES:
         raise ProjectFileRefusal("too_large", f"the patched file would be over {MAX_READ_BYTES} bytes")
-    _guard(actual)
+    _refuse_a_guarded_place(actual)
     _put_file_whole(actual, encoded)
     return Patched({"path": shown, "replacements": count if replace_all else 1, "size": len(encoded)},
                    text, updated)
