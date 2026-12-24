@@ -21,14 +21,14 @@ __all__ = [
 ]
 
 
-def workspace_card(workspace, *, agent_count: int, machine: str | None, last_activity_at: str | None) -> dict:
-    """The inventory fields shared with detail. No activity or machine lookup during projection."""
+def workspace_card(workspace, *, agent_count: int, machine: str | None, activity: dict) -> dict:
+    """The inventory fields shared with detail; *activity* is ``work.read_activity``'s. No lookup during projection."""
     return {
         "id": workspace.id,
         "name": workspace.name,
         "realm_id": workspace.realm_id,
         "archived": bool(workspace.archived),
-        "last_activity_at": last_activity_at,
+        **activity,
         "agents": agent_count,
         "isolation": workspace.isolation,
         "repo_slots": snapshot_slots(workspace.id, machine=machine),
@@ -48,10 +48,9 @@ def workspace_summary(
         persona_instances,
         workspace_id=workspace.id,
     )
-    activity = work.read_activity(workspace.id)
     return {
         **workspace_card(workspace, agent_count=len(live_scoped_agent_ids), machine=known_machine_id(),
-                         last_activity_at=activity["last_activity_at"]),
+                         activity=work.read_activity(workspace.id)),
         "kind": "workspace",
         "slug": workspace.slug,
         # Keep the legacy ``agents``/``agent_ids`` pair internally coherent:
@@ -72,8 +71,6 @@ def workspace_summary(
         "default_blueprint_id": workspace.default_blueprint_id,
         "active": workspace.id == active_id,
         "updated_at": workspace.updated_at,
-        "tasks_running": activity["tasks_running"],
-        "needs_you": activity["needs_you"],
     }
 
 

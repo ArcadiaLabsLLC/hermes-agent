@@ -42,8 +42,9 @@ __all__ = [
 #: A lean ``runtime.workspace.list`` row: its id, name, realm, whether it is archived, when it was last used, and
 #: what Mission Control's scope band shows (its live-scoped agent count, isolation and repo slots), each under the
 #: detail row's own key (RT-FU-THE-REALM-AND-WORKSPACE-LISTS-CARRY-WHAT-THE-SCOPE-BAND-SHOWS). The row also names the
-#: agents placed in it (``agent_names``, by name), for Eternia's workspace cards.
-WORKSPACE_LIST_FIELDS = ("id", "name", "realm_id", "archived", "last_activity_at", "agents", "isolation", "repo_slots")
+#: agents placed in it (``agent_names``, by name) and counts its tasks (null while unknown), for Eternia's workspace cards.
+WORKSPACE_LIST_FIELDS = ("id", "name", "realm_id", "archived", "last_activity_at", "agents", "isolation", "repo_slots",
+                         "tasks_running", "needs_you")
 #: A lean ``runtime.realm.list`` row: its id, name, whether it is archived, its default workspace, and what the
 #: scope band shows (slug, server binding, workspace count, sync — which carries ``revoked``), as on the detail row.
 #: ``rekeyed_from`` rides the list for the operator only (``AccessCheck.rekey_history``; owner 2026-12-18 "yes add
@@ -104,9 +105,9 @@ def read_workspace_list(*, realm_id: str | None = None, limit: int | None = None
     workspaces = [item for item in store.list_all(include_archived=True)
                   if (realm_id is None or item.realm_id == realm_id)
                   and (readable is None or readable.admits(item.id))]
-    used = {item.id: work.read_activity(item.id)["last_activity_at"] for item in workspaces}
+    activity = {item.id: work.read_activity(item.id) for item in workspaces}
     # The same stamp orders the row and reaches the client, even if activity changes mid-read.
-    ordered = sorted(workspaces, key=lambda item: (used[item.id] or "", item.id), reverse=True)
+    ordered = sorted(workspaces, key=lambda item: (activity[item.id]["last_activity_at"] or "", item.id), reverse=True)
     kept = ordered if limit is None else ordered[:limit]
     instances = offered_persona_instances() if kept else []
     placed = placements_by_workspace(instances)
@@ -117,7 +118,7 @@ def read_workspace_list(*, realm_id: str | None = None, limit: int | None = None
     rows = []
     for item in kept:
         card = workspace_card(item, agent_count=len(placed.get(item.id, ())), machine=machine,
-                              last_activity_at=used[item.id])
+                              activity=activity[item.id])
         # MUTATION: name every agent and test_a_workspace_row_names_its_own_agents names the other workspace's.
         rows.append({**_lean(card, WORKSPACE_LIST_FIELDS), "actions": actions[item.id],
                      "agent_names": sorted((names[agent] for agent in placed.get(item.id, ())), key=str.casefold)})
