@@ -97,7 +97,7 @@ def key_may_go(url: Any, key: Any) -> bool:
         return True
     own = get_hermes_home().resolve()
     _shared, homes = _homes(own, bound)
-    if own not in homes and key in _secrets(own).values():
+    if own not in homes and (key in _secrets(own).values() or key in _texts(_config(own))):
         return True
     known = {home: list(_addresses(home)) for home in homes}
     owners = [(home, _keyed(home, key, known[home])) for home in homes]
@@ -193,16 +193,19 @@ def _own_address(url: str, name: str) -> bool:
 
 def _in_config(home: Path, *, but: tuple[str, ...] = ()) -> Iterator[_Address]:
     """Every address *home*'s config has, at any depth, as a turn reads them: an ``${ADDRESS}`` by its value."""
-    from agent_runtime.runtime_config import configuration_at
-
-    # MUTATION: read the file as it is written (``_yaml``) and "an address by a name of its own" sends the shared key.
-    try:
-        config = configuration_at(home)
-    except Exception:  # the view of it, which the turn reads, says why
-        config = _yaml(home)
-    for section, value in config.items():
+    for section, value in _config(home).items():
         if section not in (*but, "mcp_servers"):
             yield from (found._replace(default=section == "model") for found in _in_block(section, value))
+
+
+def _config(home: Path) -> dict:
+    from agent_runtime.runtime_config import configuration_at
+
+    # MUTATION: read the file as it is written (``_yaml``) and "the provider's own address by a name" is refused.
+    try:
+        return configuration_at(home)
+    except Exception:  # the view of it, which the turn reads, says why
+        return _yaml(home)
 
 
 def _in_env(home: Path, variables: dict[str, tuple[str, ...]]) -> Iterator[_Address]:
