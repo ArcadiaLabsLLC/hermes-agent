@@ -122,7 +122,14 @@ def _single_reads(w):
          {"persona_instance_ids": ["persona_personainst_ghost"]}),
         ("runtime.character.portrait", target, dict(target, id="personainst_ghost")),
         ("runtime.persona.instance.resolve", exact(w["team"]), exact("personainst_ghost")),
+        ("runtime.operator.conversation.skills", _agents_skills(w["team"]), _agents_skills("personainst_ghost")),
     ]
+
+
+def _agents_skills(agent):
+    """An agent's skills, asked with no chat: the one call here a chat's owner check does not cover."""
+    return {"install_id": _install(), "workspace_id": TEAM, "persona_id": "dev", "persona_instance_id": agent,
+            "operation": "list"}
 
 
 def _install():
@@ -198,7 +205,8 @@ def test_an_unchecked_membership_is_unavailable_never_denied(world):
     listing = result(MEMBER, "runtime.workspace.list")
     assert listing["complete"] is False and TEAM not in json.dumps(listing["workspaces"])
     for method, params in (("runtime.workspace.get", {"workspace_id": TEAM}),
-                           ("runtime.persona.instance.steering", {"workspace_id": TEAM})):
+                           ("runtime.persona.instance.steering", {"workspace_id": TEAM}),
+                           ("runtime.operator.conversation.skills", _agents_skills(world["team"]))):
         assert call(MEMBER, method, **params)["error"]["data"]["reason"] == "membership_unavailable", method
     assert result(MEMBER, "runtime.persona.list")["complete"] is False
     assert result(None, "runtime.workspace.get", workspace_id=TEAM)["workspace"]["id"] == TEAM

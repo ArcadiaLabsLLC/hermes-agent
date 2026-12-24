@@ -37,13 +37,19 @@ class OperatorConversationRefused(Refusal, ValueError):
         self.reason = reason
 
 
-def exact_operator_target(params: dict[str, Any]):
-    """Resolve an explicit reference without selecting, minting or rebinding."""
+_AGENT_KEYS = ("install_id", "persona_id", "persona_instance_id")
+
+
+def exact_operator_agent(params: dict[str, Any]) -> PersonaInstance:
+    """The agent a reference that names no chat addresses. It proves nothing about who asks: the caller does."""
+    return _exact_agent(params, _AGENT_KEYS)
+
+
+def _exact_agent(params: dict[str, Any], keys: tuple[str, ...]) -> PersonaInstance:
     try:
         request_client_scope(params)
     except ConversationOwnerError as exc:
         raise OperatorConversationRefused(exc.reason) from exc
-    keys = ("install_id", "persona_id", "persona_instance_id", "session_id")
     if any(not isinstance(params.get(key), str) or not params[key].strip() for key in keys):
         raise OperatorConversationRefused("conversation_identity_required")
     for key in ("workspace_id", "persona_instance_id"):
@@ -61,6 +67,13 @@ def exact_operator_target(params: dict[str, Any]):
         raise OperatorConversationRefused("workspace_changed")
     if store.retired_instance_archive_path(instance.id, persona_id=instance.persona_id) is not None:
         raise OperatorConversationRefused("agent_retired")
+    return instance
+
+
+def exact_operator_target(params: dict[str, Any]) -> PersonaInstance:
+    """Resolve an explicit reference without selecting, minting or rebinding."""
+    instance = _exact_agent(params, (*_AGENT_KEYS, "session_id"))
+    store = PersonaInstanceStore()
     default = resolve_default_chat_session_id_for_instance(
         store, persona_id=instance.persona_id, persona_instance_id=instance.id)
     if params["session_id"] == default:
