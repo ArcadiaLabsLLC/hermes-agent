@@ -68,7 +68,8 @@ def _kept(own: Path | None = None) -> _Kept:
         # MUTATION: hold nothing back here and test_an_address_of_the_agents_own_gets_no_shared_key is red.
         named = {name for asked in address.providers for name in (_defaults((own, *homes)) if asked == "main" else {asked})}
         providers |= {name for name in named
-                      if not (address.default and _left_over(address.url, name)) and not _allowed(address.url, name, shared.home_of(name) if shared else bound, own, known)}
+                      if not (address.default and _left_over(address.url, name))
+                      and not _allowed(address.url, name, shared.home_of(name) if shared else bound, own, known)}
         for variable in address.variables:
             keyed = [home for home in homes if home == own or any(
                 variable in other.variables and _same(other.url, address.url) for other in known[home])]
@@ -185,8 +186,15 @@ def _own_address(url: str, name: str) -> bool:
 
 
 def _in_config(home: Path, *, but: tuple[str, ...] = ()) -> Iterator[_Address]:
-    """Every address *home*'s config has, at any depth."""
-    for section, value in _yaml(home).items():
+    """Every address *home*'s config has, at any depth, as a turn reads them: an ``${ADDRESS}`` by its value."""
+    from agent_runtime.runtime_config import configuration_at
+
+    # MUTATION: read the file as it is written (``_yaml``) and "an address by a name of its own" sends the shared key.
+    try:
+        config = configuration_at(home)
+    except Exception:  # the view of it, which the turn reads, says why
+        config = _yaml(home)
+    for section, value in config.items():
         if section not in (*but, "mcp_servers"):
             yield from (found._replace(default=section == "model") for found in _in_block(section, value))
 
@@ -212,7 +220,7 @@ def _in_block(key: str, block: Any) -> Iterator[_Address]:
     if not isinstance(block, dict):
         return
     texts = {str(k): v for k, v in block.items() if isinstance(v, str) and v.strip()}
-    urls = [v.strip() for k, v in texts.items() if _AN_ADDRESS.search(k) and "://" in v]
+    urls = [v.strip() for k, v in texts.items() if _AN_ADDRESS.search(k) and ("://" in v or k == "base_url")]
     named = texts.get("provider") or texts.get("name") or key
     providers = tuple({_name(named), *(("openai-api",) if named.strip().lower() == "openai" else ())} - {"", "auto", "custom"})
     variables = frozenset(texts[k] for k in ("key_env", "api_key_env") if k in texts) | {
