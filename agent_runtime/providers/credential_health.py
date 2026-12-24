@@ -46,6 +46,10 @@ def _credential_health(entry) -> dict:
         }
 
     label, retryable = classify_exhausted_status(entry)
+    # A provider may refuse the key with a 400 (Google): the turn's own verdict, kept on the row, says so.
+    if (getattr(entry, "extra", None) or {}).get("failure_reason") in {"auth", "auth_permanent"} and retryable:
+        label, retryable = "auth failed", False
+        message = f"auth failed ({getattr(entry, 'last_error_code', None)}) (re-auth may be required)"
     state = {"auth failed": "auth_failed", "rate-limited": "rate_limited"}.get(
         label, "exhausted"
     )
