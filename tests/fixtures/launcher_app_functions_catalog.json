@@ -1,6 +1,6 @@
 {
-  "source_commit": "ac8699b6ff7671c30db88387a853a96777458f94",
-  "exported_at": "2026-12-22",
+  "source_commit": "2176a1ac44925ce9d97be2c629babcd9070f6a3e",
+  "exported_at": "2026-12-24",
   "entries": [
     {
       "id": "launcher.account.open_section",
@@ -1269,6 +1269,14 @@
     {
       "id": "launcher.plugins.remove",
       "name": "launcher_plugins_remove",
+      "read_only": false,
+      "always_loaded": false,
+      "reach": "localOnly",
+      "guidance_sha256": null
+    },
+    {
+      "id": "launcher.popup.close",
+      "name": "launcher_popup_close",
       "read_only": false,
       "always_loaded": false,
       "reach": "localOnly",
