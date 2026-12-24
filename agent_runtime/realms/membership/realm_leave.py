@@ -93,7 +93,7 @@ def make_realm_local(
     # MUTATION: move this below the write and test_a_leave_keeps_new_work_here_and_a_second_call_finishes_it reddens.
     held = _detach_brains(realm)
     changed = bool(realm.server_id) and _save_local(realms, realm_id, reason, server_name)
-    _retire_slots(held)
+    _retire_slots(held, realm.server_id)
     # Owed outside the assign lock (``owe_rekey`` takes it itself). The map is the realm as it is at THIS
     # moment: what the team's copy publishes. What the member adds from here on is theirs alone and keeps
     # its ids. A crash before this line is finished by the next call, or by a re-join
@@ -152,14 +152,12 @@ def make_marked_realms_local() -> list[str]:
     return converted
 
 
-def _retire_slots(workspace_ids: list[str]) -> None:
+def _retire_slots(workspace_ids: list[str], server_id: str | None) -> None:
     """Only now that the realm is local: until then its slot documents are the team's too."""
-    from agent_runtime.vocabulary import now_iso
     from agent_runtime.work import retire_left_slot
 
-    at = now_iso()
     for workspace_id in workspace_ids:
-        retire_left_slot(workspace_id, at=at)
+        retire_left_slot(workspace_id, server_id=server_id)
 
 
 def _detach_brains(realm: Realm) -> list[str]:
@@ -175,7 +173,7 @@ def _detach_brains(realm: Realm) -> list[str]:
     at = now_iso()
     ids = list(dict.fromkeys([*realm.workspace_ids, *held]))
     for workspace_id in ids:
-        detach_left_remote(workspace_id, at=at)
+        detach_left_remote(workspace_id, at=at, server_id=realm.server_id)
     if unreadable:
         store.list_all(include_archived=True)  # raises the read's own error
     return ids

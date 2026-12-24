@@ -84,7 +84,7 @@ def adopt_realms(
         for realm in adopted:
             _append_realm_adopted_event(realm)
             for workspace_id in {*realm.workspace_ids, *(item.id for item in readable if item.realm_id == realm.id)}:
-                let_in_again(workspace_id, granted_at=granted_at)
+                let_in_again(workspace_id, granted_at=granted_at, server_id=realm.server_id)
             clear_realm_revocation(realm)  # a re-grant lifts a realm.revoked mark (a git-host loss)
     return adopted
 
