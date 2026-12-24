@@ -450,3 +450,86 @@ def test_the_operators_shell_realm_revert_is_not_asked(qa_persona, dev_persona, 
     assert code == 0, payload
     assert not _desk_is_active(desk)
     assert instance not in _instances()
+
+
+# ── whose chat it is, for every door ──────────────────────────────────────────
+
+
+def _chat(*, source="desktop", session_id=None, agent=None) -> str:
+    """A saved chat as the session authority makes one, its id naming no agent; *agent*'s when it is stamped so."""
+
+    from agent_runtime.chat_binding import stamp_chat_owner
+    from persistence.conversation.sessions import NewSession
+    from tests.agent_runtime.chat_seed import chat_store
+
+    session_id = session_id or "local-0123456789abcdef0123456789abcdef"
+    chat_store().sessions.create(NewSession(session_id=session_id, source=source))
+    if agent is not None:
+        stamp_chat_owner({"client_scope": None}, session_id=session_id, agent=("dev", agent["persona_instance_id"]))
+    return session_id
+
+
+def _relay_from(session_id: str, monkeypatch) -> None:
+    from tests.serve_authority import as_a_relayed_agent_verb
+    as_a_relayed_agent_verb(monkeypatch, session_id)
+
+
+#: Each command that removes, adds or changes an agent, on the seat a person placed.
+DOORS = {
+    "retire": lambda seat: ["persona", "instance", "retire", seat["persona_instance_id"]],
+    "office": lambda seat: ["office", "actor-remove", "--workspace", WORKSPACE, "--actor", seat["actor_key"]],
+    "revert": lambda seat: _revert_argv(seat["realm"], "--all")[1:],
+    "create": lambda seat: _add_instance_argv("QA Extra")[1:],
+    "set-model": lambda seat: ["persona", "instance", "set-model", seat["persona_instance_id"], "--model", "m"],
+    "update-profile": lambda seat: ["persona", "instance", "update-profile", seat["persona_instance_id"],
+                                    "--display-name", "Renamed"],
+}
+
+
+@pytest.fixture
+def seat(qa_persona, dev_persona, tmp_path):
+    """``(lead, seat)``: an agent that only proposes, and a seat the person placed in a realm's workspace."""
+
+    lead = _lead(dev_persona, AutonomyLevel.PROPOSE_ONLY)
+    realm, desk, instance = _place_local_seat(tmp_path)
+    return lead, {"realm": realm, "actor_key": desk, "persona_instance_id": instance}
+
+
+def _untouched(seat: dict) -> bool:
+    (kept,) = _qa_seats()
+    return kept.id == seat["persona_instance_id"] and kept.display_name != "Renamed" and _desk_is_active(seat["actor_key"])
+
+
+@pytest.mark.parametrize("door", ["retire", "office", "revert", "create"])
+def test_a_chats_agent_is_named_by_its_record(door, seat, capsys, monkeypatch):
+    # Mutation: read the agent out of the chat's id in ``request_actor`` -> the payload does not name the lead.
+    lead, theirs = seat
+    _relay_from(_chat(agent=lead), monkeypatch)
+
+    code, payload = _run(["harness", *DOORS[door](theirs)], capsys)
+
+    assert (code, payload["status"], payload["coordinator_id"]) == (
+        2, "needs_operator_confirm", lead["persona_instance_id"])
+    assert _untouched(theirs)
+
+
+@pytest.mark.parametrize("door", DOORS)
+def test_a_chat_nobody_holds_acts_for_nobody(door, seat, capsys, monkeypatch):
+    # Mutation: answer ``None`` for a chat with no agent in ``chats.asking_agent`` -> every row reds.
+    theirs = seat[1]
+    for session_id in (_chat(), _chat(source="telegram", session_id="20261224_120000_abcdef01"), "local-in-no-store"):
+        _relay_from(session_id, monkeypatch)
+        code, payload = _run(["harness", *DOORS[door](theirs)], capsys)
+        assert (code, payload["status"], payload["reason"]) == (2, "needs_operator_confirm", "missing_permission_scope")
+        assert "Ask the person" in payload["message"]
+        assert _untouched(theirs)
+
+
+def test_a_chat_of_the_persons_own_terminal_acts_as_the_person(seat, capsys, monkeypatch):
+    # Mutation: refuse every chat with no agent in ``chats.asking_agent`` -> the desk stays.
+    theirs = seat[1]
+    monkeypatch.setenv("HERMES_SESSION_ID", _chat(source="cli", session_id="20261224_120000_abcdef02"))
+
+    code, _ = _run(["harness", *DOORS["office"](theirs)], capsys)
+
+    assert code == 0 and not _desk_is_active(theirs["actor_key"])

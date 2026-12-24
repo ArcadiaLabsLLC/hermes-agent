@@ -60,7 +60,7 @@ def _cmd_persona_instance_retire(args) -> int:
         )
         if not auth.ok:
             data = _coordinator_confirm_payload("persona.instance.retire", coordinator_id, auth)
-            print(emit_json(data) if args.json else data["status"])
+            print(emit_json(data) if args.json else data.get("message", data["status"]))
             return 2
     # DELEGATES to the shared service (plan S5/D7) rather than calling the store
     # itself: the ack this verb prints and the one
@@ -177,7 +177,7 @@ def _cmd_persona_instance_steer(args) -> int:
         auth = review_coordinator_budget("re_route", scope, target, actor=coordinator_id, coordinator_id=coordinator_id)
         if not auth.ok:
             data = _coordinator_confirm_payload("re_route", coordinator_id, auth)
-            print(emit_json(data) if args.json else data["status"])
+            print(emit_json(data) if args.json else data.get("message", data["status"]))
             return 2
     try:
         updated = _STEER_OPS[op](store, persona_instance_id, requested[op][1], goal_id)
@@ -227,7 +227,7 @@ def _cmd_persona_instance_update_profile(args) -> int:
 
     refusal = instance_budget_refusal(args, "persona.instance.update_profile")
     if refusal is not None:
-        _emit_settings(args, refusal, refusal.get("status"))
+        _emit_settings(args, refusal, refusal.get("message") or refusal.get("status"))
         return 2
     data = command_edit_result("runtime.persona.instance.update_profile", {
         "persona_instance_id": args.persona_instance_id,

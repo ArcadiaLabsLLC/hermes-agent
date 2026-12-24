@@ -65,7 +65,7 @@ def _cmd_persona_instance_set_model(args) -> int:
 
     refusal = instance_budget_refusal(args, "persona.instance.set_model")
     if refusal is not None:
-        _emit_settings(args, refusal, refusal.get("status"))
+        _emit_settings(args, refusal, refusal.get("message") or refusal.get("status"))
         return 2
     return _emit_model_command(args, instance=True)
 
