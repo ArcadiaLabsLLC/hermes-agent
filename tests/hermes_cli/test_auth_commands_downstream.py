@@ -13,7 +13,7 @@ def _row(name, source="manual", kind="api_key"):
 
 
 # Mutations: skip the borrowed check in ``profile_sign_ins.auth_command`` -> it prints "Removed" for a row that comes back;
-# answer "own" for every row in ``_owner`` -> the list calls a borrowed row the profile's.
+# answer ``_OWN`` for every row in ``_store_words`` -> the list calls a borrowed row the profile's.
 def test_a_profile_lists_whose_a_row_is_and_removes_only_its_own(tmp_path, monkeypatch, capsys):
     root, home = tmp_path / "root", tmp_path / "root" / "profiles" / "child"
     home.mkdir(parents=True)

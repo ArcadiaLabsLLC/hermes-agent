@@ -33,6 +33,8 @@ Verb families (one module each):
 - ``map``: ``harness map show``: hands back a stored map document and its name verbatim.
 - ``office``: ``harness office``: shows a workspace's office and adds, removes, restores and archives its actors
   and surfaces.
+- ``profile_sign_ins``: ``hermes auth list`` and ``remove`` in a named profile: says whose each sign-in is and
+  removes no borrowed one.
 - ``prompt_context_commands``: ``harness prompt-context show``: prints the prompt context a persona turn
   would see.
 - ``providers_commands``: ``harness providers``: prints the provider list as JSON or a table.
