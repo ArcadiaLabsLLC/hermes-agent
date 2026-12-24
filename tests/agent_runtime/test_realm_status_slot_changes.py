@@ -65,13 +65,18 @@ def _reprobe(workspace_id: str) -> None:
 
 def test_a_slot_added_edited_or_removed_lights_the_flag_until_the_publish(team):
     """One player, her own realm: each slot change lights "unpublished changes", naming the slot document,
-    until she publishes; a re-probe alone does not (owner RULED 2026-11-16).
+    until she publishes; a re-probe alone does not (owner RULED 2026-11-16). Her other realm has nothing to
+    publish from it: a slot is in no publish but its own workspace's realm's.
 
     Mutations: drop ``or publish_changes`` from ``unpublished_changes`` in ``realm_sync_status`` -> the flag
     reads False over the added slot, red (the owner's report); in ``publish_set_changes`` make ``_counts``
-    answer True for a slot document -> the re-probe lights the flag, red."""
+    answer True for a slot document -> the re-probe lights the flag, red; publish every workspace's slot
+    documents with a realm -> the other realm waits too, red."""
     home = _own_realm(team, "desk", "Home")
     workspace = WorkspaceStore().create(name="Docs", realm_id=home.id)
+    away = _own_realm(team, "desk", "Away")
+    WorkspaceStore().create(name="Barn", realm_id=away.id)
+    publish_realm_sync(away.id)
     publish_realm_sync(home.id)
     assert _slot_waiting(home.id) == (False, [])
     document = f"store/workspace_slots/{workspace.id}.json"
@@ -79,6 +84,7 @@ def test_a_slot_added_edited_or_removed_lights_the_flag_until_the_publish(team):
     for stamp, slots in zip(STAMPS, ([_slot("rsdocs")], [_slot("rsdocs", branch="dev")], [])):
         _declare(workspace.id, slots, stamp)
         assert _slot_waiting(home.id) == (True, [document])
+        assert _slot_waiting(away.id) == (False, [])
         publish_realm_sync(home.id)
         assert _slot_waiting(home.id) == (False, [])
         _reprobe(workspace.id)
