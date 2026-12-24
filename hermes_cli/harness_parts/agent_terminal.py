@@ -14,14 +14,13 @@ stop is said in ``serve_methods.authorization.turn_tokens``.
 from __future__ import annotations
 
 import os
-from collections.abc import Iterator
-from contextlib import contextmanager
+from collections.abc import Callable
 from typing import Any
 
 from agent_runtime.vocabulary import AgentRuntimeError
 
 __layer__ = "lanes"
-__all__ = ["ASKS_THE_PERSON", "AgentTerminalRefused", "at_the_terminal"]
+__all__ = ["ASKS_THE_PERSON", "AgentTerminalRefused", "run_at_the_terminal"]
 
 ASKS_THE_PERSON = frozenset({
     "_cmd_auth_set_key", "_cmd_persona_permission_set", "_cmd_realm_sync_publish", "_cmd_workspace_delete"})
@@ -38,15 +37,15 @@ class AgentTerminalRefused(AgentRuntimeError):
     code = "needs_operator_confirm"
 
 
-@contextmanager
-def at_the_terminal(command: str, args: Any) -> Iterator[Any]:
-    """Run *command* (its handler's name) in the chat it is for; yields what is called once it has worked. Raises
+def run_at_the_terminal(handler: Callable[..., Any], args: Any, *rest: Any, **kwargs: Any) -> Any:
+    """Run a command's *handler* in the chat it is for, and record what an agent changed with it. Raises
     :class:`AgentTerminalRefused` for what an agent's terminal may not run."""
 
     from agent.turn_lineage import launched_by_hermes_turn
     from agent_runtime.chat_turn import TURN_AUTHORITY_ENV
     from gateway.session_context import scoped_current_session_id
 
+    command = handler.__name__
     words = command.removeprefix("_cmd_").removeprefix("cmd_").split("_")
     changes = not (words[-1] in _READS or words[0] in _NOBODYS or getattr(args, "dry_run", False))
     token, chat = os.environ.get(TURN_AUTHORITY_ENV), None
@@ -58,11 +57,14 @@ def at_the_terminal(command: str, args: Any) -> Iterator[Any]:
         if not chat:
             raise _nobody()
     with scoped_current_session_id(chat):
-        agent = _agent(command)
+        agent = _asking_agent(command)
         # MUTATION: skip this and test_a_turn_with_no_token_is_never_the_person reddens.
         if changes and agent is None and not chat and launched_by_hermes_turn():
             raise _nobody()
-        yield lambda: _record(agent, words) if changes and agent is not None else None
+        code = handler(args, *rest, **kwargs)
+        if changes and agent is not None and not code:
+            _record(agent, words)
+        return code
 
 
 def _nobody() -> AgentTerminalRefused:
@@ -70,7 +72,7 @@ def _nobody() -> AgentTerminalRefused:
                                 "the terminal while your turn is running, or ask the person you work for to do it.")
 
 
-def _agent(command: str) -> str | None:
+def _asking_agent(command: str) -> str | None:
     """The agent whose chat *command* runs in, ``"unknown"`` for a chat whose agent nobody can name, ``None`` for the
     person."""
 

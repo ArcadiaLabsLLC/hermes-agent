@@ -42,7 +42,7 @@ def _run(argv: list[str], capsys) -> tuple[int, dict]:
 
 @pytest.mark.parametrize("door", PERSONS)
 def test_what_only_the_person_decides_is_refused_in_an_agents_terminal(door, seat, capsys, monkeypatch):
-    """Mutation: drop the ``ASKS_THE_PERSON`` arm in ``_agent``."""
+    """Mutation: drop the ``ASKS_THE_PERSON`` arm in ``_asking_agent``."""
     ran = []
 
     def handler(args):
@@ -85,7 +85,7 @@ def _turn_in(serve, chat: str):
 
 def test_a_turns_shell_acts_in_the_chat_its_token_was_lent_for(seat, capsys, monkeypatch):
     """Whatever chat the shell names; once the turn has ended, or with no serve, it changes nothing and still reads.
-    Mutations: keep the shell's word in ``at_the_terminal``; keep the token past the turn in ``TurnRequesters.drop``."""
+    Mutations: keep the shell's word in ``run_at_the_terminal``; keep the token past the turn in ``TurnRequesters.drop``."""
     agents, yours = _chat(agent=seat[0]), _chat(source="cli", session_id="20261224_120000_abcdef04")
     rename = ["workspace", "rename", WORKSPACE]
 
@@ -117,7 +117,7 @@ def test_a_turns_shell_acts_in_the_chat_its_token_was_lent_for(seat, capsys, mon
 
 def test_a_turn_with_no_token_is_never_the_person(seat, capsys, monkeypatch):
     """A script an agent runs, a turn another agent or a guest started: with no chat, or the person's, nothing changes;
-    in the agent's own it is recorded. Mutation: drop the lineage arm in ``at_the_terminal``."""
+    in the agent's own it is recorded. Mutation: drop the lineage arm in ``run_at_the_terminal``."""
     from agent.turn_lineage import TURN_LINEAGE_ENV
 
     monkeypatch.setenv(TURN_LINEAGE_ENV, "1")
@@ -136,7 +136,7 @@ def test_a_turn_with_no_token_is_never_the_person(seat, capsys, monkeypatch):
 
 def test_what_an_agents_terminal_changes_names_that_agent(seat, capsys, monkeypatch):
     """A change is recorded under the agent; a read, a dry run and what you change yourself are not. Mutation: skip
-    ``worked()`` in ``_harness_entry``."""
+    ``_record`` in ``run_at_the_terminal``."""
     lead = seat[0]["persona_instance_id"]
     rename = ["workspace", "rename", WORKSPACE]
 
