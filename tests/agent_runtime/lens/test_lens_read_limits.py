@@ -3,7 +3,8 @@ after the whole read's limit, in the headers and in the body, and an unasked com
 
 A loopback socket stands in for the server: the limit is a fact of a real connection.
 Killing mutations: ``_expire`` does not call ``_shut`` (both drips); the ``deadline.expired`` answer after the
-read is dropped (the body drip reads 9); the ``content-encoding`` refusal is dropped.
+read is dropped (the body drip reads 9); the ``content-encoding`` refusal is dropped; ``_in_pieces`` is not
+used (the small body unfolds to 32 MiB before it is cut).
 """
 
 from __future__ import annotations
@@ -11,6 +12,8 @@ from __future__ import annotations
 import socket
 import threading
 import time
+import tracemalloc
+import zlib
 
 import pytest
 
@@ -62,6 +65,24 @@ def test_a_read_ends_at_its_limit(serve, monkeypatch, first, drip, answer):
     feed = {"version": 1, "id": "api", "kind": "http_json", "interval_ms": 5000, "allow_private_network": True,
             "source": {"url": serve(first, drip), "selector": "$.cpu"}}
     started = time.monotonic()
-    result = read_feed_source(feed, owner=None)
+    result = read_feed_source(feed, owner=None, sealed=True)
     assert (result.value, result.reason.value) == answer
     assert time.monotonic() - started < 2
+
+
+@pytest.mark.parametrize("wbits", [31, 15], ids=["gzip", "deflate"])
+def test_a_small_body_cannot_unfold_past_the_limit(serve, wbits):
+    packer = zlib.compressobj(1, zlib.DEFLATED, wbits)
+    body = b"".join(packer.compress(bytes(1 << 20)) for _ in range(32)) + packer.flush()
+    name = b"gzip" if wbits == 31 else b"deflate"
+    url = serve(HEAD + b"Content-Encoding: %s\r\nContent-Length: %d\r\n\r\n" % (name, len(body)) + body, b"")
+    feed = {"version": 1, "id": "api", "kind": "http_json", "interval_ms": 5000, "allow_private_network": True,
+            "source": {"url": url, "selector": "$.cpu"}}
+    tracemalloc.start()
+    try:
+        result = read_feed_source(feed, owner=None, sealed=True)
+        peak = tracemalloc.get_traced_memory()[1]
+    finally:
+        tracemalloc.stop()
+    assert result.reason.value == "too_large"
+    assert peak < 8 << 20

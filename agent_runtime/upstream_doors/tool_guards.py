@@ -1,4 +1,4 @@
-"""The tools' private helpers: the terminal's guards, foreground timeouts, env bridge and host-pid kill, the file tools' path resolution and the smart-approval verdict setting.
+"""The tools' private helpers: the terminal's guards, foreground timeouts, env bridge and host-pid kill, the file tools' path resolution, the address judge of the web tools and the smart-approval verdict setting.
 
 Hook-PR rows (each door goes when upstream publishes its name):
 - ``FH-UP-THE-TOOL-REGISTRY-PUBLISHES-ITS-REGISTRATION-GENERATION``
@@ -10,11 +10,14 @@ from __future__ import annotations
 
 __layer__ = "models"
 __all__ = [
+    "address_is_private",
     "approval_verdict_reasoning",
     "effective_approval_mode",
     "ensure_terminal_env_bridged",
     "file_tool_path_for_task",
+    "guarded_lookup",
     "looks_like_help_or_version_command",
+    "private_addresses_allowed",
     "strip_quotes",
     "terminal_foreground_timeouts",
     "tool_registry_generation",
@@ -83,6 +86,27 @@ def effective_approval_mode() -> str:
     from approval.context import _get_approval_mode
 
     return _get_approval_mode()
+
+
+def address_is_private(address) -> bool:
+    """The web tools' judge of one resolved address, this installation's exceptions aside."""
+    from utils.url_safety import _is_blocked_ip
+
+    return _is_blocked_ip(address)
+
+
+def private_addresses_allowed() -> bool:
+    """This installation's switch for private addresses (``security.allow_private_urls`` and its older names)."""
+    from utils.url_safety import _global_allow_private_urls
+
+    return _global_allow_private_urls()
+
+
+def guarded_lookup(host: str, port: int):
+    """The name lookup the web tools' judge makes, so a caller judges the same answer."""
+    from utils.url_safety import _getaddrinfo
+
+    return _getaddrinfo(host, port)
 
 
 def valid_approval_modes() -> tuple[str, ...]:

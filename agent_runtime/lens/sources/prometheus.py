@@ -3,7 +3,7 @@
 ``GET <base_url>/api/v1/query?query=<q>`` (plan §3: the API directly), or through
 ``kubectl proxy`` (``via: kube_proxy``, L4): the base is
 ``feed.kube_proxy_base_url`` on loopback port 8001, built from validated Kubernetes
-names, so its loopback read needs no ``allow_private_network`` — no part of the
+names, so its loopback read needs no ``allow_private_network``, only the seal — no part of the
 host is the manifest's. A ``scalar`` result is its value; a ``vector`` must hold
 exactly one sample — zero is ``no_series`` and more than one is
 ``ambiguous_series``, because picking one of several series would be a guess.
@@ -19,7 +19,7 @@ from typing import Any
 
 from ..feed import feed_address
 from ..shapes import prometheus_skeleton
-from .transport import ReadReason, ReadResult, fetch_json, unavailable
+from .transport import Reach, ReadReason, ReadResult, fetch_json, unavailable
 
 __layer__ = "lanes"
 
@@ -53,13 +53,11 @@ def _value_of(data: Any) -> ReadResult:
     return ReadResult(value=number, reason=ReadReason.OK, http_status=200)
 
 
-def read(feed: dict[str, Any], *, headers: dict[str, str], client: Any = None) -> ReadResult:
+def read(feed: dict[str, Any], *, headers: dict[str, str], reach: Reach, client: Any = None) -> ReadResult:
     source = feed["source"]
-    proxied = "via" in source
     url = feed_address(feed).rstrip("/") + "/api/v1/query"
     document, failed = fetch_json(url, headers=headers, params={"query": source["query"]},
-                                  allow_private=proxied or feed.get("allow_private_network", False),
-                                  client=client)
+                                  reach=reach, client=client)
     if failed is not None:
         return failed
     if not isinstance(document, dict) or document.get("status") != "success":

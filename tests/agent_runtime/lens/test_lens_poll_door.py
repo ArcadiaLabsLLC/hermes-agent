@@ -27,6 +27,7 @@ from agent_runtime.lens.feed import Observation
 from agent_runtime.lens.poller import LensPoller
 from agent_runtime.lens.retention import apply_retention
 from agent_runtime.lens.sources import read_feed_source
+from utils import url_safety
 from agent_runtime.lens.store import LensStore
 from agent_runtime.lens.store_values import MonitorState, from_ms
 
@@ -287,6 +288,25 @@ def test_the_serves_own_read_refuses_every_private_address(answers, resolve_to):
     re-resolves through."""
     resolve_to(*answers)
     assert read_feed_source(_feed(), owner=None).reason.value == "private_address_refused"
+
+
+@pytest.mark.parametrize(("owner", "sealed", "answers", "reason"), [
+    ("account-1", True, ["10.1.2.3"], "private_address_refused"),
+    ("account-1", True, ["93.184.216.34", "93.184.216.34", "127.0.0.1"], "private_address_refused"),
+    ("account-1", True, ["198.18.0.7"], "stand_in_address_refused"),
+    (None, False, ["10.1.2.3"], "private_needs_seal"),
+    (None, False, ["93.184.216.34", "93.184.216.34", "127.0.0.1"], "private_needs_seal"),
+], ids=["an account's", "an account's, re-resolves", "a VPN's stand-in", "not sealed", "not sealed, re-resolves"])
+def test_the_switch_for_private_addresses_opens_none_to_an_account_or_before_a_seal(
+        monkeypatch, resolve_to, owner, sealed, answers, reason):
+    """Security. Red under: ``_reach`` answering ``GUARDED`` for an owner, or for a manifest nobody sealed;
+    ``public_only`` not handed to the client (both that re-resolve); ``_public`` dropped (a client without
+    the connect guard, as behind a proxy, is asked); the stand-in block not told apart."""
+    monkeypatch.setattr(url_safety, "_global_allow_private_urls", lambda: True)
+    resolve_to(*answers)
+    unguarded = _client(lambda r: httpx.Response(200, json={"cpu": 1})) if len(answers) == 1 else None
+    result = read_feed_source(_feed(), owner=owner, sealed=sealed, client=unguarded)
+    assert (result.value, result.reason.value) == (None, reason)
 
 
 def test_a_redirect_is_never_followed():

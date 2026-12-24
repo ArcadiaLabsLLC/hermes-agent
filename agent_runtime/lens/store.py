@@ -90,7 +90,7 @@ from .store_receipts import ReceiptRows
 from .store_routes import RouteRows
 from .store_schema import open_store_db, _lock_for
 from .store_owner import LensPrincipal
-from .store_values import default_path
+from .store_values import MonitorState, default_path
 
 __layer__ = "stores"
 
@@ -169,6 +169,14 @@ class LensStore(MonitorRows, ObservationRows, EpisodeRows, ReceiptRows, RouteRow
 
     def exists(self) -> bool:
         return self.path.is_file()
+
+    def sealed_manifest(self, monitor_id: str) -> dict[str, Any] | None:
+        """What a person last sealed for this monitor, or None: never sealed, unknown here, or retired."""
+
+        for monitor in self.monitors():
+            if monitor["monitor_id"] == monitor_id and monitor["state"] != MonitorState.RETIRED.value:
+                return monitor["sealed"] and monitor["sealed"]["manifest"]
+        return None
 
     @contextmanager
     def _db(self) -> Iterator[sqlite3.Connection]:
