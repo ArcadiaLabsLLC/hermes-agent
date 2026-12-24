@@ -249,6 +249,63 @@ def test_the_discussions_list_answers_what_it_can_and_says_when_that_is_not_all(
     assert listed(MEMBER) == listed(STRANGER) == (set(), False)
 
 
+@pytest.mark.parametrize("bad", ["{broken", "null"])
+def test_a_broken_record_leaves_the_others_listed_and_only_the_operator_reads_which(world, bad):
+    """For Eternia's lists: one workspace or realm file that cannot be read costs its own row, no other; the list says
+    it is not whole, nothing is called missing, and nobody but this computer's operator learns which one it is."""
+    from agent_runtime.store import RealmStore, WorkspaceStore
+    from agent_runtime.store.locations import realm_path, workspace_path
+
+    def rows(account, kind):
+        answer = result(account, f"runtime.{kind}.list")
+        return {row["id"] for row in answer[f"{kind}s"]}, answer.get("complete"), answer.get("unreadable")
+
+    agents = lambda account: json.dumps(result(account, "runtime.persona.instance.list"))
+    store = RealmStore()
+    other = store.create(name="Other")
+    store.set_default_pointer(world["realm"])
+    broken = WorkspaceStore().create(name="Broken", realm_id=other.id)
+    placed = _seed_row("personainst_placed", persona_id="dev", display_name="Placed")
+    placed.workspace_id = broken.id
+    from agent_runtime.agents import PersonaInstanceStore
+    PersonaInstanceStore().update(placed)
+    whole = {account: rows(account, "workspace") for account in (None, MEMBER, STRANGER)}
+    path = workspace_path(broken.id)
+    good = path.read_bytes()
+    path.write_text(bad, encoding="utf-8")
+
+    for account, (ids, *_rest) in whole.items():
+        assert rows(account, "workspace") == (ids - {broken.id}, False, None if account else [broken.id])
+        if account:
+            assert broken.id not in agents(account) and "personainst_placed" not in agents(account)
+            assert broken.id not in json.dumps(result(account, "runtime.workspace.list"))
+    assert "personainst_placed" in agents(None)  # its agent is this computer's still
+    scoped = result(None, "runtime.persona.instance.list", realm_id=other.id)
+    assert scoped["persona_instances"] == [] and scoped["hidden"]["complete"] is False
+    # Not a missing workspace, and its realm is not an empty one.
+    assert call(None, "runtime.workspace.get", workspace_id=broken.id)["error"]["data"]["reason"] != "not_found"
+    assert result(None, "runtime.workspace.get", workspace_id=TEAM)["workspace"]["id"] == TEAM
+    realm = next(row for row in result(None, "runtime.realm.list")["realms"] if row["id"] == other.id)
+    assert realm["actions"]["archive"] == {"allowed": False, "reason": "workspace_unreadable"}
+    # Nothing here touched the file: whole again, it is simply back.
+    assert path.read_text(encoding="utf-8") == bad
+    path.write_bytes(good)
+    assert {account: rows(account, "workspace") for account in whole} == whole
+
+    realms, team = rows(None, "realm")[0], realm_path(world["realm"])
+    store.set_active(other.id)
+    team.write_text(bad, encoding="utf-8")
+    assert rows(None, "realm") == (realms - {world["realm"]}, False, [world["realm"]])
+    assert result(None, "runtime.realm.list")["default_realm_id"] is None
+    assert rows(None, "workspace") == (whole[None][0], False, None)
+    for account in (MEMBER, STRANGER):
+        assert rows(account, "realm")[1:] == (False, None) and TEAM not in rows(account, "workspace")[0]
+        assert world["realm"] not in json.dumps(result(account, "runtime.realm.list"))
+    for method in ("runtime.workspace.list", "runtime.persona.instance.list"):
+        assert call(None, method, realm_id=world["realm"])["error"]["data"]["reason"] != "not_found"
+    assert team.read_text(encoding="utf-8") == bad
+
+
 #: Each console-tier call that only tells of what it names, and what of the team it is asked about.
 CONSOLE_READS = {
     **dict.fromkeys(("runtime.level.get", "runtime.workspace.artifacts.list", "runtime.workspace.recipe.script",

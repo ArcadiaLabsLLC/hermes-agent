@@ -42,6 +42,8 @@ class RealmManageReason(StrEnum):
     IS_ACTIVE = "realm_is_active"
     #: It still holds a workspace that is not archived. Carries ``workspace_ids`` (the live ones).
     NOT_EMPTY = "realm_not_empty"
+    #: A workspace's record cannot be read, so no realm is known to be empty (a list's action only).
+    WORKSPACE_UNREADABLE = "workspace_unreadable"
 
 
 class RealmManageRefused(Refusal, ValueError):

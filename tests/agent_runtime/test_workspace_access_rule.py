@@ -52,8 +52,10 @@ def world(monkeypatch):
 
     monkeypatch.setattr(WorkspaceStore, "get", get_workspace)
     monkeypatch.setattr(WorkspaceStore, "list_all", lambda self, *, include_archived=False: list(workspaces.values()))
+    monkeypatch.setattr(WorkspaceStore, "scan_all", lambda self: (list(workspaces.values()), []))
     monkeypatch.setattr(RealmStore, "get", get_realm)
     monkeypatch.setattr(RealmStore, "list_all", lambda self, *, include_archived=False: list(realm_rows.values()))
+    monkeypatch.setattr(RealmStore, "scan_all", lambda self: (list(realm_rows.values()), []))
     state = SimpleNamespace(revoked=set(), asked=[], backend="up")
 
     def credential(*, expected_scope):

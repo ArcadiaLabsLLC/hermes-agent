@@ -16,11 +16,13 @@ import json
 import pytest
 
 from agent_runtime.install_roots import roots
+from agent_runtime.realm_kit import RealmSyncError
 from agent_runtime.realm_sync import publish_realm_sync, pull_realm_sync
 from agent_runtime.realm_sync.record_merge import merge_record
 from agent_runtime.realm_sync.status import realm_sync_status
 from tests.agent_runtime.realm_reviews import settle_record
 from agent_runtime.store import RealmStore, WorkspaceStore
+from agent_runtime.store.locations import workspace_path
 from tests.agent_runtime.test_workspace_move_out_of_server_realm import _Team, _git, _shared_workspace
 
 
@@ -58,6 +60,24 @@ def test_a_rename_made_here_after_the_last_publish_survives_a_pull(team):
     assert pulled["records_held"] == []
     publish_realm_sync(shared.id)
     assert _team_record(team, shared, "workspaces", workspace.id)["name"] == "Bob's roadmap"
+
+
+def test_a_pull_leaves_a_broken_record_alone(team):
+    """Bob's workspace file cannot be read: his pull stops and the file keeps its bytes; whole again, it pulls."""
+
+    shared, workspace = _shared_workspace(team, members=("bob",))
+    WorkspaceStore().rename(workspace.id, "Alice's roadmap")
+    publish_realm_sync(shared.id)
+    team.be("bob")
+    path = workspace_path(workspace.id)
+    good = path.read_bytes()
+    path.write_text("{broken", encoding="utf-8")
+    with pytest.raises(RealmSyncError):
+        pull_realm_sync(shared.id)
+    assert path.read_text(encoding="utf-8") == "{broken"
+    path.write_bytes(good)
+    pull_realm_sync(shared.id)
+    assert WorkspaceStore().get(workspace.id).name == "Alice's roadmap"
 
 
 def test_a_teammates_rename_of_a_workspace_unchanged_here_is_taken(team):
