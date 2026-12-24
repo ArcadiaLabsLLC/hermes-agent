@@ -32,7 +32,7 @@ from __future__ import annotations
 from dataclasses import replace
 from typing import Any, Callable, Collection, Sequence
 
-from utils import url_safety
+from agent_runtime.upstream_doors import private_addresses_allowed
 
 from ..feed import (
     SEALED_ONLY_FEED_KINDS, FeedKind, ReadingRefusal, fx_feed_id, outlier_refused, total_cost, typed_reading,
@@ -78,7 +78,7 @@ def _reach(feed: dict[str, Any], *, owner: str | None, sealed: bool) -> Reach:
         return Reach.PRIVATE if is_private_reader(feed) else Reach.GUARDED
     # No person has said yes to this manifest, so the installation's switch for private addresses
     # does not speak for it either.
-    return Reach.PUBLIC_ONLY if url_safety._global_allow_private_urls() else Reach.GUARDED
+    return Reach.PUBLIC_ONLY if private_addresses_allowed() else Reach.GUARDED
 
 
 def _needs_seal(feed: dict[str, Any], reach: Reach) -> bool:

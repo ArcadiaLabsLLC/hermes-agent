@@ -44,8 +44,8 @@ from enum import Enum
 from typing import Any, Iterator
 
 from agent.retry_utils import parse_retry_after_seconds
+from agent_runtime.upstream_doors import address_is_private, guarded_lookup
 from agent_runtime.vocabulary import __version__
-from utils import url_safety
 from utils.url_safety import SSRFConnectionBlocked, create_ssrf_safe_client, is_safe_url
 from ..feed import address_parts
 from .robots import Robots
@@ -279,26 +279,27 @@ def fetch_json(url: str, *, headers: dict[str, str], params: dict[str, str] | No
     return document, None
 
 
+def _addresses(url: str) -> list[Any]:
+    """What the site's name resolves to; nothing when it does not."""
+
+    _scheme, host, port = address_parts(url)
+    try:
+        return [ipaddress.ip_address(row[4][0].partition("%")[0]) for row in guarded_lookup(host, port)]
+    except (OSError, ValueError):
+        return []
+
+
 def _public(url: str) -> bool:
     """Every address of the site is public, judged without this installation's own exceptions."""
 
-    scheme, host, port = address_parts(url)
-    try:
-        url_safety._resolved_http_connect_ips(host, port, scheme, public_only=True)
-    except SSRFConnectionBlocked:
-        return False
-    return True
+    found = _addresses(url)
+    return bool(found) and all(address.is_global and not address_is_private(address) for address in found)
 
 
 def _refused_address(url: str) -> ReadReason:
     """Why an address was refused, in the word that tells a person what to change."""
 
-    _scheme, host, port = address_parts(url)
-    try:
-        found = [ipaddress.ip_address(row[4][0].partition("%")[0]) for row in url_safety._getaddrinfo(host, port)]
-    except (OSError, ValueError):
-        found = []
-    if any(address in STAND_IN_ADDRESSES for address in found):
+    if any(address in STAND_IN_ADDRESSES for address in _addresses(url)):
         return ReadReason.STAND_IN_ADDRESS_REFUSED
     return ReadReason.PRIVATE_ADDRESS_REFUSED
 

@@ -15,7 +15,7 @@ Its modules, by upstream area:
 - ``checkpoints``: the checkpoint store's git runner and timeout, store paths, a project's ref and index, the path
   check, the file hash and the agent-write ledger.
 - ``mcp_client``: the MCP client's server cache, keys, session wait and tool re-registration.
-- ``tool_guards``: tool search's BM25 scorer, the terminal's guards and timeouts, file-tool paths, approval policy, the verdict and registry generation.
+- ``tool_guards``: tool search's BM25 scorer, the terminal's guards and timeouts, file-tool paths, the address judge, approval policy, the verdict and registry generation.
 - ``skill_lookups``: the skills tools' lookups and sync hash.
 - ``agent_loop``: the main model, compression threshold, surrogate sanitizing, streaming and the OpenAI class.
 - ``subagents``: the live subagent registry and the delegation settings.
@@ -63,7 +63,10 @@ _LAZY_EXPORTS: dict[str, str] = {
     "anthropic_prefer_refreshable_token": "agent_runtime.upstream_doors.credentials",
     "anthropic_resolve_claude_code_token": "agent_runtime.upstream_doors.credentials",
     "anthropic_token_unless_benched": "agent_runtime.upstream_doors.credentials",
+    "address_is_private": "agent_runtime.upstream_doors.tool_guards",
     "approval_verdict_reasoning": "agent_runtime.upstream_doors.tool_guards",
+    "guarded_lookup": "agent_runtime.upstream_doors.tool_guards",
+    "private_addresses_allowed": "agent_runtime.upstream_doors.tool_guards",
     "atlas_erase_long_axis_lines": "agent_runtime.upstream_doors.pet_art",
     "atlas_frame_x_ranges": "agent_runtime.upstream_doors.pet_art",
     "atlas_sever_expected_gutters": "agent_runtime.upstream_doors.pet_art",

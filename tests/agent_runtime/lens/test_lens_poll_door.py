@@ -300,10 +300,12 @@ def test_the_serves_own_read_refuses_every_private_address(answers, resolve_to):
 def test_the_switch_for_private_addresses_opens_none_to_an_account_or_before_a_seal(
         monkeypatch, resolve_to, owner, sealed, answers, reason):
     """Security. Red under: ``_reach`` answering ``GUARDED`` for an owner, or for a manifest nobody sealed;
-    ``public_only`` not handed to the client (both that re-resolve); the stand-in block not told apart."""
+    ``public_only`` not handed to the client (both that re-resolve); ``_public`` dropped (a client without
+    the connect guard, as behind a proxy, is asked); the stand-in block not told apart."""
     monkeypatch.setattr(url_safety, "_global_allow_private_urls", lambda: True)
     resolve_to(*answers)
-    result = read_feed_source(_feed(), owner=owner, sealed=sealed)
+    unguarded = _client(lambda r: httpx.Response(200, json={"cpu": 1})) if len(answers) == 1 else None
+    result = read_feed_source(_feed(), owner=owner, sealed=sealed, client=unguarded)
     assert (result.value, result.reason.value) == (None, reason)
 
 
