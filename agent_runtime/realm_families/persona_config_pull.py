@@ -8,6 +8,7 @@ from collections.abc import Callable
 from typing import Any
 
 from agent_runtime.realm_kit import persona_config_baseline_path
+from agent_runtime.realm_families.other_realms import without_other_realms
 from agent_runtime.realm_families.persona_config_local import load_raw_config, raw_persona_overrides
 from agent_runtime.realm_families.persona_config_projection import (
     PERSONA_DEF_ALLOWED_KEYS,
@@ -68,6 +69,7 @@ def adopt_persona_def(
     persona_id: str,
     remote_body: dict[str, Any],
     *,
+    realm_id: str,
     config_path: Path | None = None,
     store: Any = None,
 ) -> str:
@@ -93,6 +95,7 @@ def adopt_persona_def(
 
     from dataclasses import replace
 
+    from agent_runtime.realm_families.persona_instance_sync.replicate import keep_other_realms_skills
     from utils import atomic_roundtrip_yaml_update
 
     from agent_runtime.agents import AgentStore
@@ -107,6 +110,10 @@ def adopt_persona_def(
         record = store.get(persona_id)
     except Exception:  # no store row: the config lane owns this persona
         record = None
+    mine = record.skills if record is not None else (local_raw or {}).get("skills")
+    skills = keep_other_realms_skills(remote_body.get("skills"), mine, realm_id)
+    if skills:
+        remote_body = {**remote_body, "skills": skills}
     if record is None:
         from agent_runtime.store import agent_record_write_lock
         with agent_record_write_lock("persona", persona_id):
@@ -264,7 +271,7 @@ def _projection_from_document(data: Any) -> tuple[dict[str, Any], list[str]] | N
     return defs, dropped
 
 
-def read_remote_persona_defs(subtree: Path) -> tuple[dict[str, Any], list[str], str | None]:
+def read_remote_persona_defs(subtree: Path, *, realm_id: str | None = None) -> tuple[dict[str, Any], list[str], str | None]:
     """Persona definitions carried by a pulled realm subtree's ``store/personas.yaml`` (the projection),
     re-projected through the same allowlist on ingest — a publisher is not trusted to have filtered correctly.
 
@@ -284,6 +291,8 @@ def read_remote_persona_defs(subtree: Path) -> tuple[dict[str, Any], list[str], 
     if parsed is None:
         return {}, [], None
     defs, dropped = parsed
+    if realm_id is not None:
+        defs = {persona_id: without_other_realms(body, realm_id) for persona_id, body in defs.items()}
     return defs, dropped, "projection"
 
 
@@ -370,7 +379,7 @@ def apply_persona_config_pull(
     """
 
     summary = PersonaConfigPullSummary()
-    remote, dropped, source = read_remote_persona_defs(Path(subtree))
+    remote, dropped, source = read_remote_persona_defs(Path(subtree), realm_id=realm_id)
     summary.source = source
     summary.dropped_keys = sorted(set(dropped))
     if source is None:
@@ -386,9 +395,10 @@ def apply_persona_config_pull(
         [pid for pid in set(remote) | set(baseline) if PERSONA_ID_RE.match(pid)],
         config_path=path,
         records=records,
+        realm_id=realm_id,
     )
 
-    step = _PullStep(summary, baseline, path, dry_run)
+    step = _PullStep(realm_id, summary, baseline, path, dry_run)
     for persona_id in sorted(set(remote) | set(baseline)):
         remote_body = remote.get(persona_id)
         if is_shipped_id(persona_id):
@@ -423,6 +433,7 @@ def apply_persona_config_pull(
 class _PullStep:
     """What every per-action handler of one persona-definition pull writes into."""
 
+    realm_id: str
     summary: PersonaConfigPullSummary
     baseline: dict[str, str]
     config_path: Path
@@ -464,7 +475,7 @@ def _pull_write_remote(step: _PullStep, persona_id: str, remote_body: Any, remot
     else:
         step.summary.adopted.append(persona_id)
         if not step.dry_run:
-            adopt_persona_def(persona_id, remote_body, config_path=step.config_path)
+            adopt_persona_def(persona_id, remote_body, realm_id=step.realm_id, config_path=step.config_path)
     step.baseline[persona_id] = remote_hash or ""
 
 

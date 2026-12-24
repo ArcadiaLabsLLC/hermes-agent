@@ -111,7 +111,7 @@ class Upstream:
         from agent_runtime.realm_families import read_remote_persona_instances
 
         if self._instances is None:
-            bodies, source = read_remote_persona_instances(self._subtree)
+            bodies, source = read_remote_persona_instances(self._subtree, realm_id=self._realm_id)
             self._instances = (bodies, source)
         bodies, source = self._instances
         if source == "unreadable":
@@ -150,7 +150,7 @@ class Upstream:
         from agent_runtime.realm_families import read_remote_persona_defs
 
         if self._persona_defs is None:
-            defs, _dropped, source = read_remote_persona_defs(self._subtree)
+            defs, _dropped, source = read_remote_persona_defs(self._subtree, realm_id=self._realm_id)
             projection = self._subtree.joinpath(*PROJECTION_RELATIVE_PATH.split("/"))
             self._persona_defs = (defs, projection.is_file() and source != "projection")
         defs, unreadable = self._persona_defs
