@@ -422,7 +422,7 @@ features:
 
   - id: characters
     name: Character sheets and pets
-    does: Draws a character sheet and its sprites step by step, and shows and installs pets.
+    does: Draws a character sheet and its sprites step by step, and answers a pet's portrait.
     layer: L2
     home: agent_runtime/characters/
     door: agent_runtime/characters/__init__.py
@@ -432,7 +432,6 @@ features:
       - runtime.characters.*
       - runtime.pets.*
     commands:
-      - harness pets *
       - harness characters *
     paths:
       - agent_runtime/characters/

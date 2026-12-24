@@ -16,7 +16,7 @@ its ``func=`` handlers BY NAME through ``lazy`` — the tree imports no handler)
 - ``surfaces``: adds the Mission Control surface verbs: flow, skills, prompt-context, office, level
   and map.
 - ``persona``: adds the persona, mission-chat, persona-instance, query and agent verbs.
-- ``characters``: adds the pets and characters artifact verbs.
+- ``characters``: adds the character verbs.
 - ``common_args``: the argument groups several families share: the stage42 output globals and the
   coordinator permission flags.
 - ``execution_identity``: adds and answers ``harness execution-identity``: identifies this Hermes install
@@ -36,7 +36,7 @@ from collections.abc import Callable
 from typing import Final
 
 from .auth import add_auth
-from .characters import add_characters, add_pets
+from .characters import add_characters
 from .common_args import _add_stage42_global_args
 from .machine import (
     add_config,
@@ -100,7 +100,6 @@ PARSER_FAMILIES: Final[tuple[Callable[[object], None], ...]] = (
     add_install_harness_skills,
     add_serve,
     add_work,
-    add_pets,
     add_characters,
 )
 

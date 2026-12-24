@@ -101,9 +101,6 @@
     "runtime.characters.status",
     "runtime.characters.thumb",
     "runtime.characters.turnaround",
-    "runtime.pets.gallery",
-    "runtime.pets.install",
-    "runtime.pets.sprite",
     "runtime.pets.thumb"
    ],
    "commands": [
@@ -123,11 +120,7 @@
     "harness characters start",
     "harness characters status",
     "harness characters thumb",
-    "harness characters turnaround",
-    "harness pets gallery",
-    "harness pets install",
-    "harness pets sprite",
-    "harness pets thumb"
+    "harness characters turnaround"
    ],
    "pushes": []
   },

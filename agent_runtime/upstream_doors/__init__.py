@@ -31,7 +31,7 @@ Its modules, by upstream area:
 - ``transcription``: local Whisper's confident-segment join.
 - ``hosted_rooms``: Group Chat's room file transaction, row and authority checks, room argument checks and the
   Discussion policy's private planner pieces.
-- ``pet_art``: blank frames, the pet atlas's cell fit, residue rule and strip frame geometry, and the pet prompt's spacing math and chroma key.
+- ``pet_art``: the pet atlas's cell fit, residue rule and strip frame geometry, and the pet prompt's spacing math and chroma key.
 
 Fork modules upstream lines call into (the other direction: upstream reaches them only through this door):
 - ``steering``: typed payloads in upstream's steer buffer, so a timeline notification keeps its identity in a drain.
@@ -123,7 +123,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "first_env_value": "agent_runtime.upstream_doors.credentials",
     "fit_to_cell": "agent_runtime.upstream_doors.pet_art",
     "format_exhausted_status": "agent_runtime.upstream_doors.credentials",
-    "frame_is_blank": "agent_runtime.upstream_doors.pet_art",
     "gateway_profile_arg": "agent_runtime.upstream_doors.cli_home",
     "has_configured_provider": "agent_runtime.upstream_doors.install_and_update",
     "hosted_room_actor_id": "agent_runtime.upstream_doors.hosted_rooms",

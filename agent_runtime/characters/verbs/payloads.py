@@ -24,19 +24,17 @@ __all__ = [
 
 # ───────────────────────── character sheets (charsheet) ─────────────────────────
 #
-# The launcher's transport for pets is a one-shot `--json` subprocess, so the
-# character QA panel's backend is the same thing: these verbs, and nothing else.
+# The character QA panel's backend is these verbs, and nothing else.
 # Each handler loads a draft and calls exactly one CharacterDraft method — the
 # stage machine refuses out-of-order calls, so there is no ordering logic here to
 # get out of sync with the backend's.
 
 
 def _characters_error(args, exc: BaseException, **extra) -> int:
-    """The pets error shape, verbatim: flat `{"ok": false, "error": …}`, exit 2.
+    """The launcher's error shape: flat `{"ok": false, "error": …}`, exit 2.
 
     Not `emit_harness_error`: that emits the Stage-42 envelope (`error` as a
-    nested object with a code taxonomy), and a launcher panel that already parses
-    the pets shape should not have to learn a second one for its sibling verbs.
+    nested object with a code taxonomy), and the launcher panel parses the flat one.
     """
     from agent_runtime.characters.charsheet.draft.payloads import draftsman
 

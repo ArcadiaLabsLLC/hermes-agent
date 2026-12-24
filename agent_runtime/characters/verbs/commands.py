@@ -118,9 +118,8 @@ def _cmd_characters_status(args) -> int:
 
 def _cmd_characters_thumb(args) -> int:
     # A path, never bytes: the crop is written into the draft and the payload
-    # names it (plan A-4). `pets thumb` answers with a data URI because a Petdex
-    # gallery row may come from a remote sheet; a draft's attempts are always on
-    # this disk, and the launcher reads them there.
+    # names it (plan A-4): a draft's attempts are always on this disk, and the launcher
+    # reads them there.
     from agent_runtime.characters.charsheet.draft.payloads import thumb_result
 
     row_key = str(getattr(args, "row", "") or "").strip()

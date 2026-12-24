@@ -104,7 +104,7 @@ Modules (verb families and their shared helpers):
   (compose, rows, turnaround, reroll, recolour).
 - ``character_assignment``: reads, sets and restores an agent's character, its appearance and portrait, with
   revision checks.
-- ``pets``: ``runtime.pets.*``: a pet's portrait and sprite, the pet gallery and installing a pet.
+- ``pets``: ``runtime.pets.thumb``: a pet's portrait, bytes inline.
 - ``lens``: ``runtime.lens.*``: Eternia Lens: create, list, watch, episodes, proposals, receipts, budget, ingress
   and undo.
 - ``lens_recipes``: ``runtime.lens.recipe.*``: lists, shares, withdraws and adds a workspace's shared Lens

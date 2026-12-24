@@ -80,7 +80,6 @@ _CALLS = {
     "private_addresses_allowed": (),
     "guarded_lookup": ("shop.example.invalid", 443),
     "scan_bundled_platform_names": (),
-    "frame_is_blank": (object(),),
     "platform_default_hermes_home": (),
     "claude_own_tool_name": ("mcp__tool_search", ("tool_search",)),
     "rebind_config_reference": ({}, ("/a", "/b")),

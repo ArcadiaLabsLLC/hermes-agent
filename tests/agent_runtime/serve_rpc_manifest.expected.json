@@ -283,9 +283,6 @@
     "runtime.persona.toolset.approve",
     "runtime.persona.toolset.list",
     "runtime.persona.update_profile",
-    "runtime.pets.gallery",
-    "runtime.pets.install",
-    "runtime.pets.sprite",
     "runtime.pets.thumb",
     "runtime.prefab.clear",
     "runtime.prefab.get",
@@ -1036,19 +1033,6 @@
       "client_scope",
       "review",
       "expected_revision"
-    ],
-    "runtime.pets.gallery": [
-      "limit",
-      "local_only",
-      "query"
-    ],
-    "runtime.pets.install": [
-      "force",
-      "slug"
-    ],
-    "runtime.pets.sprite": [
-      "include_sheet",
-      "slug"
     ],
     "runtime.pets.thumb": [
       "slug",
