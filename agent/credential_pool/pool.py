@@ -268,6 +268,9 @@ def persist_pool_entries(
     ``invalid_grant`` (#100339). Such rows are written back to the root store
     (under the root lock); everything else goes to the active store.
     """
+    from agent_runtime.providers import provider_kept  # fork seam: a key of this agent's own leaves no row in the shared store
+    if provider_kept(provider):
+        return None
     global_path = borrowed_pool_root(provider)
     # fork: no root rows to shadow and no refresh grant to fork: the rows (a pasted key) are this profile's own (RT-FU-A-QA-MARK-SPENT-OR-REFUSED-ON-AN-OWN-STORE-COPY-DOES-NOT-MOVE-READINESS)
     # A sign-in keeps no grant in its row, and a row this pool read from the root was removed there: neither is a pasted key.

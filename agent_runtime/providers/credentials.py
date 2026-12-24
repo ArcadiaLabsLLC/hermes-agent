@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import Any
 
 from agent_runtime.providers.homes import bound_home as bound_provider_home, secret_homes, shared_definitions, shared_homes
+from agent_runtime.providers.key_addresses import provider_kept, variable_kept
 
 __layer__ = "stores"
 
@@ -23,6 +24,10 @@ def provider_secret(key: str) -> str | None:
         return None
     from agent.secret_scope import build_profile_secret_scope
     from hermes_cli.env_loader import hydrate_profile_secret_sources
+    from hermes_constants import get_hermes_home
+
+    if variable_kept(key):
+        return (build_profile_secret_scope(get_hermes_home()).get(key) or "").strip()
 
     for asked in secret_homes(shared, key) if (shared := shared_homes()) else (home,):
         hydrate_profile_secret_sources(asked)
@@ -52,6 +57,10 @@ def provider_credential_file(name: str, profile_home: Path) -> Path:
     """The file upstream's native credential readers AND writers use: the bound owner's, else the profile's. Of an
     install's two homes ``auth.json`` is Connections', with the account folder's behind it for each provider
     (``provider_root_credential_file``); Claude's file is whichever home answers for it."""
+    if name == ".anthropic_oauth.json" and provider_kept("anthropic"):
+        from hermes_constants import get_hermes_home
+
+        return get_hermes_home() / name  # its own, where there is one
     if shared := shared_homes():
         return (shared.home_of("anthropic") if name == ".anthropic_oauth.json" else shared.homes[0].path) / name
     return (bound_provider_home() or profile_home) / name

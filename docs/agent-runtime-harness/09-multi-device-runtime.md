@@ -37,6 +37,9 @@ program's sign-ins on the same machine ([Where sign-ins live](#where-sign-ins-li
 
 ## The entities a runtime holds
 
+A shared key goes to its provider's address, a region's included, or to one saved in the same home as the key
+(`agent_runtime/providers/key_addresses.py`). An address from an agent's own setup gets that agent's own key.
+
 - **Machine** — `<namespaces folder>/machine-id.json`, a `mach_…` id shared by every namespace of the
   computer (`install_roots/machine_identity.py`).
 - **Install** — `<store_root>/gateway/install.json`, `{install_id, display_name, created_at}`, made once
