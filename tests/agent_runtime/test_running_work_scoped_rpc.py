@@ -8,6 +8,11 @@ a running turn, an ended one (kept a while, with its outcome) and another worksp
 from __future__ import annotations
 
 from contextlib import closing
+import os
+import shutil
+import subprocess
+import sys
+import time
 
 import pytest
 
@@ -136,6 +141,114 @@ def test_a_poll_with_the_last_revision_answers_unchanged_until_a_turn_ends(turns
     moved = _call({"workspace_id": "ws-b", "since_revision": first["revision"]})["result"]
     assert "unchanged" not in moved and moved["rows"][0]["status"] == "completed"
     assert moved["revision"] != first["revision"]
+
+
+#: Another program that has the chat's store open; at a word it ends the running turn, as the session owner would.
+_ENDS_THE_TURN = """
+import sqlite3, sys, time
+conn = sqlite3.connect(sys.argv[1])
+conn.execute("SELECT COUNT(*) FROM messages").fetchone()
+print("open", flush=True)
+sys.stdin.readline()
+with conn:
+    conn.execute("INSERT INTO messages (session_id, role, content, timestamp) VALUES (?, 'assistant', 'done', ?)",
+                 (sys.argv[2], time.time()))
+    conn.execute("UPDATE session_admissions SET status='terminal', outcome='completed' WHERE target_session_id=?",
+                 (sys.argv[2],))
+print("ended", flush=True)
+sys.stdin.readline()
+"""
+
+
+def _untouched_for_an_hour(*homes) -> None:
+    """The stores' files read as written long ago, as those of agents nobody talks to do."""
+    for home in homes:
+        for file in home.glob("state.db*"):
+            os.utime(file, (time.time() - 3600,) * 2)
+
+
+def _store_home():
+    from agent_runtime.chats import chat_session_db_path
+
+    return chat_session_db_path().parent
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="every ask reads the stores there")
+def test_a_reply_that_ends_between_two_asks_shows_at_the_next_and_leaves_after_its_half_hour(turns, home, monkeypatch):
+    """Another process writes it, into the store's ``-wal`` file alone. KILLING MUTATIONS, in ``owner_running``:
+    ``_ended_of`` not comparing the files, or ``_files`` naming only ``state.db`` -> the reply never shows ended;
+    ``_ended_of`` answering every kept turn -> it stays after its half hour."""
+    from agent_runtime.running_work.running import ended
+
+    agent, store = {"persona_instance_id": "inst-b"}, _store_home() / "state.db"
+    writer = subprocess.Popen([sys.executable, "-I", "-c", _ENDS_THE_TURN, str(store), "chat-b"], text=True,
+                              stdin=subprocess.PIPE, stdout=subprocess.PIPE)
+    try:
+        assert writer.stdout.readline() == "open\n"
+        _untouched_for_an_hour(store.parent)
+        assert [row["status"] for row in _call(agent)["result"]["rows"]] == ["running"]
+        before = store.stat().st_mtime_ns
+        writer.stdin.write("\n")
+        writer.stdin.flush()
+        assert writer.stdout.readline() == "ended\n" and store.stat().st_mtime_ns == before
+        home._running.pop("chat-b")
+        os.utime(store.with_name("state.db-wal"), (time.time() - 60,) * 2)  # asked a minute later
+
+        assert [row["status"] for row in _call(agent)["result"]["rows"]] == ["completed"]
+
+        _untouched_for_an_hour(store.parent)
+        assert _ids(_call(agent)) == _ids(_call(agent)) == ["chat_turn:turn-b-running"]
+        monkeypatch.setattr(ended, "ENDED_RETENTION_SECONDS", -60)
+        assert _call(agent)["result"]["rows"] == []
+    finally:
+        writer.communicate("\n", timeout=10)
+
+
+def test_a_deleted_or_damaged_store_takes_its_ended_replies_with_it(home):
+    """KILLING MUTATION: ``owner_running._ended_of`` not comparing the files -> the damaged store's reply stays listed."""
+    from hermes_cli.profiles import create_profile, get_profile_dir
+
+    homes = {}
+    for name in ("gone", "damaged"):
+        create_profile(name, no_alias=True, no_skills=True)
+        homes[name] = get_profile_dir(name)
+        with closing(chat_store(homes[name])) as db:
+            stored_chat(db, f"chat-{name}", name, persona_instance_id="inst-a")
+        home.start(f"chat-{name}", homes[name], submission_id=f"turn-{name}")
+        home.end(f"chat-{name}")
+    _untouched_for_an_hour(*homes.values())
+    ask = {"workspace_id": "ws-a"}
+    assert _ids(_call(ask)) == _ids(_call(ask)) == ["chat_turn:turn-damaged", "chat_turn:turn-gone"]
+
+    shutil.rmtree(homes["gone"])
+    for file in homes["damaged"].glob("state.db*"):
+        file.unlink()
+    (homes["damaged"] / "state.db").write_bytes(b"no database" * 200)
+    os.utime(homes["damaged"] / "state.db", (time.time() - 3600,) * 2)
+    assert _ids(_call(ask)) == _ids(_call(ask)) == []
+
+
+def test_two_accounts_ask_in_turn_and_each_reads_its_own_ended_replies(home, monkeypatch):
+    """KILLING MUTATION: ``build_running_work`` not asking ``sees`` -> each account reads the other's reply."""
+    from agent_runtime.serve_methods.serve_rpc import caller_scope
+    from tests.agent_runtime.test_paired_account_writes import DEVICE_IDENTITY, _paired
+
+    monkeypatch.setattr(caller_scope, "device_identity", DEVICE_IDENTITY)
+    readers = {}
+    for name in ("one", "two"):
+        account = {"one": "a", "two": "b"}[name] * 64
+        readers[name] = _paired(account, device=f"phone-{name}", introduced=False)
+        with closing(chat_store()) as db:
+            stored_chat(db, f"chat-{name}", "agent", persona_instance_id="inst-a", client_scope=account)
+        home.start(f"chat-{name}", submission_id=f"turn-{name}")
+        home.end(f"chat-{name}")
+    _untouched_for_an_hour(_store_home())
+
+    for name, other in (("one", "two"), ("two", "one"), ("one", "two")):
+        for ask in ({"persona_instance_id": "inst-a"}, {"workspace_id": "ws-a"}, {"session_id": f"chat-{name}"}):
+            assert _ids(_call(ask, readers[name])) == [f"chat_turn:turn-{name}"]
+        hidden = _call({"session_id": f"chat-{other}"}, readers[name])["result"]
+        assert hidden["rows"] == [] and hidden["counts"]["total"] == 0
 
 
 @pytest.mark.parametrize(("params", "field"), [
