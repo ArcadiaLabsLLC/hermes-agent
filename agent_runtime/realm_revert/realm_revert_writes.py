@@ -118,14 +118,14 @@ def _apply_office_surface(item: StoreDriftItem, entity, action, *, office_store,
     office_store.adopt_remote_surface(entity, updated_by=REVERT_ACTOR_REF)
 
 
-def _apply_persona_def(item: StoreDriftItem, entity, action, **_stores: Any) -> None:
+def _apply_persona_def(item: StoreDriftItem, entity, action, *, realm_id: str | None, **_stores: Any) -> None:
     # ONE arm: RESTORE never arises (the family has no ``removed`` rows)
     # and ARCHIVE_LOCAL is refused by the table, so this is the adopt —
     # the pull's own door, which writes the record through
     # ``AgentStore.save`` and never deletes a persona.
     from agent_runtime.realm_families import adopt_persona_def
 
-    adopt_persona_def(item.item_key, entity)
+    adopt_persona_def(item.item_key, entity, realm_id=str(realm_id or ""))
 
 
 def _apply_skill(
@@ -161,12 +161,12 @@ def _apply_skill(
 # what this install would publish, which is what a baseline means.
 
 
-def _hash_persona_definition(item: StoreDriftItem, **_stores: Any) -> str:
+def _hash_persona_definition(item: StoreDriftItem, *, realm_id: str | None, **_stores: Any) -> str:
     from agent_runtime.realm_families import local_persona_bodies, persona_def_hash
 
     # What a publish would now ship for this persona — the same body the
     # drift walk hashes, so a reverted row reads ``local == baseline``.
-    return persona_def_hash(local_persona_bodies([item.item_key])[item.item_key])
+    return persona_def_hash(local_persona_bodies([item.item_key], realm_id=realm_id)[item.item_key])
 
 
 def _hash_flow_graph(item: StoreDriftItem, **_stores: Any) -> str:
@@ -203,7 +203,7 @@ def instance_baseline_after_revert(item: Any, *, realm_id: str | None, **_stores
     from agent_runtime.realm_families import body_as_pulled
     from agent_runtime.realm_families import instance_baseline_key
 
-    body = project_persona_instance(PersonaInstanceStore().get(item.item_key))
+    body = project_persona_instance(PersonaInstanceStore().get(item.item_key), realm_id=realm_id)
     local = persona_instance_def_hash(body)
     if not realm_id:
         return local

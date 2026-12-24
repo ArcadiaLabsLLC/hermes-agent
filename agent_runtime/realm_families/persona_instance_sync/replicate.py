@@ -30,6 +30,7 @@ from agent_runtime.agents import (
     persona_instances_dir,
     removal_activity,
 )
+from agent_runtime.realm_families.other_realms import keep_other_realms_skills
 from agent_runtime.vocabulary import (
     PersonaInstance,
     _coerce_travel_value,
@@ -121,6 +122,8 @@ def replicate_instance(
         value = body.get(name, _MISSING_TRAVEL_FIELD)
         if value is _MISSING_TRAVEL_FIELD:
             value = cleared_travel_value(name)
+        if name == "skill_overrides":
+            value = keep_other_realms_skills(value, instance.skill_overrides, realm_id)
         setattr(instance, name, _coerce_travel_value(name, value))
     instance.updated_at = now()
 
