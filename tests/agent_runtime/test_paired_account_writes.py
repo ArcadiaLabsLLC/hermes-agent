@@ -9,6 +9,7 @@ says so.
 from __future__ import annotations
 
 import dataclasses
+import subprocess
 from contextlib import closing
 
 import pytest
@@ -125,6 +126,35 @@ def test_the_operator_and_a_member_who_may_publish_change_it(world, publishes): 
         assert result(account, "runtime.persona.instance.set_model", persona_instance_id=world["team"], model="m",
                       provider="openrouter")["applied"] is True
     assert _reason(call(STRANGER, "runtime.workspace.rename", workspace_id=TEAM, name="taken")) == "not_found"
+
+
+def test_a_skill_is_copied_only_out_of_a_realm_the_account_may_read(world, tmp_path):  # noqa: F811
+    from agent_runtime.realm_git import realm_skills_dir
+    from agent_runtime.store import RealmStore
+    from tests.agent_runtime.realm_reviews import reviewed
+
+    store, places = RealmStore(), []
+    for realm in (store.get(world["realm"]), store.create(name="Mine")):
+        realm.sync_manifest_ref = str(tmp_path / realm.id)
+        subprocess.run(["git", "init", "-q", realm.sync_manifest_ref], check=True)
+        places.append(realm_skills_dir(store.save(realm)))
+    (places[0] / "review").mkdir(parents=True)
+    (places[0] / "review" / "SKILL.md").write_text("---\nname: review\n---\nx\n", encoding="utf-8")
+
+    def share(account, skill="review"):
+        method, pointer = "runtime.realm.skills.share", f"realm/{world['realm']}/{skill}"
+        return _send(account, method, reviewed(method, {"realm_id": realm.id, "pointer": pointer},
+                                               lambda name, **sent: _send(account, "runtime.realm." + name, sent)))
+
+    refused = [share(STRANGER), share(STRANGER, "absent"), share(MEMBER, "absent")]
+    assert refused[0] == refused[1] == refused[2] and _reason(refused[0]) == "skill_not_found"
+    assert not (places[1] / "review").exists()
+    world["backend"]["up"] = False
+    assert _reason(share(MEMBER)) == "membership_unavailable"
+    world["backend"]["up"] = True
+    answer = share(MEMBER)
+    assert "result" in answer, answer
+    assert (places[1] / "review" / "SKILL.md").is_file()
 
 
 def test_no_other_spelling_reaches_it(world):  # noqa: F811

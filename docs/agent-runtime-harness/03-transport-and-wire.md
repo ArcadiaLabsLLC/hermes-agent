@@ -876,7 +876,8 @@ In a realm with a server they need the right to publish it (`publish_right_requi
 
 `runtime.realm.skills.list` answers `{realm_id, cloned, skills}`. `runtime.realm.skills.share` moves a local
 skill into the realm's clone and repoints the agents and workspaces that use it: preview first, then
-`dry_run: false` with `expected_share_revision`. The next publish sends it. Refusals: `realm_not_cloned`,
+`dry_run: false` with `expected_share_revision`. The next publish sends it. A skill that already lives in a realm
+is copied instead (`copied: true`): that realm keeps it and every pointer stays. Refusals: `realm_not_cloned`,
 `skill_stays_local`, `skill_name_taken`.
 
 ### Workspace slot methods
