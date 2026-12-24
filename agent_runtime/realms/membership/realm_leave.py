@@ -50,14 +50,18 @@ from agent_runtime.realm_rekey import owe_rekey
 from agent_runtime.realm_kit import (
     MEMBER_ACCESS_REASONS,
     RealmRevokedReason,
+    RekeyState,
     clear_realm_revocation,
     read_realm_revocation,
     read_realm_shared_from,
+    read_rekey_journal,
+    rekeyed_from,
     write_realm_shared_from,
 )
 from agent_runtime.realm_kit import realm_sync_sidecar_path
 from agent_runtime.store import RealmStore
 from agent_runtime.store import emit_store_event
+from agent_runtime.vocabulary import Realm
 
 logger = logging.getLogger(__name__)
 
@@ -70,24 +74,51 @@ def make_realm_local(
 ) -> tuple[dict[str, Any] | None, bool]:
     """Returns ``(shared_from, changed)``. ``changed`` is False — nothing written, no event — for a
     realm that is already local: a replayed ``realm.revoked`` answers the first record, and a realm
-    that never had a server answers ``None``. Held under the workspace/realm assign lock, like
+    that never had a server answers ``None``. The write is held under the workspace/realm assign lock, like
     archive, so a move or an archive never sees the realm half converted.
 
-    The record is written BEFORE the realm, so a crash between the two leaves a bound realm with a
-    record nobody reads (the snapshot shows it only for a server-less realm) and the replay finishes
-    the job."""
+    The boards let go of the shared repository first, and the realm is saved as local after everything it needs was
+    read: a call that stops in between leaves a bound realm whose boards push nowhere, and the next one finishes.
+    The record is written BEFORE the realm for the same reason. A realm that is local but was given no ids of its own
+    yet is finished by the next call too."""
     if reason not in MEMBER_ACCESS_REASONS:
         raise ValueError(f"{reason.value} is the git host's state, not a loss of the member's access")
     realms = RealmStore()
+    realm = realms.get(realm_id)
+    if not realm.server_id and not _unfinished(realm.id):
+        return read_realm_shared_from(realm.id), False
+    # Each workspace's brain stops pushing to the team's shared task repository (RT-LEFT-REALM-BRAIN-STILL-PUSHES-
+    # TO-THE-TEAM): the copy's Work stays on this machine. Before the re-key, which then commits the copy's own ids
+    # into a brain that is this machine's alone (``realm_rekey_git._commit_new_ids``).
+    # MUTATION: move this below the write and test_a_leave_keeps_new_work_here_and_a_second_call_finishes_it reddens.
+    _detach_brains(realm)
+    changed = bool(realm.server_id) and _save_local(realms, realm_id, reason, server_name)
+    # Owed outside the assign lock (``owe_rekey`` takes it itself). The map is the realm as it is at THIS
+    # moment: what the team's copy publishes. What the member adds from here on is theirs alone and keeps
+    # its ids. A crash before this line is finished by the next call, or by a re-join
+    # (``realm_rekey_triggers.make_way_for_rejoin``).
+    owe_rekey(realm.id, reason=reason.value)
+    return read_realm_shared_from(realm.id), changed
+
+
+def _unfinished(realm_id: str) -> bool:
+    """A realm that came from a server, still under the id it had there, with no re-key owed or running."""
+    journal = read_rekey_journal(realm_id)
+    return (read_realm_shared_from(realm_id) is not None and rekeyed_from(realm_id) is None
+            and (journal is None or journal.get("state") == RekeyState.DONE.value))
+
+
+def _save_local(realms: RealmStore, realm_id: str, reason: RealmRevokedReason, server_name: str | None) -> bool:
+    """The realm's own record, clone, mark and event; False when another call saved it meanwhile."""
     with workspace_realm_assign_lock():
         realm = realms.get(realm_id)
         if not realm.server_id:
-            return read_realm_shared_from(realm.id), False
+            return False
         server_id = realm.server_id
         clone = realm_sync_clone_dir(realm.id)
         kept, all_kept = _keep_unpublished(realm.id, clone)
-        record = write_realm_shared_from(realm.id, server_id=server_id, server_name=server_name, reason=reason,
-                                         kept_skills=kept)
+        write_realm_shared_from(realm.id, server_id=server_id, server_name=server_name, reason=reason,
+                                kept_skills=kept)
         realm.server_id = None
         realm.sync_manifest_ref = None
         realm = realms.save(realm, emit_event=False)
@@ -103,16 +134,7 @@ def make_realm_local(
             {"realm_id": realm.id, "change": "became_local", "server_id": server_id},
             domain="store",
         )
-    # Each workspace's brain stops pushing to the team's shared task repository (RT-LEFT-REALM-BRAIN-STILL-PUSHES-
-    # TO-THE-TEAM): the copy's Work stays on this machine. Before the re-key, which then commits the copy's own ids
-    # into a brain that is this machine's alone (``realm_rekey_git._commit_new_ids``).
-    _detach_brains(realm.id)
-    # Owed outside the assign lock (``owe_rekey`` takes it itself). The map is the realm as it is at THIS
-    # moment: what the team's copy publishes. What the member adds from here on is theirs alone and keeps
-    # its ids. A crash before this line leaves a local realm that owes nothing; a re-join owes it then
-    # (``realm_rekey_triggers.make_way_for_rejoin``).
-    owe_rekey(realm.id, reason=reason.value)
-    return record, True
+    return True
 
 
 def make_marked_realms_local() -> list[str]:
@@ -129,16 +151,21 @@ def make_marked_realms_local() -> list[str]:
     return converted
 
 
-def _detach_brains(realm_id: str) -> None:
+def _detach_brains(realm: Realm) -> None:
+    """Every workspace the realm lists or that names it. One whose record cannot be read may name it too: the call
+    then stops, after the known ones let go."""
     from agent_runtime.vocabulary import now_iso
     from agent_runtime.store import WorkspaceStore
     from agent_runtime.work import detach_left_remote
 
-    realm = RealmStore().get(realm_id)
-    held = [item.id for item in WorkspaceStore().list_all(include_archived=True) if item.realm_id == realm_id]
+    store = WorkspaceStore()
+    readable, unreadable = store.scan_all()
+    held = [item.id for item in readable if item.realm_id == realm.id]
     at = now_iso()
     for workspace_id in dict.fromkeys([*realm.workspace_ids, *held]):
         detach_left_remote(workspace_id, at=at)
+    if unreadable:
+        store.list_all(include_archived=True)  # raises the read's own error
 
 
 def _keep_unpublished(realm_id: str, clone: Path) -> tuple[list[dict[str, str]], bool]:
