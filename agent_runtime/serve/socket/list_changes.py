@@ -170,11 +170,11 @@ _written = threading.Event()
 
 
 #: The office events this serve wrote, whose watchers the office itself told; the follower takes each off as it reads it.
-_own_office: set[tuple[Any, ...]] = set()
+_own_office: set[tuple[str, ...]] = set()
 
 
-def _office_event(event_type: str, payload: Mapping[str, Any]) -> tuple[Any, ...]:
-    return event_type, *(payload.get(key) for key in ("workspace_id", "actor_key", "revision"))
+def _office_event(event_type: str, payload: Mapping[str, Any]) -> tuple[str, ...]:
+    return event_type, *(str(payload.get(key)) for key in ("workspace_id", "actor_key", "revision"))
 
 
 def _store_wrote(event_type: str, payload: Mapping[str, Any]) -> None:
@@ -269,8 +269,9 @@ def _follow(offset: int) -> None:
                 if event is not None and event.type.startswith("office."):
                     if (wrote := _office_event(event.type, event.payload)) in _own_office:
                         _own_office.discard(wrote)
-                    else:
-                        publish_office_change(event.payload["workspace_id"])
+                    elif isinstance(workspace_id := event.payload.get("workspace_id"), str):
+                        # An odd line of the log may name no workspace: skipped alone, not the notices behind it.
+                        publish_office_change(workspace_id)
                 if (moved := _list_move(event)) is not None:
                     publish_list_change(*moved)
                 if (move := _chat_move(event)) is not None:
