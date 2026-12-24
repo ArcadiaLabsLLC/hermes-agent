@@ -96,8 +96,9 @@ def provider_reset(provider: str, credential: str | None = None) -> dict:
 
 def provider_credential_remove(provider: str, credential: str) -> dict:
     """Remove one visible row and its seed, using upstream's registered source cleanup. ``still_in``: the other ``.env``
-    files of the namespace that set the same variable; Connections did not write them, so they are named, not changed."""
+    files of the namespace that set a key of this provider, under any of its names; they are named, not changed."""
     from agent.credential_pool import load_pool
+    from hermes_cli.auth import PROVIDER_REGISTRY
     from hermes_cli.auth_commands import release_removed_source
 
     from agent_runtime.upstream_doors import auth_store_lock
@@ -113,7 +114,8 @@ def provider_credential_remove(provider: str, credential: str) -> dict:
             raise ProviderRefused("credential_remove_failed")
     source = str(entry.source or "")
     # MUTATION: answer no files and test_removing_a_key_names_the_settings_files_that_still_hold_one reddens.
-    still = _env_files_defining(source.removeprefix("env:")) if source.startswith("env:") else []
+    names = {source.removeprefix("env:"), *getattr(PROVIDER_REGISTRY.get(provider), "api_key_env_vars", ())}
+    still = sorted({f for name in names for f in _env_files_defining(name)}) if source.startswith("env:") else []
     return {"provider": provider, "credential": credential, "removed": True, **({"still_in": still} if still else {})}
 
 

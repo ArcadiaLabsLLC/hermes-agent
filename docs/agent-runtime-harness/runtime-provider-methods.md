@@ -121,7 +121,7 @@ catalog by `id`; `name` is for display. A lane carries
 does not say that a remote quota is open again.
 
 **credential.remove** — `{contract, provider, credential, removed: true}`, and `still_in: [file…]` when other `.env` files
-under the namespace root set the same variable: they are left as they are, for the person to be told. Pass the credential's exact `id`, never a label
+under the namespace root set a key of this provider, under any of its names: they are left as they are, for the person to be told. Pass the credential's exact `id`, never a label
 or index, and offer it only where `removable` is true. Both methods act on the serve's own pool only; read `list` again
 after them.
 

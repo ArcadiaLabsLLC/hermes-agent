@@ -104,20 +104,20 @@ def test_spending_follows_the_effective_source_and_key_removal(home):
 
 
 def test_removing_a_key_names_the_settings_files_that_still_hold_one(tmp_path, monkeypatch):
-    """A key saved in Connections goes; one the account folder or an agent's own profile holds stays, named."""
-    homes = [tmp_path, *(tmp_path / "profiles" / name for name in ("base", "neko", "mimi"))]
-    for folder in homes[1:]:
-        folder.mkdir(parents=True)
-    monkeypatch.setenv("HERMES_HOME", str(homes[1]))
-    monkeypatch.delenv("HERMES_AUTH_HOME", raising=False)
-    monkeypatch.delenv("DEEPSEEK_API_KEY", raising=False)
-    others = [homes[0], homes[2]]
-    for folder in homes:
-        (folder / ".env").write_text("KEEP=1\n" if folder == homes[3] else f"DEEPSEEK_API_KEY={KEY}\n", encoding="utf-8")
-    (row,) = _list()[1]["deepseek"]["credentials"]
-    said = _call("credential.remove", provider="deepseek", credential=row["id"])["result"]
+    """The key shown in Connections goes; one the account folder or an agent's own profile holds stays, named, also under
+    the provider's other name. MUTATION: ask for the removed name alone and ``profiles/neko`` is missing."""
+    base, neko, mimi = (tmp_path / "profiles" / name for name in ("base", "neko", "mimi"))
+    monkeypatch.setenv("HERMES_HOME", str(base))
+    for name in ("HERMES_AUTH_HOME", "GEMINI_API_KEY", "GOOGLE_API_KEY"):
+        monkeypatch.delenv(name, raising=False)
+    held = {tmp_path: "GEMINI_API_KEY", base: "GEMINI_API_KEY", neko: "GOOGLE_API_KEY", mimi: "KEEP"}
+    for folder, name in held.items():
+        folder.mkdir(parents=True, exist_ok=True)
+        (folder / ".env").write_text(f"{name}={KEY}\n", encoding="utf-8")
+    (row,) = _list()[1]["gemini-api"]["credentials"]
+    said = _call("credential.remove", provider="gemini-api", credential=row["id"])["result"]
     assert (said["removed"], said["still_in"]) == (True, [".env", "profiles/neko/.env"])
-    assert [folder for folder in homes if "DEEPSEEK" in (folder / ".env").read_text(encoding="utf-8")] == others
+    assert [folder for folder in held if KEY in (folder / ".env").read_text(encoding="utf-8")] == [tmp_path, neko, mimi]
 
 
 def test_check_again_clears_only_the_named_status_then_the_whole_provider(spent):
