@@ -201,9 +201,14 @@ def declaration_state(record: Mapping[str, Any] | None) -> str | None:
 
 
 def workspace_boards(workspace_id: str, *, read_roots: Mapping[str, Path] | None = None) -> list[Board]:
-    """The declared boards, then the default brain's while its binding is live."""
+    """The declared boards, then the default brain's while its binding is live. The slot that declares a repository
+    this machine let go of (``brain_remote.detach_left_remote``) is no board here."""
 
-    found = declared_boards(workspace_id, read_roots=read_roots)
+    record = read_binding(workspace_id) or {}
+    left = None if record.get("remote_url") else (record.get("left_remote") or {}).get("url")
+    # MUTATION: list it and test_a_leave_keeps_new_work_here_and_a_second_call_finishes_it reads two boards.
+    found = [board for board in declared_boards(workspace_id, read_roots=read_roots)
+             if left is None or board.slot != DEFAULT_BRAIN_SLOT or board.clone_url != left]
     default = default_board(workspace_id, read_roots=read_roots)
     return [*found, default] if default is not None else found
 

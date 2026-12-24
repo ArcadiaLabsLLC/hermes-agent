@@ -615,11 +615,15 @@ def test_a_left_realms_promoted_brain_pushes_nowhere(workspace, host):
     assert brain_remote.detach_left_remote(workspace, at=LATER) is None  # a replay finds nothing to let go
 
 
-@pytest.mark.parametrize("reason", ["membership_left", "realm_deleted"])
-def test_a_leave_keeps_new_work_here_and_a_second_call_finishes_it(workspace, host, reason):
+@pytest.mark.parametrize(("computer", "reason"), [
+    ("made the board", "membership_left"), ("joined it", "membership_kicked"), ("joined it", "realm_deleted"),
+    ("joined it in a folder of its own", "membership_left")])
+def test_a_leave_keeps_new_work_here_and_a_second_call_finishes_it(workspace, host, tmp_path, computer, reason):
     """Through ``runtime.realm.revoked``, while another workspace's record cannot be read: the call answers an error,
     Work written next stays on this machine and the realm waits, still bound. Once the record reads, the same call
-    finishes the leave; it finishes a realm saved as local that owes no ids of its own as well."""
+    finishes the leave; it finishes a realm saved as local that owes no ids of its own as well. The same on the
+    computer that made the shared repository and on one that joined it; a folder the person had already keeps its
+    other remotes, and the board stays in it."""
     from agent_runtime.realm_kit import read_rekey_journal
     from agent_runtime.realm_kit.rekey_journal import rekey_journal_path
     from agent_runtime.serve_methods import serve_rpc
@@ -630,6 +634,17 @@ def test_a_leave_keeps_new_work_here_and_a_second_call_finishes_it(workspace, ho
     from tests.agent_runtime.realm_reviews import reviewed
 
     realm, url, team = _connected_realm(workspace, host)
+    root = default_brain_dir(workspace)
+    if computer != "made the board":
+        _become_a_second_machine(workspace, tmp_path)
+        if computer == "joined it":
+            default_brain.ensure_default_brain(workspace, issued_at=LATER)
+        else:
+            root = tmp_path / "mine"
+            subprocess.run(["git", "clone", "-q", url, str(root)], check=True, capture_output=True)
+            _git(root, "remote", "add", "backup", str(tmp_path / "elsewhere.git"))
+            bind_here(workspace, brain=root)
+    remotes = _git(root, "remote").split()
     team_tip = _git(team, "rev-parse", "main")
     unreadable = workspace_path(WorkspaceStore().create(name="Elsewhere").id)
     good = unreadable.read_bytes()
@@ -646,6 +661,8 @@ def test_a_leave_keeps_new_work_here_and_a_second_call_finishes_it(workspace, ho
     receipt = work_sync.writer_for(listed).apply(RowOp(RowRef("brain", QUEUE_NOTE_PATH, "WORK-LOCALA"), Op.APPEND,
                                                         OPERATOR, "req-left-2", {"rows": [raw], "files": {}}))
     assert (receipt.pushed, _git(team, "rev-parse", "main")) == (False, team_tip)
+    assert _git(root, "remote").split() == [name for name in remotes if name != "origin"]
+    assert "WORK-LOCALA" in _git(root, "show", f"main:{QUEUE_NOTE_PATH}")
     assert RealmStore().get(realm.id).server_id == "srv_team"
 
     unreadable.write_bytes(good)
@@ -655,6 +672,61 @@ def test_a_leave_keeps_new_work_here_and_a_second_call_finishes_it(workspace, ho
     rekey_journal_path(realm.id).unlink()
     assert leave()["became_local"] is False and read_rekey_journal(realm.id)["state"] == "owed"
     assert _git(team, "rev-parse", "main") == team_tip
+    # The next press of the board finds the same one, not a new empty board.
+    assert default_brain.ensure_default_brain(workspace, issued_at=LATER).checkout == root
+
+
+def test_a_board_lets_go_after_the_write_under_way(workspace, host):
+    """The let-go waits for a write that holds the board, so nothing is sent after it is said to be done.
+
+    Mutation: let go without the board's admission -> the remote is gone while the write still runs, red."""
+    import threading
+
+    from agent_runtime.work import sync as work_sync
+
+    _connected_realm(workspace, host)
+    [listed] = [b for b in board.workspace_boards(workspace) if b.slot == "brain"]
+    root, waiting = default_brain_dir(workspace), threading.Thread(
+        target=brain_remote.detach_left_remote, args=(workspace,), kwargs={"at": LATER})
+    with work_sync.writer_for(listed).admitted():
+        waiting.start()
+        waiting.join(0.4)
+        assert waiting.is_alive() and _git(root, "remote").strip() == "origin"
+    waiting.join(20)
+    assert not waiting.is_alive() and _git(root, "remote").strip() == ""
+
+
+def test_a_let_go_never_reaches_the_shared_realm(host, tmp_path, monkeypatch):
+    """Alice's board, joined by Bob. Bob's lets go while the realm is still bound, and he publishes: Alice sends as
+    before, and Dave, who joins after it, still finds the board to join.
+
+    Mutation: call ``retire_left_slot`` from ``detach_left_remote`` -> Dave's workspace declares no board, red."""
+    from agent_runtime.realm_sync import publish_realm_sync, pull_realm_sync
+    from agent_runtime.store import WorkspaceStore
+    from tests.agent_runtime.test_workspace_move_out_of_server_realm import _Team
+
+    team = _Team(tmp_path, monkeypatch)
+    shared = team.found("alice", "Team Realm", "srv_team")
+    ws = WorkspaceStore().create(name="Roadmap", realm_id=shared.id).id
+    _promoted(ws)
+    publish_realm_sync(shared.id)
+
+    def boards(member):
+        team.be(member)
+        return [(b.clone_url, b.bound_here) for b in board.workspace_boards(ws)]
+
+    url = _record(ws)["remote_url"]
+    team.join("bob", shared)
+    default_brain.ensure_default_brain(ws, issued_at=LATER)
+    assert boards("bob") == [(url, True)]
+    assert brain_remote.detach_left_remote(ws, at=LATER) == url and boards("bob") == [(None, True)]
+    publish_realm_sync(shared.id)
+    team.be("alice")
+    pull_realm_sync(shared.id)
+    assert boards("alice") == [(url, True)]
+    assert _git(default_brain_dir(ws), "config", "--get", "remote.origin.url").strip() == url
+    team.join("dave", shared)
+    assert boards("dave") == [(url, False)]
 
 
 def test_a_left_realms_brain_stays_local_until_the_member_promotes_it(workspace, host, tmp_path):

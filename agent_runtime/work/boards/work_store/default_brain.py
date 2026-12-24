@@ -145,7 +145,7 @@ def _fold_local_brain(workspace_id: str, issued_at: str) -> Board | None:
                       detail=refused.detail)
         return None
     _write_binding(workspace_id, {**record, "remote_url": url, "declaration": {"state": "declared"},
-                                  "folded_into": url, "folded_at": issued_at, "fold_commit": commit,
+                                  "left_remote": None, "folded_into": url, "folded_at": issued_at, "fold_commit": commit,
                                   "fold_refused": None})
     receipts.emit("work.brain_folded", workspace_id=workspace_id, url=url, rows=len(lines), commit=commit)
     return _declared_brain_board(workspace_id, url)
@@ -179,7 +179,7 @@ def _ensure(workspace_id: str, issued_at: str) -> tuple[Board, bool]:
     if adopted is not None:
         return adopted, False
     record = read_binding(workspace_id)
-    if record is not None and (root / ".git").exists():
+    if record is not None and (Path(str(record["path"])) / ".git").exists():
         return _default(workspace_id), False
     machine = this_machine()
     root.mkdir(parents=True, exist_ok=True)
