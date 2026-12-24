@@ -160,7 +160,8 @@ def test_the_workspace_list_is_scoped_by_realm_newest_first(seeded):
 
 
 def test_workspace_inventory_keeps_the_old_active_and_reads_each_match_once(monkeypatch):
-    """Mutations: default to five, omit archived or loose rows, count only kept rows, reread activity."""
+    """Mutations: default to five, omit archived or loose rows, count only kept rows, reread activity,
+    drop the task counts from WORKSPACE_LIST_FIELDS."""
     from collections import Counter
     from agent_runtime import work
     from agent_runtime.store import RealmStore, WorkspaceStore
@@ -176,7 +177,8 @@ def test_workspace_inventory_keeps_the_old_active_and_reads_each_match_once(monk
 
     def counted(workspace_id):
         reads[workspace_id] += 1
-        return activity(workspace_id)
+        counts = {"tasks_running": 3, "needs_you": 0} if workspace_id == ids[1] else {}
+        return {**activity(workspace_id), **counts}
 
     monkeypatch.setattr(work, "read_activity", counted)
     for scope, limit, matches, expected, complete in (
@@ -202,8 +204,11 @@ def test_workspace_inventory_keeps_the_old_active_and_reads_each_match_once(monk
             assert rows[ids[0]]["last_activity_at"] == "2026-03-01T00:00:00Z"
             assert set(rows[ids[0]]) == {
                 "id", "name", "realm_id", "archived", "last_activity_at", "agents", "isolation", "repo_slots", "actions",
-                "agent_names",
+                "agent_names", "tasks_running", "needs_you",
             }
+            # A reported zero stays zero; a workspace nobody counted yet says null, never zero.
+            assert (rows[ids[1]]["tasks_running"], rows[ids[1]]["needs_you"]) == (3, 0)
+            assert (rows[ids[0]]["tasks_running"], rows[ids[0]]["needs_you"]) == (None, None)
 
 
 def test_workspace_inventory_counts_only_exact_placements_and_agrees_with_detail(seeded):
