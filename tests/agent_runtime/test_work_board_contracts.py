@@ -2,15 +2,18 @@
 from tests.serve_authority import minted
 from contextlib import closing
 from concurrent.futures import ThreadPoolExecutor
+from datetime import UTC, date, datetime, time as clock, timedelta
 from threading import Barrier
 import subprocess
+import time
 
 import pytest
 
 from agent_runtime.vocabulary import STDIO_OWNER
 from agent_runtime.work import Reason, WorkRefused, default_brain_dir, work_request
+from agent_runtime.work.boards import row_facts
 from tests.agent_runtime.chat_seed import chat_store, stored_chat
-from tests.agent_runtime.persona_instance_mint import mint_placed_instance
+from tests.agent_runtime.persona_instance_mint import mint_instance, mint_placed_instance
 from tests.agent_runtime.recorded_owner import recorded_owner  # noqa: F401  (fixture)
 from tests.agent_runtime.test_work_service import work, call, start, rows_of  # noqa: F401  (``work`` is a fixture)
 from tests.agent_runtime.test_work_observation_read import _workspace
@@ -200,3 +203,27 @@ def test_content_can_differ_at_equal_commit(work):
     sync = call(work, "list", observe=True)["boards"][0]["sync"]
     assert sync["comparison"] == "different" and sync["dirty"]
     assert sync["checkout_head"] == sync["work_head"] == _tip(work)
+
+
+@pytest.mark.skipif(not hasattr(time, "tzset"), reason="the process's zone is set by TZ")
+def test_a_claims_age_is_counted_in_the_days_it_was_stamped_in(work, monkeypatch):
+    """For the board's "claimed long ago" mark: late in the evening the UTC day is already the next one."""
+    task = start(work)["task"]
+    who = f"persona:{mint_instance('alice').id}"
+    call(work, "claim", request_id="claim", who=who, slot="brain", task_id=task["id"])
+
+    def holder():
+        return next(row for row in rows_of(call(work, "list")) if row["id"] == task["id"])["board"]["holder"]
+
+    claimed = date.fromisoformat(holder()["date"])
+    monkeypatch.setenv("TZ", "EST5")
+    time.tzset()
+    try:
+        for days, stale in ((2, False), (3, True)):
+            evening = datetime.combine(claimed + timedelta(days=days), clock(22, 53)).astimezone(UTC)
+            monkeypatch.setattr(row_facts, "_now", lambda evening=evening: evening)
+            # MUTATION: count from the UTC day and the claim of two days ago is marked.
+            assert holder()["stale"] is stale
+    finally:
+        monkeypatch.undo()
+        time.tzset()
