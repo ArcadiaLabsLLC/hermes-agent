@@ -266,8 +266,7 @@ def _log_created_placement(result: Any, *, op: str = "runtime.agent.create") -> 
     """The create's office write in the serve child's log, as every other office write has.
 
     A palette drop's ONE token (the placement's) rode the create into the store's events,
-    but the serve log named no write for it, so ``scripts/correlation_id_acceptance.py``
-    found no serve hop (RT-PALETTE-DROP-SPLITS-ITS-CORRELATION-TOKEN). Here at the serve
+    but the serve log named no write for it (RT-PALETTE-DROP-SPLITS-ITS-CORRELATION-TOKEN). Here at the serve
     door, beside the prewarm — the service runs with no serve. ``noop=1`` on an idempotent
     replay: that call wrote nothing.
     """

@@ -16,8 +16,6 @@ Which store is the chat store:
 - ``chat_session_writer.py``: gives each request its own lease on the canonical chat writer, with no
   process-wide owner.
 - ``instance_sessions.py``: finds which sessions in one chat store belong to one persona instance.
-- ``session_lineage_stamp.py``: answers a cheap stamp of whether a chat's native history changed, without
-  reading the history.
 
 One chat's session:
 

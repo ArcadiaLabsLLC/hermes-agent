@@ -1122,7 +1122,6 @@ sorts:
       - agent_runtime/chat_settings/persona_chat_session.py
       - agent_runtime/chat_settings/chat_model_override.py
       - agent_runtime/chat_settings/standing_rule.py
-      - agent_runtime/chats/sessions/session_lineage_stamp.py
       - agent_runtime/chat_settings/session_model_catalog.py
     kind: good
     why: Reached, one job each behind its door, no copy and no design fault found (chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs).
@@ -1921,14 +1920,13 @@ sorts:
   - paths:
       - agent_runtime/observability/__init__.py
       - agent_runtime/observability/conversation.py
-      - agent_runtime/observability/correlation_acceptance.py
       - agent_runtime/vocabulary/redaction.py
       - agent_runtime/observability/send_window_receipt.py
       - agent_runtime/observability/stream_gap_receipt.py
       - agent_runtime/observability/transport_phase_trace.py
       - agent_runtime/observability/turn_context_timing.py
     kind: good
-    why: "Used receipt, trace and redaction modules with one job each; correlation_acceptance.py is run by scripts/correlation_id_acceptance.py, so it is not unreached."
+    why: "Used receipt, trace and redaction modules with one job each."
     by: sort sweep (w1127m-hmsort1)
   # what the snapshot frame left (now vocabulary and store)
   - paths:

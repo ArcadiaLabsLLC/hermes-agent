@@ -15,9 +15,6 @@ Receipts a turn writes
 Transport traces
 - ``transport_phase_trace``: The hook on a chat turn's httpx client: when its request left, for the send window and its listeners.
 
-Checks over the logs
-- ``correlation_acceptance``: One gesture's correlation token, read in order across the two processes' logs.
-
 The surface is served lazily (PEP 562): upstream's turn path imports this door at module load, and an eager load
 would pull every receipt, trace and census module into it; a name is imported on first read.
 """
@@ -34,23 +31,18 @@ _LAZY_EXPORTS: dict[str, str] = {
     "install_stream_observer": "agent_runtime.observability.stream_observer",
     "install_request_client_trace": "agent_runtime.observability.transport_phase_trace",
     "install_transport_phase_trace": "agent_runtime.observability.transport_phase_trace",
-    "join_token": "agent_runtime.observability.correlation_acceptance",
     "log_call_effort": "agent_runtime.observability.conversation",
     "note_turn_context_part": "agent_runtime.observability.turn_context_timing",
     "observe_stream_event": "agent_runtime.observability.stream_gap_receipt",
     "on_client_traced": "agent_runtime.observability.transport_phase_trace",
     "on_request_sent": "agent_runtime.observability.transport_phase_trace",
     "phase_trace_for": "agent_runtime.observability.transport_phase_trace",
-    "read_hops": "agent_runtime.observability.correlation_acceptance",
     "SEND_WINDOW_RECEIPT": "agent_runtime.observability.send_window_receipt",
     "SendWindow": "agent_runtime.observability.send_window_receipt",
     "STREAM_GAP_RECEIPT": "agent_runtime.observability.stream_gap_receipt",
     "StreamGapReceipt": "agent_runtime.observability.stream_gap_receipt",
     "stream_observer_armed": "agent_runtime.observability.stream_observer",
     "trace_turn_context": "agent_runtime.observability.turn_context_timing",
-    "VERDICT_JOINED": "agent_runtime.observability.correlation_acceptance",
-    "VERDICT_MISSING": "agent_runtime.observability.correlation_acceptance",
-    "VERDICT_OUT_OF_ORDER": "agent_runtime.observability.correlation_acceptance",
     "emit": "agent_runtime.observability.receipts",
     "receipts": "agent_runtime.observability.receipts",
 }

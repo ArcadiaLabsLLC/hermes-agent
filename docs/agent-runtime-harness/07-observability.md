@@ -159,9 +159,6 @@ A timing nobody reads is a file.
 - **Eternia's `tool/mission_boot_receipt_audit.dart`** reads the `[MissionBoot]` lines and exits 3 when it
   matched nothing, so a wrong word is never a quiet green. The phase it turns on, `authoritative`, is none
   that Eternia marks today (2026-12-23), so 3 is all it can answer.
-- **`scripts/correlation_id_acceptance.py`** follows one map gesture's token through Eternia's and the
-  serve's logs. Eternia writes neither of its two hops today (2026-12-23), so it can only answer
-  `missing`.
 
 ## Invariants
 
