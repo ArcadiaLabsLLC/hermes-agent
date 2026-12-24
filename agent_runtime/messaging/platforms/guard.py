@@ -99,12 +99,8 @@ def _put_on(gateway: Any, eternia_open: Callable[[], bool]) -> None:
     from gateway.platforms.base import BasePlatformAdapter
     from gateway.session_local import LocalSessionAdapter
 
-    # Every name first: one that upstream renamed leaves nothing half done.
-    create, connect = gateway._create_adapter, gateway._connect_adapter_bounded
-    load, prepare = gateway._load_secondary_profile_config, gateway._prepare_one_profile_platform
-    may_use, greet = gateway._is_user_authorized, gateway._hmwa_first_contact_notes
+    # Every name first, those the three below read too: one that upstream renamed leaves nothing half done.
     allowed = run_adapters.platform_adapters_allowed
-    ask_first = gateway._maybe_confirm_destructive_slash
     signature, sessions_only = run_profile_reconcile.profile_serve_signature, run_sessions_only.runner_sessions_only
     strict, trust = media_policy.media_delivery_strict, media_policy.media_delivery_trust_recent
     files_named = BasePlatformAdapter.filter_media_delivery_paths
@@ -113,6 +109,43 @@ def _put_on(gateway: Any, eternia_open: Callable[[], bool]) -> None:
         ours = _ours(platform)
         return ours is not None and bots.answers(bots.read_bot(Path(home).name, ours), eternia_open) and (
             not bots.refused_in_the_settings(Path(home)))
+
+    create_guarded, connect_guarded, load_wanted, prepare_opened = _only_ours_connect(gateway, wanted)
+    may_use_by_record, greets_no_guest, begins_at_once = _asked_by_the_record(gateway)
+    files_the_agent_made = _only_its_own_files(files_named)
+
+    @functools.wraps(signature)
+    def with_the_bots(home):
+        return (*signature(home), tuple(app.value for app in GATES if wanted(home, app)))
+
+    gateway._create_adapter, gateway._connect_adapter_bounded = create_guarded, connect_guarded
+    # Eternia's own Hermes switches every adapter off (``gateway.platform_adapters``), and that stays so: a bot that is
+    # set up here is made past it, one at a time, and nothing else ever is.
+    # MUTATION: answer yes for all and test_where_every_adapter_is_switched_off's own gateway makes one.
+    run_adapters.platform_adapters_allowed = functools.wraps(allowed)(lambda: _making.get() or allowed())
+    gateway._load_secondary_profile_config = load_wanted
+    gateway._is_user_authorized, gateway._hmwa_first_contact_notes = may_use_by_record, greets_no_guest
+    gateway._maybe_confirm_destructive_slash = begins_at_once
+    run_profile_reconcile.profile_serve_signature = with_the_bots  # upstream's own look every 30 s follows the records
+    media_policy.media_delivery_strict = functools.wraps(strict)(lambda: _sending.get() or strict())
+    media_policy.media_delivery_trust_recent = functools.wraps(trust)(lambda: not _sending.get() and trust())
+    logging.getLogger("agent.turn_context").addFilter(_WordsOffTheLog())
+    LocalSessionAdapter.filter_media_delivery_paths = staticmethod(files_named)  # what Eternia itself shows
+    BasePlatformAdapter.filter_media_delivery_paths = staticmethod(files_the_agent_made)
+    from agent_runtime.chat_binding import own_chats_opened_outside
+
+    own_chats_opened_outside(bot_chat_stamp, lambda home, chat: (
+        run_sessions_only.sessions_only_active() and with_a_guest(home, chat)))
+    # Last, and only now: until here a sessions-only gateway prepares no adapter at all.
+    run_sessions_only.runner_sessions_only = functools.wraps(sessions_only)(
+        lambda runner: sessions_only(runner) and not _opening.get())
+    gateway._prepare_one_profile_platform = prepare_opened
+
+
+def _only_ours_connect(gateway: Any, wanted: Callable[[Any, Any], bool]) -> tuple[Callable[..., Any], ...]:
+    """What makes, connects, loads and prepares an adapter, for the bots *wanted* alone. Puts nothing on by itself."""
+    create, connect = gateway._create_adapter, gateway._connect_adapter_bounded
+    load, prepare = gateway._load_secondary_profile_config, gateway._prepare_one_profile_platform
 
     @functools.wraps(create)
     def create_guarded(self, platform, config):
@@ -131,7 +164,7 @@ def _put_on(gateway: Any, eternia_open: Callable[[], bool]) -> None:
             _making.reset(token)
         if adapter is not None:
             _gateway[0] = weakref.ref(self)
-            _guard(self, adapter, profile, _ours(platform))
+            _guard_the_adapter(self, adapter, profile, _ours(platform))
         return adapter
 
     @functools.wraps(connect)
@@ -158,6 +191,14 @@ def _put_on(gateway: Any, eternia_open: Callable[[], bool]) -> None:
         finally:
             _opening.reset(token)
 
+    return create_guarded, connect_guarded, load_wanted, prepare_opened
+
+
+def _asked_by_the_record(gateway: Any) -> tuple[Callable[..., Any], ...]:
+    """Upstream's questions about who writes, answered by the bot's record. Puts nothing on by itself."""
+    may_use, greet = gateway._is_user_authorized, gateway._hmwa_first_contact_notes
+    ask_first = gateway._maybe_confirm_destructive_slash
+
     @functools.wraps(may_use)
     def may_use_by_record(self, source, **how):
         ours = _ours(source.platform)
@@ -178,9 +219,12 @@ def _put_on(gateway: Any, eternia_open: Callable[[], bool]) -> None:
             return await ask_first(self, event=event, execute=execute, **asked)
         return await execute()
 
-    @functools.wraps(signature)
-    def with_the_bots(home):
-        return (*signature(home), tuple(app.value for app in GATES if wanted(home, app)))
+    return may_use_by_record, greets_no_guest, begins_at_once
+
+
+def _only_its_own_files(files_named: Callable[..., Any]) -> Callable[..., Any]:
+    """The files an answer names to be sent: those this agent made. Puts nothing on by itself."""
+    from gateway import run_sessions_only
 
     @functools.wraps(files_named)
     def files_the_agent_made(*args, **kwargs):
@@ -199,28 +243,7 @@ def _put_on(gateway: Any, eternia_open: Callable[[], bool]) -> None:
         own = Path(get_hermes_home()).resolve()
         return [file for file in files if is_within(file[0], own) and not is_within(file[0], own / "profiles")]
 
-    gateway._create_adapter, gateway._connect_adapter_bounded = create_guarded, connect_guarded
-    # Eternia's own Hermes switches every adapter off (``gateway.platform_adapters``), and that stays so: a bot that is
-    # set up here is made past it, one at a time, and nothing else ever is.
-    # MUTATION: answer yes for all and test_where_every_adapter_is_switched_off's own gateway makes one.
-    run_adapters.platform_adapters_allowed = functools.wraps(allowed)(lambda: _making.get() or allowed())
-    gateway._load_secondary_profile_config = load_wanted
-    gateway._is_user_authorized, gateway._hmwa_first_contact_notes = may_use_by_record, greets_no_guest
-    gateway._maybe_confirm_destructive_slash = begins_at_once
-    run_profile_reconcile.profile_serve_signature = with_the_bots  # upstream's own look every 30 s follows the records
-    media_policy.media_delivery_strict = functools.wraps(strict)(lambda: _sending.get() or strict())
-    media_policy.media_delivery_trust_recent = functools.wraps(trust)(lambda: not _sending.get() and trust())
-    logging.getLogger("agent.turn_context").addFilter(_WordsOffTheLog())
-    LocalSessionAdapter.filter_media_delivery_paths = staticmethod(files_named)  # what Eternia itself shows
-    BasePlatformAdapter.filter_media_delivery_paths = staticmethod(files_the_agent_made)
-    from agent_runtime.chat_binding import own_chats_opened_outside
-
-    own_chats_opened_outside(bot_chat_stamp, lambda home, chat: (
-        run_sessions_only.sessions_only_active() and with_a_guest(home, chat)))
-    # Last, and only now: until here a sessions-only gateway prepares no adapter at all.
-    run_sessions_only.runner_sessions_only = functools.wraps(sessions_only)(
-        lambda runner: sessions_only(runner) and not _opening.get())
-    gateway._prepare_one_profile_platform = prepare_opened
+    return files_the_agent_made
 
 
 def _is_chat_owner(gateway: Any) -> bool:
@@ -246,7 +269,7 @@ def _settle(config: Any) -> None:
     config.gateway_restart_notification = False
 
 
-def _guard(gateway: Any, adapter: Any, profile: str, platform: Platform) -> None:
+def _guard_the_adapter(gateway: Any, adapter: Any, profile: str, platform: Platform) -> None:
     may = functools.partial(bots.admits, profile, platform)
     take, card, prompt = adapter.handle_message, adapter.send_exec_approval, adapter._send_exec_approval_prompt
     parts = adapter._extract_response_content

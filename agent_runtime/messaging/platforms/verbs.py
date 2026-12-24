@@ -62,7 +62,7 @@ def _wire(bot: Mapping[str, Any], home: Path) -> dict[str, Any]:
                         for who, row in reversed(bot["refused"].items())]}
 
 
-def _list(params: Mapping[str, Any]) -> dict[str, Any]:
+def _list_bots(params: Mapping[str, Any]) -> dict[str, Any]:
     """Every bot, and how the chat owner stands to it: ``running``, ``off``, or why not."""
     from agent_runtime.install_roots import get_hermes_head_home
     from gateway.control_socket import query_gateway_control
@@ -187,7 +187,7 @@ def _token_clear(params: Mapping[str, Any]) -> dict[str, Any]:
 
 #: verb -> (tier, service function).
 MESSAGING_VERBS: dict[str, tuple[str, Callable[[Mapping[str, Any]], dict[str, Any]]]] = {
-    "bot.list": (TIER_CONSOLE, _list),
+    "bot.list": (TIER_CONSOLE, _list_bots),
     "bot.add": (TIER_CONSOLE, _add),
     "bot.remove": (TIER_CONSOLE, _remove),
     "person.allow": (TIER_CONSOLE, _allow),

@@ -447,7 +447,7 @@ def account_workspaces(reader, *, intent=Intent.READ, workspace_id=None):
             if _not_found(exc):
                 return {}
             raise WorkspaceAccessUnknown(workspace_id) from exc
-    allowed, answers = _allowed(check, candidates)
+    allowed, answers = _allowed_among(check, candidates)
     if Access.UNKNOWN in answers:
         # MUTATION: drop this raise and test_workspace_access_rule's unknown listing is silently short.
         raise WorkspaceAccessUnknown(workspace_id or "*")
@@ -464,7 +464,7 @@ def account_workspace_list(reader) -> tuple[dict[str, AccountWorkspace], bool, f
     candidates, unreadable = WorkspaceStore().scan_all()
     for name in unreadable:
         _log_unreadable(name)
-    allowed, answers = _allowed(AccessCheck(reader), candidates)
+    allowed, answers = _allowed_among(AccessCheck(reader), candidates)
     # MUTATION: answer True here and test_read_accounts' discussions list says it is complete without the team's.
     complete = not unreadable and not any(answer.unasked for answer in answers)
     unknown = (item.id for item, answer in zip(candidates, answers, strict=True) if answer is Access.UNKNOWN)
@@ -477,7 +477,7 @@ def _log_unreadable(name: str) -> None:
     logger.warning("workspace record %s cannot be read; lists leave it out", name)
 
 
-def _allowed(check: AccessCheck, candidates) -> tuple[dict[str, AccountWorkspace], list[Access]]:
+def _allowed_among(check: AccessCheck, candidates) -> tuple[dict[str, AccountWorkspace], list[Access]]:
     """The *candidates* the rule admits, by id, and its answer about each one."""
 
     allowed, answers = {}, []
