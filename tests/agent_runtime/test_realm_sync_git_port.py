@@ -282,11 +282,12 @@ def test_commit_is_the_sync_identity_with_trailers(tmp_path, remote):
     assert git.state().ahead == 1
 
 
-def test_pull_fast_forward_takes_the_teammates_commit(tmp_path, remote):
+def test_fast_forward_takes_the_teammates_commit(tmp_path, remote):
     repo = _clone(tmp_path, remote)
     sha = _teammate_publishes(tmp_path, remote, "realms/r/b.txt", "b\n")
     git = sync_git(repo)
-    git.pull_fast_forward(None)
+    git.fetch(None)
+    git.fast_forward("origin/main")
     assert git.resolve("HEAD") == sha
     assert (repo / "realms/r/b.txt").read_text(encoding="utf-8") == "b\n"
 
@@ -298,36 +299,41 @@ def test_pull_respects_text_attributes_and_keeps_real_local_edits(tmp_path, remo
     git = sync_git(repo)
     if diverged:
         _member_commits(repo, "other.txt", "member\n")
-    pull = git.merge_remote_theirs if diverged else git.pull_fast_forward
+
+    def pull():
+        git.fetch(None)
+        (git.merge_theirs if diverged else git.fast_forward)("origin/main")
+
     path = "realms/r/a.txt"
     _teammate_publishes(tmp_path, remote, path, "two\n")
     tracked = repo / path
     before = git.resolve("HEAD")
     tracked.write_bytes(b"unpublished\n")
     with pytest.raises(RealmSyncError):
-        pull(None)
+        pull()
     assert tracked.read_bytes() == b"unpublished\n"
     assert git.resolve("HEAD") == before
 
     tracked.write_bytes(b"one\r\n")
     _sh(repo, "add", "--", path)
     assert _sh(repo, "status", "--porcelain") == ""
-    pull(None)
+    pull()
     assert tracked.read_bytes() == b"two\n"
 
 
-def test_merge_remote_theirs_takes_theirs_on_the_same_line(tmp_path, remote):
+def test_merge_theirs_takes_theirs_on_the_same_line(tmp_path, remote):
     repo = _clone(tmp_path, remote)
     _teammate_publishes(tmp_path, remote, "realms/r/a.txt", "theirs\n")
     _member_commits(repo, "realms/r/a.txt", "ours\n")
     git = sync_git(repo)
-    outcome = git.merge_remote_theirs(None)
+    sync_git(repo).fetch(None)
+    outcome = git.merge_theirs("origin/main")
     assert outcome.conflicts == ()
     assert (repo / "realms/r/a.txt").read_text(encoding="utf-8") == "theirs\n"
     assert git.state() == RepoState(ahead=2, behind=0, conflicts=(), dirty=False)
 
 
-def test_merge_remote_theirs_takes_a_teammates_delete_over_our_edit(tmp_path, remote):
+def test_merge_theirs_takes_a_teammates_delete_over_our_edit(tmp_path, remote):
     """A modify/delete is settled remote-wins and named, never left in the index
     (TASK-REALM-DELETE-MEETS-AN-EDIT). MUTATION: either backend's ``_settle_modify_delete`` a no-op -> red."""
 
@@ -338,18 +344,20 @@ def test_merge_remote_theirs_takes_a_teammates_delete_over_our_edit(tmp_path, re
     _sh(mate, "commit", "-q", "-m", "delete")
     _sh(mate, "push", "-q", "origin", "HEAD:main")
     _member_commits(repo, "realms/r/a.txt", "ours\n")
-    outcome = sync_git(repo).merge_remote_theirs(None)
+    sync_git(repo).fetch(None)
+    outcome = sync_git(repo).merge_theirs("origin/main")
     assert outcome.conflicts == ()
     assert outcome.dropped == ("realms/r/a.txt",)
     assert sync_git(repo).state() == RepoState(ahead=2, behind=0, conflicts=(), dirty=False)
     assert not (repo / "realms/r/a.txt").exists()
 
 
-def test_merge_remote_theirs_lists_a_shape_conflict(tmp_path, remote):
+def test_merge_theirs_lists_a_shape_conflict(tmp_path, remote):
     repo = _clone(tmp_path, remote)
     _teammate_publishes(tmp_path, remote, "realms/r/p", "a file\n")
     _member_commits(repo, "realms/r/p/inside.txt", "a directory\n")
-    outcome = sync_git(repo).merge_remote_theirs(None)
+    sync_git(repo).fetch(None)
+    outcome = sync_git(repo).merge_theirs("origin/main")
     assert outcome.conflicts
     assert sync_git(repo).state().conflicts
 

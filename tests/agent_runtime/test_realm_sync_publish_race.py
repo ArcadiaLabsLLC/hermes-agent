@@ -194,7 +194,7 @@ def test_a_merge_git_cannot_resolve_is_a_conflict_not_an_unreachable_remote(tmp_
     _git(repo, "fetch", "-q", "origin")
 
     with pytest.raises(RealmSyncError) as conflicted:
-        realm_git._merge_remote(repo)
+        realm_git._merge_remote(repo, "origin/main")
     assert conflicted.value.code == "sync_conflict"
     assert conflicted.value.safe_details["conflicts"]
 

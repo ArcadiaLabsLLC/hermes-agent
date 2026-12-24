@@ -21,6 +21,7 @@ from agent_runtime.realm_kit import (
 )
 from agent_runtime.realm_kit import RealmMembershipProvider, RealmSyncError, _safe_display_path
 from agent_runtime.realm_membership import host_refusal_reported, report_host_refusal
+from agent_runtime.realm_sync.own_skills import kept_skills
 from agent_runtime.realm_sync.pull_receipt import last_pull_at
 from agent_runtime.realm_membership import _authorize
 from agent_runtime.realm_git import _git_state, _refresh_remote_tracking, _sync_state, sync_git
@@ -236,6 +237,8 @@ def _skill_and_agent_rows(realm: Any, repo: Path, agent_state: dict[str, Any]) -
     counts the packages in the realm's skills folder, where its skills live."""
 
     return {
+        # Additive: the person's versions of skills that pulls moved to the skills archive (``own_skills``).
+        "kept_skills": kept_skills(realm.id),
         "skills_published": _distinct_skill_package_count(skill_folder_artifacts(_realm_subtree(repo, realm.id))),
         "agent_publish_mode": agent_state["mode"],
         "agent_selection": agent_state["selection"],

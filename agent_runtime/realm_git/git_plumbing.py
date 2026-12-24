@@ -94,8 +94,8 @@ def sync_git(repo: Path) -> SyncGit:
     raise RealmSyncError("sync_backend_unknown", f"Realm sync has no git backend {backend.value!r} on this device.")
 
 
-def _merge_remote(repo: Path, *, credential: RealmSyncCredential | None = None) -> tuple[str, ...]:
-    """Merge the upstream commit into our diverged branch, or refuse ``sync_conflict``; answers the paths
+def _merge_remote(repo: Path, tip: str) -> tuple[str, ...]:
+    """Merge the team's fetched commit ``tip`` into our diverged branch, or refuse ``sync_conflict``; answers the paths
     whose local change the team's copy replaced.
 
     ``-X theirs`` for the documents both sides rewrote, and it is not a policy about whose
@@ -118,7 +118,7 @@ def _merge_remote(repo: Path, *, credential: RealmSyncCredential | None = None) 
     later sync verb reads the same state from ``_git_state`` and refuses the same way until
     they have cleared it (Revert all does: ``realm_revert``)."""
 
-    merged = sync_git(repo).merge_remote_theirs(credential)
+    merged = sync_git(repo).merge_theirs(tip)
     if merged.conflicts:
         raise RealmSyncError(
             "sync_conflict",

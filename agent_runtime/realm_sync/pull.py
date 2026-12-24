@@ -30,6 +30,7 @@ from agent_runtime.realm_git import _realm_subtree
 from agent_runtime.realm_sync.persona_artifacts import _artifacts_from_subtree
 from agent_runtime.realm_sync.artifacts import skill_folder_artifacts
 from agent_runtime.realm_sync.sidecar import _append_realm_sync_event, _sync_result, _timestamp_file, _write_sync_sidecar
+from agent_runtime.realm_sync.own_skills import kept_skills
 from agent_runtime.realm_sync.record_merge import held_record_keys
 from agent_runtime.realm_sync.pull_overwrite import _overwrite_generic_families
 from agent_runtime.realm_sync.secret_scan import _assert_no_secret_artifacts
@@ -144,6 +145,7 @@ def _pull_realm_sync(realm, repo: Path, *, dry_run: bool, credential, operation=
     result[ARTIFACTS_UPDATED_KEY] = written
     # MUTATION: answer [] and test_a_committed_edit_meeting_a_teammates_delete_takes_the_team_copy reddens.
     result[DROPPED_LOCAL_CHANGES_KEY] = _subtree_relative(dropped, repo=repo, subtree=subtree)
+    result["kept_skills"] = kept_skills(realm.id)
     # The workspace and realm records a pull held: changed here and by the team (``record_merge``).
     result["records_held"] = held_record_keys(run.realm.id)
     from .pull_receipt import finish

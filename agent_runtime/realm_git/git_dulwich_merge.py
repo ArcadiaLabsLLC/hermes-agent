@@ -14,7 +14,8 @@ from dulwich.repo import Repo
 from agent_runtime.realm_git.git_dulwich_local import DulwichLocalSteps
 from agent_runtime.realm_git.git_dulwich_words import failure, s
 from agent_runtime.realm_git.git_port import MergeOutcome
-from agent_runtime.realm_git.merge_theirs import Favour, FavouringMerger
+from agent_runtime.realm_git.line_join import Favour
+from agent_runtime.realm_git.merge_theirs import FavouringMerger
 
 __layer__ = "stores"
 __all__ = ["DulwichMergeSteps"]
