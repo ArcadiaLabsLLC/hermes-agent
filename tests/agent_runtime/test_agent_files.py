@@ -276,11 +276,7 @@ def test_a_local_workspace_is_every_paired_accounts_and_a_realm_workspace_only_i
     workspace.realm_id = realm.id
     WorkspaceStore().save(workspace)
     for caller in callers:
-        reply = _call(verb, _params(verb), caller=caller)
-        if verb.endswith(".grep"):
-            assert reply["result"]["matches"] == []
-        else:
-            assert _reason(reply) == "not_found"
+        assert _reason(_call(verb, _params(verb), caller=caller)) == "instance_not_found"
     assert "README.md" in str(_call(verb, _params(verb))["result"])
 
 
