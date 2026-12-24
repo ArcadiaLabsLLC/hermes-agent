@@ -95,7 +95,8 @@ def provider_reset(provider: str, credential: str | None = None) -> dict:
 
 
 def provider_credential_remove(provider: str, credential: str) -> dict:
-    """Remove one visible row and its seed, using upstream's registered source cleanup."""
+    """Remove one visible row and its seed, using upstream's registered source cleanup. ``still_in``: the other ``.env``
+    files of the namespace that set the same variable; Connections did not write them, so they are named, not changed."""
     from agent.credential_pool import load_pool
     from hermes_cli.auth_commands import release_removed_source
 
@@ -110,7 +111,10 @@ def provider_credential_remove(provider: str, credential: str) -> dict:
         pool.remove_index(index)
         if any(e.id == credential for e in load_pool(provider).entries()):
             raise ProviderRefused("credential_remove_failed")
-    return {"provider": provider, "credential": credential, "removed": True}
+    source = str(entry.source or "")
+    # MUTATION: answer no files and test_removing_a_key_names_the_settings_files_that_still_hold_one reddens.
+    still = _env_files_defining(source.removeprefix("env:")) if source.startswith("env:") else []
+    return {"provider": provider, "credential": credential, "removed": True, **({"still_in": still} if still else {})}
 
 
 def _labels_told(provider: str, outward: bool) -> dict[str, str] | None:

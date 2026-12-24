@@ -103,6 +103,23 @@ def test_spending_follows_the_effective_source_and_key_removal(home):
         "options": [{"id": "account", "label": "Claude account"}], "chosen_id": "account", "can_add": "api_key"}
 
 
+def test_removing_a_key_names_the_settings_files_that_still_hold_one(tmp_path, monkeypatch):
+    """A key saved in Connections goes; one the account folder or an agent's own profile holds stays, named."""
+    homes = [tmp_path, *(tmp_path / "profiles" / name for name in ("base", "neko", "mimi"))]
+    for folder in homes[1:]:
+        folder.mkdir(parents=True)
+    monkeypatch.setenv("HERMES_HOME", str(homes[1]))
+    monkeypatch.delenv("HERMES_AUTH_HOME", raising=False)
+    monkeypatch.delenv("DEEPSEEK_API_KEY", raising=False)
+    others = [homes[0], homes[2]]
+    for folder in homes:
+        (folder / ".env").write_text("KEEP=1\n" if folder == homes[3] else f"DEEPSEEK_API_KEY={KEY}\n", encoding="utf-8")
+    (row,) = _list()[1]["deepseek"]["credentials"]
+    said = _call("credential.remove", provider="deepseek", credential=row["id"])["result"]
+    assert (said["removed"], said["still_in"]) == (True, [".env", "profiles/neko/.env"])
+    assert [folder for folder in homes if "DEEPSEEK" in (folder / ".env").read_text(encoding="utf-8")] == others
+
+
 def test_check_again_clears_only_the_named_status_then_the_whole_provider(spent):
     """Kill clearing siblings or acknowledging a reset without persisting it."""
     assert _list()[0]["openrouter"]["status"] == "rate_limited"

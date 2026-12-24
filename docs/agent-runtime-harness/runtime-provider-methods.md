@@ -120,7 +120,8 @@ catalog by `id`; `name` is for display. A lane carries
 **reset** — `{contract, provider, credential, reset_count}`; without `credential` every visible row. It spends no grant and
 does not say that a remote quota is open again.
 
-**credential.remove** — `{contract, provider, credential, removed: true}`. Pass the credential's exact `id`, never a label
+**credential.remove** — `{contract, provider, credential, removed: true}`, and `still_in: [file…]` when other `.env` files
+under the namespace root set the same variable: they are left as they are, for the person to be told. Pass the credential's exact `id`, never a label
 or index, and offer it only where `removable` is true. Both methods act on the serve's own pool only; read `list` again
 after them.
 
