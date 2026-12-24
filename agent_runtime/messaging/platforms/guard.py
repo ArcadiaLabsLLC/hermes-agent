@@ -18,7 +18,7 @@ What the gate and the guard hold, in this order:
 * an approval is answered by a person marked as the owner alone, with a button, once or deny. Anybody else's waits in
   Eternia. No typed word answers one;
 * somebody who is not marked as the owner talks with the agent and no more (``turn_run/guest_turn.py``): they send text
-  and get text;
+  and get text, the agent's answers and a few fixed sentences, and nobody else's words start a turn in their chat;
 * a secret in what the agent says is masked, as in Eternia's chats;
 * a file goes out only when the agent names it to be sent, and only from that agent's own folders for made files.
 """
@@ -38,6 +38,7 @@ from agent_runtime.chat_turn import redact_persona_chat_text
 from agent_runtime.messaging.platforms import bots, telegram_gate
 from agent_runtime.messaging.platforms.chats import bot_chat_stamp, with_a_guest
 from agent_runtime.messaging.platforms.models import Platform
+from agent_runtime.turn_run import guests_reply
 from utils.path_containment import is_within
 
 __layer__ = "lanes"
@@ -49,8 +50,11 @@ logger = logging.getLogger(__name__)
 GATES: dict[Platform, Callable[..., None]] = {Platform.TELEGRAM: telegram_gate.gate}
 COMMANDS = frozenset({"new", "stop"})
 HELP = "Write what you want to say. /new starts a new chat, /stop ends the running reply."
+NEW, STOPPED = "A new chat begins.", "Stopped."
+FAILED = "That did not work just now. Please try again later."
 WAITS = "This needs an OK from the owner, in Eternia."
 BUTTONS = "Use the buttons under the question to answer it."
+_FOR_ANYBODY = frozenset({HELP, NEW, STOPPED, FAILED, WAITS, BUTTONS, telegram_gate.TEXT_ONLY})
 _CHOICES = frozenset({"once", "deny"})
 
 _tried, _problem = [False], ["the guard was not put on"]
@@ -95,6 +99,7 @@ def _put_on(gateway: Any, eternia_open: Callable[[], bool]) -> None:
     create, connect = gateway._create_adapter, gateway._connect_adapter_bounded
     load, prepare = gateway._load_secondary_profile_config, gateway._prepare_one_profile_platform
     may_use, greet = gateway._is_user_authorized, gateway._hmwa_first_contact_notes
+    ask_first = gateway._maybe_confirm_destructive_slash
     signature, sessions_only = run_profile_reconcile.profile_serve_signature, run_sessions_only.runner_sessions_only
     strict, trust = media_policy.media_delivery_strict, media_policy.media_delivery_trust_recent
     files_named = BasePlatformAdapter.filter_media_delivery_paths
@@ -156,6 +161,13 @@ def _put_on(gateway: Any, eternia_open: Callable[[], bool]) -> None:
         if _ours(source.platform) is None or not _is_chat_owner(self):
             await greet(self, source, *args, **kwargs)
 
+    @functools.wraps(ask_first)
+    async def begins_at_once(self, *, event, execute, **asked):
+        """``/new`` asks with buttons this guard lets nobody press, and loses nothing: the old chat stays in Eternia."""
+        if _ours(event.source.platform) is None or not _is_chat_owner(self):
+            return await ask_first(self, event=event, execute=execute, **asked)
+        return await execute()
+
     @functools.wraps(signature)
     def with_the_bots(home):
         name = Path(home).name
@@ -181,13 +193,14 @@ def _put_on(gateway: Any, eternia_open: Callable[[], bool]) -> None:
     gateway._create_adapter, gateway._connect_adapter_bounded = create_guarded, connect_guarded
     gateway._load_secondary_profile_config = load_wanted
     gateway._is_user_authorized, gateway._hmwa_first_contact_notes = may_use_by_record, greets_no_guest
+    gateway._maybe_confirm_destructive_slash = begins_at_once
     run_profile_reconcile.profile_serve_signature = with_the_bots  # upstream's own look every 30 s follows the records
     media_policy.media_delivery_strict = functools.wraps(strict)(lambda: _sending.get() or strict())
     media_policy.media_delivery_trust_recent = functools.wraps(trust)(lambda: not _sending.get() and trust())
     logging.getLogger("agent.turn_context").addFilter(_WordsOffTheLog())
     LocalSessionAdapter.filter_media_delivery_paths = staticmethod(files_named)  # what Eternia itself shows
     BasePlatformAdapter.filter_media_delivery_paths = staticmethod(files_the_agent_made)
-    from agent_runtime.turn_run import own_chats_opened_outside
+    from agent_runtime.chat_binding import own_chats_opened_outside
 
     own_chats_opened_outside(bot_chat_stamp, lambda home, chat: (
         run_sessions_only.sessions_only_active() and with_a_guest(home, chat)))
@@ -225,14 +238,22 @@ def _guard(gateway: Any, adapter: Any, profile: str, platform: Platform) -> None
     take, card, prompt = adapter.handle_message, adapter.send_exec_approval, adapter._send_exec_approval_prompt
     parts = adapter._extract_response_content
     writes_there: dict[str, str] = {}  # chat -> the one person in it
+    to_guests: dict[str, str] = {}  # chat -> the agent's last answer there
+
+    def is_the_owners(chat_id: Any) -> bool:
+        """An app's chat with one person mostly has their id; where it has not, it is a guest's until its owner writes."""
+        return may(writes_there.get(str(chat_id), str(chat_id)), "dm", owner=True)
+
+    from gateway.platforms.base import SendResult
 
     GATES[platform](adapter, may, functools.partial(bots.note_refused, profile, platform))
 
     async def handle_message(event):
         source = event.source
-        # MUTATION: drop it and test_work_left_in_the_background's result reaches nobody.
+        # The chat owner starts the turn of a background result itself (``authority_policy`` holds a guest's back). What a
+        # gateway may still hand in here is for the owner alone.
         if event.internal:
-            return await take(event)
+            return await take(event) if is_the_owners(source.chat_id) else None
         # The app's gate asked already; this holds for a message that came another way.
         if not may(source.user_id, source.chat_type):
             return None
@@ -241,6 +262,8 @@ def _guard(gateway: Any, adapter: Any, profile: str, platform: Platform) -> None
         if words.startswith("/") and event.get_command() not in COMMANDS:
             await adapter.send(source.chat_id, HELP)
             return None
+        if words.startswith("/stop") and not may(source.user_id, source.chat_type, owner=True):
+            await adapter.send(source.chat_id, STOPPED)  # upstream's own word for it is held back
         # A typed "restart gateway" would be made a command further in.
         event.allow_gateway_control = words.startswith("/")
         if _waits_for_an_answer(adapter, event) and words.casefold() in gateway._plaintext_approval_words():
@@ -250,13 +273,21 @@ def _guard(gateway: Any, adapter: Any, profile: str, platform: Platform) -> None
 
     async def send_exec_approval(chat_id, command, session_key, *args, **kwargs):
         # MUTATION: send everybody the card and test_only_the_owner_answers_an_approval's guest reads the command.
-        if may(writes_there.get(str(chat_id)), "dm", owner=True):
+        if is_the_owners(chat_id):
             return await card(chat_id, command, session_key, *args, **kwargs)
         return await adapter.send(chat_id, WAITS)
 
     def masked(says, at):
-        """``says`` with its text, by name or the one at ``at``, masked: a message, or an edit or a draft as it grows."""
+        """``says`` with its text, by name or the one at ``at``, masked: a message, or an edit or a draft as it grows.
+        A guest gets the agent's answers and the sentences above: what else upstream has to say names this computer, its
+        settings, its provider or a bill."""
         async def say(*args, **kwargs):
+            chat_id = str(kwargs["chat_id"] if "chat_id" in kwargs else args[0])
+            text = kwargs["content"] if "content" in kwargs else args[at]
+            # MUTATION: let it pass and test_a_guests_chat_takes_only_the_guests_words reads the provider's error.
+            if text not in _FOR_ANYBODY and text != to_guests.get(chat_id) and not is_the_owners(chat_id):
+                logger.info("a notice of the gateway's was not sent to a guest")
+                return SendResult(success=False, error="not for a guest")
             if "content" in kwargs:
                 # MUTATION: send it as it is and test_work_left_in_the_background's password is in the app.
                 kwargs["content"] = redact_persona_chat_text(kwargs["content"])
@@ -266,10 +297,15 @@ def _guard(gateway: Any, adapter: Any, profile: str, platform: Platform) -> None
         return say
 
     async def answer_parts(response, event, *args, **kwargs):
-        found = await parts(response, event, *args, **kwargs)
+        if may(event.source.user_id, event.source.chat_type, owner=True):
+            return await parts(response, event, *args, **kwargs)
+        chat_id = str(event.source.chat_id)
+        answer = guests_reply(profile, platform.value, chat_id)
+        answer = {"new": NEW, "stop": ""}.get(event.get_command(), FAILED if answer is None else answer)
+        found = await parts(answer, event, *args, **kwargs)
         # MUTATION: send them and test_a_guest_only_talks's guest gets the file made for the owner.
-        if not may(event.source.user_id, event.source.chat_type, owner=True):
-            found.images, found.media_files, found.local_files = [], [], []
+        found.images, found.media_files, found.local_files = [], [], []
+        to_guests[chat_id] = found.text_content
         return found
 
     async def _send_exec_approval_prompt(asked):

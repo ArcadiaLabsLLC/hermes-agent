@@ -1,4 +1,5 @@
-"""An agent's current chat follows the person: the one its schedules, Work runs and messaging apps go on in."""
+"""An agent's current chat follows the person: the one its schedules, Work runs and other agents go on in.
+A chat with somebody on a messaging app never is (``bind_chat``)."""
 
 from __future__ import annotations
 
@@ -87,7 +88,7 @@ def move_chat_rpc(params: dict[str, Any], *, session_id: str | None = None, **_c
             copy = store.get(str(params.get("persona_instance_id") or ""))
         except (OSError, ValueError):
             raise ConversationOwnerError("persona_instance_not_found") from None
-        if chat.instance_id != copy.id or copy.default_chat_session_id != root:
+        if chat.instance_id != copy.id or (copy.default_chat_session_id != root and not chat.from_an_app):
             # MUTATION: drop it and test_a_running_reply_keeps_its_chat_and_its_copy's copy loses the chat it replies in.
             if store.turn_in_flight(copy, but_in=root):
                 raise ConversationOwnerError("persona_instance_busy")

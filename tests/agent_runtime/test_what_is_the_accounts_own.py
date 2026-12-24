@@ -9,6 +9,7 @@ from types import SimpleNamespace
 
 import pytest
 
+from agent_runtime.install_roots import get_hermes_head_home
 from agent_runtime.serve_methods import RpcContext, serve_rpc
 from agent_runtime.serve_methods.serve_rpc import caller_scope
 from tests.agent_runtime.one_owner import persona_turns, shared_owner  # noqa: F401 - fixtures
@@ -79,6 +80,12 @@ def test_who_may_write_from_a_platform(devices):
             assert refused(ask(device, f"runtime.messaging.{verb}", **params)), verb
         for device in (own, CONSOLE):
             assert not refused(ask(device, f"runtime.messaging.{verb}", **params)), verb
+    # Where the retired bridge kept its keys is a path on this computer: its own console alone is told.
+    earlier = get_hermes_head_home() / "messaging" / "credentials.json"
+    earlier.parent.mkdir(parents=True, exist_ok=True)
+    earlier.write_text("{}", encoding="utf-8")
+    told = [ask(device, "runtime.messaging.bot.list")["result"]["earlier_setup"] for device in (own, CONSOLE)]
+    assert told == [None, str(earlier)]
 
 
 def test_the_personal_board(devices):

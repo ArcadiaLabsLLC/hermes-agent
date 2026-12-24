@@ -162,6 +162,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "fallback_baseline_model": "agent_runtime.upstream_doors.gateway_state",
     "fallback_models_read": "agent_runtime.upstream_doors.gateway_state",
     "hygiene_agent_build": "agent_runtime.upstream_doors.gateway_state",
+    "is_messaging_app": "agent_runtime.upstream_doors.gateway_state",
     "MOVED_HOME_STEPS": "agent_runtime.upstream_doors.moved_home",
     "name_running_gateway": "agent_runtime.upstream_doors.gateway_state",
     "pid_exists": "agent_runtime.upstream_doors.gateway_state",

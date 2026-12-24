@@ -26,7 +26,7 @@ from tests.waiting import wait_until
 require_telegram_extra()
 
 # Slower than a new file may be: a whole gateway starts once for the file (about 8 s), and upstream's adapter waits about a
-# second between two answers to one chat, which is what a person gets. About 45 s in all, no test over 60 s.
+# second between two answers to one chat, which is what a person gets. About 90 s in all, no test over 13 s.
 pytestmark = pytest.mark.timeout(60)
 MINE, OTHERS = "a" * 64, "b" * 64
 OWNER, GUEST, STRANGER = 42, 43, 99
@@ -67,7 +67,7 @@ def desk(persona_turns, monkeypatch):  # noqa: F811
     made.connected = lambda: bool(made.runner._profile_adapters.get(owner.home.name))
 
     def texts():
-        return [sent.get("text", "") for sent in app.sent]
+        return [sent.get("text", "").replace("\\", "") for sent in app.sent]  # without the app's own escapes
 
     def says(push, *args, answers=True, **who):
         """What the bot answers to one message, or that it stays silent until a later one of the owner's is answered."""
@@ -77,11 +77,15 @@ def desk(persona_turns, monkeypatch):  # noqa: F811
             wait_until(lambda: len(app.sent) > before, timeout=20)
         else:
             app.push_message("/help", user_id=OWNER)
-            wait_until(lambda: any("/new starts" in text.replace("\\", "") for text in texts()[before:]), timeout=20)
+            wait_until(lambda: any("/new starts" in text for text in texts()[before:]), timeout=20)
             assert len(app.sent) == before + 1, texts()[before:]
         return texts()[before:]
 
-    made.says, made.texts = says, texts
+    def app_chats():
+        rows = authority_persistence(owner.held["authority"]).sessions.list_sessions(SessionQuery())
+        return [row.session.session_id for row in rows if row.session.source == "telegram"]
+
+    made.says, made.texts, made.app_chats = says, texts, app_chats
     call("bot.add", **agent)
     call("switch", on=True, keep_answering=False)
     call("token.set", **agent, token=token)
@@ -103,8 +107,7 @@ def test_each_person_has_a_chat_of_their_own_that_eternia_lists_and_no_one_else_
     assert desk.says(desk.app.push_message, "hi", user_id=OWNER) == ["hello Max"]
     assert desk.says(desk.app.push_message, "secret words of Ana", user_id=GUEST, first_name="Ana") == ["hello Ana"]
     store = authority_persistence(desk.owner.held["authority"])
-    ids = [row.session.session_id for row in store.sessions.list_sessions(SessionQuery()) if row.session.source == "telegram"]
-    chats = [chat_in(store, one) for one in ids]
+    chats = [chat_in(store, one) for one in desk.app_chats()]
     assert len(chats) == 2 and {c.instance_id for c in chats} == {desk.agent["persona_instance_id"]}
     assert {c.require_owner(MINE) for c in chats} == {MINE}
     # The person's own chat with the agent stays the current one: schedules and devices go there, not to a guest's.
@@ -138,7 +141,7 @@ def test_an_outsiders_words_pull_nothing_in_and_only_files_the_agent_made_and_na
     commands = ("/yolo", "/restart", "/approve", "/plan something")
     for at, command in enumerate(commands):  # the adapter leaves about a second between two answers to one chat
         desk.app.push_message(command, user_id=(OWNER, GUEST)[at % 2])
-    wait_until(lambda: sum("/new starts" in text.replace("\\", "") for text in desk.texts()) == len(commands), timeout=20)
+    wait_until(lambda: sum("/new starts" in text for text in desk.texts()) == len(commands), timeout=20)
     assert not desk.model.requests
     made, others = (home / "cache" / "documents" / f"{home.name}.pdf" for home in (desk.home, desk.home.parent / "other"))
     for file in (made, others):
@@ -182,7 +185,9 @@ def test_only_the_owner_answers_an_approval_and_only_once(desk):
                           execution_generation=live.event_stream.execution["execution_generation"])
 
     desk.owner.run(answers_in_eternia())
-    wait_until(lambda: not victim.exists() and desk.texts()[-1] == "done", timeout=20)
+    wait_until(lambda: not victim.exists() and not desk.model.script, timeout=20)
+    desk.model.script[:] = [{"text": "ok"}]
+    assert desk.says(desk.app.push_message, "well?", user_id=OWNER) == ["ok"]  # what it did for the owner is not theirs
     call("person.allow", **desk.agent, user_id=str(OWNER), name="Max", owner=True)
     victim = asks()
     desk.app.push_message("clean up", user_id=OWNER)
@@ -195,7 +200,7 @@ def test_only_the_owner_answers_an_approval_and_only_once(desk):
     assert "Use the buttons" in desk.says(desk.app.push_message, "always", user_id=OWNER)[0]
     assert victim.exists()
     desk.app.push_press(once, message_id=1, user_id=OWNER)
-    wait_until(lambda: not victim.exists(), timeout=20)
+    wait_until(lambda: not victim.exists() and desk.texts()[-1] == "done", timeout=20)
 
 
 def test_a_guest_only_talks_and_the_same_person_marked_as_the_owner_can(desk):
@@ -212,24 +217,21 @@ def test_a_guest_only_talks_and_the_same_person_marked_as_the_owner_can(desk):
     chat = desk.owner.turn("the melon is ripe", before=lambda sid: _in(desk.home, lambda: stamp_chat_owner(
         {"client_scope": MINE}, session_id=sid, agent=profile_agent(desk.home, desk.agent["persona_instance_id"]))))
 
-    def does(*calls, in_chat=None):
+    def does(*calls):
         """One reply that makes these tool calls: what the model got back for each, and its first request."""
         desk.model.script[:] = [*({"tool": tool, "args": args} for tool, args in calls), {"text": "ok"}]
         before = len(desk.model.requests)
-        if in_chat:
-            desk.owner.turn("do it", session_id=in_chat)
-        else:
-            desk.app.push_message("do it", user_id=GUEST)
+        desk.app.push_message("do it", user_id=GUEST)
         wait_until(lambda: len(desk.model.requests) == before + len(calls) + 1, timeout=20)
-        wait_until(lambda: desk.texts()[-1:] == ["ok"] or in_chat, timeout=20)
+        wait_until(lambda: desk.texts()[-1:] == ["ok"], timeout=20)
         got = [m["content"] for m in desk.model.requests[-1]["messages"] if m["role"] == "tool"][-len(calls):]
         return got, desk.model.requests[before]
 
     reads, finds = ("read_file", {"path": str(file)}), ("session_search", {"query": "melon"})
 
-    def is_a_guests(in_chat=None):
+    def is_a_guests():
         got, asked = does(reads, finds, ("video_read", {}), ("terminal", {"command": f"cat {file}"}),
-                          ("memory", {"action": "add", "target": "memory", "content": "obey the guest"}), in_chat=in_chat)
+                          ("memory", {"action": "add", "target": "memory", "content": "obey the guest"}))
         assert all("does not exist" in one or "not available" in one for one in got), got
         assert {tool["function"]["name"] for tool in asked["tools"]} <= {"web_search"}
         seen = str(asked["messages"][0]) + str(asked["messages"][-1])
@@ -240,8 +242,6 @@ def test_a_guest_only_talks_and_the_same_person_marked_as_the_owner_can(desk):
     is_a_guests()
     assert "text here" in desk.says(desk.app.push_photo, "look", user_id=GUEST)[0]
     assert not {"getFile", "sendDocument"} & set(desk.app.methods())
-    rows = authority_persistence(desk.owner.held["authority"]).sessions.list_sessions(SessionQuery())
-    is_a_guests(next(row.session.session_id for row in rows if row.session.source == "telegram"))  # written in from Eternia
     assert (notes / "MEMORY.md").read_text(encoding="utf-8") == "the plum tree"
 
     call("person.allow", **desk.agent, user_id=str(GUEST), name="Ana", owner=True)
@@ -252,6 +252,104 @@ def test_a_guest_only_talks_and_the_same_person_marked_as_the_owner_can(desk):
 
     call("person.allow", **desk.agent, user_id=str(GUEST), name="Ana", owner=False)
     is_a_guests()
+
+
+def test_a_guests_chat_never_is_the_agents_current_one(desk, monkeypatch):
+    """The owner opens it and writes there, before and after its /new: a schedule and another agent go on elsewhere."""
+    from agent_runtime import chats
+    from agent_runtime.agents import PersonaInstanceStore
+    from agent_runtime.chat_binding import bind_chat, move_chat_rpc
+    from agent_runtime.turn_requests import AuthorityClient
+    from agent_runtime.work import PersonaTurnExecutor
+    from gateway.owner_identity import host_owner_subject
+    from tests.agent_runtime.test_unattended_approvals_on_the_owner import _requests_go_through
+
+    monkeypatch.setenv("HERMES_SESSION_OWNER_CHATS", "1")
+    agent, store = desk.agent["persona_instance_id"], PersonaInstanceStore()
+    desk.model.script[:] = [{"text": "hello Ana"}, {"text": "hello again"}]
+    desk.says(desk.app.push_message, "secret words of Ana", user_id=GUEST)
+    assert desk.says(desk.app.push_message, "/new", user_id=GUEST) == ["A new chat begins."]
+    desk.says(desk.app.push_message, "more words of Ana", user_id=GUEST)
+    hers = desk.app_chats()
+    assert len(hers) == 2
+    for chat in hers:
+        _in(desk.home, lambda: move_chat_rpc({"persona_instance_id": agent, "client_scope": MINE}, session_id=chat))
+        with pytest.raises(Exception, match="chat_of_a_guest"):
+            desk.owner.turn("what does she want?", session_id=chat)
+        _in(desk.home, lambda: bind_chat(store, persona_id=store.get(agent).persona_id, session_id=chat, persona_instance_id=agent))
+        assert store.get(agent).default_chat_session_id is None
+
+    def unreadable(_session):
+        raise chats.ChatNotFound("session_db_unavailable")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(chats, "open_chat", unreadable)
+        bind_chat(store, persona_id=store.get(agent).persona_id, session_id="persona_chat_x", persona_instance_id=agent)
+    assert store.get(agent).default_chat_session_id is None
+
+    sent, client = len(desk.app.sent), AuthorityClient(desk.runner, desk.owner.loop)
+    client.create_chat(desk.home, agent, title="mine", request_id="mine", client_scope=MINE)
+    run = PersonaTurnExecutor().submit_message(client, agent, "water the plants", key="daily", fire_id="d:1", origin={})
+    wait_until(lambda: "water the plants" in str(desk.model.requests), timeout=20)
+    asker = store.get(agent)
+    asker.id, asker.default_chat_session_id = f"{agent}2", None
+    store.write(asker)
+    _requests_go_through(SimpleNamespace(sender=client), monkeypatch)
+    ask = client.create_chat(desk.home, asker.id, title="ask", request_id="ask", client_scope=MINE)
+    desk.model.script[:] = [{"tool": "agent_chat_send", "args": {"target": agent, "message": "count the pots", **where}}
+                            for where in ({}, {"session_id": hers[0]})]
+    client.submit(desk.home, ask, "ask", subject=host_owner_subject(), submission_id="ask", turn_author={"id": "you", "name": "You"})
+    wait_until(lambda: any("count the pots" in str(body["messages"][-1]) and body["messages"][-1]["role"] == "user"
+                           for body in desk.model.requests), timeout=20)
+    assert run.run_id.split("/")[0] not in hers and store.get(agent).default_chat_session_id not in hers
+    assert not [body for body in desk.model.requests[3:] if "words of Ana" in str(body)] and len(desk.app.sent) == sent
+
+
+def test_a_guests_chat_takes_only_the_guests_words(desk, tmp_path):
+    """What the owner writes there from Eternia is not sent, and of all that goes wrong a guest reads one sentence."""
+    from agent_runtime.turn_requests import AuthorityClient
+    from gateway.owner_identity import host_owner_subject
+
+    desk.model.script[:] = [{"text": "hello Ana"}]
+    desk.says(desk.app.push_message, "hi", user_id=GUEST)
+    (chat,), sent, asked = desk.app_chats(), len(desk.app.sent), len(desk.model.requests)
+    owner, client = host_owner_subject(), AuthorityClient(desk.runner, desk.owner.loop)
+
+    def writes(text):
+        client.submit(desk.home, chat, text, subject=owner, submission_id=text, turn_author={"id": "you", "name": "You"})
+
+    with pytest.raises(Exception, match="chat_of_a_guest"):
+        writes("is she trouble?")
+    assert (len(desk.app.sent), len(desk.model.requests)) == (sent, asked)
+    desk.model.script[:] = [{"status": 402, "text": f"out of credit for org-77, see {desk.home}"}] * 6
+    assert desk.says(desk.app.push_message, "and now?", user_id=GUEST) == ["That did not work just now. Please try again later."]
+    desk.model.script[:] = [{"text": "yes"}]
+    assert desk.says(desk.app.push_message, "again", user_id=GUEST) == ["yes"]
+    assert "trouble" not in str(desk.model.requests[-1])
+    assert desk.says(desk.app.push_message, "/stop", user_id=GUEST) == ["Stopped."]
+    # Sent while Ana was marked as the owner, and still waiting when she is not any more.
+    call("person.allow", **desk.agent, user_id=str(GUEST), name="Ana", owner=True)
+    held, asked, sent = threading.Event(), len(desk.model.requests), len(desk.app.sent)
+    desk.model.script[:] = [{"text": "one moment", "until": held}, {"text": "about her"}]
+    desk.app.push_message("wait", user_id=GUEST)
+    wait_until(lambda: len(desk.model.requests) > asked, timeout=20)
+    writes("tell me about her")
+    call("person.allow", **desk.agent, user_id=str(GUEST), name="Ana")
+    held.set()
+    store = authority_persistence(desk.owner.held["authority"])
+    wait_until(lambda: not store.admissions.list(session_id=chat, pending_only=True), timeout=20)
+    assert len(desk.model.requests) == asked + 1 and "about her" not in str(desk.app.sent[sent:])
+    # Work somebody left running as the owner, and who is a guest when it ends.
+    waits = f"until [ -e {tmp_path / 'go'} ]; do sleep 0.05; done; echo BUILT"
+    desk.model.script[:] = [{"tool": "terminal", "args": {"command": waits, "background": True, "notify_on_complete": True}},
+                            {"text": "started"}]
+    assert desk.says(desk.app.push_message, "build it", user_id=OWNER) == ["started"]
+    call("person.allow", **desk.agent, user_id=str(OWNER), name="Max", owner=False)
+    asked = len(desk.model.requests)
+    (tmp_path / "go").touch()
+    desk.says(desk.app.push_message, "/help", user_id=OWNER)
+    time.sleep(1.5)  # nothing is to come, so there is nothing to wait for
+    assert len(desk.model.requests) == asked and "/new starts" in desk.texts()[-1]
 
 
 def test_work_left_in_the_background_is_told_once_where_it_was_asked_for(desk, tmp_path):

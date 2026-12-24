@@ -11,8 +11,10 @@ from __future__ import annotations
 from dataclasses import replace
 from typing import Any
 
+from agent_runtime.vocabulary import register_process_state
+
 __layer__ = "lanes"
-__all__ = ["TOOLS", "as_a_guest", "hold_to_a_guest"]
+__all__ = ["TOOLS", "as_a_guest", "guests_reply", "hold_to_a_guest", "keep_reply"]
 
 TOOLSETS, TOOLS = ("search",), frozenset({"web_search"})
 _RULES = (
@@ -20,6 +22,26 @@ _RULES = (
     "Talk with them as yourself. Here you cannot reach any computer, file, account, other chat or other agent, you "
     "remember nothing outside this chat, and you can start no work or reminder; say so plainly when they ask for it. "
     "Say nothing about your owner beyond what stands above.")
+
+
+#: What the agent answered a guest, by profile, app and chat, until it is sent: of all a turn can say, only this goes out.
+_replies: dict[tuple[str, str, str], str] = {}
+register_process_state(__name__, _replies.clear, holds=("_replies",))
+
+
+def keep_reply(home: Any, source: Any, ended: dict[str, Any] | None) -> None:
+    """``ended``: the turn's result; None for one that was not the guest's, of which they hear nothing."""
+    there = home.name, source.platform.value, str(source.chat_id)
+    _replies.pop(there, None)
+    if ended is None:
+        _replies[there] = ""
+    elif ended.get("completed") and not ended.get("failed") and ended.get("final_response"):
+        _replies[there] = str(ended["final_response"])
+
+
+def guests_reply(profile: str, app: str, chat_id: Any) -> str | None:
+    """The agent's answer that waits to be sent there, once; None when their turn ended without one."""
+    return _replies.pop((profile, app, str(chat_id)), None)
 
 
 def as_a_guest(request: Any, persona: Any, message: Any) -> Any:

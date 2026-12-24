@@ -16,6 +16,7 @@ and whose it is recorded as are ``chats``', below; agents are ``agents``', below
   from whichever process made it.
 - ``current_chat``: makes the chat a person opens or writes in its agent's current one, moving it onto that copy of
   the agent first when another one, or the agent's bare name, has it.
+- ``opened_outside``: whose a chat is that somebody opened by writing to an agent's bot, and whether it is a guest's.
 - ``owner_chat_moves``: tells a chat renamed, archived or deleted on the session owner, as the serve's verbs do.
 - ``persona_chat_durability``: makes sure a chat root's SessionDB row and ownership exist before its pointer is
   bound, and heals a minted stub prompt.
@@ -36,10 +37,13 @@ _LAZY_EXPORTS: dict[str, str] = {
     "move_chat": "agent_runtime.chat_binding.persona_chat_move",
     "move_chat_rpc": "agent_runtime.chat_binding.current_chat",
     "named_account": "agent_runtime.chat_binding.authority_chat_owner",
+    "own_chats_opened_outside": "agent_runtime.chat_binding.opened_outside",
     "readable_chats_rpc": "agent_runtime.chat_binding.authority_chat_owner",
     "readable_profile_chats": "agent_runtime.chat_binding.authority_chat_owner",
     "stamp_chat_owner": "agent_runtime.chat_binding.authority_chat_owner",
     "tell_chat_moves": "agent_runtime.chat_binding.owner_chat_moves",
+    "whose_outside": "agent_runtime.chat_binding.opened_outside",
+    "with_a_guest": "agent_runtime.chat_binding.opened_outside",
     "acquired_persona_session_db": "agent_runtime.chat_binding.persona_chat_durability",
     "add_instance": "agent_runtime.chat_binding.chat_bind",
     "announce_chat_list_move": "agent_runtime.chat_binding.chat_list_moves",

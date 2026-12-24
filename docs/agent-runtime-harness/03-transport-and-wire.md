@@ -1064,7 +1064,7 @@ is its account's own: another account's call answers `unknown_instance`.
 - `bot.list` answers `{platforms, on, keep_answering, bots, earlier_setup}`. Each bot has `people`, `refused` (the last 20
   who wrote and were not let in, by id and name), `token: present | absent` and `state`. The token is never shown.
   `earlier_setup` is the path of the retired bridge's token file while it is there, else null; Hermes neither reads nor
-  deletes it.
+  deletes it. Only this computer's own console is told; a device always reads null.
 - `state` is `running` or says why not: `off`, `token_absent`, `not_serving` (no chat owner runs), `guard_missing`,
   `not_connected`.
 - `switch {on, keep_answering}` is one switch for all bots of the account. While it is on they answer as long as Eternia
@@ -1078,7 +1078,16 @@ is its account's own: another account's call answers `unknown_instance`.
 A person marked `owner` has in the chat what they have in Eternia. Anybody else only talks with the agent: text both
 ways, its own instructions and character, and a web search. Their turn has no other tool, no memory, no notes about
 its owner, no folder, no other chat, and nothing they say is kept outside that chat (`turn_run/guest_turn.py`). It is
-asked at every turn, also when somebody goes on in such a chat from Eternia.
+asked at every turn.
+
+- Only what that person writes in the app goes into their chat. From Eternia, a device, a schedule or another agent it
+  takes nothing: a send is refused with `chat_of_a_guest`, on every connection to the chat owner, and nothing of it is
+  stored (`chat_binding/acting_account.py`). Reading, renaming, archiving, deleting and stopping work.
+- They get the agent's answers and a few fixed sentences. An error, a notice about a sign-in, a model or credit, and the
+  result of work that somebody else asked for are not sent to them; a turn that failed says "That did not work just now.
+  Please try again later."
+- No chat that came from an app is ever its agent's current one, not even the owner's own, so no schedule and no other
+  agent goes on in it (`chat_binding/chat_bind.py`).
 
 A person marked `owner` gets an approval as a message with buttons, once or deny. Anybody else is told that it waits in
 Eternia. In the chat `/new` starts a new chat and `/stop` ends the running reply; no other command does anything.

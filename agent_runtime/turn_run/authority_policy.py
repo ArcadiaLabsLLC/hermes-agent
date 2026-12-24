@@ -22,7 +22,7 @@ from contextlib import contextmanager
 from dataclasses import replace
 
 __layer__ = "lanes"
-__all__ = ["LENT_ROUTE_KEYS", "authority_turn", "harness_guard_loaded", "own_chats_opened_outside"]
+__all__ = ["LENT_ROUTE_KEYS", "authority_turn", "harness_guard_loaded"]
 
 logger = logging.getLogger(__name__)
 
@@ -186,26 +186,16 @@ def _refuse_a_chat_that_says_too_little(seen, store, chat):
                                          "with this agent to go on.")
 
 
-#: What connects bots hands in: whose a chat is that upstream opened itself, by its profile's home and its source, and
-#: whether a chat, by its row, is with somebody who is not the owner.
-_opened_outside: list = [lambda home, source: None, lambda home, row: False]
-
-
-def own_chats_opened_outside(whose, with_a_guest):
-    """``whose(home, source)`` answers what ``stamp_chat_owner`` is told of such a chat, or None."""
-    _opened_outside[:] = whose, with_a_guest
-
-
 def _claimed(seen, ctx, store):
     """The turn's chat. One somebody opened by writing to the agent's bot is made the agent's and its account's before
     its first turn."""
     from agent_runtime import chats
     from agent_runtime.agents import profile_agent
-    from agent_runtime.chat_binding import stamp_chat_owner
+    from agent_runtime.chat_binding import stamp_chat_owner, whose_outside
     from hermes_constants import get_hermes_home
 
     chat, home = chats.chat_in(store, ctx.session_id), get_hermes_home()
-    if (chat is not None and chat.instance_id is not None) or (stamp := _opened_outside[0](home, ctx.source)) is None:
+    if (chat is not None and chat.instance_id is not None) or (stamp := whose_outside(home, ctx.source)) is None:
         return chat
     if (agent := profile_agent(home, stamp["persona_instance_id"])) is None:
         _refuse(seen, "retired_persona_instance", "The agent of this bot was removed, so nothing was sent.")
@@ -250,7 +240,7 @@ def _policy(turn_runner, run, record, lent, seen, held):
     from agent_runtime.chat_turn import chat_folder_path_for
     from agent_runtime.turn_run.owner_suggestions import suggestion_after
     from agent_runtime.chat_tools import AllToolsBut, bound_tool_block
-    from agent_runtime.turn_run.guest_turn import TOOLS, as_a_guest
+    from agent_runtime.turn_run.guest_turn import TOOLS, as_a_guest, keep_reply
     from agent_runtime.turn_run.operator_turn_policy import OperatorTurn
     from agent_runtime.turn_run.operator_turn_runtime import _blocked_tool_names_for_run, _enabled_toolsets_for_run
     from agent_runtime.chat_turn import ProfileRunnerError
@@ -267,7 +257,16 @@ def _policy(turn_runner, run, record, lent, seen, held):
     store = authority_persistence(active_authority(turn_runner._runner))
     chat = _claimed(seen, ctx, store)
     _refuse_a_chat_that_says_too_little(seen, store, chat)
-    guest = _opened_outside[1](get_hermes_home(), chat.root if chat is not None else {"source": ctx.source.platform.value})
+    guest = chat_binding.with_a_guest(get_hermes_home(), chat.root if chat is not None else {"source": ctx.source.platform.value})
+    # Nobody can write there from here (``acting_account``); this ends what was waiting when its person was unmarked, and
+    # what the gateway starts by itself.
+    # MUTATION: run it and test_a_guests_chat_takes_only_the_guests_words sends Ana the answer to it.
+    if guest and not _sent_from_an_app(turn_runner._approval_owner):
+        keep_reply(get_hermes_home(), ctx.source, None)
+        _refuse(seen, "chat_of_a_guest", "This is somebody else's chat with your agent, so nothing was sent. Write in a chat "
+                                         "of your own.")
+    if guest:
+        keep_reply(get_hermes_home(), ctx.source, {})  # nothing left of a turn before
     # The agent's current chat follows the person, from this computer, their phone or their other one. The old engine
     # moved it on every turn but a separate chat's, so another agent's request took the person's schedules along.
     # Before the model is asked: an owner that dies mid-reply has it already. Before the turn is composed: a chat on its
@@ -341,7 +340,10 @@ def _policy(turn_runner, run, record, lent, seen, held):
                     lent=bool(run.get("workdir"))),
                   _slot_env(given.slot_bindings, ctx.session_key), _slot_worktrees(ctx, given.workspace_id, request),
                   suggestion_after(agent, root, own_message(ctx))):
-                return run_conversation(agent, *args)
+                ended = run_conversation(agent, *args)
+                if chat is not None and chat.from_an_app:  # one that ran as the owner's is no answer for a guest
+                    keep_reply(get_hermes_home(), ctx.source, ended if guest else None)
+                return ended
 
         with _swapped(turn_runner, "_run_conversation_with_approval", with_policy):
             yield
@@ -575,6 +577,20 @@ def _turn_requester(owner):
     except Exception:
         logger.warning("who started this turn cannot be read; it is held as an outsider's", exc_info=True)
         return UNKNOWN_CALLER
+
+
+def _sent_from_an_app(owner):
+    """Whether the running turn answers a message somebody wrote on a messaging app; no when that cannot be read."""
+    from gateway.session_persistence import authority_persistence
+
+    try:
+        authority, session_id, _generation = owner
+        running = authority.sessions[session_id].event_stream.execution["admission_id"]
+        row = authority_persistence(authority).admissions.get(admission_id=running)
+        return row.principal_id.startswith("messaging:")
+    except Exception:
+        logger.warning("who wrote in the chat of session %s cannot be read", owner and owner[1], exc_info=True)
+        return False
 
 
 def _sender(row):

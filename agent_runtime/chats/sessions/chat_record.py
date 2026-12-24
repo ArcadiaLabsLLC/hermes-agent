@@ -77,6 +77,13 @@ class ChatRecord:
         return bool(row_metadata(self.root).get(SETTLED_MARK))
 
     @property
+    def from_an_app(self) -> bool:
+        """Whether somebody opened the chat by writing to the agent's own bot on a messaging app."""
+        from agent_runtime.upstream_doors import is_messaging_app
+
+        return is_messaging_app(self.root.get("source"))
+
+    @property
     def unstamped(self) -> bool:
         """Whether the chat records no agent and no account though it was made on the session owner."""
         return self.row.get(UNSTAMPED) is True

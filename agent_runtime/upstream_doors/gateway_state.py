@@ -19,6 +19,7 @@ __all__ = [
     "fallback_baseline_model",
     "fallback_models_read",
     "hygiene_agent_build",
+    "is_messaging_app",
     "name_running_gateway",
     "pid_exists",
     "running_authorities",
@@ -79,6 +80,16 @@ def running_authorities() -> list[Any]:
     from gateway.session_authorities import all_authorities
 
     return all_authorities(run_api._ACTIVE_RUNNER)
+
+
+def is_messaging_app(source: object) -> bool:
+    """Whether a chat's *source* is an app or line people write in from: a platform of the gateway, not this computer."""
+    from gateway.config import Platform
+
+    try:
+        return Platform(source) not in {Platform.LOCAL, Platform.API_SERVER}
+    except ValueError:
+        return False
 
 
 def scan_bundled_platform_names() -> set[str]:

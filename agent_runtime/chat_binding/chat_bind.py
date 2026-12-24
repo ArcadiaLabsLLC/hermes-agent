@@ -96,7 +96,8 @@ def bind_chat(
     """Bind an instance to a durable chat session without running a turn.
 
     A state transition only: it never makes a task, worker, run or transcript.
-    Re-opening an old chat rebinds the instance to it. ``display_name`` names the
+    Re-opening an old chat rebinds the instance to it, but for one with somebody on a messaging app
+    (:func:`_with_somebody_outside`). ``display_name`` names the
     seat only when this bind makes it; a held
     seat keeps its name. A given ``workspace_id`` / ``realm_id`` is stamped on
     make and re-open; an omitted one never clears a pointer. ``correlation_id``
@@ -121,6 +122,8 @@ def bind_chat(
     except FileNotFoundError:
         name = safe_assignment_text(display_name, limit=120)
         instance, created = _new_seat(instance_id, normalized_persona, name=name), True
+    if not created and instance.default_chat_session_id != normalized_session and _with_somebody_outside(normalized_session):
+        return instance
     before = _bind_fields(instance)
     if workspace_id is not None and (token := safe_assignment_token(workspace_id)):
         instance.workspace_id = token
@@ -136,6 +139,20 @@ def bind_chat(
         return instance
     return _commit_chat_opened(store, instance, created=created, session_id=normalized_session,
                                previous_chat_head=previous_chat_head, correlation_id=correlation_id)
+
+
+def _with_somebody_outside(session_id: str) -> bool:
+    """Whether the chat was opened from a messaging app, or cannot be read. Such a chat never is its agent's current one,
+    not even the owner's own: schedules, other agents and Work go on in the current one, and who is on the other side of
+    an app's chat may change."""
+    from agent_runtime.chats import ChatNotFound, open_chat
+
+    try:
+        # MUTATION: answer no and test_a_guests_chat_never_is_the_agents_current_one's schedule runs in Ana's chat.
+        with open_chat(session_id) as (chat, _db):
+            return chat.from_an_app
+    except ChatNotFound as missing:
+        return missing.reason != "session_not_found"
 
 
 def _bind_fields(instance: PersonaInstance) -> tuple[Any, ...]:

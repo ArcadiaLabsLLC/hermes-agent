@@ -14,7 +14,7 @@ from typing import Any
 from agent_runtime.chats import client_scope
 from agent_runtime.messaging import MESSAGING_VERBS, run_messaging_verb
 from agent_runtime.rpc_methods.account_fence import on_this_account
-from agent_runtime.serve_methods import RpcContext, ok
+from agent_runtime.serve_methods import RpcContext, is_machine_owner, ok
 
 __layer__ = "lanes"
 __all__ = ["METHOD_PREFIX", "TIERS", "register"]
@@ -34,7 +34,11 @@ def _verb(op: str):
         # This computer's own console names the account it is signed in as; a device's is the one it proved.
         principal = getattr(context, "principal", None)
         account = client_scope(params.get("client_scope")) if principal is None else principal.client_scope
-        return ok(rid, run_messaging_verb(op, params, account=account))
+        answer = run_messaging_verb(op, params, account=account)
+        # MUTATION: leave it and test_who_may_write_from_a_platform's phone reads where a file of this computer lies.
+        if answer.get("earlier_setup") and not (context is None or is_machine_owner(context.caller)):
+            answer["earlier_setup"] = None
+        return ok(rid, answer)
     return handle
 
 

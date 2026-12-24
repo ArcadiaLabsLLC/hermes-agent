@@ -5,6 +5,9 @@ good, whose it is (:data:`ACTS`), and from then on it may send what Eternia send
 that account's chats alone by the one owner rule (``ChatRecord.require_owner``). A verb, and each of its parameters,
 joins only by an edit here, as for a paired device (``serve_process.gateway_verbs``), whose connection is held by its own
 gate. One that never names an account, or names none, keeps the operator's reach.
+
+Whoever is connected, a guest's chat takes nothing from here but what reads, stops or tidies it (:data:`_QUIET`): what is
+written there goes to the agent with the guest's next message, and the agent answers them.
 """
 
 from __future__ import annotations
@@ -15,7 +18,8 @@ import logging
 from typing import Any
 
 from agent_runtime.chat_binding.authority_chat_owner import named_account
-from agent_runtime.chats import open_chat
+from agent_runtime.chat_binding.opened_outside import with_a_guest
+from agent_runtime.chats import ChatNotFound, open_chat
 from agent_runtime.chats import ConversationOwnerError
 
 __layer__ = "lanes"
@@ -62,6 +66,12 @@ _ONE_CHAT = {
 }
 _SENDS = {verb: frozenset(f"{fields} profile".split()) for verb, fields in _NO_CHAT.items()} | {
     verb: frozenset(f"{fields} profile session_id".split()) for verb, fields in _ONE_CHAT.items()}
+#: What a connection may still ask of a chat with somebody on a messaging app who is not the owner.
+_QUIET = frozenset({
+    "session.resume", "session.detach", "session.info", "session.context_breakdown", "model.options", "session.events.since",
+    "session.transcript", "session.history", "session.status", "session.usage", "session.stats", "session.control.read",
+    "session.mutate", "session.interrupt", "prompt.receipt", "prompt.cancel", "prompt.resolve_unknown", "prompt.resume_queue",
+    "approval.respond", "approval.pending", "subagent.list", "subagent.tail", "subagent.interrupt", "delegation.status"})
 _CHANGES = frozenset({"rename", "archive", "delete", "model", "reasoning", "rewind"})
 
 
@@ -76,14 +86,18 @@ def hold_connections_to_their_account() -> None:
     @functools.wraps(dispatch)
     async def held(self, request):
         account, verb = getattr(self, _ACCOUNT, None), request.get("method")
-        # A frame without a method answers what the owner asked this connection.
-        if "method" not in request or account is None and verb != ACTS:
-            return await dispatch(self, request)
         params = request.get("params") or {}
+        # A frame without a method answers what the owner asked this connection.
+        if "method" not in request:
+            return await dispatch(self, request)
         try:
+            if account is None and verb != ACTS:
+                await _leave_guests_alone(verb, params)
+                return await dispatch(self, request)
             if verb == ACTS:
                 return _answer(request, _name_account(self, params))
             await _allowed(self, account, verb, params)
+            await _leave_guests_alone(verb, params)
             if verb == "delegation.status":  # upstream's names every chat's helpers, and this verb no chat
                 return _answer(request, _spawning())
             answer = await dispatch(self, request)
@@ -130,6 +144,26 @@ async def _allowed(connection: Any, account: str, verb: Any, params: Any) -> Non
     for chat in named:
         # MUTATION: skip it and test_a_connection_that_names_its_account writes in the other account's chat.
         await asyncio.to_thread(_require_its_own, chat, account, made=chat in getattr(connection, _MADE, ()))
+
+
+async def _leave_guests_alone(verb: Any, params: Any) -> None:
+    chat = params.get("session_id") if isinstance(params, dict) else None
+    # A verb of this plugin's asks for itself, and none of them writes in a chat.
+    if verb in _QUIET or not isinstance(chat, str) or not chat or str(verb).startswith(_PLUGIN):
+        return
+    # MUTATION: pass and test_a_guests_chat_takes_only_the_guests_words puts the owner's question before Ana's next answer.
+    if await asyncio.to_thread(_is_a_guests, chat):
+        raise ConversationOwnerError("chat_of_a_guest")
+
+
+def _is_a_guests(session_id: str) -> bool:
+    try:
+        with open_chat(session_id) as (chat, _db):
+            return with_a_guest(chat.scope.head_home, chat.root)
+    except ChatNotFound as missing:
+        if missing.reason == "session_not_found":  # not written yet: one an app opened is, before anybody can name it
+            return False
+        raise ConversationOwnerError("conversation_owner_unreadable") from missing
 
 
 async def _made(connection: Any, _dispatch: Any, account: str, _params: Any, created: dict[str, Any]) -> None:
