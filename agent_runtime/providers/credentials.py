@@ -10,7 +10,8 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from agent_runtime.providers.homes import bound_home as bound_provider_home, secret_homes, shared_definitions, shared_homes
+from agent_runtime.providers.homes import (
+    bound_home as bound_provider_home, connections_home, secret_homes, shared_definitions, shared_homes, stands_in)
 from agent_runtime.providers.key_addresses import provider_kept, variable_kept
 
 __layer__ = "stores"
@@ -29,9 +30,10 @@ def provider_secret(key: str) -> str | None:
     if variable_kept(key):
         return (build_profile_secret_scope(get_hermes_home()).get(key) or "").strip()
 
-    for asked in secret_homes(shared, key) if (shared := shared_homes()) else (home,):
+    shared = shared_homes()
+    for asked in secret_homes(shared, key) if shared else (home,):
         hydrate_profile_secret_sources(asked)
-        if value := (build_profile_secret_scope(asked).get(key) or "").strip():
+        if value := (build_profile_secret_scope(asked).get(stands_in(key) if shared else key) or "").strip():
             return value
     return ""
 
@@ -61,9 +63,21 @@ def provider_credential_file(name: str, profile_home: Path) -> Path:
         from hermes_constants import get_hermes_home
 
         return get_hermes_home() / name  # its own, where there is one
+    if name == ".anthropic_oauth.json" and bound_provider_home() is None and _is_in_the_account_alone(name, profile_home):
+        return profile_home.parent.parent / name
     if shared := shared_homes():
         return (shared.home_of("anthropic") if name == ".anthropic_oauth.json" else shared.homes[0].path) / name
     return (bound_provider_home() or profile_home) / name
+
+
+def _is_in_the_account_alone(name: str, profile_home: Path) -> bool:
+    """Whether Eternia's own serve finds *name* in the account folder and not in its home. It is only written where it was
+    read: a renewal, never a new sign-in."""
+    from agent_runtime.secret_files import secret_files
+
+    root = profile_home.resolve().parent.parent
+    return connections_home(root) == profile_home.resolve() and not secret_files.view(profile_home / name).exists() and (
+        secret_files.view(root / name).exists())
 
 
 def provider_root_credential_file(name: str, root: Path) -> Path:

@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from agent_runtime.providers.homes import _DEFINITIONS, _Shared, bound_home, listed_name, shared_definitions, shared_homes
+from agent_runtime.providers.homes import _DEFINITIONS, _Shared, bound_home, listed_name, shared_definitions, shared_homes, standing_in
 from agent_runtime.providers.key_addresses import provider_kept
 
 __layer__ = "stores"
@@ -47,11 +47,12 @@ def filled_from_the_install(install: Path, shared: _Shared | None, live: dict) -
         filled["custom_providers"] = [entry for entry in filled["custom_providers"] if not provider_kept(listed_name(entry), own)]
     model = shared.model if shared else install
     if not filled.get("model") and model and configs[model].get("model"):
-        filled["model"] = configs[model]["model"]
+        block = configs[model]["model"]
+        filled["model"] = standing_in(shared, model, block) if shared else block
     # MUTATION: skip this and test_the_installs_fallback_answers_when_the_first_model_cannot reddens.
     if not get_fallback_chain(live):
-        listed = shared.fallbacks if shared else get_fallback_chain(configs[install])
+        home, listed = (shared.fallbacks or (None, None)) if shared else (None, get_fallback_chain(configs[install]))
         if listed is not None:
             filled.pop("fallback_model", None)
-            filled["fallback_providers"] = [dict(entry) for entry in listed]
+            filled["fallback_providers"] = [dict(standing_in(shared, home, entry) if shared else entry) for entry in listed]
     return filled
