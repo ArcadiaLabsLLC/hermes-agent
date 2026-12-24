@@ -14,7 +14,7 @@ import tempfile
 import unicodedata
 
 from agent_runtime.chat_tools import read_only_code  # fork: RT-FU-A-READ-ONLY-CHECK-IN-A-HELPERS-TERMINAL-WAITS-ON-AN-APPROVAL
-from agent_runtime.tool_guards import config_address_rule  # fork: agent_runtime/tool_guards/config_address.py
+from agent_runtime.tool_guards import config_address_rule, fold_shared_settings  # fork: agent_runtime/tool_guards/config_address.py
 from agent.file_safety import SHELL_RC_FILES
 from approval.detection import parser_budget as _parser_budget
 from approval.detection.parser_budget import _scan_backtick_end, _scan_dollar_paren_end, _scan_shell
@@ -994,6 +994,7 @@ def _normalize_command_for_detection(command: str) -> str:
     # later. MUST run before the backslash strip (which would dissolve C:\Users\alice to C:Usersalice). Hermes home
     # first: on Windows it nests under the user home, and folding the user home first would eat the prefix it needs.
     command = _rewrite_resolved_hermes_home(command)
+    command = fold_shared_settings(command)  # fork: the same for the settings every agent's keys are read from
     command = _rewrite_resolved_user_home(command)
     # Strip backslash-escapes (r\m -> rm) and empty-string literals (r''m -> rm).
     command = re.sub(r'\\([^\n])', r'\1', command)

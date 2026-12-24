@@ -36,6 +36,8 @@ _LAZY_EXPORTS: dict[str, str] = {
     "chat_container_scope": "agent_runtime.tool_guards.terminal_policy",
     "classify_terminal_block": "agent_runtime.tool_guards.terminal_block_class",
     "config_address_rule": "agent_runtime.tool_guards.config_address",
+    "fold_shared_settings": "agent_runtime.tool_guards.config_address",
+    "is_shared_settings": "agent_runtime.tool_guards.config_address",
     "current_tool_execution_scope": "agent_runtime.tool_guards.execution_scope",
     "denotes_same_file": "agent_runtime.tool_guards.path_identity",
     "ended_grant": "agent_runtime.tool_guards.turn_grants",
