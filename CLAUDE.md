@@ -25,7 +25,10 @@ Cite another repository's file with its repo prefix in backticks (`EterniaLaunch
 
 - Claim before starting: `python scripts/work_row.py claim <ID> --who <lane>`; only a claim holds a row.
 - File each finding the moment it arrives, as a row under a task; a report is evidence, never a backlog.
-- Test a row's premise through the real path before building; rewrite a wrong row first.
+- **Before starting any row, check its premise and check it for churn** (owner 2026-12-24): is it still true on
+  today's main, through the real path, and what does a person or a correct result gain? Rewrite a wrong row, close a
+  done one, hand a churn one back with the reason. Only then claim and build: `EterniaLauncher/docs/agent_context/WORK_TRACKING.md`,
+  "Starting a row".
 - A task closes when what it specified works; anything else goes under the domain's follow-ups task.
 - The lane that builds a change that shows in Eternia reads it live itself before it reports.
 
