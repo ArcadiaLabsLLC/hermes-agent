@@ -205,9 +205,29 @@ def test_a_stopped_turn_puts_no_words_in_the_agents_mouth(served, tmp_path, step
 
     stopped = turn("write an essay", before=stops)
     [line] = _reload(authority, stopped.session_id)
-    assert stopped.outcome == "interrupted" and "reply_added" not in line, line
+    assert stopped.outcome == "interrupted" and not {"reply_added", "cut_off"} & line.keys(), line
     with open_persistence_reader(authority.home) as db:  # and its row in the chat list says it was stopped
         assert last_line(db, stopped.session_id, tip=stopped.session_id) == ("write an essay", "safe", True)
+
+
+def test_a_reply_cut_off_by_closing_says_so(served):  # over 2 s: it stops a turn of a real gateway
+    """Upstream ends it ``interrupted``, as one a person stopped (the test above), which says nothing of the kind."""
+    authority, turn, model = served
+    asked, told = len(model.requests), threading.Event()
+    model.script = [{"held": told, "text": "late"}]
+
+    async def ends(_session_id):
+        async def end():
+            while len(model.requests) <= asked:
+                await asyncio.sleep(0.05)
+            runner = authority.held["runner"]  # what the gateway's own stop does to the replies it finds running
+            runner._interrupt_running_agents(runner._shutdown_interrupt_reason())
+            told.set()
+        ends.task = asyncio.ensure_future(end())
+
+    ended = turn("write an essay", before=ends)
+    [line] = _reload(authority, ended.session_id)
+    assert (ended.outcome, line.get("cut_off")) == ("interrupted", True), line
 
 
 async def _deleted(authority, chat):
