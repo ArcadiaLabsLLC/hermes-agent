@@ -137,6 +137,7 @@ READ_ACCOUNTS: dict[str, tuple[Answers, str]] = {
     "runtime.realm.skills.list": (_W, "fenced: the realm, by the rule's realm answer"),
     "runtime.skills.catalog": (_C, "ArtifactReader.admits: a catalog hash an account's own chat carried"),
     "runtime.skills.installed.list": (_I, "the install's skill catalog"),
+    "runtime.skills.links.list": (_W, "fenced: both realms of each link, by the rule's realm answer"),
     "runtime.speech.call_settings": (_I, "the install's speech settings"),
     "runtime.speech.status": (_I, "the install's speech engines"),
     "runtime.workspace.get": (_W, "fenced: the workspace"),

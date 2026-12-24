@@ -128,7 +128,7 @@ def test_the_operator_and_a_member_who_may_publish_change_it(world, publishes): 
     assert _reason(call(STRANGER, "runtime.workspace.rename", workspace_id=TEAM, name="taken")) == "not_found"
 
 
-def test_a_skill_is_copied_only_out_of_a_realm_the_account_may_read(world, tmp_path):  # noqa: F811
+def test_a_skill_is_copied_only_out_of_a_realm_the_account_may_read_and_its_link_told_to_no_other(world, tmp_path):  # noqa: F811
     from agent_runtime.realm_git import realm_skills_dir
     from agent_runtime.store import RealmStore
     from tests.agent_runtime.realm_reviews import reviewed
@@ -155,6 +155,15 @@ def test_a_skill_is_copied_only_out_of_a_realm_the_account_may_read(world, tmp_p
     answer = share(MEMBER)
     assert "result" in answer, answer
     assert (places[1] / "review" / "SKILL.md").is_file()
+
+    # The link names the first realm, so only who may read that realm hears of it, or that it changed.
+    def linked(account):
+        answer = _send(account, "runtime.skills.links.list", {"client_scope": account})["result"]
+        return [link["state"] for link in answer["links"]], answer["complete"]
+
+    assert (linked(MEMBER), linked(STRANGER)) == ((["same"], True), ([], True))
+    world["backend"]["up"] = False
+    assert linked(MEMBER) == ([], False)
 
 
 def test_no_other_spelling_reaches_it(world):  # noqa: F811
