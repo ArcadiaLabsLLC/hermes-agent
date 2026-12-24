@@ -7,15 +7,19 @@ import threading
 
 import pytest
 
+from agent_runtime.prompt_observability import load_workspace_agents_context
 from agent_runtime.realm_kit import RealmRevokedReason, read_realm_shared_from
+from agent_runtime.realm_kit.rekey_journal import rekey_journal_path
+from agent_runtime.realm_rekey.realm_rekey import rekey_realm
 from agent_runtime.realms import make_realm_local
 from agent_runtime.shared_chats import export_after_turn, shared_sessions_of
 from agent_runtime.shared_chats import workspace_chat_export as export
 from agent_runtime.store import RealmStore, WorkspaceStore
 from agent_runtime.store.locations import workspace_path
 from agent_runtime.upstream_doors import transcript_rows
+from agent_runtime.workspace_admin import show
 from agent_runtime.workspace_admin.workspace_slot_declare import declare
-from agent_runtime.workspaces import SlotRefused
+from agent_runtime.workspaces import SlotRefused, bind, load_document, write_document
 from persistence.conversation.messages import NewMessage
 from tests.agent_runtime.test_workspace_chat_export import _lines, _published, chat, team  # noqa: F401 - fixtures
 from tests.agent_runtime.test_workspace_move_out_of_server_realm import _move
@@ -117,3 +121,49 @@ def test_a_chat_whose_project_alone_was_taken_out_is_sent_nowhere(shared, team):
     declare(team["ws"], [], issued_at="2026-10-30T10:00:00+00:00", machine="m")
     say("afterwards")
     assert arrived() == [(1, HELLO)]
+
+
+def _stopped(ws):
+    return show(ws, load=load_workspace_agents_context)["unshared_chats"]
+
+
+@pytest.mark.parametrize("way", ["left", "came back after a leave", "moved out"])
+def test_a_chat_an_older_build_left_shared_stops_at_its_next_turn(shared, team, chat, way):
+    """What a build before the let-go left behind: the workspace is out, the chat's record still says shared. The end of
+    the next turn sends nothing and the chat reads as no longer shared; shared again on purpose, it goes on."""
+    realm, say, arrived = shared
+    ws, record = team["ws"], export.home_of(team["ws"]).export_path("chat_1")
+    kept, document = record.read_bytes(), load_document(ws)
+    if way == "moved out":
+        mine = RealmStore().create(name="Mine")
+        _move(workspace_id=ws, realm_id=mine.id, confirm_leave_realm=realm.id)
+    else:
+        make_realm_local(realm.id, RealmRevokedReason.MEMBERSHIP_LEFT)
+    if way == "left":
+        rekey_journal_path(realm.id).unlink()  # the oldest builds owed no new ids
+    if way == "came back after a leave":
+        rekey_realm(realm.id)
+        RealmStore().create(name="Team", server_id="srv_team", realm_id=realm.id)
+        WorkspaceStore().create(name="Team", realm_id=realm.id, workspace_id=ws)
+    write_document(ws, document)
+    bind(ws, "launcher", str(team["tmp"] / "launcher"), issued_at="2026-10-29T10:00:00+00:00")
+    record.parent.mkdir(parents=True, exist_ok=True)
+    record.write_bytes(kept)
+
+    assert shared_sessions_of(ws) == ["chat_1"]
+    say("after the update")
+    assert arrived() == [(1, HELLO)]
+    assert (shared_sessions_of(ws), _stopped(ws)) == ([], ["chat_1"])
+    export.share_workspace_chat(ws, "chat_1", True, session_db=chat)
+    say("shared on purpose")
+    assert [seq for seq, _ in arrived()] == [1, 2, 3] and _stopped(ws) == []
+
+
+def test_a_chat_in_a_workspace_no_server_ever_held_goes_on(shared, team):
+    """Moved between the person's own realms, its Project chosen by them."""
+    realm, say, arrived = shared
+    realm.server_id = None
+    RealmStore().save(realm)
+    assert _move(workspace_id=team["ws"], realm_id=RealmStore().create(name="Mine").id)["result"]["moved"]
+    say("afterwards")
+    assert arrived() == [(1, HELLO), (2, "afterwards")]

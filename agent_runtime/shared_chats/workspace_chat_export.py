@@ -197,11 +197,50 @@ def stop_sharing_chats(workspace_id: str, *, at: str) -> list[str]:
         for path in records:
             record = _held_record(path) or {}
             if record.get("shared"):
-                record = {**record, "shared": False, "left_at": at}
-                atomic_json_write(path, record, indent=2, sort_keys=True)
+                record = _stop_sharing(path, record, at)
             if record.get("left_at"):
                 stopped.append(str(record.get("session_id") or path.stem))
     return stopped
+
+
+def _stop_sharing(path: Path, record: dict[str, Any], at: str) -> dict[str, Any]:
+    record = {**record, "shared": False, "left_at": at}
+    atomic_json_write(path, record, indent=2, sort_keys=True)
+    return record
+
+
+def left_sessions_of(home: ChatHome | str) -> list[str]:
+    """The chats this machine shared here until the workspace left the realm (``slots.show``'s ``unshared_chats``)."""
+
+    folder = home_of(home).exports_dir()
+    records = map(_held_record, folder.glob("*.json")) if folder.is_dir() else ()
+    return sorted({str(record["session_id"]) for record in records
+                   if record is not None and record.get("left_at") and record.get("session_id")})
+
+
+def _left_since_shared(home: ChatHome, cursor: dict[str, Any]) -> bool:
+    """The workspace left a server's realm after this chat was shared, on a build that did not stop the chat then
+    (``stop_sharing_chats``). Read from what every such build wrote with a time: the leave (the realm's ``shared_from``
+    and its owed re-key, both still there after a re-join) and the move (the new realm's lift of the workspace, beside
+    the old one's delete ledger). A chat shared after that, or in a workspace no server ever held, goes on."""
+    from agent_runtime.realm_kit import read_realm_shared_from, read_rekey_journal
+    from agent_runtime.store import RealmStore, WorkspaceStore
+    from agent_runtime.workspaces import stamp_epoch
+
+    shared_at, realm_id = stamp_epoch(cursor.get("shared_at")), WorkspaceStore().get(home.id).realm_id
+    if shared_at is None or not realm_id:
+        return False
+    # MUTATION: read either one alone and test_a_chat_an_older_build_left_shared_stops_at_its_next_turn reddens.
+    left = [(read_realm_shared_from(realm_id) or {}).get("left_at"), (read_rekey_journal(realm_id) or {}).get("owed_at")]
+    realms = {realm.id: realm for realm in RealmStore().list_all(include_archived=True)}
+    here = realms.pop(realm_id, None)
+    # MUTATION: count a realm that never had a server and a chat moved between a person's own realms stops.
+    if here is not None and any(
+            home.id in (realm.deleted_workspace_ids or []) and realm.server_id != (here.server_id or "")
+            and (realm.server_id or read_realm_shared_from(realm.id)) for realm in realms.values()):
+        left += [lift.restored_at.isoformat() for lift in here.workspace_lifts or [] if lift.workspace_id == home.id]
+    # MUTATION: leave the time out and a chat shared on purpose after the move stops.
+    return any(at is not None and at > shared_at for at in map(stamp_epoch, left))
 
 
 def writer_file_name() -> str:
@@ -409,6 +448,10 @@ def _export_held(home: ChatHome, session_id: str, session_db: Any, persona_insta
     # MUTATION: go on with the cursor read before the wait and test_a_chat_stops_after_the_export_under_way sends.
     if cursor is None:
         return {**home.tag(), "session_id": session_id, "exported": 0, "shared": False}
+    if _left_since_shared(home, cursor):
+        _stop_sharing(home.export_path(session_id), cursor, _now())
+        receipts.emit("workspace_chat.left_realm", **home.tag(), session_id=session_id)
+        return {**home.tag(), "session_id": session_id, "exported": 0, "shared": False}
     lines, following = pending_lines(session_db, session_id, cursor, persona_instance_id=persona_instance_id)
     if not lines:
         return {**home.tag(), "session_id": session_id, "exported": 0, "shared": True}
@@ -449,8 +492,8 @@ def share_workspace_chat(home: ChatHome | str, session_id: str, shared: Any, *, 
     if load_cursor(home, session_id) is None:
         # MUTATION: start at 0 again and test_a_chat_shared_again_after_the_return_goes_on_where_it_stopped reddens.
         before = {key: value for key, value in (_held_record(home.export_path(session_id)) or {}).items() if key != "left_at"}
-        _write_cursor(home, session_id, {"last_id": 0, "seq": 0, "shared_at": _now(), **before,
-                                         **home.tag(), "session_id": session_id, "shared": True})
+        _write_cursor(home, session_id, {"last_id": 0, "seq": 0, **before, **home.tag(), "session_id": session_id,
+                                         "shared": True, "shared_at": _now()})
     return export_session(home, session_id, session_db)
 
 

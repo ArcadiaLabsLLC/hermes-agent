@@ -26,6 +26,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "fold_realmless_workspaces": "agent_runtime.shared_chats.workspace_chat_fold",
     "fold_shared_chat_folder": "agent_runtime.shared_chats.workspace_chat_fold",
     "REALMLESS_FOLD_TICK_S": "agent_runtime.shared_chats.workspace_chat_fold",
+    "left_sessions_of": "agent_runtime.shared_chats.workspace_chat_export",
     "let_go_of_the_realm": "agent_runtime.shared_chats.let_go",
     "realmless_shared_homes": "agent_runtime.shared_chats.workspace_chat_fold",
     "recall_session_search": "agent_runtime.shared_chats.workspace_chat_recall",
