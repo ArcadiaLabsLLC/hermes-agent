@@ -36,6 +36,7 @@ def perform_agent_create(
     updated_by: str = "operator",
     persona: Any | None = None,
     authority: Any,
+    agents_own: bool = False,
 ) -> AgentCreateOutcome:
     """ONE call makes a new agent and, in a workspace, gives it a seat: roster row, chat root and desk together.
 
@@ -64,9 +65,11 @@ def perform_agent_create(
     ``persona`` is the CLI's pre-resolved persona, for its naming. ``authority`` is the authorization backstop: the
     serve's ``AuthorizedCaller``, asked again here, so a lane that forgot to ask cannot reach the verb. Every lock
     in the path is a cross-process FILE lock, so this is correct with or without a live serve beside it.
+    ``agents_own`` is an agent's own ask from its terminal: ``client_scope`` then only says whose its chat is.
     """
 
-    return AgentCreate(params, updated_by=updated_by, persona=persona, authority=authority).run()
+    return AgentCreate(params, updated_by=updated_by, persona=persona, authority=authority,
+                       agents_own=agents_own).run()
 
 
 def perform_agent_place(
@@ -76,6 +79,7 @@ def perform_agent_place(
     persona: Any | None = None,
     authority: Any,
     requested_by: str = "operator",
+    agents_own: bool = False,
 ) -> AgentCreateOutcome:
     """``runtime.agent.place``: put an EXISTING agent on a desk — one more instance of it.
 
@@ -101,7 +105,8 @@ def perform_agent_place(
     """
 
     return AgentPlace(
-        params, updated_by=updated_by, persona=persona, authority=authority, requested_by=requested_by
+        params, updated_by=updated_by, persona=persona, authority=authority, requested_by=requested_by,
+        agents_own=agents_own,
     ).run()
 
 
@@ -157,7 +162,7 @@ class AgentCreate:
 
     def __init__(
         self, params: dict[str, Any], *, updated_by: str, persona: Any, authority: Any, requested_by: str = "operator",
-        call: bool = True,
+        call: bool = True, agents_own: bool = False,
     ) -> None:
         self.params = params
         self.updated_by = updated_by
@@ -165,6 +170,8 @@ class AgentCreate:
         self.authority = authority
         #: Whether this run is a CALL (its authority is checked first) or a step (:func:`place_agent_seat`).
         self.call = call
+        #: Whether an agent asks: what it may do is judged by this computer's account, not by its chat's.
+        self.agents_own = agents_own or not call
         # The identity a receipt and its recovery are keyed by: the authority's caller, or this install itself for a
         # runtime step that carries none (what the place step always ran as).
         self.caller = getattr(authority, "caller", None) or STDIO_OWNER
@@ -206,7 +213,8 @@ class AgentCreate:
 
         request = self.request
         reason = authorize_action_ids("copy", request.persona_id, request.source_instance_id,
-                                      authority=self.authority, client_scope=request.client_scope)
+                                      authority=self.authority,
+                                      client_scope=None if self.agents_own else request.client_scope)
         if reason:
             code = ERR_NOT_FOUND if reason in {"persona_not_found", "instance_not_found", "profile_missing"} else ERR_CONFLICT
             raise AgentEditRefused(reason, code)
@@ -240,7 +248,7 @@ class AgentCreate:
             return None
         # An agent's own add is judged by this computer's account, which publishes it, whoever's chat asked.
         # MUTATION: name the chat's and test_an_agents_own_add's agent, asked in another account's chat, is seated.
-        return refuse_only_read(workspace.realm_id, workspace.id, scope=request.client_scope if self.call else None)
+        return refuse_only_read(workspace.realm_id, workspace.id, scope=None if self.agents_own else request.client_scope)
 
     def intent(self) -> str:
         """What the press asked and who asked it: the same key with anything else here is refused."""

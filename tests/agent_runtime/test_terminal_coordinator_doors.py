@@ -122,6 +122,36 @@ def test_a_seat_placed_within_budget_names_that_agent_and_counts_against_it(qa_p
     assert "Your spawn budget is 1 and you have used 1" in refused["message"]
 
 
+@pytest.mark.parametrize("how", ["--add-instance", "--independent-agent"])
+def test_an_agent_added_from_a_terminal_keeps_its_chat_in_the_askers_history(qa_persona, dev_persona, capsys,
+                                                                             monkeypatch, how):
+    """Mutation: take the typed ``--client-scope`` in ``_cmd_persona_instance_create`` -> the chat is the other
+    account's."""
+    from agent_runtime.agent_lifecycle import perform_agent_place, perform_agent_retire
+    from agent_runtime.chats import open_chat_writer
+    from persistence.conversation.messages import NewMessage
+    from tests.agent_runtime.test_agent_add_instance_tool import _history
+    from tests.serve_authority import authorized_verb
+
+    mine, other = "a" * 64, "b" * 64
+    _lead(dev_persona, AutonomyLevel.AUTONOMOUS)
+    asker = authorized_verb(perform_agent_place, "runtime.agent.place")({
+        "persona_id": "dev", "workspace_id": WORKSPACE, "idempotency_key": "mine", "client_scope": mine}).result
+    with monkeypatch.context() as terminal:
+        _in_terminal_of(asker, terminal)
+        argv = [how if word == "--add-instance" else word for word in _add_instance_argv("QA Own")]
+        code, made = _run([*argv, "--client-scope", other], capsys)
+    assert code == 0, made
+    chat = made["chat_session_id"]
+    with open_chat_writer(chat) as db:
+        db.messages.append(chat, NewMessage(role="user", content="please look at this"))
+    assert (chat in _history(mine), chat in _history(other)) == (True, False)
+    gone = authorized_verb(perform_agent_retire, "runtime.agent.retire")(
+        {"persona_instance_id": made["persona_instance_id"]})
+    assert gone.refusal is None
+    assert (chat in _history(mine), chat in _history(other)) == (True, False), "its chat stays when the agent goes"
+
+
 def test_an_agents_terminal_retire_grants_itself_no_kill_rights(qa_persona, dev_persona, capsys, monkeypatch):
     # A seat another coordinator spawned; the asking agent's settings never let it kill another's.
     # The argv form is gone (argparse refuses it, pinned below), so the old attribute is handed in

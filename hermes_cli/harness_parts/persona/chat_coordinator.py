@@ -15,6 +15,7 @@ from agent_runtime.vocabulary import CLI_CONSOLE, NotFound
 __layer__ = "lanes"
 __all__ = [
     "instance_budget_refusal",
+    "asking_chat_account",
     "terminal_request_actor",
     "_coordinator_actor_id",
     "_coordinator_confirm_payload",
@@ -165,6 +166,24 @@ def terminal_request_actor(requested_by: object = None) -> str:
     from gateway.session_context import get_session_env
 
     return request_actor(requested_by, caller=CLI_CONSOLE, session=get_session_env("HERMES_SESSION_ID"))
+
+
+def asking_chat_account() -> tuple[bool, str | None, dict | None]:
+    """``(asked by an agent, its chat's account, refusal)`` at a create door: in an agent's terminal the account a new
+    agent's chat belongs to is the asking chat's, as the add-instance tool reads it, and never what argv names."""
+
+    from agent_runtime.chat_history import recall_reader
+    from gateway.session_context import get_session_env
+
+    session = get_session_env("HERMES_SESSION_ID")
+    if not session:
+        return False, None, None
+    asking = recall_reader(session)
+    if asking.unread:
+        return True, None, {"ok": False, "error_kind": "asking_chat_unread",
+                            "error": "Your own chat could not be read just now, so no agent was added. Try again in a "
+                                     "moment."}
+    return True, (asking.thread_owner or {}).get("client_scope"), None
 
 
 def instance_budget_refusal(args, action: str) -> dict | None:

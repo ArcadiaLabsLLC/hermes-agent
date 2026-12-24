@@ -24,6 +24,7 @@ from .chat_coordinator import (
     _coordinator_actor_id,
     _coordinator_spawn_scope,
     _maybe_stamp_spawned_by,
+    asking_chat_account,
     terminal_request_actor,
 )
 from agent_runtime.chat_turn import emit_persona_verb_payload
@@ -153,8 +154,13 @@ def _cmd_persona_instance_create(args) -> int:
     # RT-INSTANCE-CREATE-MAKES-A-CHAT-WITH-NO-ACCOUNT: the account the new chat
     # belongs to, validated before anything is written; ``None`` keeps the
     # operator (unscoped) behaviour for local callers.
+    # MUTATION: read argv in an agent's terminal too and test_an_agent_added_from_a_terminal reddens.
+    agents_own, owner, unread = asking_chat_account()
+    if unread is not None:
+        emit_persona_verb_payload(args, unread, plain=unread["error"])
+        return 2
     try:
-        owner = _valid_client_scope(getattr(args, "client_scope", None))
+        owner = owner if agents_own else _valid_client_scope(getattr(args, "client_scope", None))
     except ConversationOwnerError as exc:
         emit_persona_verb_payload(args, {"ok": False, "error_kind": exc.reason, "error": "Invalid conversation owner."})
         return 2
@@ -195,7 +201,8 @@ def _cmd_persona_instance_create(args) -> int:
         # and test_the_cli_create_flags_lower_to_the_one_sequence[add_instance-perform_agent_place] reddens.
         return _place_or_make_through_agent_create(
             args, persona_id=persona_id, persona=persona, independent=independent, display_name=display_name,
-            owner=owner, coordinator_id=coordinator_id, coordinator_scope=coordinator_scope,
+            owner=owner, agents_own=agents_own, coordinator_id=coordinator_id,
+            coordinator_scope=coordinator_scope,
         )
     if display_name:
         # RT-HERMES-STOPS-MAKING-A-HIDDEN-COPY-OF-EVERY-AGENT: the chat opens on an instance placed by the
@@ -211,7 +218,8 @@ def _cmd_persona_instance_create(args) -> int:
             args.workspace_id = DEFAULT_WORKSPACE_ID
             return _place_or_make_through_agent_create(
                 args, persona_id=persona_id, persona=persona, independent=False, display_name=display_name,
-                owner=owner, coordinator_id=coordinator_id, coordinator_scope=coordinator_scope,
+                owner=owner, agents_own=agents_own, coordinator_id=coordinator_id,
+                coordinator_scope=coordinator_scope,
             )
         if place_refusal is not None:
             emit_persona_verb_payload(args, {"ok": False, "error_kind": AGENT_CREATE_REFUSED_REASON,
@@ -302,7 +310,7 @@ def _instance_created_reply(instance, *, owner, coordinator_scope) -> dict:
 
 
 def _place_or_make_through_agent_create(args, *, persona_id: str, persona, independent: bool, display_name: str,
-                                       owner, coordinator_id, coordinator_scope) -> int:
+                                       owner, agents_own, coordinator_id, coordinator_scope) -> int:
     """``--add-instance`` / ``--independent-agent``: the argv twin of ``runtime.agent.place`` /
     ``runtime.agent.create``, through the one sequence (``agent_create.perform``).
 
@@ -342,9 +350,10 @@ def _place_or_make_through_agent_create(args, *, persona_id: str, persona, indep
     if independent:
         source = safe_assignment_token(getattr(args, "source_instance_id", None))
         outcome = perform_agent_create({**params, **({"source_instance_id": source} if source else {})},
-                                       persona=persona, authority=authority)
+                                       persona=persona, authority=authority, agents_own=agents_own)
     else:
-        outcome = perform_agent_place(params, persona=persona, requested_by=asker, authority=authority)
+        outcome = perform_agent_place(params, persona=persona, requested_by=asker, authority=authority,
+                                      agents_own=agents_own)
     if outcome.refusal is not None:
         refusal = outcome.refusal
         data = {**refusal.data, "ok": False, "error_kind": refusal.reason, "error": refusal.message}
