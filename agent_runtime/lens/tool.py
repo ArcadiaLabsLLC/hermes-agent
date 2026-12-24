@@ -427,7 +427,8 @@ def propose_repair(args: Any, *, store: LensStore | None = None, client: Any = N
                                                for feed in sealed["feeds"]]})
     preview = preview_reads(draft, owner=store.owner_of(monitor_id), client=client,
                             approved=private_hosts(sealed))[feed_id]
-    require(preview.value is not None, f"the repaired source answered no value: {preview.reason.value}")
+    require(preview.value is not None, f"the repaired source answered no value: {preview.reason.value}"
+            + ("" if preview.retry_after_ms is None else f", ask again in {preview.retry_after_ms // 1000 + 1} s"))
     store.create(draft, proposal=True, repair_digest=monitor["sealed"]["digest"])
     return {"monitor_id": monitor_id, "feed_id": feed_id, "sealed": False, "preview": preview.to_json(),
             "confirm": "The operator seals this next-revision draft in Mission Control (runtime.lens.seal) or "

@@ -51,6 +51,14 @@ def guardian(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def fresh_host_budget(monkeypatch):
+    """The process's one host budget starts full in each test."""
+    from agent_runtime.lens import host_budget
+
+    monkeypatch.setattr(host_budget, "_shared", None)
+
+
+@pytest.fixture(autouse=True)
 def resolve_to(public_dns, monkeypatch):
     """Every host a Lens read names resolves public (upstream's SSRF guard asks ``url_safety._getaddrinfo``);
     ``resolve_to("10.0.0.5", ...)`` makes the next lookups answer those addresses in turn, the last one

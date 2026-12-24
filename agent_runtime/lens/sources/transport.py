@@ -57,6 +57,8 @@ USER_AGENT = f"EterniaLens/{__version__}"
 MAXIMUM_RETRY_AFTER_MS = 60 * 60 * 1000
 #: The statuses whose ``Retry-After`` pauses the host.
 RETRY_AFTER_STATUSES = frozenset({429, 503})
+#: The statuses that refuse a page to this reader rather than say it is absent or busy.
+REFUSING_STATUSES = frozenset({403, 451})
 MAXIMUM_BODY_BYTES = 1024 * 1024
 TIMEOUT_SECONDS = 10.0
 #: The whole read, connect to last byte. The step limit starts again with each byte received.
@@ -124,7 +126,8 @@ class ReadReason(str, Enum):
     #: A conditional read's ``304``: the server asserted the last representation unchanged (W3).
     #: Not a gap — the poller records the feed's last value with this reason.
     NOT_MODIFIED = "not_modified"
-    #: The host's shared read budget deferred a due read past the continuity limit (W3).
+    #: The host's shared read budget deferred a due read past the continuity limit (W3), or a preview
+    #: that may not read the host yet (``retry_after_ms`` says how long).
     HOST_BUDGET_DEFERRED = "host_budget_deferred"
     #: The page states no product as machine data (``http_html``).
     NO_PRODUCT_DATA = "no_product_data"
@@ -132,6 +135,10 @@ class ReadReason(str, Enum):
     AMBIGUOUS_PRODUCT = "ambiguous_product"
     #: The page states its price in another currency than the feed's, or in none.
     CURRENCY_MISMATCH = "currency_mismatch"
+    #: The site refuses this reader the page (:data:`REFUSING_STATUSES`).
+    BLOCKED = "blocked"
+    #: The site answered with a check that its reader is a person. It is told, never taken.
+    CAPTCHA = "captcha"
     #: The site's robots rules keep this reader off the page.
     ROBOTS_REFUSED = "robots_refused"
 
@@ -145,7 +152,8 @@ class ReadResult:
     #: kept off :meth:`to_json` — it is the poller's, for ``store_shapes``, never the preview's.
     shape: tuple[tuple[str, str], ...] | None = None
     #: A ``429`` / ``503``'s ``Retry-After``, or a site's crawl delay, as a delay in ms
-    #: (0…:data:`MAXIMUM_RETRY_AFTER_MS`), the poller's to pause the host by; off :meth:`to_json` like ``shape``.
+    #: (0…:data:`MAXIMUM_RETRY_AFTER_MS`) to pause the host by; on a preview the host's budget deferred,
+    #: the wait. In :meth:`to_json` when there is one.
     retry_after_ms: int | None = None
     #: The requests this read made, the poller's to charge the host's budget; off :meth:`to_json` too.
     host_reads: int = 1
@@ -155,8 +163,9 @@ class ReadResult:
         return "available" if self.value is not None else "unavailable"
 
     def to_json(self) -> dict[str, Any]:
+        wait = {} if self.retry_after_ms is None else {"retry_after_ms": self.retry_after_ms}
         return {"status": self.status, "number": self.value, "reason": self.reason.value,
-                "http_status": self.http_status}
+                "http_status": self.http_status, **wait}
 
 
 #: The longest validator kept; a longer ``ETag`` / ``Last-Modified`` is not sent back.
@@ -330,6 +339,8 @@ def _unread(response: Any, *, conditional: bool) -> ReadResult | None:
     status = response.status_code
     if conditional and status == 304:
         return unavailable(ReadReason.NOT_MODIFIED, 304)
+    if response.headers.get("cf-mitigated", "").strip().lower() == "challenge":
+        return unavailable(ReadReason.CAPTCHA, status)
     if 300 <= status < 400:
         return unavailable(ReadReason.REDIRECT_REFUSED, status)
     if not 200 <= status < 300:

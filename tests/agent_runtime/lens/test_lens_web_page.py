@@ -17,6 +17,7 @@ from threading import Thread
 
 import pytest
 
+from agent_runtime.lens import host_budget
 from agent_runtime.lens.host_budget import HostBudget
 from agent_runtime.lens.manifest import read_manifest
 from agent_runtime.lens.poller import LensPoller
@@ -181,12 +182,19 @@ REFUSING = "User-agent: *\nDisallow: /lamp\n"
     ((500, {}, ""), None, (None, "http_status", 500), ["/robots.txt"]),
     ((429, {}, ""), None, (None, "http_status", 429), ["/robots.txt"]),
     ((403, {}, ""), None, (19.99, "ok", 200), ["/robots.txt", "/lamp"]),
-    (None, (403, {}, PLANTED), (None, "http_status", 403), ["/robots.txt", "/lamp"]),
+    (None, (403, {}, PLANTED), (None, "blocked", 403), ["/robots.txt", "/lamp"]),
+    (None, (403, {"cf-mitigated": "challenge"}, PLANTED), (None, "captcha", 403), ["/robots.txt", "/lamp"]),
+    (None, (200, {}, f"<script src=https://ct.captcha-delivery.com/c.js></script>{PLANTED}"),
+     (None, "captcha", 200), ["/robots.txt", "/lamp"]),
+    (None, (200, {}, f"<script src=https://www.google.com/recaptcha/api.js></script>{PLANTED}"),
+     (None, "no_product_data", 200), ["/robots.txt", "/lamp"]),
     (None, (429, {"Retry-After": "60"}, PLANTED), (None, "http_status", 429), ["/robots.txt", "/lamp"]),
     (None, (302, {"Location": f"/{PLANTED}"}, ""), (None, "redirect_refused", 302), ["/robots.txt", "/lamp"]),
-], ids=["robots", "robots fails", "robots busy", "robots absent", "403", "429", "redirect"])
+], ids=["robots", "robots fails", "robots busy", "robots absent", "403", "a bot check",
+        "a bot check sent as a page", "a captcha beside a form", "429", "redirect"])
 def test_the_sites_own_refusal_is_the_reason_and_is_not_worked_round(shop, robots, page, answer, asked):
-    """Red under: the ``allows`` check dropped; any robots failure read as "no rules"."""
+    """Red under: the ``allows`` check dropped; any robots failure read as "no rules";
+    the ``cf-mitigated`` answer or ``_BOT_CHECKS`` dropped; 403 left a bare status."""
 
     from agent_runtime import __version__
 
@@ -253,6 +261,32 @@ def test_a_watched_page_is_asked_politely_and_leaves_only_numbers_in_the_store(s
     assert [(row["value"], row["reason"]) for row in rows] == [(19.99, "ok"), (19.99, "not_modified")]
     stored = [path for path in lens_root().rglob("*") if path.is_file()]
     assert stored and all(PLANTED.encode() not in path.read_bytes() for path in stored)
+
+
+def test_a_preview_shares_the_hosts_budget_with_the_watcher_and_says_how_long_to_wait(shop, monkeypatch):
+    """Red under: ``preview_reads`` handing no budget (the busy host is asked); ``begin`` not holding the
+    host; ``finish`` not pausing it."""
+
+    monkeypatch.setattr(host_budget, "_shared", HostBudget(public_per_minute=60, private_per_minute=60))
+    manifest = _manifest(_feed(shop))
+    host, began = shop.address.removeprefix("http://"), datetime.now(UTC)
+
+    def preview() -> dict:
+        return preview_reads(manifest, owner=None, approved=private_hosts(manifest))["page"].to_json()
+
+    budget = host_budget.shared_budget()
+    assert budget.begin(host, began, private=True) == 0  # the watcher is reading this host
+    waits = preview()
+    assert (waits["reason"], shop.asked) == ("host_budget_deferred", [])
+    assert 0 < waits["retry_after_ms"] <= host_budget.LONGEST_READ_MS
+
+    budget.finish(host, began, reads=1, retry_after_ms=None)
+    shop.pages["/lamp"] = (429, {"Retry-After": "60"}, "")
+    assert (preview()["reason"], shop.paths()) == ("http_status", ["/robots.txt", "/lamp"])
+    paused = preview()  # the site asked the preview to stay away, and the watcher stays away with it
+    assert (paused["reason"], len(shop.asked)) == ("host_budget_deferred", 2)
+    assert 50_000 < paused["retry_after_ms"] <= 60_000
+    assert budget.begin(host, datetime.now(UTC), private=True) > 50_000
 
 
 @pytest.mark.parametrize("change", [
