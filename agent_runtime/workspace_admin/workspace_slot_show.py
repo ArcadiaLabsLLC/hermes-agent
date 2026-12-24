@@ -58,6 +58,7 @@ def show(workspace_id: str, *, load: Any) -> dict[str, Any]:
         here[name] = row
     for name, default in default_clone_paths(workspace_id, document, here).items():
         here[name]["default_clone_path"] = default
-    from agent_runtime.shared_chats import ChatHome, shared_sessions_of
+    from agent_runtime.shared_chats import ChatHome, left_sessions_of, shared_sessions_of
 
-    return {"document": document, "here": here, "shared_chats": shared_sessions_of(ChatHome.workspace(workspace_id))}
+    return {"document": document, "here": here, "shared_chats": shared_sessions_of(ChatHome.workspace(workspace_id)),
+            "unshared_chats": left_sessions_of(ChatHome.workspace(workspace_id))}

@@ -899,7 +899,8 @@ nothing. Refusals: `skill_not_linked`, `skill_not_found`, `skill_stays_local`.
 
 A workspace declares slots (`runtime.workspace.slots.declare`, shared with the realm); each machine fills
 them with its own folders (`.slot.bind`, `.unbind`, `.clone`, `.create`, `.env.set`, this computer only).
-`runtime.workspace.slots.show` answers `{document, here, shared_chats}`. `here` has a row per slot:
+`runtime.workspace.slots.show` answers `{document, here, shared_chats, unshared_chats}`: the chats this
+machine shares there, and those it shared until the workspace left the realm. `here` has a row per slot:
 
 | Key | Meaning |
 | --- | --- |
