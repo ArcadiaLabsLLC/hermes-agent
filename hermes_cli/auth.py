@@ -825,6 +825,9 @@ def _load_provider_state_with_source(
 
     Refresh paths that rotate single-use OAuth refresh tokens must write the updated chain back to
     the same store they read."""
+    from agent_runtime.providers import provider_kept  # fork seam: an address of the agent's own gets no shared sign-in
+    if provider_kept(provider_id):
+        return None, None
     state = _provider_state_in(auth_store, provider_id)
     if state is not None:
         return state, _auth_file_path()
@@ -945,6 +948,9 @@ def read_credential_pool(provider_id: None = None) -> dict[str, Any]: ...
 def read_credential_pool(provider_id: str) -> list[Any]: ...
 def read_credential_pool(provider_id: Optional[str] = None) -> dict[str, Any] | list[Any]:
     """Return the persisted credential pool, or one provider slice (global auth.json fallback per provider when empty)."""
+    from agent_runtime.providers import provider_kept  # fork seam: as in _load_provider_state_with_source
+    if provider_id is not None and provider_kept(provider_id):
+        return []
     pool = raw if isinstance(raw := _load_auth_store().get("credential_pool"), dict) else {}
     global_pool = graw if isinstance(graw := _load_global_auth_store().get("credential_pool"), dict) else {}
     if provider_id is None:
@@ -955,6 +961,8 @@ def read_credential_pool(provider_id: Optional[str] = None) -> dict[str, Any] | 
                 continue
             if not (isinstance(existing, list) and existing) and not pool_is_per_profile(gp_key):  # profile wins
                 merged[gp_key] = list(gp_entries)
+        for kept in [name for name in merged if provider_kept(name)]:
+            merged.pop(kept)
         return merged
 
     provider_entries = pool.get(provider_id)
