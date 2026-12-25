@@ -55,7 +55,7 @@ def _status(scope, p, credential, caller):
     pulled = last_pull(realm)
     return data | scope.result() | dict(sync_revision=sync_revision(realm, scope.key), actions=actions,
                                         holds=holds, document_holds=documents, last_pull_outcome=pulled,
-                                        names=names_told(data["store_drift"], pulled.get("outcomes")))
+                                        names=names_told(data["store_drift"], pulled.get("outcomes"), holds["items"]))
 
 
 def _revert(scope, p):

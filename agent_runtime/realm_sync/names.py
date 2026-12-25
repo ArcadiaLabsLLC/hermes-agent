@@ -1,4 +1,4 @@
-"""The names of what a status read talks about: an unpublished change and a pull's account name things by id only."""
+"""The names of what a status read talks about: an unpublished change, a hold and a pull's account name things by id."""
 
 from __future__ import annotations
 
