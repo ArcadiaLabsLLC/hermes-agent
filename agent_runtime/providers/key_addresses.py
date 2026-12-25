@@ -33,6 +33,7 @@ _OWN_ENV = {"HERMES_CODEX_BASE_URL": ("openai-codex",), "NOUS_INFERENCE_BASE_URL
 _A_VARIABLE = re.compile(r"\$\{?(\w+)")
 # One host, whoever reads it: with a backslash or a blank in it, one library asks another host than the next.
 _PLAIN = re.compile(r"(?:[a-z][a-z0-9+.-]*://)?(?:[^/?#@\\\s]*@)?(?:[\w.-]+|\[[0-9a-f:.]+\])(?::\d*)?(?:[/?#][^\\\s]*)?", re.I)
+_VERTEX = re.compile(r"https://([a-z0-9-]+-)?aiplatform\.googleapis\.com(:443)?(/[^\\\s]*)?", re.I)
 _A_REGION = re.compile(r"[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?")
 logger = logging.getLogger(__name__)
 
@@ -103,14 +104,19 @@ def _kept_from(own: Path | None = None) -> _Kept:
 def key_may_go(url: Any, key: Any) -> bool:
     """Whether *key* may be sent to *url*, an address that met it late (a helper's, that takes its parent's key along; a stored
     chat's). Of a key that is none of the homes', or the agent's own as well: yes. A key a command prints is known by that
-    command, which is not run for it, and one that the agent's own setup has too also goes to the address beside it there."""
+    command, which is not run for it, and one that the agent's own setup has too also goes to the address beside it there.
+    This computer's Google sign-in, which no home has, goes to Google's Vertex."""
+    from agent_runtime.upstream_doors import is_this_computers_google_sign_in
     from hermes_constants import get_hermes_home
 
     bound = bound_home()
     # MUTATION: leave the command out and test_a_key_from_a_command_stays_with_its_address reddens.
     command = _command_of(key)
-    if bound is None or not url or not (command or key and isinstance(key, str)):
+    if bound is None or not url or not key:
         return True
+    # MUTATION: leave this out and test_a_sign_in_that_is_fetched_stays_with_its_provider reddens.
+    if is_this_computers_google_sign_in(key):
+        return bool(_VERTEX.fullmatch(str(url).strip()))
     own = get_hermes_home().resolve()
     _shared, homes = _homes(own, bound)
     # MUTATION: leave the agent's own block out and test_an_agents_own_command_goes_to_its_own_address reddens.
@@ -118,8 +124,7 @@ def key_may_go(url: Any, key: Any) -> bool:
                              else key in _secrets(own).values() or key in _texts_within(_expanded_config(own))):
         return True
     known = {home: list(_known_addresses(home)) for home in homes}
-    owners = [(home, ({name for names, _places in _fetching(command, "", _expanded_config(home)) for name in names}, set(), []) if command else _keyed(home, key, known[home]))
-              for home in homes]
+    owners = [(home, _keyed(home, key, known[home])) for home in homes]
     if not any(names or variables or places for _home, (names, variables, places) in owners):
         return True
     return any(any(_same(url, place) for place in places) or any(_allowed(url, name, home, own, known) for name in names) or any(
@@ -243,10 +248,15 @@ def _row_identities(home: Path) -> frozenset[tuple]:
                          (name, None, "ended") for name in ended_in(home))
 
 
-def _keyed(home: Path, key: str, addresses: list[_Address]) -> tuple[set[str], set[str], list[str]]:
+def _keyed(home: Path, key: Any, addresses: list[_Address]) -> tuple[set[str], set[str], list[str]]:
     """What *key* is in *home*: the providers it is of, the variables it is under, the addresses it is written beside."""
+    from agent.credential_source import MINIMAX_OAUTH, credential_source
     from agent_runtime.upstream_doors import load_auth_store
 
+    if command := _command_of(key):
+        return {name for names, _places in _fetching(command, "", _expanded_config(home)) for name in names}, set(), []
+    if credential_source(key) == MINIMAX_OAUTH:
+        return {"minimax-oauth"} & set(load_auth_store(home / "auth.json").get("providers") or {}), set(), []
     variables = {name for name, value in _secrets(home).items() if value.strip() == key}
     store = load_auth_store(home / "auth.json")
     names = {name for variable in variables for name in variable_providers(variable)}

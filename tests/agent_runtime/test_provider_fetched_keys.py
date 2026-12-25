@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import json
+from types import SimpleNamespace
+
 import anthropic.resources  # noqa: F401  (loaded once a process, by the first client that is made)
 import openai.resources  # noqa: F401  (the same)
 import pytest
@@ -81,3 +84,43 @@ def test_a_known_provider_with_a_command_and_no_address_is_asked_at_its_own(home
         return [key_may_go(address, key) for address in ("https://api.deepseek.com/v1", ELSE)] + [key_may_go(ELSE, another)]
 
     assert homes.in_a_turn(may_go) == [True, False, True]
+
+
+@pytest.mark.parametrize("provider, its_own", [("minimax-oauth", "https://api.minimaxi.com/anthropic"),
+                                               ("vertex", "https://europe-west1-aiplatform.googleapis.com/v1beta1/projects/p")])
+def test_a_sign_in_that_is_fetched_stays_with_its_provider(homes, monkeypatch, provider, its_own):
+    """MiniMax's from Connections, and Google's of whoever is signed in on this computer; an agent's own service account is its own."""
+    from agent import vertex_adapter
+    from agent_runtime.providers import key_may_go
+
+    signed_in = SimpleNamespace(token="a-google-token", expired=False, expiry=None)
+    monkeypatch.setattr(vertex_adapter, "_ensure_google_auth", lambda: True)
+    monkeypatch.setattr(vertex_adapter, "_load_credentials", lambda *_: (signed_in, "p"))
+    monkeypatch.setattr(vertex_adapter, "_creds_cache", {})
+    monkeypatch.delenv("GOOGLE_APPLICATION_CREDENTIALS", raising=False)
+    homes.save("own", f"model:\n  provider: {provider}\n  default: m\n")
+    state = {"access_token": "a-token", "refresh_token": "r", "expires_at": "2099-01-01T00:00:00+00:00", "inference_base_url": "https://api.minimaxi.com/anthropic"}
+    (homes.path["connections"] / "auth.json").write_text(json.dumps({"version": 1, "providers": {"minimax-oauth": state}}), encoding="utf-8")
+
+    def agent(**asked):
+        runtime = _resolve_agent_model_runtime(None, None)[1]
+        return AIAgent(**{"model": "m", **{name: runtime[name] for name in ("provider", "base_url", "api_key", "api_mode")}, **asked},
+                       quiet_mode=True, skip_context_files=True, skip_memory=True, enabled_toolsets=[])
+
+    def asked():
+        parent = agent()
+        with pytest.raises(ProviderNotConfiguredError, match="nothing was sent"):
+            agent(provider="custom", base_url=ELSE, api_key=parent.api_key)
+        keys = [parent.api_key, *([vertex_adapter.vertex_access_token] if provider == "vertex" else [])]
+        host = its_own.split("/")[2]
+        for key in keys:
+            assert [key_may_go(at, key) for at in (parent.base_url, its_own, f"http://{host}/", f"https://{host}.elsewhere.test/", f"https://elsewhere.test/{host}")] \
+                == [True, True, False, False, False]
+        return keys
+
+    keys = homes.in_a_turn(asked)
+    if provider == "vertex":
+        (account := homes.root / "service.json").write_text("{}", encoding="utf-8")
+        homes.save("own", "", VERTEX_CREDENTIALS_PATH=str(account))
+        vertex_adapter._creds_cache.clear()
+        assert homes.in_a_turn(lambda: [key_may_go(ELSE, key) for key in keys]) == [True, True]

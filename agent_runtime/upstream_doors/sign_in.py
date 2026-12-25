@@ -6,7 +6,9 @@ Hook-PR rows (each door goes when upstream publishes its name):
 
 from __future__ import annotations
 
+import sys
 from pathlib import Path
+from typing import Any
 
 __layer__ = "models"
 __all__ = [
@@ -17,6 +19,7 @@ __all__ = [
     "codex_browser_login",
     "codex_device_code_login",
     "codex_save_tokens",
+    "is_this_computers_google_sign_in",
     "minimax_oauth_login",
     "nous_device_code_login",
     "nous_sync_pool_from_auth_store",
@@ -74,6 +77,19 @@ def minimax_oauth_login(**kwargs) -> dict:
     from hermes_cli.auth_minimax import _minimax_oauth_login
 
     return _minimax_oauth_login(**kwargs)
+
+
+def is_this_computers_google_sign_in(key: Any) -> bool:
+    """Whether *key* is Vertex' token of whoever is signed in to Google on this computer, or what fetches it, and not that of
+    an agent's own service account (``agent.vertex_adapter``)."""
+    if "agent.vertex_adapter" not in sys.modules:
+        return False  # nobody fetched one yet
+    from agent.vertex_adapter import _creds_cache, _resolve_credentials_path, _sa_snapshot, vertex_access_token
+
+    if key is vertex_access_token:
+        return _resolve_credentials_path(None) is None
+    held = _creds_cache.get(_sa_snapshot(None)[1])
+    return bool(held) and key == held[0].token
 
 
 def nous_device_code_login(**kwargs) -> dict:

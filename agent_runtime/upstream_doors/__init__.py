@@ -136,6 +136,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "hosted_room_write": "agent_runtime.upstream_doors.hosted_rooms",
     "is_serve_unit": "agent_runtime.upstream_doors.install_and_update",
     "is_session_store": "agent_runtime.upstream_doors.sessions",
+    "is_this_computers_google_sign_in": "agent_runtime.upstream_doors.sign_in",
     "join_pending_steer": "agent_runtime.upstream_doors.steering",
     "join_steer_texts": "agent_runtime.upstream_doors.steering",
     "keep_unread_steers": "agent_runtime.upstream_doors.steering",
