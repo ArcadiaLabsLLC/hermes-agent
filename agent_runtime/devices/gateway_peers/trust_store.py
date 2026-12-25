@@ -314,8 +314,8 @@ def record_peer(
             )
             _write_peers(store_root, rows)
             _note_write(store_root)
-            if not account_device_id:
-                let_in_by_hand(store_root, install_id=peer_install_id, machine_id=machine)
+            let_in_by_hand(store_root, {"account_device_id": account_device_id}, install_id=peer_install_id,
+                           machine_id=machine)
             record = _decode_peer(rows[peer_install_id])
             if record is None:  # pragma: no cover - a row we just wrote
                 return StoreRefusal("store_corrupt", "the peer row will not decode")

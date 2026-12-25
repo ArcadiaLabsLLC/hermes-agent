@@ -39,7 +39,7 @@ def remember_removed(store_root: Path | str, *, account_device_id: Any, install_
     state = read_pairing(store_root)
     pending = pending_codes(state)
     # MUTATION: keep every code and test_a_device_removed_here_is_let_in_only_by_hand lets it in with an old one.
-    for request_id in [key for key, code in pending.items() if _by_hand(code) or _names(entry, *_asker(code))]:
+    for request_id in [key for key, code in pending.items() if _by_hand(code) or _names_asker(entry, *_asker(code))]:
         del pending[request_id]
     write_pairing(store_root, state)
 
@@ -50,15 +50,19 @@ def removed_here_refusal(store_root: Path | str, *, account_device_id: Any = Non
 
     asker = clean_name(account_device_id), str(install_id or "").strip(), clean_machine_id(machine_id)
     # MUTATION: answer None and test_a_device_removed_here_is_let_in_only_by_hand reddens.
-    if not any(_names(entry, *asker) for entry in read_removed_here(store_root)):
+    if not any(_names_asker(entry, *asker) for entry in read_removed_here(store_root)):
         return None
     return StoreRefusal(REMOVED_HERE, "this device was removed on this computer; a pairing code made here by hand "
                                       "lets it in again")
 
 
-def let_in_by_hand(store_root: Path | str, *, install_id: Any = None, machine_id: Any = None) -> None:
-    """A device came in with a code made by hand: its own entries end, by install where both name one, else by machine."""
+def let_in_by_hand(store_root: Path | str, code: dict[str, Any], *, install_id: Any = None,
+                   machine_id: Any = None) -> None:
+    """A device came in with *code*. Made by hand, it ends that device's own entries, by install where both name one,
+    else by machine; made for a named device, it ends none."""
 
+    if not _by_hand(code):
+        return
     install, machine = str(install_id or "").strip(), clean_machine_id(machine_id)
 
     def same(entry: dict[str, Any]) -> bool:
@@ -66,23 +70,23 @@ def let_in_by_hand(store_root: Path | str, *, install_id: Any = None, machine_id
             return entry["install_id"] == install
         return bool(machine) and entry.get("machine_id") == machine
 
-    _keep(store_root, lambda entry: not same(entry))
+    _keep_entries(store_root, lambda entry: not same(entry))
 
 
 def left_the_account(store_root: Path | str, account_device_id: str) -> None:
     """The device was removed from the account. By its own id alone: an install may be another device's by now."""
 
-    _keep(store_root, lambda entry: entry.get("account_device_id") != account_device_id)
+    _keep_entries(store_root, lambda entry: entry.get("account_device_id") != account_device_id)
 
 
-def _keep(store_root: Path | str, wanted: Any) -> None:
+def _keep_entries(store_root: Path | str, wanted: Any) -> None:
     held = read_removed_here(store_root)
     kept = [entry for entry in held if wanted(entry)]
     if kept != held:
         write_removed_here(store_root, kept)
 
 
-def _names(entry: dict[str, Any], account_device_id: str | None, install_id: str | None, machine_id: str | None) -> bool:
+def _names_asker(entry: dict[str, Any], account_device_id: str | None, install_id: str | None, machine_id: str | None) -> bool:
     """The machine alone decides only for a device that was paired by hand and carries no other name."""
 
     account, install = entry.get("account_device_id"), entry.get("install_id")

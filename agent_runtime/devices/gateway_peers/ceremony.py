@@ -250,8 +250,7 @@ def redeem_peer_code(
             )
             _write_peers(store_root, rows)
             _note_write(store_root)
-            if not wanted_install and not matched.get("account_device_id"):
-                let_in_by_hand(store_root, install_id=peer_install_id, machine_id=named_machine)
+            let_in_by_hand(store_root, matched, install_id=peer_install_id, machine_id=named_machine)
             _emit_peer_event(
                 PEER_EVENT_RECORDED,
                 {

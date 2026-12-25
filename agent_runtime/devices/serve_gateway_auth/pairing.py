@@ -144,8 +144,7 @@ def redeem_pairing_code(
                         if not isinstance(row, dict) or row.get("account_device_id") != account_device_id}
             rows[device_id] = _device_row(device_id, name, token, matched, account_device_id, bound_machine, stamp)
             write_devices(store_root, rows)
-            if not account_device_id and bound_machine:
-                let_in_by_hand(store_root, machine_id=bound_machine)
+            let_in_by_hand(store_root, matched, machine_id=bound_machine)
             return _issued(device_id, token, DEFAULT_DEVICE_TIER, name, rows[device_id])
     except (OSError, HarnessLockUnavailable) as exc:
         return StoreRefusal(_os_reason(exc), str(exc))
