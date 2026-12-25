@@ -6,6 +6,7 @@ from __future__ import annotations
 import asyncio
 import dataclasses
 import json
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -61,6 +62,10 @@ def test_a_run_beside_an_agents_chat_is_refused_in_words_and_a_plain_profiles_ru
     AgentStore().save(persona)  # the next test has the same agent
 
 
+def _busy():
+    raise PermissionError(13, "in use by another process")
+
+
 def test_a_run_ends_with_its_account(persona_turns, monkeypatch, tmp_path):  # noqa: F811
     """Security: Eternia says when an account left it, and names the one account whose folder a Hermes outside it may work
     in. Each turn and tool call asks both. Eternia closed, or an older one that says nothing, ends nothing it started."""
@@ -105,6 +110,14 @@ def test_a_run_ends_with_its_account(persona_turns, monkeypatch, tmp_path):  # n
             if text:
                 file.write_text(text, encoding="utf-8")
         assert (account_left.account_left_refusal() is not None) is refused, (mark, chats, opened, says, names)
+
+    # A read that meets Eternia's replace of the file is made again; one that goes on failing is not taken for a yes.
+    account.write_text(here, encoding="utf-8")
+    environ["HERMES_LAUNCHER_SPAWNED"], read = "1", Path.read_text
+    for fails, refused in ((2, False), (9, True)):
+        left = [None] * fails
+        monkeypatch.setattr(Path, "read_text", lambda self, *a, **k: _busy() if self == account and left and not left.pop() else read(self, *a, **k))
+        assert (account_left.account_left_refusal() is not None) is refused, fails
 
 
 

@@ -25,6 +25,7 @@ from __future__ import annotations
 
 import json
 import os
+import time
 from collections.abc import Mapping
 from pathlib import Path
 
@@ -96,12 +97,19 @@ def account_signed_out(env: Mapping[str, str] | None = None) -> bool:
     path = account_profile_path(env)
     if path is None:
         return False
-    try:
-        record = json.loads(path.read_text(encoding="utf-8-sig"))
-    except FileNotFoundError:
-        return False
-    except (OSError, ValueError):
-        return True
+    for wait in (0.05, 0.15, None):
+        try:
+            record = json.loads(path.read_text(encoding="utf-8-sig"))
+            break
+        except FileNotFoundError:
+            return False
+        except ValueError:
+            return True
+        except OSError:  # on Windows also for the moment in which Eternia puts the new file in its place
+            # MUTATION: answer at the first and test_a_run_ends_with_its_account's last case is refused.
+            if wait is None:
+                return True
+            time.sleep(wait)
     return not isinstance(record, dict) or record.get(SIGNED_IN_KEY, True) is not True
 
 
