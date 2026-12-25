@@ -164,16 +164,26 @@ def _worded(remote, word):
 
 
 def _brain_state(workspace_id, *, observe):
-    """Discovery never creates, adopts, promotes or repairs a brain."""
+    """Discovery never creates, adopts, promotes or repairs a brain. ``can_join`` names the shared board a press
+    would join (``observe=False``: and each task that would go there), ``may_be_short`` says that some of the tasks a
+    board listed before it was let go of may be missing."""
     from agent_runtime.work.boards.work_store.board import default_board, declaration_state, read_binding
+    from agent_runtime.work.boards.work_store.default_brain import brain_joined_here, join_offer
     from agent_runtime.work.boards.work_store.brain_remote import remote_state
 
     try:
         if default_board(workspace_id) is None and declaration_state(read_binding(workspace_id)) != "declared":
+            if joined := brain_joined_here(workspace_id):
+                return {"state": "remote", "clone_url": joined}
             if not observe:
                 _require_git()
-            return {"state": "missing"}
-        return _worded(remote_state(workspace_id, include_offer=not observe), "present")
+            state = {"state": "missing"}
+        else:
+            state = _worded(remote_state(workspace_id, include_offer=not observe), "present")
+        if offer := join_offer(workspace_id, naming=not observe):
+            state = {**state, "can_join": offer}
+        short = ((read_binding(workspace_id) or {}).get("left_remote") or {}).get("may_be_short")
+        return {**state, "may_be_short": True} if short else state
     except WorkRefused as refusal:
         return {"state": "unavailable", "reason": refusal.reason.value}
     except (NotFound, FileNotFoundError, KeyError, ValueError, OSError):

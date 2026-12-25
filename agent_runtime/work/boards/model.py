@@ -39,7 +39,7 @@ _LINKS = ("client_scope", "credential", "install_id", "owner", "workspace_id")
 _CHANGE = tuple(sorted((*_LINKS, "board", "request_id", "revision")))
 _CHANGES = {
     "runtime.work.board_links": _LINKS,
-    "runtime.work.create_brain": ("client_scope", "install_id", "kind", "owner", "promote", "request_id", "slot"),
+    "runtime.work.create_brain": ("client_scope", "install_id", "join", "kind", "owner", "promote", "request_id", "slot"),
     "runtime.work.pull": ("client_scope", "install_id", "kind", "owner", "request_id", "slot", "sync_guard"),
     "runtime.work.link_board": _CHANGE,
     "runtime.work.unlink_board": _CHANGE,

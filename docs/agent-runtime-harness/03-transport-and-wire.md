@@ -989,7 +989,10 @@ over every board. `inspect` answers one task, or how it ended. `observe: true` o
   owner's; both archive the row with its result.
 - `lend_skills` gives the task skills that whoever works it gets (`skills_not_loadable` writes nothing).
 - `create_brain` makes a board where there is none. With `promote: true` it makes a private GitHub remote;
-  nothing else ever does.
+  nothing else ever does. Where `capabilities` answers `can_join` (`repo_name`; a full read also `tasks`, those of
+  this machine that would go there) it joins the workspace's shared board, and `join` carries the IDs the person was
+  shown: another task that would go is refused `row_changed`, with nothing sent. `may_be_short` says that a board let
+  go of may miss tasks it listed.
 - `pull` brings your own checkout up to its remote, only when it is clean. A write to a board without a remote
   moves the checkout that has its branch open, by fast-forward, and is `worktree_dirty` when that would
   overwrite something.
