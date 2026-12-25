@@ -55,6 +55,15 @@ class _Shared(NamedTuple):
         # MUTATION: skip the pins and test_a_key_goes_to_no_address_it_was_not_saved_for asks the account's with Connections' key.
         return self.pinned.get(name) or (connections if name in connections.answers else account).path
 
+    def off_for_all_of(self, variable: str) -> bool:
+        """Whether *variable* is a provider's key and every provider whose key it is is switched off."""
+        names = variable_providers(variable)
+        return bool(names) and all(map(self.is_off, names))
+
+    def is_off(self, provider: str) -> bool:
+        name, home = _name(provider), self.home_of(provider)
+        return name in self.homes[0].off or any(name in held.off for held in self.homes if held.path == home)
+
 
 _HELD: ContextVar[dict | None] = ContextVar("agent_runtime_provider_homes", default=None)
 
@@ -94,6 +103,14 @@ def shared_homes(own: Path | None = None) -> _Shared | None:
     return shared
 
 
+def switched_off(provider: str) -> bool:
+    """Whether *provider* is switched off for the run on hand, whose main model is refused then."""
+    if shared := shared_homes():
+        return shared.is_off(provider)
+    return (bound := bound_home()) is not None and any(
+        name == _name(provider) and entry.get("enabled") is False for name, entry in _entries(_yaml(bound)))
+
+
 def bound_home() -> Path | None:
     home = get_hermes_auth_home()
     return Path(home).expanduser().resolve() if home else None
@@ -104,6 +121,8 @@ def secret_homes(shared: _Shared, variable: str) -> tuple[Path, ...]:
     provider's. A name that several providers share is not read where another of them is asked at an address of its own."""
     if (standing := _STANDS_IN.match(variable)) is not None:
         return (shared.homes[standing[1] == "ACCOUNT"].path,)
+    if shared.off_for_all_of(variable):  # MUTATION: leave this out and test_a_provider_that_is_switched_off_helps_nobody has its key.
+        return ()
     names = {name for name in variable_providers(variable) if name not in shared.homes[0].off}
     found = [home for home in shared.homes if not names or home.path in {shared.home_of(name) for name in names}]
     # MUTATION: leave ``elsewhere`` out and "one name for two providers, one at an address" sends Connections' key there.
@@ -131,8 +150,10 @@ def standing_in(shared: _Shared, home: Path, entry: Any) -> Any:
         return entry
     side = "ACCOUNT" if home == shared.homes[1].path else "CONNECTIONS"
     # MUTATION: answer ``entry`` and "the account's endpoint, its key's name in both" is refused or asked with the wrong key.
-    return {key: f"{side}__{value}" if key in ("key_env", "api_key_env") and value and variable_home(shared, str(value)) not in (None, home)
-            else value for key, value in entry.items()}
+    def read_elsewhere(variable: str) -> bool:
+        return shared.off_for_all_of(variable) or variable_home(shared, variable) not in (None, home)
+    return {key: f"{side}__{value}" if key in ("key_env", "api_key_env") and value and read_elsewhere(str(value)) else value
+            for key, value in entry.items()}
 
 
 def variable_providers(variable: str) -> set[str]:
