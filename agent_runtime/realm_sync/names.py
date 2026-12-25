@@ -17,20 +17,20 @@ def names_told(*told: Any) -> dict[str, str]:
     """``{id: name}`` for each id in *told* that something on this computer has: a workspace, an agent, its definition
     or its canvas, a map, a prefab or a monitor recipe. What is gone from here has no name and is left out."""
 
-    said = {text for value in told for text in _texts(value)}
+    said = {text for value in told for text in _strings_in(value)}
     known = {**_documents(said), **_agents(), **_workspaces()}
     return {key: known[key] for key in sorted(said) if known.get(key)}
 
 
-def _texts(value: Any) -> Iterator[str]:
-    if isinstance(value, str):
-        yield value
-    elif isinstance(value, dict):
-        for item in value.values():
-            yield from _texts(item)
-    elif isinstance(value, (list, tuple)):
-        for item in value:
-            yield from _texts(item)
+def _strings_in(value: Any) -> Iterator[str]:
+    match value:
+        case str():
+            yield value
+        case dict():
+            yield from _strings_in(list(value.values()))
+        case list():
+            for item in value:
+                yield from _strings_in(item)
 
 
 def _workspaces() -> dict[str, str]:
