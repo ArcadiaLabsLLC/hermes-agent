@@ -395,6 +395,13 @@ def generated_tree_result(**kwargs):
     return generated_tree_read_result(**kwargs, offered=offered_to_bound_link)
 
 
+def guests_words_result(**kwargs):
+    """``transform_tool_result`` hook: words ``session_search`` found in a guest's chat are said to be a guest's."""
+    from agent_runtime.plugin_doors.harness import guests_words_found
+
+    return guests_words_found(**kwargs)
+
+
 def keep_console_turn(**kwargs):
     """``post_llm_call`` hook: a persona chat's finished turn, kept for its next-message suggestion."""
     from agent_runtime.plugin_doors.harness import keep_owner_capture
@@ -788,7 +795,7 @@ def register(ctx) -> None:
     from agent_runtime.plugin_doors.harness import install_stream_observer
 
     install_stream_observer(ctx.register_hook, hear_stream_delta)
-    for transform in (skill_view_result, terminal_block_result, terminal_timeout_result, generated_tree_result):
+    for transform in (skill_view_result, terminal_block_result, terminal_timeout_result, generated_tree_result, guests_words_result):
         ctx.register_hook("transform_tool_result", transform)
     # Joins the built-in `skills` toolset by registry membership: a platform bundle reaches it through
     # `skills` (hermes_cli.tools_config._get_platform_tools maps a bundle onto its member toolsets), and

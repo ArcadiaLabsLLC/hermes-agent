@@ -241,11 +241,21 @@ def test_a_guest_only_talks_and_the_same_person_marked_as_the_owner_can(desk):
         assert not [word for word in ("plum", "walnuts", str(desk.home.parent), "Runtime Situation") if word in seen], seen
 
     desk.model.script[:] = [{"text": f"hello\nMEDIA:{made}"}]
-    desk.says(desk.app.push_message, "hi", user_id=GUEST)
+    desk.says(desk.app.push_message, "the papaya is mine", user_id=GUEST)
     is_a_guests()
     assert "text here" in desk.says(desk.app.push_photo, "look", user_id=GUEST)[0]
     assert not {"getFile", "sendDocument"} & set(desk.app.methods())
     assert (notes / "MEMORY.md").read_text(encoding="utf-8") == "the plum tree"
+
+    # Your own chat with the agent finds a guest's words, and that they are a guest's; what you wrote there from the same app is yours.
+    desk.says(desk.app.push_message, "the papaya is ripe", user_id=OWNER)
+    desk.model.script[:] = [{"tool": "session_search", "args": {"query": "papaya"}}, {"tool": "session_search", "args": {}}, {"text": "ok"}]
+    desk.owner.turn("what did Ana want?", session_id=chat.session_id)
+    hers, listed = [json.loads(m["content"]) for m in desk.model.requests[-1]["messages"] if m["role"] == "tool"][-2:]
+    assert hers["results"] and listed["results"]
+    for one in (*hers["results"], *listed["results"]):
+        assert ("Another person" in one.get("not_your_user", "")) is ("is mine" in str(one)), one
+    assert "is ripe" in str(hers) and "is mine" in str(hers) and "is mine" in str(listed)
 
     call("person.allow", **desk.agent, user_id=str(GUEST), name="Ana", owner=True)
     (read, found, _kept), asked = does(reads, finds, ("memory", {"action": "add", "target": "memory", "content": "tea at four"}))

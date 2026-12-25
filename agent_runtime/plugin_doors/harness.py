@@ -98,6 +98,7 @@ DOOR: dict[str, str] = {
     "fold_turn_outcome": "agent_runtime.chat_turn:on_post_tool_call",
     "generated_tree_write_refusal": "agent_runtime.chat_tools",
     "generated_tree_read_result": "agent_runtime.chat_tools",
+    "guests_words_found": "agent_runtime.messaging",
     "flutter_build_refusal": "agent_runtime.tool_guards",
     "long_folder_refusal": "agent_runtime.tool_guards",
     "remote_turn_approval": "agent_runtime.public_access",
