@@ -31,6 +31,20 @@ ADDRESS = "https://gateway.test/v1"
     """hermes config set auxiliary.compression '{"model": "h", "base_url": "y"}'""",
     "hermes config set model.api_base x",
     "hermes config set model 'provider: custom\nbase_url: y'",
+    """hermes config set auxiliary.vision '{model: "a;b", base_url: y}'""",
+    """hermes config set auxiliary.vision '{model: "a|b", base_url: y}'""",
+    """hermes config set display '{note: "a&b", base_url: y}'""",
+    f"hermes config set auxiliary.vision '{{note: {'a' * 2100}, base_url: y}}'",
+    f"hermes config set display '{{note: {'a' * 2100}, base_url: y}}'",
+    'hermes config set auxiliary.vision "$X"',
+    'hermes config set auxiliary.vision "$(cat /tmp/x)"',
+    "hermes config set auxiliary.vision `cat /tmp/x`",
+    'hermes config set model --force some"$X"',
+    'hermes config set moa.presets.default.aggregator "$X"',
+    "hermes config set tts.openai '{base_url: y}'",
+    'hermes config set "$K" y',
+    """hermes config set mod"el" '{base_url: y}'""",
+    "hermes config set {model,x} y",
 ])
 def test_it_asks(command):
     asks, _key, description = detect_dangerous_command(command)
@@ -48,6 +62,11 @@ def test_every_name_upstream_reads_an_address_or_a_key_by_asks():
 @pytest.mark.parametrize("command", [
     "hermes config set display.theme dark",
     "hermes config set model.default some-model",
+    "hermes config set model some-vendor/some-model:free",
+    "hermes config set --force model 'some-model' && echo done",
+    "hermes config set auxiliary.vision.timeout 30",
+    "hermes config set tts.openai.instructions 'speak softly, please'",
+    "hermes config unset auxiliary.vision",
     "hermes config set toolsets.enabled files",
     "hermes config set tts.provider edge",
     "hermes config get model.base_url",
