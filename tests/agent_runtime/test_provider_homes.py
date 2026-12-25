@@ -74,11 +74,14 @@ def _left_in(home, shape):
 
 @pytest.mark.parametrize("found_in, shape", [("both", "openai-codex sign-in"), ("both", "xai-oauth sign-in"), ("both", "anthropic sign-in"),
                                              ("both", "deepseek key"), ("account", "anthropic file"), ("account", "deepseek key")])
-def test_a_sign_out_in_connections_ends_the_accounts_copy_too(homes, shape, found_in):
+def test_a_sign_out_in_connections_ends_the_accounts_copy_too(homes, monkeypatch, shape, found_in):
     """The copy itself stays, and a new sign-in in Connections is used."""
+    from types import SimpleNamespace
+
     from agent.auxiliary_client import _get_cached_client
     from agent_runtime.install_roots import process_home_scope
     from agent_runtime.rpc_methods import provider as connections
+    from hermes_cli.auth import PROVIDER_REGISTRY
 
     provider = shape.split()[0]
     account, base = homes.path["account"], homes.path["connections"]
@@ -90,6 +93,9 @@ def test_a_sign_out_in_connections_ends_the_accounts_copy_too(homes, shape, foun
     before = {path.name: path.read_bytes() for path in account.iterdir() if path.is_file()}
     if helped := (found_in, shape) == ("account", "deepseek key"):
         homes.save("own")
+        # A helper that chose no provider looks through all of them and loads OpenAI's library, which takes seconds.
+        monkeypatch.setattr("hermes_cli.auth_plugin_providers.canonical_registry_rows", lambda: [(provider, PROVIDER_REGISTRY[provider])])
+        monkeypatch.setattr("agent.auxiliary_client._create_openai_client", lambda **asked: SimpleNamespace(**asked))
         assert homes.in_a_turn(lambda: _get_cached_client("auto")[0])
     with process_home_scope(base):
         if shape == "deepseek key" and found_in == "both":
