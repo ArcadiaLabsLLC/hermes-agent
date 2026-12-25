@@ -1,7 +1,7 @@
 {
   "measured_at": "2026-12-25",
   "base": "364f658202",
-  "files": 224,
+  "files": 225,
   "deleted_lines": 780,
   "heavy": 1,
   "reasons": [
@@ -1975,6 +1975,21 @@
       },
       "reason": "**Bucket c**: one import in `_generate_gemini_tts`, of the fork's `_post_json` for this one call. A voice provider's key stays on the host it was set for, by `requests`' own rule for `Authorization`. No upstream hook sees a voice request's redirect. Guarded by `tests/agent_runtime/test_provider_voice_redirects.py`. Goes when upstream has the rule itself",
       "owner_ruling": "2026-12-25, coordinator: 'yes in principle (...), but purely ADDED lines, 0 deleted'; the owner's 2026-12-12 'if you can put it in fork owned logic to do so otherwise yes edit upstream' and 2026-12-21 'come up with good reccomended decisions go with reccomended'"
+    },
+    {
+      "change": "CORE-FU-WHAT-YOU-EMPTY-IN-CONNECTIONS-STAYS-EMPTY",
+      "before": {
+        "files": 224,
+        "deleted_lines": 780,
+        "heavy": 1
+      },
+      "after": {
+        "files": 225,
+        "deleted_lines": 780,
+        "heavy": 1
+      },
+      "reason": "Azure's key and address are read in the home they were saved in, as hermes_cli/auth.py reads every other provider's",
+      "owner_ruling": "coordinator, 2026-12-25: two marked seams allowed, same shape as the one in hermes_cli/auth.py"
     }
   ]
 }

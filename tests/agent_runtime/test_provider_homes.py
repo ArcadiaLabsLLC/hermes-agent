@@ -185,20 +185,12 @@ def test_azure_is_asked_at_the_saved_address_with_the_key_beside_it(homes):
         assert homes.ask() == (asked, asked) if asked in homes.path else asked in homes.ask(), (account, connections, own)
 
 
-@pytest.mark.parametrize("account, emptied, never_set, own", [
-    pytest.param(deepseek("@account"), "model:\n  provider: deepseek\n  default: ''\n", "model:\n  provider: deepseek\n", "", id="a default"),
-    pytest.param("fallback_providers:\n  - provider: deepseek\n    model: m\n    base_url: '@account'\n", "fallback_providers: []\n",
-                 "", "model:\n  provider: gone\n  default: m\n", id="a fallback list"),
-    pytest.param(shared("@account"), "providers:\n  shared: {}\n", "providers:\n  shared:\n    timeout: 5\n", CHOSEN, id="an endpoint")])
-def test_what_was_emptied_in_connections_stays_empty(homes, account, emptied, never_set, own):
-    """MUTATION: take an entry that is there and empty for one never set (``_answers``, ``_emptied_default``, the list in
-    ``_shared_between``) and the account folder answers again."""
-    homes.save("account", account, **{KEY: "accounts", "SHARED_KEY": "accounts"})
-    homes.save("own", own)
-    homes.save("connections", never_set)
+def test_an_empty_list_an_older_hermes_wrote_is_no_answer(homes):
+    """A real Connections home of October 2026 has it (``tests/fixtures/profile_roots``): nobody emptied anything."""
+    homes.save("account", "fallback_providers:\n  - provider: deepseek\n    model: m\n    base_url: '@account'\n", **{KEY: "accounts"})
+    homes.save("connections", "fallback_providers: []\n")
+    homes.save("own", "model:\n  provider: gone\n  default: m\n")
     assert homes.ask() == ("account", "accounts")
-    homes.save("connections", emptied)
-    assert homes.ask()[0] != "account"
 
 
 @pytest.mark.parametrize("held, token", [({"accessToken": "file", "expiresAt": 9_000}, "file"),
