@@ -58,6 +58,7 @@ ERROR_EXIT_CODES = {
     "cancel_unsupported": 6,
     "pairing_codes_pending": 6,
     "pairing_locked_out": 6,
+    "removed_here": 6,
     "confirmation_required": 8,
     "runtime_unavailable": 7,
     "wrong_runtime_root": 7,

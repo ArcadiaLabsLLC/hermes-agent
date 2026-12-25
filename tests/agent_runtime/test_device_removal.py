@@ -387,3 +387,61 @@ def test_a_call_ends_when_the_row_went_elsewhere(pair, speaks):  # noqa: F811
     with contextlib.suppress(ConnectionError):
         (device.call_to(here) if speaks == "the_removed_device" else held).open_lane()
     assert held.wait_closed(5.0) and held.closed_reason == "device_removed"
+
+
+def test_a_device_removed_here_is_let_in_only_by_hand(monkeypatch):
+    """Both terminal removals, and both ways in: the device asks this computer, or this computer asks the device."""
+
+    from agent_runtime.devices import gateway_introduce, gateway_peers_join, record_peer
+    from agent_runtime.devices.gateway_endpoints import candidates
+    from agent_runtime.devices.gateway_verbs.refusals import GatewayVerbRefused
+    from agent_runtime.devices.removal import remove_account_device, remove_device, remove_peer
+
+    monkeypatch.setattr(candidates, "gateway_listen_config", lambda: ("10.0.0.4", 8765))
+    root, here = _store_root(), install_address()["machine_id"]
+
+    def asks(device: str, **names) -> str:
+        try:
+            gateway_introduce(for_device=device, client_scope=ACCOUNT, read_owner=lambda _root: {}, **names)
+        except GatewayVerbRefused as refusal:
+            return str(refusal.reason)
+        return "let in"
+
+    def recorded(install: str, device: str | None) -> str:
+        outcome = record_peer(root, peer_install_id=install, secret="s", machine_id=here, account_device_id=device)
+        return getattr(outcome, "reason", "let in")
+
+    phone_row = _pair("acct_phone")
+    old = mint_pairing_code(root, name="made before", client_scope=ACCOUNT).code
+    assert remove_device(root, phone_row.device_id).devices == 1
+    assert redeem_pairing_code(root, old, **hello_fields()).reason == "invalid_code"
+    assert asks("acct_phone") == asks("acct_phone", for_install="inst_new") == "removed_here"
+    assert asks("acct_tablet") == "let in"
+    _pair("acct_tablet")
+    assert asks("acct_phone") == "removed_here", "another device's pairing lifted it"
+    _pair(None)
+    assert asks("acct_phone") == "let in"
+
+    _pair_computer("acct_mac")
+    assert remove_peer(root, FAR_INSTALL).peers == 1
+    assert asks("acct_mac") == asks("acct_again", for_install=FAR_INSTALL) == "removed_here"
+    assert recorded(FAR_INSTALL, "acct_mac") == "removed_here" and lookup_peer(root, FAR_INSTALL).revoked
+    dialled = []
+    payload = {"host": "10.0.0.9", "port": 8765, "cert_fingerprint": "a" * 64, "peer_code": "ABCDEFGH",
+               "install_id": FAR_INSTALL, "machine_id": here}
+    with pytest.raises(GatewayVerbRefused) as refusal:
+        gateway_peers_join(payload=json.dumps(payload), account_device_id="acct_mac", read_owner=lambda _root: {},
+                           dial_hello=lambda *args, **kwargs: dialled.append(args))
+    assert (refusal.value.reason, dialled) == ("removed_here", [])
+    assert recorded("inst_other", None) == "let in"
+    assert asks("acct_mac") == "removed_here", "another computer's join lifted it"
+    assert recorded(FAR_INSTALL, None) == "let in" and asks("acct_mac", for_install=FAR_INSTALL) == "let in"
+
+    # Removed from the account as well: what signs in there after that is a new device of the account.
+    remove_peer(root, FAR_INSTALL)
+    remove_account_device(root, "acct_older", install_id=FAR_INSTALL)
+    assert recorded(FAR_INSTALL, "acct_newer") == "removed_here"
+    _pair_computer("acct_x", "inst_x")
+    remove_peer(root, "inst_x")
+    remove_account_device(root, "acct_x", install_id="inst_x")
+    assert recorded("inst_x", "acct_new") == "let in"

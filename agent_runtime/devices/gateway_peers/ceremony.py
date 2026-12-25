@@ -23,7 +23,9 @@ from ..gateway_pairing_codes import (
     pending_codes,
     supersede_pending,
 )
-from ..serve_gateway_auth import StoreRefusal, read_pairing, store_lock, write_pairing
+from ..serve_gateway_auth import (
+    StoreRefusal, let_in_by_hand, read_pairing, removed_here_refusal, store_lock, write_pairing,
+)
 from ..serve_gateway_auth.store import clean_name
 from agent_runtime.vocabulary import HarnessLockUnavailable
 from agent_runtime.vocabulary import iso_stamp as _iso
@@ -74,6 +76,10 @@ def mint_peer_code(
     account_device = clean_name(account_device_id)
     try:
         with store_lock(store_root):
+            refusal = removed_here_refusal(store_root, account_device_id=account_device, install_id=requester,
+                                           machine_id=for_machine_id)
+            if refusal is not None:
+                return refusal
             state = read_pairing(store_root)
             expire_pending(state, now=stamp)
             # R-D5, and it runs BEFORE the cap is counted rather than after —
@@ -244,6 +250,8 @@ def redeem_peer_code(
             )
             _write_peers(store_root, rows)
             _note_write(store_root)
+            if not wanted_install and not matched.get("account_device_id"):
+                let_in_by_hand(store_root, install_id=peer_install_id, machine_id=named_machine)
             _emit_peer_event(
                 PEER_EVENT_RECORDED,
                 {

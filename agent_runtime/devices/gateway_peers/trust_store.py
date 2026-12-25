@@ -16,7 +16,9 @@ from typing import Any, Callable
 
 from agent_runtime.install_roots import clean_display_name
 from ..hello_address import clean_machine_id
-from ..serve_gateway_auth import StoreRefusal, check_proof, keyed_proof, store_lock
+from ..serve_gateway_auth import (
+    StoreRefusal, check_proof, keyed_proof, let_in_by_hand, removed_here_refusal, store_lock,
+)
 from ..serve_gateway_auth.store import clean_name
 from agent_runtime.vocabulary import HarnessLockUnavailable
 from agent_runtime.vocabulary import iso_stamp as _iso
@@ -293,6 +295,11 @@ def record_peer(
     stamp = now if now is not None else time.time()
     try:
         with store_lock(store_root):
+            if account_device_id:  # the account's own pairing; a join made by hand names no account device
+                refusal = removed_here_refusal(store_root, account_device_id=account_device_id,
+                                               install_id=peer_install_id, machine_id=machine)
+                if refusal is not None:
+                    return refusal
             rows = _read_peers(store_root)
             rows[peer_install_id] = peer_row(
                 machine_id=machine,
@@ -307,6 +314,8 @@ def record_peer(
             )
             _write_peers(store_root, rows)
             _note_write(store_root)
+            if not account_device_id:
+                let_in_by_hand(store_root, install_id=peer_install_id, machine_id=machine)
             record = _decode_peer(rows[peer_install_id])
             if record is None:  # pragma: no cover - a row we just wrote
                 return StoreRefusal("store_corrupt", "the peer row will not decode")
