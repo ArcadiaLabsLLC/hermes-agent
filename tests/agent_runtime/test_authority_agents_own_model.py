@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import os
 from pathlib import Path
+import uuid
 
 import pytest
 
@@ -21,29 +22,34 @@ pytestmark = pytest.mark.timeout(90)  # a real gateway start and a turn per chat
 
 @pytest.fixture
 def agents(persona_turns, monkeypatch):  # noqa: F811
-    """Two copies of one agent: ``(own, other, ask, make_default)``; ``ask`` runs a turn and answers what it asked for."""
+    """Two copies of one agent: ``(own, other, new, ask, make_default)``; ``new`` makes a chat with one of them, ``ask``
+    runs a turn and answers what it asked for."""
     from tests.agent_runtime.persona_instance_mint import mint_instance, mint_placed_instance
 
     authority, model, _persona = persona_turns
     monkeypatch.setenv("HERMES_HEAD_HOME", os.environ["HERMES_HOME"])
     own, other = mint_instance("neko").id, mint_placed_instance("neko").id
 
-    def ask(seat, chat=None):
-        async def stamp(session_id):
+    def new(seat):
+        async def make():
             rpc, _ = await authority.client()
-            await rpc("plugin.eternia-harness.chat_owner.stamp", session_id=session_id, persona_instance_id=seat,
-                      client_scope=None)
+            chat = (await rpc("session.create", request_id=uuid.uuid4().hex, cwd=str(authority.home), source="gui",
+                              follow_profile_config=True))["session_id"]
+            await rpc("plugin.eternia-harness.chat_owner.stamp", session_id=chat, persona_instance_id=seat, client_scope=None)
+            return chat
 
-        turn = authority.turn("hello", session_id=chat, before=None if chat else stamp)
+        return authority.run(make())
+
+    def ask(chat):
+        turn = authority.turn("hello", session_id=chat)
         assert turn.outcome == "completed", turn.events
-        asked = model.requests[-1]
-        return turn.session_id, (asked["model"], asked.get("reasoning_effort"))
+        return model.requests[-1]["model"], model.requests[-1].get("reasoning_effort")
 
     def make_default(seat, **choice):
         reply = _call("runtime.persona.instance.set_model", persona_instance_id=seat, **choice)
         assert reply["result"]["ok"], reply
 
-    return own, other, ask, make_default
+    return own, other, new, ask, make_default
 
 
 def _next(authority, chat):
@@ -59,50 +65,53 @@ def _next(authority, chat):
 
 def test_an_agents_own_model_is_what_its_chats_ask_for(persona_turns, agents):  # noqa: F811
     authority, _model, _persona = persona_turns
-    own, other, ask, make_default = agents
+    own, other, new, ask, make_default = agents
     config = authority.home / "config.yaml"  # with no key in it, two chats' stored policies are equal
     config.write_text(config.read_text(encoding="utf-8").replace("  api_key: k\n", ""), encoding="utf-8")
-    before, asked = ask(own)
-    assert asked == ("test-model", "high")
-    picked, _ = ask(own)
-    authority.run(_mutate(authority, picked, "model", model="picked", provider="custom"))
-    authority.run(_mutate(authority, picked, "reasoning", effort="minimal"))
+    before = new(own)
+    assert ask(before) == ("test-model", "high")
 
     make_default(own, model="its-own", provider="custom", reasoning_effort="low")
-    new, asked = ask(own)
-    assert asked == ("its-own", "low")
-    assert ask(own, before)[1] == ("its-own", "low")  # one that follows its agent
-    assert ask(own, picked)[1] == ("picked", "minimal")
-    assert ask(other)[1] == ("test-model", "high")
-    assert _next(authority, new) == ("its-own", "low") and _next(authority, picked) == ("picked", "minimal")
-    authority.run(_mutate(authority, picked, "model", model="reset"))
-    assert ask(own, picked)[1] == ("its-own", "minimal")
+    assert ask(before) == ("its-own", "low")  # one that follows its agent
+    assert _next(authority, new(own)) == ("its-own", "low")
+    assert ask(new(other)) == ("test-model", "high")
 
     make_default(own, use_default=True)
-    assert ask(own, new)[1] == ("test-model", "high")
+    assert _next(authority, before) == ("test-model", "high")
+
+
+def test_a_pick_in_a_chat_stands_above_the_agents_own_model(persona_turns, agents):  # noqa: F811
+    authority, _model, _persona = persona_turns
+    own, _other, new, ask, make_default = agents
+    chat = new(own)
+    authority.run(_mutate(authority, chat, "model", model="picked", provider="custom"))
+    authority.run(_mutate(authority, chat, "reasoning", effort="minimal"))
+    make_default(own, model="its-own", provider="custom", reasoning_effort="low")
+    assert ask(chat) == ("picked", "minimal") == _next(authority, chat)
+    authority.run(_mutate(authority, chat, "model", model="reset"))
+    assert ask(chat) == ("its-own", "minimal")
 
 
 def test_an_agents_own_provider_is_asked_with_its_own_key(persona_turns, agents):  # noqa: F811
     """The profile's address and key stay with the profile's provider; the agent's is its install's entry."""
-    authority, model, _persona = persona_turns
-    own, other, ask, make_default = agents
+    authority, _model, _persona = persona_turns
+    own, other, new, _ask, make_default = agents
     named = _Model()
     (Path(os.environ["HERMES_HOME"]) / "config.yaml").write_text(_named(named), encoding="utf-8")
     authority.identity = _owner()
-    chat, _ = ask(own)
-    beside, _ = ask(other)
+    chat, beside = new(own), new(other)
 
     make_default(own, model="named-model", provider="custom:named")
     assert _runs_on(named)(authority, chat) == ("named-model", "Bearer named-key")
-    assert _runs_on(model)(authority, beside)[0] == "test-model"
     named.close()
 
     make_default(own, model="routed-model", provider="openrouter")  # upstream asks a block's own address with its key
     policies = local_adapter_map(authority.held["authority"])[Platform.LOCAL].policies
 
-    def runs_on():
+    def runs_on(chat=chat):
         return policies[chat].effective(authority.held["authority"])[0]["model"]
 
+    assert (runs_on(beside)["provider"], runs_on(beside)["default"]) == ("custom", "test-model")
     block = runs_on()
     assert (block["provider"], block["default"]) == ("openrouter", "routed-model")
     assert not {"base_url", "api_key"} & set(block)
