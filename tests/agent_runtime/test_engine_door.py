@@ -241,7 +241,10 @@ def _converse(monkeypatch, fails):
 
     said = b'{"output": {"message": {"role": "assistant", "content": [{"text": "hi"}]}}, "stopReason": "end_turn"}'
     _aws_keys(monkeypatch)
-    client = bedrock_adapter._new_client(boto3, "bedrock-runtime", "us-east-1", None)
+    monkeypatch.setattr(bedrock_adapter, "_require_boto3", lambda: boto3)
+    bedrock_adapter.reset_client_cache()
+    client = bedrock_adapter._get_bedrock_runtime_client("us-east-1")
+    assert client is bedrock_adapter._get_bedrock_runtime_client("us-east-1")
     client.meta.events.register("before-send", lambda request, **_: AWSResponse(
         request.url, 403 if fails else 200, {"content-type": "application/json"}, Body(b"{}" if fails else said)))
     client.converse(modelId="m", messages=[{"role": "user", "content": [{"text": "hi"}]}])
@@ -280,8 +283,13 @@ def test_an_engine_ran_only_once_it_finished_real_work_here(engines, monkeypatch
     """Eternia removes the older copy on this word, so what is held, checked, imported or refused must not say it.
 
     MUTATION: say it before the result, for a refusal, of a pack that is not on the path, or each time: each reddens."""
+    from agent_runtime.providers import tell_engine_changes
+
     told = []
     monkeypatch.setattr(engine_door, "listeners", [])
+    for _ in range(2):  # as each process that serves chats does as it starts, once for each agent
+        tell_engine_changes()
+    engine_door.listeners.clear()
     site = engines.install(pack, {"w_engine.py": ""})
     _hand_in(monkeypatch, site)
     work(monkeypatch, fails=False)

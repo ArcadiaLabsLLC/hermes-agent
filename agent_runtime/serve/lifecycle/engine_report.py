@@ -20,8 +20,8 @@ ENGINES_CONTRACT = 1
 
 
 def engines_in_use(home: Path) -> dict[str, Any]:
-    """``{contract, processes: [{process, this_install, answered, restarts_when_idle, engines, problems, ran}]}``. The chats' process is
-    left out when none runs. ``this_install`` is None when it cannot be told, ``engines`` when it did not say them (an
+    """``{contract, processes: [{process, this_install, answered, restarts_when_idle, engines, problems, ran}]}``.
+    The chats' process is left out when none runs. ``this_install`` is None when it cannot be told, ``engines`` when it did not say them (an
     older one, or one without Eternia's plugin). ``restarts_when_idle``: once nothing runs in it, it leaves by itself for
     one with the current folders. ``problems``: ``{pack: why}`` of the engines it was handed and does not use:
     ``damaged``, ``held`` (being changed) or ``unverified`` (no lock file, or no catalog of its build).

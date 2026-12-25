@@ -141,7 +141,8 @@ def answering_owner(root: Path) -> _Owner | None:
                   said.get(WHOLE) is True,
                   None if folder is None else same_path(folder, project_root_str()),
                   None if env is None else engine_folders(env),
-                  (said[ENGINES], said.get(PROBLEMS) or {}, said.get(RAN) or {}) if isinstance(said.get(ENGINES), dict) else None)
+                  (said[ENGINES], said.get(PROBLEMS) or {}, said.get(RAN) or {})
+                  if isinstance(said.get(ENGINES), dict) else None)
 
 
 def _process(pid: int) -> tuple[list[str], dict[str, str] | None, str | None]:

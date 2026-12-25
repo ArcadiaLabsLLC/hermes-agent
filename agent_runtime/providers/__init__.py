@@ -169,8 +169,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "engines_here": "agent_runtime.providers.packs",
     "tell_engine_changes": "agent_runtime.providers.engine_changes",
     "tell_engines_at_the_start": "agent_runtime.providers.engine_changes",
-    "hear_engine_replies": "agent_runtime.providers.engine_changes",
-    "tells_engine_work": "agent_runtime.providers.engine_changes",
     "install_provider_dependency": "agent_runtime.providers.dependencies",
     "join_engine_packs": "agent_runtime.providers.packs",
     "memo_auth_reader": "agent_runtime.providers.pool_snapshot",
