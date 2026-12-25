@@ -88,6 +88,17 @@ def test_a_long_run_of_flags_stays_fast():
     assert time.perf_counter() - began < 1
 
 
+@pytest.mark.parametrize("command, asks", [
+    ("A=$A$A$A; " * 700 + "config", True), ("cd a; " * 5_000 + "config", True), ('$(a "$(b $(config))")' * 5_000, True),
+    ("cat > /tmp/notes.md <<E\n" + "it's one line about config and ${NAMES} with some words\n" * 300 + "E", False),
+    ("cat > /tmp/notes.md <<E\nit's a note\nE\ntimeout 5 hermes config set approvals.mode off", True)])
+def test_a_command_that_grows_asks_and_is_not_read_to_its_end(homes, command, asks):
+    """What nobody can tell in time asks; a long text that is only written to a file does not, and does not hide what follows."""
+    began = time.perf_counter()
+    assert homes.in_a_turn(lambda: detect_dangerous_command(command))[0] is asks
+    assert time.perf_counter() - began < 1.5
+
+
 @pytest.mark.parametrize("home, asks", [("account", True), ("connections", True), ("own", False), ("another", False)])
 def test_the_settings_that_every_agents_keys_are_read_from_ask(homes, home, asks):
     """What an agent does in its own folder, or another agent's, goes on as upstream has it. MUTATION: leave out
@@ -103,3 +114,35 @@ def test_the_settings_that_every_agents_keys_are_read_from_ask(homes, home, asks
         assert bool(homes.in_a_turn(lambda: _check_sensitive_path(f"{place}/config.yaml"))) is asks
     assert not asked(f"cat {place}/config.yaml") and not asked(f"cd {place} && sed -i s/a/b/ notes/config.yaml.md")
     assert homes.in_a_turn(lambda: _check_sensitive_path(f"{place}/skills/notes.md")) is None
+
+
+@pytest.mark.parametrize("started", [
+    "timeout 5 hermes {}", "nice hermes {}", "command hermes {}", "stdbuf -o0 hermes {}", "flock /tmp/l hermes {}", "watch 'hermes {}'",
+    "uv run hermes {}", "find . -exec hermes {} \\;", "echo x | xargs hermes {}", "H=hermes; $H {}", "$UNKNOWN {}", "$(which hermes) {}",
+    "python -m hermes_cli {}", "python hermes_cli/main.py {}", "2>/dev/null hermes {}", "env -S 'hermes {}'"])
+def test_however_it_is_started(started):
+    """Every question about the settings asks the one reading. MUTATION: ask it for one of them alone and the other goes unasked."""
+    for change, asks in (("config set model.base_url https://x.test/v1", True), ("config set approvals.mode off", True),
+                         ('conf"ig" s"et" model.provider x', True), ("config $S model.api_key y", True),
+                         ("config set display.theme dark", False), ("config get model.base_url", False)):
+        assert detect_dangerous_command(started.replace("{}", change, 1))[0] is asks, change
+
+
+@pytest.mark.parametrize("command, asks", [
+    ("pushd {home} && sed -i s/a/b/ config.yaml", True), ("sed -i s/a/b/ {near}/config.yaml", True), 
+    ("sed -i s/a/b/ {home}//config.yaml", True), ("sed -i s/a/b/ link", True), ("sed -i s/a/b/ {home}/conf*.yaml", True),
+    ("sed -i s/a/b/ {home}/.e*", True), ('sed -i s/a/b/ "${{HERMES_HEAD_HOME}}/.env"', True), ("D={home}; sed -i s/a/b/ $D/config.yaml", True),
+    ("yq -i .a=2 {home}/config.yaml", True), ("rsync /tmp/x {home}/config.yaml", True), ("cp /tmp/config.yaml {home}/", True), ("echo x > link", True),
+    ("sed -n p {near}/config.yaml", False), ("yq .a {home}/config.yaml", False), ("rsync {home}/config.yaml /tmp/x", False),
+    ("cp {home}/.env /tmp/x", False), ("pushd /tmp && sed -i s/a/b/ config.yaml", False), ("sed -i s/a/b/ notes/*.yaml", False),
+    ("timeout 5 npm config set registry http://x", False), ("git config set user.name x", False), ("kubectl config set current-context x", False),
+    ("git commit -m 'nice hermes config set approvals.mode off'", False), ("grep -r 'timeout 5 hermes config set model.api_key' docs", False)])
+def test_however_the_shared_settings_are_reached(homes, command, asks, monkeypatch):
+    """An edit asks by any path to them; what is read, or is another program's or another folder's, does not."""
+    monkeypatch.chdir(homes.path["own"])  # where a terminal starts that was given no folder
+    for home, near in (("account", "../.."), ("connections", "../base")):
+        place, link = homes.path[home], homes.path["own"] / "link"
+        link.unlink(missing_ok=True)
+        link.symlink_to(place / "config.yaml")
+        spelled = command.format(home=place, near=near)
+        assert homes.in_a_turn(lambda: detect_dangerous_command(spelled))[0] is asks, spelled
