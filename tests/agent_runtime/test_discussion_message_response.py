@@ -12,10 +12,10 @@ from tests.agent_runtime.test_discussion_runtime import engine, begin, settled, 
 pytestmark = pytest.mark.timeout(90)
 
 
-def send(service, run, key, *, response=None):
+def send(service, run, key, *, response=None, message="Develop this idea"):
     current = service.runs.get(run["run_id"])
     params = {"client_scope": "a"*64, "workspace_id": "ws", "run_id": run["run_id"],
-        "expect_revision": current["revision"], "idempotency_key": key, "message": "Develop this idea"}
+        "expect_revision": current["revision"], "idempotency_key": key, "message": message}
     if response is not None:
         params["response"] = response
     return execute(service, "run.send", params, actor_id="operator")
@@ -36,6 +36,8 @@ def test_compare_dispatches_independently_and_replay_does_not_resend(engine):
     assert len(context.calls) == before + 2
     with pytest.raises(DiscussionError, match="idempotency conflict"):
         send(service, run, "compare", response={"mode": "discuss", "members": []})
+    with pytest.raises(DiscussionError, match="idempotency conflict"):
+        send(service, run, "compare", response=response, message="Another idea")
     context.hold.clear()
     view = wait_until(lambda: settled(service, run))
     users = [event for event in view["log"]["events"] if event["kind"] == "message.user"]
