@@ -147,8 +147,13 @@ def test_a_provider_that_is_switched_off_helps_nobody(held, home):
         held.save("own", config)
         assert held.in_a_turn(_helper) is None
     # Without a choice the next provider with a key helps.
-    held.save("connections", "providers:\n  deepseek:\n    enabled: false\n", **{KEY: "shared-key", "GEMINI_API_KEY": "geminis-key"})
-    assert held.in_a_turn(_helper)[1] == "geminis-key"
+    held.save("connections", "providers:\n  deepseek:\n    enabled: false\n", **{KEY: "shared-key", "KILOCODE_API_KEY": "the-nexts-key"})
+    assert held.in_a_turn(_helper)[1] == "the-nexts-key"
+    held.save("connections", "providers:\n  deepseek:\n    enabled: false\n")
+    (held.path[home] / "auth.json").write_text(json.dumps(
+        {"version": 1, "providers": {}, "credential_pool": {"deepseek": [STORED]}}), encoding="utf-8")
+    held.save("own", HELPER)
+    assert held.in_a_turn(_helper) is None
 
 
 @pytest.mark.parametrize("before, after", [(HELPER, HELPER + f"    base_url: '{ELSE}'\n"),
