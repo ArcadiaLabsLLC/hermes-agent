@@ -25,6 +25,7 @@ _ADDRESS = ("base_url", "baseUrl", "url", "api")
 _SECRET = ("api_key", "key_env", "api_key_env", "key_cmd")
 _DEFINITIONS = ("providers", "custom_providers", "model_catalog")
 _STANDS_IN = re.compile(r"(CONNECTIONS|ACCOUNT)__(.+)")  # a key's name with the home it is read in (``standing_in``)
+_THE_COPY = "account_folder"  # among the sources upstream leaves out: the copy of a sign-in or key in that folder
 _VARIABLES = {"OPENROUTER_API_KEY": "openrouter"}  # upstream's registry leaves this provider out
 
 
@@ -119,6 +120,31 @@ def switched_off(provider: str) -> bool:
         return shared.is_off(provider)
     return (bound := bound_home()) is not None and any(
         name == _provider_name(provider) and entry.get("enabled") is False for name, entry in _provider_entries(_yaml(bound)))
+
+
+def end_in_both_homes(provider: str) -> None:
+    """What was signed out of or removed in Connections is over for every agent, though the account folder has a copy: the
+    copy stays, for whoever uses that folder without Eternia, and Connections answers for the provider from here on."""
+    from hermes_cli.auth import suppress_credential_source
+
+    if own_serve_home() is not None:
+        suppress_credential_source(provider, _THE_COPY)
+
+
+def ended_in(home: Path) -> frozenset[str]:
+    """The providers :func:`end_in_both_homes` was asked for in *home*. A later sign-in or key there is used all the same."""
+    from agent_runtime.upstream_doors import load_auth_store
+
+    marked = load_auth_store(home / "auth.json").get("suppressed_sources")
+    return frozenset(_provider_name(name) for name, sources in (marked.items() if isinstance(marked, dict) else ()) if _THE_COPY in (sources or ()))
+
+
+def own_serve_home() -> Path | None:
+    """Connections' home, when it is Eternia's own serve that reads and not an agent's turn."""
+    from hermes_constants import get_default_hermes_root, get_hermes_home
+
+    home = get_hermes_home().resolve()
+    return home if bound_home() is None and connections_home(get_default_hermes_root()) == home else None
 
 
 def bound_home() -> Path | None:

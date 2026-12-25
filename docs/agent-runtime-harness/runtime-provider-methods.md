@@ -197,7 +197,9 @@ driver's text.
 **refresh** — `{contract, provider, credential, refreshed: true}`. With several rows `credential` is needed.
 
 **signout** — `{contract, provider, was_signed_in, signed_in, env_tokens: [{variable, files}]}`. When the config had this
-provider selected, `model.provider` goes back to `auto`. `env_tokens` names what sign-out cannot clear: a variable some
+provider selected, `model.provider` goes back to `auto`. A copy of the sign-in in the account folder stays there, but no agent of
+Eternia uses it any more and Connections does not list it, until a sign-in or key is saved in Connections again; the same after
+`credential.remove`. `env_tokens` names what sign-out cannot clear: a variable some
 `.env` under the root still sets (files relative to the root), which fills the pool again at the next load.
 
 **env_token.remove** — `{contract, provider, variable, removed_from, signed_in, env_tokens}`. `variable` must be one

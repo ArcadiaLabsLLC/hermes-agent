@@ -59,6 +59,52 @@ def test_what_is_removed_in_connections_does_not_come_back_from_the_account_fold
     assert homes.ask().startswith(f"{label} ") and "has no key or sign-in that works here" in homes.ask()
 
 
+def _left_in(home, shape):
+    """A sign-in or key named after the folder *home*, as its provider keeps it."""
+    provider, kind = shape.split()
+    token = f"sk-ant-oat01-{home.name}" if provider == "anthropic" else home.name
+    if kind == "file":
+        (home / ".anthropic_oauth.json").write_text(json.dumps(
+            {"accessToken": token, "refreshToken": home.name, "expiresAt": 4_102_444_800_000}), encoding="utf-8")
+        return
+    grant = {"auth_type": "oauth", "refresh_token": home.name, "expires_at_ms": 4_102_444_800_000} if kind == "sign-in" else {"auth_type": "api_key"}
+    row = {"id": home.name, "label": home.name, "priority": 0, "source": "manual", "access_token": token, **grant}
+    (home / "auth.json").write_text(json.dumps({"version": 1, "providers": {}, "credential_pool": {provider: [row]}}), encoding="utf-8")
+
+
+@pytest.mark.parametrize("found_in, shape", [("both", "openai-codex sign-in"), ("both", "xai-oauth sign-in"), ("both", "anthropic sign-in"),
+                                             ("both", "deepseek key"), ("account", "anthropic file"), ("account", "deepseek key")])
+def test_a_sign_out_in_connections_ends_the_accounts_copy_too(homes, shape, found_in):
+    """The copy itself stays, and a new sign-in in Connections is used."""
+    from agent.auxiliary_client import _get_cached_client
+    from agent_runtime.install_roots import process_home_scope
+    from agent_runtime.rpc_methods import provider as connections
+
+    provider = shape.split()[0]
+    account, base = homes.path["account"], homes.path["connections"]
+    homes.save("own", f"model:\n  provider: {provider}\n  default: m\n")
+    _left_in(account, shape)
+    if found_in == "both":
+        _left_in(base, shape)
+    assert homes.ask()[1].endswith(base.name if found_in == "both" else account.name)
+    before = {path.name: path.read_bytes() for path in account.iterdir() if path.is_file()}
+    if helped := (found_in, shape) == ("account", "deepseek key"):
+        homes.save("own")
+        assert homes.in_a_turn(lambda: _get_cached_client("auto")[0])
+    with process_home_scope(base):
+        if shape == "deepseek key" and found_in == "both":
+            assert connections._runtime_provider_credential_remove(1, {"provider": provider, "credential": base.name})["result"]["removed"]
+        else:
+            assert connections._runtime_provider_signout(1, {"provider": provider})["result"]["signed_in"] is False
+    # MUTATION: leave ``ended_in`` out of ``_row_identities`` and a helper goes on with the client it had.
+    assert not helped or homes.in_a_turn(lambda: _get_cached_client("auto")[0]) is None
+    homes.save("own", f"model:\n  provider: {provider}\n  default: m\n")
+    assert "has no key or sign-in that works here" in homes.ask()
+    assert before.items() <= {path.name: path.read_bytes() for path in account.iterdir() if path.is_file()}.items()
+    _left_in(base, shape.replace("file", "sign-in"))
+    assert homes.ask()[1].endswith(base.name)
+
+
 def test_a_removed_key_stops_no_other_provider_that_shares_its_name(homes):
     homes.save("account", DASHSCOPE_API_KEY="accounts")
     (homes.path["connections"] / "auth.json").write_text(json.dumps(
