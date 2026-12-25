@@ -82,7 +82,7 @@ Missing SDKs:
 - ``dependency_error``: the typed refusal a turn gets before its first token when a provider SDK or chat model is
   missing.
 - ``engine_changes``: says once for each change that an engine is left out or used again, or that a new chats' process
-  has its own.
+  has its own, and hears from a provider's code that its engine worked.
 - ``packs``: the provider SDK packs the bundled Eternia Harness downloads instead of shipping, their sizes and
   their activation.
 

@@ -119,7 +119,7 @@ def test_a_second_copy_of_an_engine_is_refused_before_anything_changes(bundled):
     assert (refused.value.reason, refused.value.data) == ("pack_copy_in_use", {"pack": "speech"})
     assert (sys.path, os.environ[ENGINE_PACKS_ENV]) == before
     assert provider_packs.activate_pack(str(first))["activated"] is False
-    assert provider_packs.engines_here() == ({"speech": str(first)}, {})
+    assert provider_packs.engines_here() == ({"speech": str(first)}, {}, {})
 
 
 def test_of_two_copies_handed_in_at_a_start_only_the_first_counts(bundled, monkeypatch):
@@ -127,7 +127,7 @@ def test_of_two_copies_handed_in_at_a_start_only_the_first_counts(bundled, monke
     other = bundled.install("provider-vertex", {"w_vertex.py": ""})
     monkeypatch.setenv(ENGINE_PACKS_ENV, os.pathsep.join(map(str, (first, again, other))))
     provider_packs.join_engine_packs()
-    assert provider_packs.engines_here() == ({"speech": str(first), "provider-vertex": str(other)}, {})
+    assert provider_packs.engines_here() == ({"speech": str(first), "provider-vertex": str(other)}, {}, {})
     assert os.environ[ENGINE_PACKS_ENV] == os.pathsep.join(map(str, (first, other)))  # what a child gets
 
 

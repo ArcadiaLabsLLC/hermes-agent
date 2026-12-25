@@ -142,7 +142,9 @@ A process keeps the folder it has: another copy of the same pack is refused `pac
 handed two takes the first and passes only that one on. The way to a repaired copy is a restart of the serve; the
 session owner then follows by itself once idle (below). `runtime.engines.in_use` (this machine's console alone) answers, for
 the serve and for the chats' process, the folder each really uses a pack from, and in `problems` each pack it was handed
-and leaves out (`agent_runtime/serve/lifecycle/engine_report.py`). When that answer changes, a subscriber of
+and leaves out (`agent_runtime/serve/lifecycle/engine_report.py`). `ran` names the folders whose pack finished real
+work in that process: a sound made, a take transcribed, a token given out, a reply received. Held, checked or imported is
+not enough, and work that fails does not count (`engine_door.did_work`). When that answer changes, a subscriber of
 `runtime.lists.subscribe` hears `engines` once; also when another process of the chats has taken over with engines of its
 own, as soon as that one is whole and can be asked.
 

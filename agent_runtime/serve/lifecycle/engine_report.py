@@ -20,11 +20,13 @@ ENGINES_CONTRACT = 1
 
 
 def engines_in_use(home: Path) -> dict[str, Any]:
-    """``{contract, processes: [{process, this_install, answered, restarts_when_idle, engines, problems}]}``. The chats' process is
-    left out when none runs. ``this_install`` is None when it cannot be told, ``engines`` when it did not say them (an
+    """``{contract, processes: [{process, this_install, answered, restarts_when_idle, engines, problems, ran}]}``.
+    The chats' process is left out when none runs. ``this_install`` is None when it cannot be told, ``engines`` when it did not say them (an
     older one, or one without Eternia's plugin). ``restarts_when_idle``: once nothing runs in it, it leaves by itself for
     one with the current folders. ``problems``: ``{pack: why}`` of the engines it was handed and does not use:
-    ``damaged``, ``held`` (being changed) or ``unverified`` (no lock file, or no catalog of its build)."""
+    ``damaged``, ``held`` (being changed) or ``unverified`` (no lock file, or no catalog of its build).
+    ``ran``: ``{pack: folder}`` of those that finished real work in it since it started: a sound made, a take transcribed,
+    a token given out, a reply received."""
 
     rows = [_row("serve", this_install=True, restarts=False, uses=engines_here())]
     chats = _chats(home)
@@ -32,10 +34,10 @@ def engines_in_use(home: Path) -> dict[str, Any]:
 
 
 def _row(process: str, *, this_install: bool | None, restarts: bool,
-         uses: tuple[dict[str, str], dict[str, str]] | None) -> dict[str, Any]:
-    engines, problems = uses or (None, None)
+         uses: tuple[dict[str, str], dict[str, str], dict[str, str]] | None) -> dict[str, Any]:
+    engines, problems, ran = uses or (None, None, None)
     return {"process": process, "this_install": this_install, "answered": engines is not None,
-            "restarts_when_idle": restarts, "engines": engines, "problems": problems}
+            "restarts_when_idle": restarts, "engines": engines, "problems": problems, "ran": ran}
 
 
 def _chats(home: Path) -> dict[str, Any] | None:

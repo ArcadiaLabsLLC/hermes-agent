@@ -149,12 +149,13 @@ def join_engine_packs() -> None:
         logger.exception("no engine pack is used in this process")
 
 
-def engines_here() -> tuple[dict[str, str], dict[str, str]]:
-    """``({pack: folder}, {pack: why it is left out})`` of this process: the ``site-packages`` it holds and imports each
-    engine pack from, and those it was handed and does not use (``damaged``, ``held``, ``unverified``)."""
+def engines_here() -> tuple[dict[str, str], dict[str, str], dict[str, str]]:
+    """``({pack: folder}, {pack: why it is left out}, {pack: folder})`` of this process: the ``site-packages`` it holds and
+    imports each engine pack from, those it was handed and does not use (``damaged``, ``held``, ``unverified``), and the
+    folders whose pack finished real work here."""
     left_out = engine_door.problems()
     # MUTATION: name them all and test_an_owner_says_the_engine_folder_it_uses reads the damaged one as used.
-    return {pack: site for pack, site in engine_door.folders().items() if pack not in left_out}, left_out
+    return {pack: site for pack, site in engine_door.folders().items() if pack not in left_out}, left_out, engine_door.ran()
 
 
 def engine_folders(env: Mapping[str, str]) -> frozenset[str]:
