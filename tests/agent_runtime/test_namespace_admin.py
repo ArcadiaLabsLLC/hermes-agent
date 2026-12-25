@@ -419,6 +419,44 @@ def test_a_move_that_keeps_its_source_leaves_it_whole(base: Path, tmp_path: Path
         **json.loads(before["namespace.json"]), "former_roots": [str(item.root)]}
 
 
+def test_a_removal_names_the_copies_a_move_kept(base: Path, tmp_path: Path):
+    """What five moves left behind is named by the removal, stays named after a new start in the empty folder, and goes one
+    by one, each only when asked for by name."""
+    env, places = _env(base), [tmp_path / f"disk{n}" for n in range(5)]
+    ensure_manifest(ns.layout(ACCT, env))
+    olds = [str(ns.layout(ACCT, env).root)]
+    for place in places:
+        (Path(olds[-1]) / "chats.txt").write_text("words\n", encoding="utf-8")
+        olds.append(admin.move(ACCT, str(place), env, serve=SERVE, keep=True)["root"])
+        env["HERMES_NAMESPACES_DIR"] = str(place)
+    now, stranger = Path(olds.pop()), tmp_path / "other" / ACCT
+    stranger.mkdir(parents=True)
+    (stranger / "namespace.json").write_text(json.dumps({"id": ACCT}), encoding="utf-8")
+    (Path(olds[1]) / "namespace.json").write_text(json.dumps({"id": "acct-ffffffffffffffff"}), encoding="utf-8")
+    delete = partial(admin.delete, ACCT, env, serve=SERVE)
+
+    assert sorted(delete()["copies"]) == sorted([olds[0], *olds[2:]])  # the one that is another account's now is not named
+    assert _files(now) == {"namespace.json"} and all((Path(old) / "chats.txt").is_file() for old in olds)
+    assert _refused(partial(delete, copy=str(stranger))) == _refused(partial(delete, copy=str(now))) == "namespace_containment"
+    assert delete(copy=olds[1])["gone"] and (Path(olds[1]) / "chats.txt").is_file()
+
+    handle = _hold_lock(ns.layout(ACCT, {**env, "HERMES_NAMESPACES_DIR": str(Path(olds[2]).parent)}))
+    try:
+        assert _refused(partial(delete, copy=olds[2])) == "namespace_busy"
+    finally:
+        unlock(handle)
+        handle.close()
+    Path(olds[3]).rename(tmp_path / "by hand")
+    answer = delete(copy=olds[3])
+    assert answer["gone"] and sorted(answer["copies"]) == sorted([olds[0], olds[2], olds[4]])
+    (now / "chats.txt").write_text("a new start\n", encoding="utf-8")
+    for old in (olds[0], olds[2], olds[4]):
+        left = delete(copy=old)["copies"]
+        assert old not in left and not Path(old).exists()
+    assert left == [] and (now / "chats.txt").is_file() and (stranger / "namespace.json").is_file()
+    assert "copies" not in delete() and not now.exists()
+
+
 def test_a_move_says_so_when_the_old_folder_stays(base: Path, tmp_path: Path, monkeypatch):
     """The copy is whole and checked, then a file of the old folder can not go: the move is done and says what stayed; the
     rest goes with ``delete``."""

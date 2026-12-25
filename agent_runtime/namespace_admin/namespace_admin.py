@@ -211,22 +211,77 @@ def reset(ns_id: str, env: Mapping[str, str], *, serve: ServeEvidence) -> dict[s
     with _nobody_in(item, serve) as held:
         _empty(item.root, held | {item.manifest_path})
     _let_go(item, held)
-    origin = namespace_origin(_namespace_manifest(item), item.id)  # a reset keeps what kind of namespace it is
-    write_manifest(item.manifest_path, stamped({"schema": 1, "id": item.id, "created_at": _now(), "reset_at": _now(),
-                                     "origin": origin}))
+    _start_over(item)
     reply = {"ok": True, "verb": "reset", "id": item.id, "root": str(item.root)}
     return reply if made else {**reply, "made_now": True}
 
 
-def delete(ns_id: str, env: Mapping[str, str], *, serve: ServeEvidence) -> dict[str, Any]:
-    """Remove a namespace from the disk (Q10: the explicit action or an erasure signal, never sign-out)."""
+def _start_over(item: Layout) -> None:
+    """The manifest of an emptied namespace: what kind it is, and where it lived before, whose folders may still be there."""
+    record = _namespace_manifest(item)
+    former = (record or {}).get(FORMER_ROOTS_KEY)
+    write_manifest(item.manifest_path, stamped({
+        "schema": 1, "id": item.id, "created_at": _now(), "reset_at": _now(), "origin": namespace_origin(record, item.id),
+        **({FORMER_ROOTS_KEY: former} if former else {})}))
+
+
+def delete(ns_id: str, env: Mapping[str, str], *, serve: ServeEvidence, copy: str | None = None) -> dict[str, Any]:
+    """Remove a namespace from the disk (Q10: the explicit action or an erasure signal, never sign-out).
+
+    ``copies`` in the answer are the older folders of this namespace that a move kept and that still are there. None of
+    them goes unasked: *copy* names the one to remove, instead of the namespace. While one is left the namespace's folder
+    stays with its manifest alone, which holds the list, so it can be asked for later."""
     _refuse_own(validate_id(ns_id), env)
     item = existing_namespace(ns_id, env)
+    if copy is not None:
+        return _delete_copy(item, copy, env, serve)
+    origin = namespace_origin(_namespace_manifest(item), item.id)
     with _nobody_in(item, serve) as held:
         _empty(item.root, held | {item.manifest_path})
-    origin = namespace_origin(_namespace_manifest(item), item.id)
-    _rm(item.root)
-    return {"ok": True, "verb": "delete", "id": item.id, "origin": origin, "root": str(item.root)}
+    copies = _copies(item, env)
+    # MUTATION: remove it all the same and test_a_removal_names_the_copies_a_move_kept can remove none of them.
+    if copies:
+        _let_go(item, held)
+        _start_over(item)
+    else:
+        _rm(item.root)
+    return {"ok": True, "verb": "delete", "id": item.id, "origin": origin, "root": str(item.root),
+            **({"copies": list(copies)} if copies else {})}
+
+
+def _former(item: Layout) -> set[str]:
+    """Each folder the namespace's own manifest says it moved out of, links followed."""
+    named = (_namespace_manifest(item) or {}).get(FORMER_ROOTS_KEY)
+    return {os.path.realpath(name) for name in named if isinstance(name, str)} if isinstance(named, list) else set()
+
+
+def _copies(item: Layout, env: Mapping[str, str]) -> dict[str, Layout]:
+    """The former folders that still hold this namespace, by path. One that is gone, or that holds something else now, is
+    none: its manifest has to name the same namespace."""
+    found = {}
+    for root in sorted(_former(item) - {os.path.realpath(item.root)}):
+        try:
+            there = layout(item.id, {**env, DIR_ENV: os.path.dirname(root)}, long_paths=True)
+        except NamespaceRefused:
+            continue
+        # MUTATION: skip the manifest and test_a_removal_names_the_copies_a_move_kept names another account's folder.
+        if there.root == Path(root) and _namespace_manifest(there) is not None:
+            found[root] = there
+    return found
+
+
+def _delete_copy(item: Layout, copy: str, env: Mapping[str, str], serve: ServeEvidence) -> dict[str, Any]:
+    root = os.path.realpath(copy)
+    # MUTATION: take any folder and test_a_removal_names_the_copies_a_move_kept loses one that is not on the list.
+    if root not in _former(item):
+        raise NamespaceRefused(Reason.CONTAINMENT, f"{copy} is no former folder of namespace {item.id!r}; nothing removed")
+    there = _copies(item, env).get(root)
+    if there is not None:
+        with _nobody_in(there, serve) as held:
+            _empty(there.root, held | {there.manifest_path})
+        _rm(there.root)
+    return {"ok": True, "verb": "delete", "id": item.id, "root": root, "copies": list(_copies(item, env)),
+            **({} if there else {"gone": True})}
 
 
 def _move_destination(item: Layout, to_dir: str, env: Mapping[str, str]) -> Layout:

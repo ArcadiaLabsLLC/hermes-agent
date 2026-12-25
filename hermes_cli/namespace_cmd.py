@@ -27,6 +27,9 @@ when it ran — a refusal of the asked id rides its ``refusal`` field); exit 2: 
   this process's own namespace. ``reset`` also takes a lane folder hermes never made a namespace of (no
   ``namespace.json``, directly under the namespaces dir), empties it and writes a fresh manifest
   (``made_now``), so the one-time seed can follow (RT-QA-LANE-FOLDER-NEITHER-SEEDABLE-NOR-RESETTABLE).
+  ``delete`` answers in ``copies`` the older folders ``move --keep`` left that are still there, and removes none of them;
+  ``delete <id> --copy <folder>`` removes one of them and nothing else (``gone``: it was not there any more), and refuses
+  a folder the namespace never moved out of.
 
 ``seed`` is Developer Edition only (owner 2026-10-19): on the bundled
 edition it refuses ``namespace_dev_only`` (exit 2, nothing touched) and its modules are not in
@@ -145,7 +148,7 @@ _RUNNERS = {
     "list": lambda args: _admin().list_namespaces(os.environ, serve=serve_evidence()),
     "seed": lambda args: _seed(args),
     "reset": lambda args: _admin().reset(args.id, os.environ, serve=serve_evidence()),
-    "delete": lambda args: _admin().delete(args.id, os.environ, serve=serve_evidence()),
+    "delete": lambda args: _admin().delete(args.id, os.environ, serve=serve_evidence(), copy=args.copy),
     "move": lambda args: _admin().move(args.id, args.to, os.environ, serve=serve_evidence(), keep=args.keep,
                                        steps=move_steps()),
 }
@@ -164,8 +167,11 @@ def _namespace_parser() -> argparse.ArgumentParser:
                       help="print the plan (copied / skipped with reason / borrowed) and write nothing")
     seed.add_argument("--with-memories", action="store_true",
                       help="also copy each home's memories/ (the owner's own reseed; acct- namespaces only)")
-    for verb in ("reset", "delete"):
-        verbs.add_parser(verb, help=f"{verb} a namespace (refused while a serve holds it)").add_argument("id")
+    reset, delete = (verbs.add_parser(verb, help=f"{verb} a namespace (refused while a serve holds it)")
+                     for verb in ("reset", "delete"))
+    reset.add_argument("id")
+    delete.add_argument("id")
+    delete.add_argument("--copy", help="remove this older folder of the namespace, one that `copies` named, and nothing else")
     move = verbs.add_parser("move", help="move a namespace into another namespaces dir (refused while a serve holds it)")
     move.add_argument("id")
     move.add_argument("--to", required=True, help="the absolute namespaces dir to move it into")
