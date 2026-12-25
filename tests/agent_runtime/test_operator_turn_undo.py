@@ -187,7 +187,8 @@ def test_a_reply_to_a_helpers_result_is_a_turn_of_its_own(tmp_path, monkeypatch)
     from agent_runtime.chat_undo.operator_history import displayed_reply_boundary
 
     target = fixture(tmp_path / "home", monkeypatch, "Amelia")
-    said = [("mine", "user", None), ("mine", "assistant", None), ("ended", "user", "process_complete"),
+    # Behind a new chat's first answer a messaging app's owner writes what the chat runs on: no part of the turn.
+    said = [("mine", "user", None), ("mine", "assistant", None), ("mine", "session_meta", None), ("ended", "user", "process_complete"),
             ("helper", "user", "async_delegation_complete"), ("helper", "assistant", None),
             ("next", "user", None), ("next", "tools", None), ("during", "user", "internal_notification"),
             ("next", "assistant", None)]

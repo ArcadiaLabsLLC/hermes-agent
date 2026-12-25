@@ -312,7 +312,7 @@ def test_a_guests_chat_is_not_branched_and_the_owners_own_becomes_a_normal_chat(
     from agent_runtime.install_roots import ensure_install_identity, roots
     from agent_runtime.chats import chat_in, row_metadata
     from tests.agent_runtime.office_seed import seed_workspace_record
-    from tests.agent_runtime.test_authority_branch_from_here import _branch
+    from tests.agent_runtime.test_authority_branch_from_here import _branch, _opened
     from tests.agent_runtime.test_authority_chat_verbs import CONVERSATION, _call, _reason
     from tests.agent_runtime.test_authority_turn_requester import _mutate, _owner
 
@@ -336,6 +336,8 @@ def test_a_guests_chat_is_not_branched_and_the_owners_own_becomes_a_normal_chat(
     branch, sent = _branch(desk.owner, named, chat, "more of them", "before_user_message"), len(desk.app.sent)
     assert desk.owner.turn("go on", session_id=branch).outcome == "completed" and len(desk.app.sent) == sent
     made = _in(desk.home, lambda: chat_in(authority_persistence(desk.owner.held["authority"]), branch))
+    first = _branch(desk.owner, named, chat, "words of Ana", "after_reply")
+    assert [row["content"] for row in desk.owner.run(_opened(desk.owner, first))["messages"]] == ["words of Ana", "hello"]
     assert not made.from_an_app and not [key for key in row_metadata(made.root) if key.startswith("channel_")]
 
 

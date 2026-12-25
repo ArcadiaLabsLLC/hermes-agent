@@ -109,9 +109,11 @@ def displayed_reply_boundary(db, tip, row_id=None, client_message_id=None):
 
     if row_id is None:
         client_message_id = stored_turn_id(db, client_message_id)
-    rows = conversation_messages(
+    # The marker a messaging app's owner writes behind a new chat's first answer (its model and tools) ends no turn.
+    # MUTATION: keep it and test_a_reply_to_a_helpers_result_is_a_turn_of_its_own reads an unfinished reply.
+    rows = [row for row in conversation_messages(
         db, tip, ConversationRequest(include_row_ids=True, view=TranscriptView.DISPLAY, include_lineage=True)
-    )
+    ) if row.get("role") != "session_meta"]
     # MUTATION: start at the person's messages alone and test_a_reply_to_a_helpers_result_is_a_turn_of_its_own reddens.
     starts = [i for i, row in enumerate(rows) if user_originated_turn_view(row) is not None or _starts_by_itself(rows, i)]
     matches = []
