@@ -71,7 +71,7 @@ def _kept(own: Path | None = None) -> _Kept:
     bound, own = bound_home(), (own or get_hermes_home()).resolve()
     if bound is None:
         return _Kept()
-    held, asked_for = _HELD.get(), ("kept", own, bound, *(_stamp(own / name) for name in ("config.yaml", ".env")))
+    held, asked_for = _HELD.get(), ("kept", own, bound, *_stamps(own))
     # MUTATION: leave the stamps out and "an address written while the turn runs" gets the shared key.
     if held is not None and asked_for in held:
         return held[asked_for]
@@ -146,6 +146,21 @@ def without_a_shared_key_elsewhere(resolve: Callable[..., tuple[Any, Any]]) -> C
     return checked
 
 
+def named_with_the_setup(cache_key: Callable[..., tuple]) -> Callable[..., tuple]:
+    """*cache_key*, the name upstream keeps a helper's client under for as long as the process runs, with the state of the
+    setups it was made from: a switch, a key or an address that is changed since makes a new one."""
+    @functools.wraps(cache_key)
+    def named(*args: Any, **kwargs: Any) -> tuple:
+        from hermes_constants import get_hermes_home
+
+        if (bound := bound_home()) is None:
+            return cache_key(*args, **kwargs)
+        _shared, homes = _homes(get_hermes_home().resolve(), bound)
+        # MUTATION: leave these out and a provider that is switched off goes on helping with the client it had.
+        return (*cache_key(*args, **kwargs), *_stamps(get_hermes_home().resolve(), *homes))
+    return named
+
+
 def _keyed(home: Path, key: str, addresses: list[_Address]) -> tuple[set[str], set[str], list[str]]:
     """What *key* is in *home*: the providers it is of, the variables it is under, the addresses it is written beside."""
     from agent_runtime.upstream_doors import load_auth_store
@@ -158,11 +173,13 @@ def _keyed(home: Path, key: str, addresses: list[_Address]) -> tuple[set[str], s
     return names, variables, [address.url for address in addresses if address.key == key]
 
 
-def _stamp(path: Path) -> tuple[int, int] | None:
-    try:
-        return (found := path.stat()).st_mtime_ns, found.st_size
-    except OSError:
-        return None
+def _stamps(*homes: Path) -> Iterator[tuple[int, int] | None]:
+    """The date and size of each home's two setup files."""
+    for path in (home / name for home in homes for name in ("config.yaml", ".env")):
+        try:
+            yield (found := path.stat()).st_mtime_ns, found.st_size
+        except OSError:
+            yield None
 
 
 def _texts(held: Any) -> Iterator[str]:

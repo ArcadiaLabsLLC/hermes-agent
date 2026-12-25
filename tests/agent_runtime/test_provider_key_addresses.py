@@ -7,7 +7,7 @@ import json
 
 import pytest
 
-from agent.auxiliary_client import get_text_auxiliary_client, resolve_provider_client
+from agent.auxiliary_client import _get_cached_client, get_text_auxiliary_client, resolve_provider_client
 from agent.auxiliary_unavailable import ProviderNotConfiguredError
 from agent_runtime.providers import key_may_go, provider_kept
 from run_agent import AIAgent
@@ -146,6 +146,11 @@ def test_a_provider_that_is_switched_off_helps_nobody(held, home):
     for config in (HELPER, ""):
         held.save("own", config)
         assert held.in_a_turn(_helper) is None
+    # One that was kept from before is not used again.
+    held.save("connections", **{KEY: "shared-key"})
+    assert held.in_a_turn(lambda: _get_cached_client("auto")[0].api_key) == "shared-key"
+    held.save("connections", "providers:\n  deepseek:\n    enabled: false\n", **{KEY: "shared-key"})
+    assert held.in_a_turn(lambda: _get_cached_client("auto")[0]) is None
     # Without a choice the next provider with a key helps.
     held.save("connections", "providers:\n  deepseek:\n    enabled: false\n", **{KEY: "shared-key", "KILOCODE_API_KEY": "the-nexts-key"})
     assert held.in_a_turn(_helper)[1] == "the-nexts-key"
