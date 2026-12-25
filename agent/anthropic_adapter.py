@@ -654,6 +654,8 @@ def _pin_bedrock_auth(client: Any, auth: dict[str, Any], sdk_copy: Any) -> Any:
     bearer, or raises beside IAM fields) and drops ``aws_profile``. The clone is therefore built from
     a template with no auth to read, then given this client's auth (the warmer's clone, #146546).
     Unlike ``Anthropic.copy`` it also builds a new httpx client, which gets the same redirect rule."""
+    from agent_runtime.providers import hear_engine_replies  # fork seam: an engine says when it worked
+    hear_engine_replies(client._client, "provider-bedrock")
     for name, value in auth.items():
         setattr(client, name, value)
 

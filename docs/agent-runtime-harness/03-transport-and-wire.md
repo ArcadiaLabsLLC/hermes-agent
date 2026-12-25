@@ -412,7 +412,7 @@ against that account (`chat_binding/acting_account.py`): `method_not_allowed`, `
 `conversation_owner_changed`, `not_found`, `conversation_owner_unreadable`.
 
 `runtime.engines.in_use` (this computer only) lists the engine processes: `{contract, processes: [{process:
-serve | chats, this_install, answered, restarts_when_idle, engines}]}`.
+serve | chats, this_install, answered, restarts_when_idle, engines, problems, ran}]}`.
 
 ### From a device: the chat link
 

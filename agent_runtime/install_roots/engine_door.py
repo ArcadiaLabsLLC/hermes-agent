@@ -21,8 +21,8 @@ import sys
 from _thread import RLock
 
 __layer__ = "models"
-__all__ = ["BUNDLE_RECORD", "CATALOG", "ENGINE_PACKS_ENV", "LEFT_OUT", "PACK_RECORD", "catalog", "check", "enter", "folders",
-           "forget", "holder_of", "listed", "listeners", "open_door", "problems", "refusal", "there"]
+__all__ = ["BUNDLE_RECORD", "CATALOG", "ENGINE_PACKS_ENV", "LEFT_OUT", "PACK_RECORD", "catalog", "check", "did_work", "enter",
+           "folders", "forget", "holder_of", "listed", "listeners", "open_door", "problems", "ran", "refusal", "there"]
 
 #: The packs' ``site-packages`` folders, joined by ``os.pathsep``.
 ENGINE_PACKS_ENV = "HERMES_ENGINE_PACKS"
@@ -61,15 +61,15 @@ _lock = RLock()
 _packs: dict[str, _Pack] = {}
 #: ``{lock file: open file}``. One open each: on Linux and macOS a second open and close drops the first one's lock.
 _holds: dict[str, object] = {}
-#: Called, with nothing held, each time what :func:`problems` answers has changed: a pack is checked at its first use,
-#: which may be long after somebody asked.
+#: Called, with nothing held, each time what :func:`problems` or :func:`ran` answers has changed: a pack is checked at its
+#: first use, which may be long after somebody asked.
 listeners: list = []
 
 
 class _Pack:
     def __init__(self, name: str, site: str):
         self.name, self.site, self.root = name, site, os.path.dirname(site)
-        self.on_path, self.problem = False, None
+        self.on_path, self.problem, self.ran = False, None, False
         try:
             self.tops = {entry.split(".")[0] for entry in os.listdir(site)}
         except OSError:
@@ -142,6 +142,24 @@ def folders() -> dict[str, str]:
 def problems() -> dict[str, str]:
     """``{pack: why it is left out}``, of those that were asked for."""
     return {name: pack.problem for name, pack in _packs.items() if pack.problem is not None}
+
+
+def did_work(name: str) -> None:
+    """The pack ``name`` has just finished real work here: said by the code that has its result, never by one that only
+    imported it. A pack this process does not import from did nothing, whoever says so."""
+    pack = _packs.get(name)
+    if pack is None or pack.ran or not pack.on_path:
+        return
+    with _lock:
+        first, pack.ran = not pack.ran, True
+    if first:
+        for listener in listeners:
+            listener()
+
+
+def ran() -> dict[str, str]:
+    """``{pack: site-packages}`` of those that finished real work in this process."""
+    return {name: pack.site for name, pack in _packs.items() if pack.ran}
 
 
 def holder_of(module: str) -> str | None:

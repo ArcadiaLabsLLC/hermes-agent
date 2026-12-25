@@ -24,7 +24,7 @@ from agent_runtime.providers import tell_engine_changes, tell_engines_at_the_sta
 from agent_runtime.vocabulary import when_whole
 
 __layer__ = "lanes"
-__all__ = ["ENGINES", "PROBLEMS", "WHOLE", "missing_in", "missing_in_this_process", "put_on_the_owner"]
+__all__ = ["ENGINES", "PROBLEMS", "RAN", "WHOLE", "missing_in", "missing_in_this_process", "put_on_the_owner"]
 
 logger = logging.getLogger(__name__)
 
@@ -34,6 +34,8 @@ WHOLE = "eternia_whole"
 ENGINES = "eternia_engines"
 #: And ``{pack: why this process does not use it}``.
 PROBLEMS = "eternia_engine_problems"
+#: And ``{pack: folder}`` of those that finished real work in it.
+RAN = "eternia_engines_ran"
 #: And how the agents' bots on chat apps stand (``messaging.bots_here``); absent on a phone, which has none.
 BOTS = "eternia_bots"
 _FAILED = re.compile(rb"Failed to load plugin 'eternia-harness': ([^\r\n]+)")
@@ -90,8 +92,8 @@ def _tell_it_is_whole() -> None:
     @functools.wraps(identify)
     def with_the_word() -> dict[str, Any]:
         # MUTATION: answer HERMES_ENGINE_PACKS and test_an_owner_says_the_engine_folder_it_uses reads the other one.
-        engines, problems = engines_here()
-        said = {**identify(), ENGINES: engines, PROBLEMS: problems}
+        engines, problems, ran = engines_here()
+        said = {**identify(), ENGINES: engines, PROBLEMS: problems, RAN: ran}
         if runs_here("agent_runtime.messaging.platforms"):
             from agent_runtime.messaging import bots_here
 

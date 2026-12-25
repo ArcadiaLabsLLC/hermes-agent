@@ -6,7 +6,9 @@ import importlib
 import os
 import subprocess
 import sys
+from contextlib import suppress
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -171,3 +173,124 @@ def test_a_subscriber_hears_once_that_an_engine_was_left_out(engines, monkeypatc
     monkeypatch.setattr(list_changes, "_follower", threading.Thread())
     list_changes._follow(start)
     assert published == [("engines", {})] * 2
+
+
+def _speech(monkeypatch, fails):
+    from agent_runtime.speech import SpeechEngines
+
+    def sounds(_text):
+        if fails:
+            raise RuntimeError("no such voice")
+        yield 16000, b"\0\0"
+
+    list(SpeechEngines().synthesize(SimpleNamespace(synthesize=sounds), "hello"))
+
+
+def _take(monkeypatch, fails):
+    from agent_runtime.speech import SpeechEngines
+
+    def transcribe(_pcm):
+        if fails:
+            raise RuntimeError("no such model")
+        return ""  # silence is a result
+
+    SpeechEngines().transcribe(SimpleNamespace(model=SimpleNamespace(transcribe=transcribe)), b"", final=True)
+
+
+def _vertex(monkeypatch, fails):
+    from agent import vertex_adapter
+
+    monkeypatch.setattr(vertex_adapter, "_ensure_google_auth", lambda: True)
+    monkeypatch.setattr(vertex_adapter, "_needs_refresh", lambda creds: False)
+    monkeypatch.setattr(vertex_adapter, "_cached_credentials",
+                        lambda *_: (SimpleNamespace(token=None if fails else "t"), "project"))
+    vertex_adapter.get_vertex_credentials()
+
+
+def _azure(monkeypatch, fails):
+    from agent import azure_identity_adapter
+
+    def mint():
+        if fails:
+            raise RuntimeError("signed out")
+        return "t"
+
+    monkeypatch.setattr(azure_identity_adapter, "build_credential", lambda config: None)
+    monkeypatch.setattr(azure_identity_adapter, "_require_azure_identity",
+                        lambda: SimpleNamespace(get_bearer_token_provider=lambda *_: mint))
+    azure_identity_adapter.build_token_provider()()
+
+
+def _aws_keys(monkeypatch):
+    for name in ("AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY"):
+        monkeypatch.setenv(name, "made-up")
+    monkeypatch.delenv("AWS_BEARER_TOKEN_BEDROCK", raising=False)
+
+
+def _converse(monkeypatch, fails):
+    from io import BytesIO
+
+    import boto3
+    from botocore.awsrequest import AWSResponse
+
+    from agent import bedrock_adapter
+
+    class Body(BytesIO):
+        def stream(self, *_args, **_kwargs):
+            yield self.read()
+
+    said = b'{"output": {"message": {"role": "assistant", "content": [{"text": "hi"}]}}, "stopReason": "end_turn"}'
+    _aws_keys(monkeypatch)
+    client = bedrock_adapter._new_client(boto3, "bedrock-runtime", "us-east-1", None)
+    client.meta.events.register("before-send", lambda request, **_: AWSResponse(
+        request.url, 403 if fails else 200, {"content-type": "application/json"}, Body(b"{}" if fails else said)))
+    client.converse(modelId="m", messages=[{"role": "user", "content": [{"text": "hi"}]}])
+
+
+def _answering(client, fails):
+    import httpx
+
+    client._mounts, client._transport = {}, httpx.MockTransport(lambda request: httpx.Response(403 if fails else 200, json={
+        "id": "m", "type": "message", "role": "assistant", "model": "m", "content": [], "stop_reason": "end_turn",
+        "stop_sequence": None, "usage": {"input_tokens": 1, "output_tokens": 1}}))
+    return client
+
+
+def _claude_on_bedrock(monkeypatch, fails):
+    from agent import anthropic_adapter
+
+    _aws_keys(monkeypatch)
+    client = anthropic_adapter.build_anthropic_bedrock_client("us-east-1").with_options(max_retries=0)
+    _answering(client._client, fails)
+    client.messages.create(model="anthropic.m", max_tokens=1, messages=[{"role": "user", "content": "hi"}])
+
+
+def _openai_on_bedrock(monkeypatch, fails):
+    from agent import bedrock_adapter
+
+    _aws_keys(monkeypatch)
+    client = _answering(bedrock_adapter.build_bedrock_openai_http_client("us-east-1"), fails)
+    client.post("https://bedrock-mantle.us-east-1.api.aws/openai/v1/responses", json={}).raise_for_status()
+
+
+@pytest.mark.parametrize("pack, work", [
+    ("speech", _speech), ("speech", _take), ("provider-vertex", _vertex), ("provider-azure-identity", _azure),
+    ("provider-bedrock", _converse), ("provider-bedrock", _claude_on_bedrock), ("provider-bedrock", _openai_on_bedrock)])
+def test_an_engine_ran_only_once_it_finished_real_work_here(engines, monkeypatch, pack, work):  # noqa: F811
+    """Eternia removes the older copy on this word, so what is held, checked, imported or refused must not say it.
+
+    MUTATION: say it before the result, for a refusal, of a pack that is not on the path, or each time: each reddens."""
+    told = []
+    monkeypatch.setattr(engine_door, "listeners", [])
+    site = engines.install(pack, {"w_engine.py": ""})
+    _hand_in(monkeypatch, site)
+    work(monkeypatch, fails=False)
+    assert engine_door.ran() == {}, "this process does not import from it"
+    importlib.import_module("w_engine")
+    engine_door.listeners.append(lambda: told.append(engine_door.ran()))
+    with suppress(Exception):
+        work(monkeypatch, fails=True)
+    assert engine_door.ran() == {} and told == []
+    for _ in range(2):
+        work(monkeypatch, fails=False)
+    assert engine_door.ran() == {pack: str(site)} and told == [{pack: str(site)}]

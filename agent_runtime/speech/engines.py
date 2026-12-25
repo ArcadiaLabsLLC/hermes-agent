@@ -72,7 +72,9 @@ class SpeechEngines:
 
     def transcribe(self, model: Any, pcm: bytes, *, final: bool) -> str:
         # Both engines decode greedily through a chunked runner: a partial and a final agree.
-        return model.model.transcribe(pcm)
+        text = model.model.transcribe(pcm)
+        engine_door.did_work("speech")
+        return text
 
     def _load_whisper(self, path: Path, device: str, compute_type: str) -> Any:
         # Upstream's silence-hallucination gate, with the user's ``stt.local`` thresholds.
@@ -90,7 +92,9 @@ class SpeechEngines:
         pass  # the voice object is the whole model: dropping the slot's reference frees it
 
     def synthesize(self, voice: Any, text: str) -> Iterator[tuple[int, bytes]]:
-        return voice.synthesize(text)
+        for sound in voice.synthesize(text):
+            engine_door.did_work("speech")
+            yield sound
 
     #: STT engine name -> its loader (routing is data, not a ladder).
     _STT_LOADERS = {stt_engines.WHISPER: _load_whisper, stt_engines.PARAKEET: _load_parakeet}

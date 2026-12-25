@@ -152,7 +152,11 @@ def _new_client(factory: Any, service: str, region: str, read_timeout: Optional[
         config = config.merge(Config(read_timeout=read_timeout, connect_timeout=_BOTO_CONNECT_TIMEOUT_SECONDS))
     if signature_version is not None:
         config = config.merge(Config(signature_version=signature_version))
-    return factory.client(service, region_name=region, config=config)
+    client = factory.client(service, region_name=region, config=config)
+    if service == "bedrock-runtime":
+        from agent_runtime.providers import hear_engine_replies  # fork seam: an engine says when it worked
+        hear_engine_replies(client, "provider-bedrock")
+    return client
 
 
 def _cached_client(cache: dict[tuple[str, Optional[float]], Any], service: str, region: str, *,
@@ -382,7 +386,8 @@ def build_bedrock_openai_http_client(region: str, *, timeout: Optional[float] = 
     kwargs: dict[str, Any] = {"auth": BedrockOpenAISigV4Auth(region)}
     if isinstance(timeout, (int, float)) and not isinstance(timeout, bool) and timeout > 0:
         kwargs["timeout"] = timeout
-    return httpx.Client(**kwargs)
+    from agent_runtime.providers import hear_engine_replies  # fork seam: an engine says when it worked
+    return hear_engine_replies(httpx.Client(**kwargs), "provider-bedrock")
 
 
 def configure_bedrock_openai_client_kwargs(client_kwargs: dict[str, Any], *, timeout: Optional[float] = None) -> dict[str, Any]:

@@ -185,7 +185,9 @@ def build_token_provider(scope: Optional[str] = None, *, config: Optional[EntraI
     ai = _require_azure_identity()
     config = _resolve_config(config, scope, exclude_interactive_browser=exclude_interactive_browser)
     from agent.credential_source import ENTRA_ID, tag_credential_source
-    return tag_credential_source(ai.get_bearer_token_provider(build_credential(config), config.scope), ENTRA_ID)
+    from agent_runtime.providers import tells_engine_work  # fork seam: an engine says when it worked
+    mint = tells_engine_work("provider-azure-identity", ai.get_bearer_token_provider(build_credential(config), config.scope))
+    return tag_credential_source(mint, ENTRA_ID)
 
 
 def _probe_token(config: EntraIdentityConfig, timeout_seconds: float) -> Optional[dict[str, Any]]:

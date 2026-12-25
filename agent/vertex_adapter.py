@@ -15,6 +15,7 @@ from typing import Any, Optional, Tuple
 
 from agent.credential_source import VERTEX_OAUTH, tag_credential_source
 from agent.secret_scope import get_secret as _get_secret, is_multiplex_active
+from agent_runtime.install_roots import engine_door  # fork seam: an engine says when it worked
 from agent_runtime.providers import region_is_a_name  # fork seam: a region is a name
 
 try:
@@ -179,6 +180,8 @@ def get_vertex_credentials(credentials_path: Optional[str] = None) -> tuple[Opti
         creds, project_id = cached
         if _needs_refresh(creds):
             creds.refresh(google.auth.transport.requests.Request())
+        if creds.token:
+            engine_door.did_work("provider-vertex")  # fork seam: an engine says when it worked
         return creds.token, _resolve_project_override() or project_id
     except Exception as e:
         logger.error(f"Failed to resolve Vertex AI credentials: {e}")

@@ -82,7 +82,7 @@ Missing SDKs:
 - ``dependency_error``: the typed refusal a turn gets before its first token when a provider SDK or chat model is
   missing.
 - ``engine_changes``: says once for each change that an engine is left out or used again, or that a new chats' process
-  has its own.
+  has its own, and hears from a provider's code that its engine worked.
 - ``packs``: the provider SDK packs the bundled Eternia Harness downloads instead of shipping, their sizes and
   their activation.
 
@@ -169,6 +169,8 @@ _LAZY_EXPORTS: dict[str, str] = {
     "engines_here": "agent_runtime.providers.packs",
     "tell_engine_changes": "agent_runtime.providers.engine_changes",
     "tell_engines_at_the_start": "agent_runtime.providers.engine_changes",
+    "hear_engine_replies": "agent_runtime.providers.engine_changes",
+    "tells_engine_work": "agent_runtime.providers.engine_changes",
     "install_provider_dependency": "agent_runtime.providers.dependencies",
     "join_engine_packs": "agent_runtime.providers.packs",
     "memo_auth_reader": "agent_runtime.providers.pool_snapshot",
