@@ -140,6 +140,7 @@ DOOR: dict[str, str] = {
     "finish_spoken_turn": "agent_runtime.speech",
     # what the session owner tells the serve: a chat's turns and open prompts
     "owner_turn_started": "agent_runtime.chats",
+    "account_left_refusal": "agent_runtime.serve",
     "side_run_refusal": "agent_runtime.turn_run",
     "profile_personas": "agent_runtime.agents",
     "owner_turn_ended": "agent_runtime.chats",

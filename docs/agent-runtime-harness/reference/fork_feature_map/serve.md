@@ -42,6 +42,7 @@ Each file's job is its line in its package's docstring (`scripts/fork_feature_jo
 | file | job | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---|---:|---|---|---|---|---|
 | `agent_runtime/serve/__init__.py` |  |  | 166 | good | move whole | w1219am-hmowners: a behaviour-free door, a docstring over a lazy name table (or a docstring-only inner folder note); the agents, console and serve doors still list private names for the CLI and tests, and the agents/identity and workspaces docstrings miss modules, trimmed when each feature next moves | harness-cli, peer-calls, plugin-doors, public-access, rpc-methods, serve-process |  |
+| `agent_runtime/serve/lifecycle/account_left.py` | ends a run outside Eternia, before its next turn or tool call, once its account left or no longer allows it. | lifecycle | 41 | good |  |  |  |  |
 | `agent_runtime/serve/lifecycle/__init__.py` |  | lifecycle | 24 | good | move whole | Part folder docstrings and the two per-call pushes (lane w1127m-hmdoors-serve). |  |  |
 | `agent_runtime/serve/lifecycle/engine_report.py` | which engine folders this serve and the chats' process really import from (``runtime.engines.in_use``). | lifecycle | 52 | not sorted yet |  |  |  |  |
 | `agent_runtime/serve/lifecycle/gateway_attach.py` | ensures this root's sessions-only session owner and mints a host ticket to dial it (``runtime.gateway.attach``). | lifecycle | 195 | not sorted yet |  |  |  |  |

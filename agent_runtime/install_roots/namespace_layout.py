@@ -310,6 +310,19 @@ def read_active_record(base: Path) -> str | None:
     return None if record is None else record["namespace"]
 
 
+def reachable_outside(requested: str, env: Mapping[str, str]) -> None:
+    """Refuses unless *requested* is the namespace a process outside the launcher may be in now."""
+    active = read_active_record(base_root(env))
+    if active is None:
+        raise NamespaceRefused(
+            Reason.EXTERNAL_DISABLED,
+            f"outside the launcher only the signed-in account's namespace is reachable, and only while "
+            f"'Allow agent use outside the launcher' is on; there is no {ACTIVE_RECORD_NAME}")
+    if active != requested:
+        raise NamespaceRefused(
+            Reason.NOT_ACTIVE, f"outside the launcher only the active namespace is reachable; asked for {requested!r}")
+
+
 def _active_record_dir(base: Path) -> Path | None:
     """The schema-2 record's ``namespaces_dir``; ``None`` for no record or a schema-1 one."""
     record = _active_record(base)

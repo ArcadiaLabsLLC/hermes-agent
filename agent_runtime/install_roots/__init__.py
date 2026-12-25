@@ -247,6 +247,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "namespace_origin": "agent_runtime.install_roots.namespace_layout",
     "namespace_stamp": "agent_runtime.install_roots.namespace_layout",
     "namespaces_dir": "agent_runtime.install_roots.namespace_layout",
+    "reachable_outside": "agent_runtime.install_roots.namespace_layout",
     "read_active_record": "agent_runtime.install_roots.namespace_layout",
     "requested_origin": "agent_runtime.install_roots.namespace_layout",
     "same_path": "agent_runtime.install_roots.namespace_layout",

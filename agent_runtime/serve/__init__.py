@@ -85,6 +85,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "read_owner_hold": "agent_runtime.serve.lifecycle.serve_idle",
     "IdleDrainHold": "agent_runtime.serve.lifecycle.serve_idle",
     "recover_serve": "agent_runtime.serve.lifecycle.serve_lifecycle.recovery",
+    "account_left_refusal": "agent_runtime.serve.lifecycle.account_left",
     "quicken_owner_start": "agent_runtime.serve.lifecycle.owner_start",
     "shorten_the_gateways_start": "agent_runtime.serve.lifecycle.owner_start",
     "put_on_the_owner": "agent_runtime.serve.lifecycle.owner_whole",

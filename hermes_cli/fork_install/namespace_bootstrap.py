@@ -34,7 +34,6 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from agent_runtime.install_roots import (
-    ACTIVE_RECORD_NAME,
     BASE_ID,
     DEPENDENCY_ENV,
     DIR_ENV,
@@ -49,6 +48,7 @@ from agent_runtime.install_roots import (
     ensure_manifest,
     launcher_spawned,
     layout,
+    reachable_outside,
     read_active_record,
     requested_origin,
     same_path,
@@ -142,15 +142,7 @@ def resolve_cli(argv: Sequence[str], env: Mapping[str, str]) -> CliResolution:
         if requested is None:
             return CliResolution(None, "none", rest, "")
     elif external:
-        active = read_active_record(base_root(env))
-        if active is None:
-            raise NamespaceRefused(
-                Reason.EXTERNAL_DISABLED,
-                f"outside the launcher only the signed-in account's namespace is reachable, and only while "
-                f"'Allow agent use outside the launcher' is on; there is no {ACTIVE_RECORD_NAME}")
-        if active != requested:
-            raise NamespaceRefused(
-                Reason.NOT_ACTIVE, f"outside the launcher only the active namespace is reachable; asked for {requested!r}")
+        reachable_outside(requested, env)
     item = layout(requested, env)
     for key in PINNED_PATH_ENVS:
         value = str(env.get(key) or "").strip()
