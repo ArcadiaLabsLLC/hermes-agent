@@ -243,8 +243,7 @@ def redeem_peer_code(
                 display_name=name,
                 endpoints=clean_endpoints(endpoints),
                 cert_fingerprint=_clean_fingerprint(cert_fingerprint),
-                secret=secret,
-                stamp=stamp,
+                secret=secret, stamp=stamp,
                 expires_at=expires_at,
                 machine_id=named_machine, account_device_id=matched.get("account_device_id"),
             )
