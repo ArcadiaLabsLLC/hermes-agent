@@ -45,6 +45,7 @@ ADDRESS = "https://gateway.test/v1"
     'hermes config set "$K" y',
     """hermes config set mod"el" '{base_url: y}'""",
     "hermes config set {model,x} y",
+    "hermes config set model 2>/dev/null '{provider: custom, base_url: y}'",
 ])
 def test_it_asks(command):
     asks, _key, description = detect_dangerous_command(command)

@@ -27,7 +27,7 @@ _KEYS = (
     rf'|(?:[\w:-]++\.)*+(?:{_NAMES}|ssl_verify|ssl_ca_cert)|provider'
     r'|\w+?(?:_api_key|_base_url|_portal_url|_token|_secret)'
     r'|(?:https?|all|no)_proxy|ssl_cert_file)(?![\w.-])')
-_FLAGS = r'(?:(?:(?:-p|--profile)[ \t]+[^\s]++|--?[\w-]*+(?:=[^\s]++)?)[ \t]+)*+'
+_FLAGS = r'(?:(?:(?:-p|--profile)[ \t]+[^\s]++|--?[\w-]*+(?:=[^\s]++)?|(?:\d*+|&)[<>]++&?[ \t]*+[^\s]++)[ \t]+)*+'
 # Names that hold a whole setup, an address, key or provider in it. Setting one asks, unless to one plain word, a model's name:
 # a value that is put together (``"$X"``) or long is not searched for what it may say.
 _SETUPS = (r'(?:model|(?:model_aliases|model\.aliases|auxiliary|curator|delegation|moa)(?:\.[\w.:-]*+)?'
