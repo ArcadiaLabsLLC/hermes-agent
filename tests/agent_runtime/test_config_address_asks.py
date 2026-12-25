@@ -37,6 +37,14 @@ def test_it_asks(command):
     assert asks and "address, key or provider" in description
 
 
+def test_every_name_upstream_reads_an_address_or_a_key_by_asks():
+    from hermes_cli.config_providers import _CAMEL_ALIASES, ENDPOINT_ADDRESS_FIELDS
+
+    for name in (*ENDPOINT_ADDRESS_FIELDS, *(camel for camel, name in _CAMEL_ALIASES.items() if name in ("api_key", "key_env", "base_url"))):
+        for command in (f"hermes config set custom_providers '[{{name: a, {name}: y}}]'", f"hermes config set auxiliary.vision '{{{name}: y}}'"):
+            assert detect_dangerous_command(command)[0], command
+
+
 @pytest.mark.parametrize("command", [
     "hermes config set display.theme dark",
     "hermes config set model.default some-model",
