@@ -46,6 +46,9 @@ def _azure_entra_credentials(cfg_entra: dict[str, Any]) -> Any:
 def _azure_foundry_api_key(rp, explicit_api_key: str) -> str:
     if explicit_api_key:
         return explicit_api_key
+    from agent_runtime.providers import provider_secret  # fork seam: the key is read where it was saved
+    if bound := provider_secret("AZURE_FOUNDRY_API_KEY"):
+        return bound
     try:
         from hermes_cli.config import get_env_value
         api_key = get_env_value("AZURE_FOUNDRY_API_KEY") or ""
@@ -85,7 +88,8 @@ def _resolve_azure_foundry_runtime(*, requested_provider: str, model_cfg: dict[s
     # GPT-5.x / codex / o1-o4 deployments are Responses-API-only on Foundry.
     effective_model = str(target_model or model_cfg.get("default") or "").strip()
     cfg_api_mode = rp._azure_inferred_api_mode(effective_model, cfg_api_mode)
-    env_base_url = get_secret_str("AZURE_FOUNDRY_BASE_URL", "").strip().rstrip("/")
+    from agent_runtime.providers import provider_secret  # fork seam: and its address there too
+    env_base_url = (provider_secret("AZURE_FOUNDRY_BASE_URL") or get_secret_str("AZURE_FOUNDRY_BASE_URL", "")).strip().rstrip("/")
     base_url = explicit_base_url_clean or cfg_base_url or env_base_url
     if not base_url:
         raise rp.AuthError(

@@ -170,6 +170,37 @@ def test_a_key_goes_to_no_address_it_was_not_saved_for(homes, account, connectio
     assert said == asked if isinstance(asked, tuple) else asked in said
 
 
+def test_azure_is_asked_at_the_saved_address_with_the_key_beside_it(homes):
+    """Azure has no address of its own. MUTATION: leave either name to upstream (``runtime_provider_backends``) and no home
+    answers; leave the agent's own address out of ``key_addresses._OWN_ENV`` and it is sent Connections' key."""
+    azure, key, url = "model:\n  provider: azure-foundry\n  default: gpt-4o\n", "AZURE_FOUNDRY_API_KEY", "AZURE_FOUNDRY_BASE_URL"
+    whole = {name: {key: name, url: f"https://{name}.test/v1"} for name in homes.path}
+    for account, connections, own, asked in [
+            (whole["account"], {}, {}, "account"), ({}, whole["connections"], {}, "connections"), (whole["account"], whole["connections"], {}, "connections"),
+            ({}, whole["connections"], whole["own"], "own"), ({}, whole["connections"], {key: "own"}, "connections"),
+            ({}, whole["connections"], {url: whole["own"][url]}, "to an address that was not saved together with your key"),
+            ({key: "account"}, {url: whole["connections"][url]}, {}, "has no key")]:
+        for name, held in (("account", account), ("connections", connections), ("own", own)):
+            homes.save(name, azure if name == "own" else "", **held)
+        assert homes.ask() == (asked, asked) if asked in homes.path else asked in homes.ask(), (account, connections, own)
+
+
+@pytest.mark.parametrize("account, emptied, never_set, own", [
+    pytest.param(deepseek("@account"), "model:\n  provider: deepseek\n  default: ''\n", "model:\n  provider: deepseek\n", "", id="a default"),
+    pytest.param("fallback_providers:\n  - provider: deepseek\n    model: m\n    base_url: '@account'\n", "fallback_providers: []\n",
+                 "", "model:\n  provider: gone\n  default: m\n", id="a fallback list"),
+    pytest.param(shared("@account"), "providers:\n  shared: {}\n", "providers:\n  shared:\n    timeout: 5\n", CHOSEN, id="an endpoint")])
+def test_what_was_emptied_in_connections_stays_empty(homes, account, emptied, never_set, own):
+    """MUTATION: take an entry that is there and empty for one never set (``_answers``, ``_emptied_default``, the list in
+    ``_shared_between``) and the account folder answers again."""
+    homes.save("account", account, **{KEY: "accounts", "SHARED_KEY": "accounts"})
+    homes.save("own", own)
+    homes.save("connections", never_set)
+    assert homes.ask() == ("account", "accounts")
+    homes.save("connections", emptied)
+    assert homes.ask()[0] != "account"
+
+
 @pytest.mark.parametrize("held, token", [({"accessToken": "file", "expiresAt": 9_000}, "file"),
                                          ({"accessToken": "file", "expiresAt": 4_999}, "row"), ({"expiresAt": 9_000}, "row")])
 def test_claudes_file_is_taken_when_it_is_the_newer_one(tmp_path, held, token):

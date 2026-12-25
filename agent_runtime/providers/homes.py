@@ -251,7 +251,8 @@ def _provider_entries(config: dict) -> Iterator[tuple[str, dict]]:
 
 
 def _answers(entry: Any) -> bool:
-    return isinstance(entry, dict) and (entry.get("enabled") is False or any(entry.get(key) for key in (*_ADDRESS, *_SECRET)))
+    """Whether *entry* settles its provider: switched off, an address or a key, or one that is there and was emptied."""
+    return isinstance(entry, dict) and (not entry or entry.get("enabled") is False or any(key in entry for key in (*_ADDRESS, *_SECRET)))
 
 
 def _grants(store: dict) -> set[tuple[str, Any]]:
@@ -330,12 +331,16 @@ def _shared_between(connections: _Home, account: _Home, own: Path) -> _Shared:
                 return False
         return True
 
+    # What is there and empty was emptied, and the account folder is not asked for it: a list that ``hermes fallback``
+    # cleared, a default of "". Signing in to a provider takes the default away instead, which leaves it never set.
     model = None
     if not _default(config):
-        model = next((home.path for home in (connections, account) if (block := _default(home.config)) and usable(block, home)), None)
+        said = [connections] if _emptied_default(connections.config) else [connections, account]
+        model = next((home.path for home in said if (block := _default(home.config)) and usable(block, home)), None)
     chain = None
     if not _fallbacks(config):
-        listed, home = next(((listed, home) for home in (connections, account) if (listed := _fallbacks(home.config))), (None, account))
+        listed, home = next(((listed, home) for home in (connections, account)
+                             if (listed := _fallbacks(home.config)) or home.config.get("fallback_providers") == []), (None, account))
         chain = None if listed is None else (home.path, tuple(entry for entry in listed if usable(entry, home)))
     return _Shared((connections, account), model, chain, pinned, own)
 
@@ -344,6 +349,11 @@ def _default(config: dict) -> dict:
     block = config.get("model")
     block = {"default": block} if isinstance(block, str) else block
     return block if isinstance(block, dict) and block.get("default") else {}
+
+
+def _emptied_default(config: dict) -> bool:
+    block = config.get("model")
+    return (block.get("default") if isinstance(block, dict) else block) == ""
 
 
 def _yaml(home: Path) -> dict:
