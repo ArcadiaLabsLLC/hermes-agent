@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import functools
 import hashlib
+import inspect
 import logging
 import re
 from collections.abc import Callable, Iterator
@@ -100,18 +101,24 @@ def _kept_from(own: Path | None = None) -> _Kept:
 
 def key_may_go(url: Any, key: Any) -> bool:
     """Whether *key* may be sent to *url*, an address that met it late (a helper's, that takes its parent's key along; a stored
-    chat's). Of a key that is none of the homes', or the agent's own as well: yes."""
+    chat's). Of a key that is none of the homes', or the agent's own as well: yes. A key a command prints is known by that
+    command, which is not run for it, and one that the agent's own setup has too also goes to the address beside it there."""
     from hermes_constants import get_hermes_home
 
     bound = bound_home()
-    if bound is None or not url or not isinstance(key, str) or not key:
+    # MUTATION: leave the command out and test_a_key_from_a_command_stays_with_its_address reddens.
+    command = _command_of(key)
+    if bound is None or not url or not (command or key and isinstance(key, str)):
         return True
     own = get_hermes_home().resolve()
     _shared, homes = _homes(own, bound)
-    if own not in homes and (key in _secrets(own).values() or key in _texts_within(_expanded_config(own))):
+    # MUTATION: leave the agent's own block out and test_an_agents_own_command_goes_to_its_own_address reddens.
+    if own not in homes and (any(_same(url, place) for _names, places in _fetching(command, "", _expanded_config(own)) for place in places) if command
+                             else key in _secrets(own).values() or key in _texts_within(_expanded_config(own))):
         return True
     known = {home: list(_known_addresses(home)) for home in homes}
-    owners = [(home, _keyed(home, key, known[home])) for home in homes]
+    owners = [(home, ({name for names, _places in _fetching(command, "", _expanded_config(home)) for name in names}, set(), []) if command else _keyed(home, key, known[home]))
+              for home in homes]
     if not any(names or variables or places for _home, (names, variables, places) in owners):
         return True
     return any(any(_same(url, place) for place in places) or any(_allowed(url, name, home, own, known) for name in names) or any(
@@ -162,11 +169,23 @@ def without_a_shared_key_elsewhere(resolve: Callable[..., tuple[Any, Any]]) -> C
         if any(switched_off(name) for name in asked if name and isinstance(name, str)):
             return None, None
         # MUTATION: skip this and test_a_helpers_client_is_looked_at_where_it_is_made has the shared key.
-        if client is None or key_may_go(str(getattr(client, "base_url", None) or ""), getattr(client, "api_key", None)):
+        if client is None or key_may_go(str(getattr(client, "base_url", None) or ""), _key_in(client)):
             return client, model
         logger.warning("%s was not asked: its address was not saved together with its key", provider)
         return None, None
     return checked
+
+
+def _key_in(client: Any) -> Any:
+    """The key *client* sends, or what fetches it: the SDK keeps that apart and its ``api_key`` empty, and a client that is
+    awaited has upstream's step around it (``auxiliary_async_rebuild.async_api_key``)."""
+    # Static: upstream's stand-in for a client, where it only asks whether there is one, refuses any other look.
+    # MUTATION: use ``getattr`` and test_resolve_minimax_oauth_probe_reads_raw_state_no_refresh reddens.
+    fetch = inspect.getattr_static(inspect.getattr_static(client, "_real_client", client), "_api_key_provider", None)
+    if not callable(fetch):
+        return getattr(client, "api_key", None)
+    # MUTATION: give ``fetch`` alone and the awaited client in test_a_key_from_a_command_stays_with_its_address reddens.
+    return inspect.getclosurevars(fetch).nonlocals.get("provider", fetch) if inspect.iscoroutinefunction(fetch) else fetch
 
 
 def named_with_the_setup(cache_key: Callable[..., tuple]) -> Callable[..., tuple]:
@@ -207,6 +226,21 @@ def _keyed(home: Path, key: str, addresses: list[_Address]) -> tuple[set[str], s
     for section in ("credential_pool", "providers"):
         names |= {_provider_name(name) for name, held in (store.get(section) or {}).items() if key in _texts_within(held)}
     return names, variables, [address.url for address in addresses if address.key == key]
+
+
+def _command_of(key: Any) -> str:
+    """The command that prints *key* (``key_cmd``), for a key that is fetched when it is sent."""
+    from agent.credential_source import KEY_CMD, credential_source
+
+    return key.cache_identity.removeprefix("cmd:") if credential_source(key) == KEY_CMD else ""
+
+
+def _fetching(command: str, name: str, block: Any) -> Iterator[tuple[tuple[str, ...], list[str]]]:
+    """Of each block that takes its key from *command*: the names of its provider, and the addresses in it."""
+    if isinstance(block, dict) and str(block.get("key_cmd") or "").strip() == command:
+        yield _named(name, block), _addresses_in(block)
+    for inner, value in block.items() if isinstance(block, dict) else [(name, entry) for entry in block] if isinstance(block, list) else ():
+        yield from _fetching(command, str(inner), value)
 
 
 def _stamps(*homes: Path) -> Iterator[tuple[int, int] | None]:
@@ -327,6 +361,15 @@ def _known_addresses(home: Path) -> Iterator[_Address]:
     yield from _in_env(home, {**_OWN_ENV, **{p.base_url_env_var: (_provider_name(p.id),) for p in PROVIDER_REGISTRY.values() if p.base_url_env_var}})
 
 
+def _named(key: str, block: dict[str, Any]) -> tuple[str, ...]:
+    named = str(block.get("provider") or block.get("name") or key)
+    return tuple({_provider_name(named), *(("openai-api",) if named.strip().lower() == "openai" else ())} - {"", "auto", "custom"})
+
+
+def _addresses_in(block: dict[Any, Any]) -> list[str]:
+    return [v.strip() for k, v in block.items() if isinstance(v, str) and v.strip() and _AN_ADDRESS.search(str(k)) and ("://" in v or k == "base_url")]
+
+
 def _in_block(key: str, block: Any) -> Iterator[_Address]:
     if isinstance(block, list):
         for entry in block:
@@ -334,11 +377,9 @@ def _in_block(key: str, block: Any) -> Iterator[_Address]:
     if not isinstance(block, dict):
         return
     texts = {str(k): v for k, v in block.items() if isinstance(v, str) and v.strip()}
-    urls = [v.strip() for k, v in texts.items() if _AN_ADDRESS.search(k) and ("://" in v or k == "base_url")]
-    named = texts.get("provider") or texts.get("name") or key
-    providers = tuple({_provider_name(named), *(("openai-api",) if named.strip().lower() == "openai" else ())} - {"", "auto", "custom"})
+    providers = _named(key, texts)
     variables = frozenset(texts[k] for k in ("key_env", "api_key_env") if k in texts) | {
         found for text in texts.values() for found in _A_VARIABLE.findall(text)}
-    yield from (_Address(url, providers, variables, texts.get("api_key", "").strip()) for url in urls)
+    yield from (_Address(url, providers, variables, texts.get("api_key", "").strip()) for url in _addresses_in(block))
     for inner, value in block.items():
         yield from _in_block(str(inner), value)
