@@ -193,7 +193,7 @@ def _defaults(homes: tuple[Path, ...]) -> set[str]:
 def _same(a: str, b: str) -> bool:
     from utils import same_base_url_origin
 
-    return _PLAIN.fullmatch(a.strip()) is not None and same_base_url_origin(a, b)
+    return all(_PLAIN.fullmatch(url.strip()) for url in (a, b)) and same_base_url_origin(a, b)
 
 
 def _left_over(url: str, name: str) -> bool:
