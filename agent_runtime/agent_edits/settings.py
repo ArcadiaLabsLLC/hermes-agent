@@ -130,6 +130,12 @@ def _validated_set_model_request(params: dict) -> dict:
             )
         provider = str(profile.name)
         api_mode = model_api_mode(provider, model, str(getattr(profile, "api_mode", "") or "") or None)
+        # A named endpoint keeps its name, and its entry says how it is spoken to; ``custom:custom`` is the menu's name
+        # for the endpoint of the agent's own ``model:`` block.
+        # MUTATION: leave it out and test_an_agents_own_provider_is_asked_with_its_own_key asks the profile's endpoint.
+        named = provider_raw.strip().lower()
+        if provider == "custom" and named.startswith("custom:") and named != "custom:custom":
+            provider, api_mode = named, None
         import os as _os
 
         env_vars = tuple(getattr(profile, "env_vars", ()) or ())
@@ -176,7 +182,7 @@ def _instance_model(params: dict, cfg) -> dict:
             persona_instance_id,
             provider=request["provider"],
             model=request["model"],
-            api_mode=request["api_mode"] or model_api_mode(target.provider, request["model"], None),
+            api_mode=request["api_mode"] or model_api_mode(request["provider"] or target.provider, request["model"], None),
             reasoning_effort=request["reasoning_effort"],
             clear_model_override=request["use_default"],
             model_issued_at=request["issued_at"],

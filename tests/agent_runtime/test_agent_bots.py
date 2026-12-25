@@ -600,3 +600,15 @@ def test_an_outdated_owner_with_a_bot_rests_without_cutting_or_losing_a_reply(de
     assert resting.result(20) is True
     assert desk.texts()[1:] == ["the long one"] and len(desk.model.requests) == 2
     wait_until(lambda: desk.texts()[1:] == ["the long one", "the next one"], timeout=20)  # here it did not leave
+
+
+def test_an_agents_own_model_answers_in_a_messaging_app(desk):
+    """From the chat's first message, before Eternia ever opened it."""
+    seat = desk.agent["persona_instance_id"]
+    reply = handle_request({"jsonrpc": "2.0", "id": 1, "method": "runtime.persona.instance.set_model",
+                            "params": {"persona_instance_id": seat, "model": "its-own", "reasoning_effort": "low"}},
+                           RpcContext(caller=STDIO_OWNER))
+    assert reply["result"]["ok"], reply
+    desk.says(desk.app.push_message, "hi", user_id=OWNER)
+    asked = desk.model.requests[-1]
+    assert (asked["model"], asked["reasoning_effort"]) == ("its-own", "low")

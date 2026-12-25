@@ -234,9 +234,8 @@ class LocalSessionPolicy:
             frozen, request = config.get('model') or {}, json.loads(self.request_json)
             pick = frozen.get('selection_profile')
             held = pick is not None and pick == list(profile_target(live)) and entry_serves(frozen, live)
-            from agent_runtime.agents import agent_profile_config  # fork seam: an agent's profile names no model
-            from gateway.session_persistence import authority_persistence
-            live = agent_profile_config(authority_persistence(authority).scope.profile_dir, live)  # fork seam: below the pick check, which reads it bare
+            from agent_runtime.chat_settings import chat_profile_config  # fork seam: an agent's own model, else its install's
+            live = chat_profile_config(authority, self, live)  # fork seam: below the pick check, which reads it bare
             pinned = {'platform_toolsets', 'disabled_toolsets'} if 'toolsets' in request else set()
             chosen = session_pinned(config, 'reasoning', 'reasoning' in request)
             pinned |= {'reasoning_effort', 'reasoning_overrides'} if chosen else set()

@@ -236,6 +236,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "snapshot_put": "agent_runtime.providers.pool_snapshot",
     "supports_browser_login": "agent_runtime.providers.browser_login",
     "selected_api_mode": "agent_runtime.providers.api_mode",
+    "canonical_provider": "agent_runtime.providers.api_mode",
     "turn_api_mode": "agent_runtime.providers.api_mode",
     "DEFAULT_USAGE_TIMEOUT": "agent_runtime.providers.usage_lanes.detect",
     "usage_envelope": "agent_runtime.providers.usage_lanes.fetch",
