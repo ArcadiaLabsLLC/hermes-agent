@@ -9,6 +9,7 @@ wherever the address came from.
 from __future__ import annotations
 
 import functools
+import hashlib
 import logging
 import re
 from collections.abc import Callable, Iterator
@@ -156,9 +157,21 @@ def named_with_the_setup(cache_key: Callable[..., tuple]) -> Callable[..., tuple
         if (bound := bound_home()) is None:
             return cache_key(*args, **kwargs)
         _shared, homes = _homes(get_hermes_home().resolve(), bound)
-        # MUTATION: leave these out and a provider that is switched off goes on helping with the client it had.
-        return (*cache_key(*args, **kwargs), *_stamps(get_hermes_home().resolve(), *homes))
+        # MUTATION: leave these out and a provider that is switched off goes on helping with the client it had; the rows, and
+        # test_a_key_that_is_removed_helps_nobody.
+        return (*cache_key(*args, **kwargs), *_stamps(get_hermes_home().resolve(), *homes), *map(_rows, homes))
     return named
+
+
+def _rows(home: Path) -> frozenset[tuple]:
+    """Which keys and sign-ins *home* has, by their ids. A key put in place of another counts, by its hash; a sign-in that is
+    renewed is the same one, with the client it has."""
+    from agent_runtime.upstream_doors import load_auth_store
+
+    store = load_auth_store(home / "auth.json")
+    rows = [(name, row) for name, listed in (store.get("credential_pool") or {}).items() for row in listed or () if isinstance(row, dict)]
+    return frozenset((name, row.get("id"), "" if row.get("refresh_token") else hashlib.sha256(str(row.get("access_token")).encode()).hexdigest())
+                     for name, row in rows) | frozenset((name, None, "") for name, held in (store.get("providers") or {}).items() if held)
 
 
 def _keyed(home: Path, key: str, addresses: list[_Address]) -> tuple[set[str], set[str], list[str]]:
