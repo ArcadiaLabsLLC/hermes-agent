@@ -9,6 +9,7 @@
   (``runtime.engines.in_use``).
 - ``owner_change``: which session owner may serve this root: an outdated one leaves before a new one starts, and the
   clean stop before an install's files are replaced.
+- ``account_left``: asked before each turn and tool call: may this process still work in its account's folder.
 - ``owner_away``: no session owner in a data root that is emptied, removed or moved, and none may start there.
 - ``owner_start``: takes out of that owner's start what it does twice or for nothing.
 - ``owner_rest``: an owner that was asked to leave leaves also when its chats are never all quiet at once.
