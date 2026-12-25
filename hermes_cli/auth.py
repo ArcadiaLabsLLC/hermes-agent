@@ -2212,9 +2212,10 @@ def resolve_api_key_provider_credentials(provider_id: str) -> dict[str, Any]:
         api_key = LMSTUDIO_NOAUTH_PLACEHOLDER
         key_source = key_source or "default"
 
+    env_url = provider_env_base_url(pconfig)
     from agent_runtime.providers import provider_secret  # fork seam: a key's address is read where the key is
     bound_url = provider_secret(pconfig.base_url_env_var) if pconfig.base_url_env_var and provider_id != "actual" else None
-    env_url = provider_env_base_url(pconfig) if bound_url is None else bound_url
+    env_url = env_url if bound_url is None else bound_url
     base_url = resolve_provider_base_url(provider_id, api_key, pconfig.inference_base_url, env_url)
     # An API-key provider must never hand back an empty base URL (a set-but-empty
     # <PROVIDER>_BASE_URL env override otherwise wedges chat inference).
