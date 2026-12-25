@@ -47,9 +47,11 @@ def test_it_does_not_ask(command):
 
 
 def test_a_long_run_of_flags_stays_fast():
+    """As long as upstream still reads one; a longer one asks unread."""
     began = time.perf_counter()
-    detect_dangerous_command("hermes " + "--flag=x " * 400 + "config set " + "--force " * 400 + "a." * 400 + "z v")
-    detect_dangerous_command("cd /x && " + "sed -n p ./notes/config.yaml.md; " * 300)
+    for command in ("hermes " + "--flag=x " * 200 + "config set " + "--force " * 200 + "a." * 200 + "z v",
+                    "cd /x && " + "sed -n p ./notes/config.yaml.md; " * 100):
+        assert not detect_dangerous_command(command)[0]
     assert time.perf_counter() - began < 1
 
 
