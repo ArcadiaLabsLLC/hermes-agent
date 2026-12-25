@@ -104,7 +104,8 @@ def _kept_from(own: Path | None = None) -> _Kept:
 def key_may_go(url: Any, key: Any) -> bool:
     """Whether *key* may be sent to *url*, an address that met it late (a helper's, that takes its parent's key along; a stored
     chat's). Of a key that is none of the homes', or the agent's own as well: yes. A key a command prints is known by that
-    command, which is not run for it, and one that the agent's own setup has too also goes to the address beside it there.
+    command, which is not run for it, and one that the agent's own setup has too also goes to the address beside it there; one
+    that no setup has any more, since it was changed during the chat, goes nowhere new.
     This computer's Google sign-in, which no home has, goes to Google's Vertex."""
     from agent_runtime.upstream_doors import is_this_computers_google_sign_in
     from hermes_constants import get_hermes_home
@@ -126,7 +127,8 @@ def key_may_go(url: Any, key: Any) -> bool:
     known = {home: list(_known_addresses(home)) for home in homes}
     owners = [(home, _keyed(home, key, known[home])) for home in homes]
     if not any(names or variables or places for _home, (names, variables, places) in owners):
-        return True
+        # MUTATION: answer yes and test_a_known_provider_with_a_command_and_no_address_is_asked_at_its_own sends one to any address.
+        return not command or any(True for _ in _fetching(command, "", _expanded_config(own)))
     return any(any(_same(url, place) for place in places) or any(_allowed(url, name, home, own, known) for name in names) or any(
         variables & other.variables and _same(other.url, url) for other in known[home]) for home, (names, variables, places) in owners)
 

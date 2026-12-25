@@ -73,17 +73,19 @@ def test_an_agents_own_command_goes_to_its_own_address(homes):
 
 
 def test_a_known_provider_with_a_command_and_no_address_is_asked_at_its_own(homes):
-    """MUTATION: look for the command only in blocks that have an address: red."""
+    """The agent's own goes where the agent says, and one whose command was changed during the chat, which nobody has any more,
+    nowhere. MUTATION: look for the command only in blocks that have an address: red."""
     homes.save("connections", "providers:\n  deepseek:\n    key_cmd: echo a-fetched-key\n")
+    homes.save("own", "providers:\n  mine:\n    base_url: https://mine.test/v1\n    key_cmd: echo the-agents-own\n")
 
     def may_go():
         from agent.command_token_source import build_command_token_provider
         from agent_runtime.providers import key_may_go
 
-        key, another = (build_command_token_provider(f"echo {name}") for name in ("a-fetched-key", "the-agents-own"))
-        return [key_may_go(address, key) for address in ("https://api.deepseek.com/v1", ELSE)] + [key_may_go(ELSE, another)]
+        key, own, changed = (build_command_token_provider(f"echo {name}") for name in ("a-fetched-key", "the-agents-own", "the-one-before"))
+        return [key_may_go(address, key) for address in ("https://api.deepseek.com/v1", ELSE)] + [key_may_go(ELSE, own), key_may_go(ELSE, changed)]
 
-    assert homes.in_a_turn(may_go) == [True, False, True]
+    assert homes.in_a_turn(may_go) == [True, False, True, False]
 
 
 @pytest.mark.parametrize("provider, its_own", [("minimax-oauth", "https://api.minimaxi.com/anthropic"),
