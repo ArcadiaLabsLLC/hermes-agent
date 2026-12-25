@@ -153,6 +153,8 @@ def test_an_outsiders_words_pull_nothing_in_and_only_files_the_agent_made_and_na
     desk.says(desk.app.push_message, f"read @file:{note} and @url:http://127.0.0.1:1/x", user_id=OWNER)
     desk.says(desk.app.push_message, "restart gateway", user_id=OWNER)
     assert "the hidden line" not in json.dumps(desk.model.requests)
+    # Its files follow an answer in their own time, on a slow app after the next one; what was held back is said last.
+    wait_until(lambda: any("deliver the file" in text for text in desk.texts()), timeout=20)
     out = [str(params) for method, params in desk.app.calls[seen:] if method.startswith(("sendDocument", "sendPhoto", "sendMedia"))]
     assert len(out) == 1 and made.name in out[0]  # the note and the other agent's stay
 
