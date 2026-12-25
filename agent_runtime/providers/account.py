@@ -22,6 +22,7 @@ from __future__ import annotations
 from types import SimpleNamespace
 
 from agent_runtime.providers.credentials import provider_config_home
+from agent_runtime.providers.homes import end_in_both_homes
 from agent_runtime.providers.provider_refusal import ProviderRefused
 
 __layer__ = "stores"
@@ -112,6 +113,7 @@ def provider_credential_remove(provider: str, credential: str) -> dict:
         pool.remove_index(index)
         if any(e.id == credential for e in load_pool(provider).entries()):
             raise ProviderRefused("credential_remove_failed")
+        end_in_both_homes(provider)
     source = str(entry.source or "")
     # MUTATION: answer no files and test_removing_a_key_names_the_settings_files_that_still_hold_one reddens.
     names = {source.removeprefix("env:"), *getattr(PROVIDER_REGISTRY.get(provider), "api_key_env_vars", ())}
@@ -200,6 +202,8 @@ def provider_signout(provider: str, *, outward: bool = False) -> dict:
     except Exception as exc:  # class name only, never the message
         raise ProviderRefused("signout_failed", type(exc).__name__, provider=provider) from None
     _remove_own_grant_files(provider)
+    # MUTATION: leave this out and test_a_sign_out_in_connections_ends_the_accounts_copy_too sends the account's.
+    end_in_both_homes(provider)
     return {"provider": provider, "was_signed_in": was, "signed_in": _signed_in(provider),
             "env_tokens": _env_tokens_left(provider)}
 

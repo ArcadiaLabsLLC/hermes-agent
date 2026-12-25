@@ -11,7 +11,8 @@ from pathlib import Path
 from typing import Any
 
 from agent_runtime.providers.homes import (
-    bound_home as bound_provider_home, connections_home, secret_homes, shared_definitions, shared_homes, stands_in)
+    bound_home as bound_provider_home, connections_home, ended_in, own_serve_home, secret_homes, shared_definitions, shared_homes, stands_in)
+from agent_runtime.providers.homes import _provider_name as provider_name
 from agent_runtime.providers.key_addresses import provider_kept, variable_kept
 
 __layer__ = "stores"
@@ -87,12 +88,19 @@ def provider_root_credential_file(name: str, root: Path) -> Path:
 
 
 def account_sign_ins(store: dict) -> dict:
-    """*store*, the account folder's auth.json, without the providers that Connections answers for."""
-    if (shared := shared_homes()) is None:
+    """*store*, the account folder's auth.json, without the providers that Connections answers for. Its own list shows what
+    is there, until it was ended in Connections."""
+    if shared := shared_homes():
+        def answers(name: str) -> bool:
+            return shared.home_of(name) == shared.homes[1].path
+    elif (home := own_serve_home()) and (ended := ended_in(home)):
+        # MUTATION: answer ``store`` and Connections still shows the sign-in that was ended there.
+        def answers(name: str) -> bool:
+            return provider_name(name) not in ended
+    else:
         return store
-    account = shared.homes[1].path
     # MUTATION: answer ``store`` and test_what_is_removed_in_connections's sign-in comes back.
-    return {**store, **{section: {name: rows for name, rows in store[section].items() if shared.home_of(name) == account}
+    return {**store, **{section: {name: rows for name, rows in store[section].items() if answers(name)}
                         for section in ("providers", "credential_pool") if isinstance(store.get(section), dict)}}
 
 

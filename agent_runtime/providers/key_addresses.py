@@ -16,7 +16,7 @@ from collections.abc import Callable, Iterator
 from pathlib import Path
 from typing import Any, NamedTuple
 
-from agent_runtime.providers.homes import _HELD, _provider_name, _yaml, bound_home, shared_homes, switched_off, variable_home, variable_providers
+from agent_runtime.providers.homes import _HELD, _provider_name, _yaml, bound_home, ended_in, shared_homes, switched_off, variable_home, variable_providers
 
 __layer__ = "stores"
 
@@ -171,7 +171,8 @@ def _row_identities(home: Path) -> frozenset[tuple]:
     store = load_auth_store(home / "auth.json")
     rows = [(name, row) for name, listed in (store.get("credential_pool") or {}).items() for row in listed or () if isinstance(row, dict)]
     return frozenset((name, row.get("id"), "" if row.get("refresh_token") else hashlib.sha256(str(row.get("access_token")).encode()).hexdigest())
-                     for name, row in rows) | frozenset((name, None, "") for name, held in (store.get("providers") or {}).items() if held)
+                     for name, row in rows) | frozenset((name, None, "") for name, held in (store.get("providers") or {}).items() if held) | frozenset(
+                         (name, None, "ended") for name in ended_in(home))
 
 
 def _keyed(home: Path, key: str, addresses: list[_Address]) -> tuple[set[str], set[str], list[str]]:
