@@ -250,6 +250,7 @@ def _transcribe_mistral(
 # ---- REST multipart backends (xAI, ElevenLabs) ----------------------------
 def _post_audio_multipart(url: str, headers: dict[str, str], file_path: str, data: dict[str, str]):
     import requests
+    from agent_runtime.providers import requests_on_one_host as requests  # fork seam: a key stays on its host
     with open(file_path, "rb") as audio_file:
         return requests.post(url, headers=headers, files={"file": (Path(file_path).name, audio_file)},
                              data=data, timeout=120)
@@ -428,6 +429,7 @@ def _transcribe_gemini(
     """Transcribe with Gemini Transcribe 1 (``POST /interactions``, inline base64 audio); ``GEMINI_API_KEY``
     or ``GOOGLE_API_KEY``. ``stt.gemini.mode: smart`` drops fillers and applies spoken self-corrections."""
     import requests  # health: allow PLC0415 -- same lazy HTTP import as _post_audio_multipart
+    from agent_runtime.providers import requests_on_one_host as requests  # fork seam: a key stays on its host
     from speech.transcription.transcriber import (  # health: allow PLC0415 -- transcriber imports this module (facade state)
         _load_stt_config, _resolve_provider_key, _resolve_stt_language)
     if prompt:

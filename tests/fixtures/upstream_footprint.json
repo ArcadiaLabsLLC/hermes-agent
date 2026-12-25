@@ -1,7 +1,7 @@
 {
   "measured_at": "2026-12-25",
   "base": "364f658202",
-  "files": 221,
+  "files": 224,
   "deleted_lines": 780,
   "heavy": 1,
   "reasons": [
@@ -1930,6 +1930,51 @@
       },
       "reason": "**Bucket c**: one import and one decorator on `resolve_bedrock_runtime_region`, the single way to the region that becomes a part of the address: `agent_runtime.providers.region_is_a_name` refuses, by the setting's name, a value that is not a region's name. No upstream hook sees the region before the address is built. Guarded by `tests/agent_runtime/test_provider_regions.py`. Goes when upstream checks its region settings itself",
       "owner_ruling": "2026-12-25, coordinator: 'Yes: two added, marked seams (one import and one decorator each), additive as the rules allow, the check itself in agent_runtime/providers'; the owner's 2026-12-21 'come up with good reccomended decisions go with reccomended'"
+    },
+    {
+      "change": "lane/keys-stay: a voice key stays on its host",
+      "before": {
+        "files": 221,
+        "deleted_lines": 780,
+        "heavy": 1
+      },
+      "after": {
+        "files": 222,
+        "deleted_lines": 780,
+        "heavy": 1
+      },
+      "reason": "**Bucket c**: one import each in `_post_audio_multipart` and `_transcribe_gemini`, of the fork's `requests` in place of the one above it. A voice provider's key stays on the host it was set for, by `requests`' own rule for `Authorization`. No upstream hook sees a voice request's redirect. Guarded by `tests/agent_runtime/test_provider_voice_redirects.py`. Goes when upstream has the rule itself",
+      "owner_ruling": "2026-12-25, coordinator: 'yes in principle (...), but purely ADDED lines, 0 deleted'; the owner's 2026-12-12 'if you can put it in fork owned logic to do so otherwise yes edit upstream' and 2026-12-21 'come up with good reccomended decisions go with reccomended'"
+    },
+    {
+      "change": "lane/keys-stay: a voice key stays on its host",
+      "before": {
+        "files": 222,
+        "deleted_lines": 780,
+        "heavy": 1
+      },
+      "after": {
+        "files": 223,
+        "deleted_lines": 780,
+        "heavy": 1
+      },
+      "reason": "**Bucket c**: one import in `GeminiStreamer.stream`, of the fork's `requests` in place of the one above it. A voice provider's key stays on the host it was set for, by `requests`' own rule for `Authorization`. No upstream hook sees a voice request's redirect. Guarded by `tests/agent_runtime/test_provider_voice_redirects.py`. Goes when upstream has the rule itself",
+      "owner_ruling": "2026-12-25, coordinator: 'yes in principle (...), but purely ADDED lines, 0 deleted'; the owner's 2026-12-12 'if you can put it in fork owned logic to do so otherwise yes edit upstream' and 2026-12-21 'come up with good reccomended decisions go with reccomended'"
+    },
+    {
+      "change": "lane/keys-stay: a voice key stays on its host",
+      "before": {
+        "files": 223,
+        "deleted_lines": 780,
+        "heavy": 1
+      },
+      "after": {
+        "files": 224,
+        "deleted_lines": 780,
+        "heavy": 1
+      },
+      "reason": "**Bucket c**: one import in `_generate_gemini_tts`, of the fork's `_post_json` for this one call. A voice provider's key stays on the host it was set for, by `requests`' own rule for `Authorization`. No upstream hook sees a voice request's redirect. Guarded by `tests/agent_runtime/test_provider_voice_redirects.py`. Goes when upstream has the rule itself",
+      "owner_ruling": "2026-12-25, coordinator: 'yes in principle (...), but purely ADDED lines, 0 deleted'; the owner's 2026-12-12 'if you can put it in fork owned logic to do so otherwise yes edit upstream' and 2026-12-21 'come up with good reccomended decisions go with reccomended'"
     }
   ]
 }

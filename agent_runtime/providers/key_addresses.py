@@ -15,6 +15,7 @@ import logging
 import re
 from collections.abc import Callable, Iterator
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any, NamedTuple
 
 from agent_runtime.providers.homes import _HELD, _provider_name, _yaml, bound_home, ended_in, shared_homes, switched_off, variable_home, variable_providers
@@ -134,6 +135,32 @@ def refuse_shared_key_at(url: Any, key: Any) -> None:
         raise NamedProviderNotConfiguredError(
             "The address of this helper or model was not saved together with your key, so nothing was sent. Give it a key of its own, "
             "or leave its address out.", provider="", credentials_reason=PROVIDER_UNAVAILABLE_REASON)
+
+
+def _on_one_host(response: Any, **_: Any) -> None:
+    """A voice provider's key stays on the host it was set for, whichever header it is in: ``requests``' rule for ``Authorization``."""
+    from requests import Session
+    from requests.compat import urljoin
+
+    with Session() as session:
+        place = session.get_redirect_target(response)
+        if place and session.should_strip_auth(response.url, urljoin(response.url, place)):
+            raise RuntimeError("The address of this voice provider sends its requests on to another one. Your key was not sent there. "
+                               "Set the address that it sends them on to, if it is the provider's.")
+
+
+def _post(*args: Any, **kwargs: Any) -> Any:
+    import requests
+
+    return requests.post(*args, hooks={"response": _on_one_host}, **kwargs)  # noqa: S113  (the caller's)
+
+
+requests_on_one_host = SimpleNamespace(post=_post)  # for a function's own ``import requests``
+
+
+def post_json_on_one_host(url: str, payload: dict[str, Any], headers: dict[str, str]) -> Any:
+    """``speech.synthesis.providers._post_json``, for a provider whose key is in a header of its own."""
+    return _post(url, headers=headers, json=payload, timeout=60, stream=True)
 
 
 def region_is_a_name(provider: str, label: str, settings: str) -> Callable[[Callable[..., str]], Callable[..., str]]:

@@ -359,6 +359,7 @@ class GeminiStreamer(StreamingTTSProvider):
         import base64
         import json as _json
         import requests
+        from agent_runtime.providers import requests_on_one_host as requests  # fork seam: a key stays on its host
         from speech.synthesis.providers import (
             DEFAULT_GEMINI_TTS_BASE_URL, DEFAULT_GEMINI_TTS_MODEL, DEFAULT_GEMINI_TTS_VOICE)
         from hermes_cli.config import get_env_value

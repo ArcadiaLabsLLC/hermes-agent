@@ -604,6 +604,7 @@ def _generate_gemini_tts(text: str, output_path: str, tts_config: dict[str, Any]
             headers["X-Goog-Api-Client"] = f"hermes-agent/{get_version_info().base_version}"
         except Exception:
             headers["X-Goog-Api-Client"] = "hermes-agent/0.0.0"
+    from agent_runtime.providers import post_json_on_one_host as _post_json  # fork seam: a key stays on its host
     response = _post_json(f"{base_url}/models/{model}:generateContent", payload, headers)
     if response.status_code != 200:
         raise RuntimeError(f"Gemini TTS API error (HTTP {response.status_code}): {_gemini_error_detail(response)}")
