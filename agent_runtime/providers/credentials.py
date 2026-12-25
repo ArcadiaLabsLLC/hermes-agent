@@ -111,7 +111,7 @@ def claude_file_row(pool: Any, entry: Any, borrowed_from: Path | None) -> Any:
         return entry
     # A renewal writes the file first (``_commit_anthropic_rotation``), so it is never behind; should it be, the row stays.
     # MUTATION: leave this out and test_claudes_file_is_taken_when_it_is_the_newer_one puts a spent pair back.
-    if (held.get("expiresAt") or 0) <= (entry.expires_at_ms or 0):
+    if (held.get("expiresAt") or 0) < (entry.expires_at_ms or 0):
         return entry
     no_error = {name: None for name in vars(entry) if name.startswith(("last_status", "last_error"))}
     return pool._adopt(entry, access_token=held["accessToken"], refresh_token=held["refreshToken"],
@@ -120,12 +120,12 @@ def claude_file_row(pool: Any, entry: Any, borrowed_from: Path | None) -> Any:
 
 def not_older_than_their_rows(sources: list[tuple[str, Any]], rows: list) -> list[tuple[str, Any]]:
     """*sources*, the ``(name, pair)`` a pool is filled from. In place of Claude's file, the pair its row in *rows* has when that
-    one is good for longer: the file was left behind, and its pair is spent."""
+    one is good for longer: the file was left behind, and its pair is spent. With one date the file's, which a renewal writes first."""
     row = next((row for row in rows if row.source == "hermes_pkce" and row.access_token and row.refresh_token and row.expires_at_ms), None)
 
     # MUTATION: answer ``pair`` and test_claudes_file_left_behind_is_not_taken sends the spent one.
     def newest(name: str, pair: Any) -> Any:
-        if name != "hermes_pkce" or row is None or not pair or not 0 < (pair.get("expiresAt") or 0) <= row.expires_at_ms:
+        if name != "hermes_pkce" or row is None or not pair or not 0 < (pair.get("expiresAt") or 0) < row.expires_at_ms:
             return pair
         return {**pair, "accessToken": row.access_token, "refreshToken": row.refresh_token, "expiresAt": row.expires_at_ms}
     return [(name, newest(name, pair)) for name, pair in sources]
