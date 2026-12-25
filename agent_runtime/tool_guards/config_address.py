@@ -20,17 +20,23 @@ CONFIG_ADDRESS_DESCRIPTION = "hermes config set of a model's address, key or pro
 _SET = r'[ \t]+(?:set|unset)\b'
 _POLICY_KEYS = r'(?:approvals'
 # How upstream spells an address and a key (``hermes_cli.config_providers``, ``config_model_section``).
-_NAMES = r'(?:base_?url|api_base|(?:api_?)?key_?env|api_?key|key_cmd)'
+_NAMES = r'(?:base_?url|api_?base|(?:api_?)?key_?env|api_?key|key_cmd)'
 _KEYS = (
     r'(?:(?:providers|custom_providers|fallback[\w-]*+)(?:\.[\w.:-]++)?'
     r'|(?:model|delegation|auxiliary\.[\w-]++|curator\.auxiliary)\.provider'
     rf'|(?:[\w:-]++\.)*+(?:{_NAMES}|ssl_verify|ssl_ca_cert)|provider'
     r'|\w+?(?:_api_key|_base_url|_portal_url|_token|_secret)'
     r'|(?:https?|all|no)_proxy|ssl_cert_file)(?![\w.-])')
-# A block written whole: ``model '{provider: custom, base_url: y}'``, or in lines (which the check reads as one).
-_A_BLOCK = (r'(?:[\w.:-]++["\']?[ \t]+(?:--?[\w-]++[ \t]+)*+\$?["\']?\s*[\[{]'
-            r'|(?:model|auxiliary|delegation|curator)[\w.-]*+["\']?[ \t]+(?:--?[\w-]++[ \t]+)*+\$?["\'])[^;|&]{0,2000}?'
-            rf'\b(?:{_NAMES}|url|api|provider)["\']?\s*:')
+_FLAGS = r'(?:(?:(?:-p|--profile)[ \t]+[^\s]++|--?[\w-]*+(?:=[^\s]++)?)[ \t]+)*+'
+# Names that hold a whole setup, an address, key or provider in it. Setting one asks, unless to one plain word, a model's name:
+# a value that is put together (``"$X"``) or long is not searched for what it may say.
+_SETUPS = (r'(?:model|(?:model_aliases|model\.aliases|auxiliary|curator|delegation|moa)(?:\.[\w.:-]*+)?'
+           r'|(?:tts|stt|image_gen|video_gen)(?:\.[\w:-]++)?)(?=["\']?[ \t])')
+_ONE_WORD = r'(?:(?P<shut>["\']?)[\w@/~][\w./:@-]*+(?P=shut)(?=[\s;|&)<>]|$))'
+# Under any other name a block is searched to its end, and past it: where a quote closes is not known for sure here.
+_SETS = (rf'{_SETUPS}["\']?[ \t]+{_FLAGS}(?!{_ONE_WORD}|$)'
+         rf'|[\w.:-]++["\']?[ \t]+{_FLAGS}["\']?\s*[\[{{](?s:.*?)\b(?:{_NAMES}|url|api|provider)["\']?\s*:'
+         r'|[^\s"\'$`{]*+(?:[$`{]|(?<=[\w.])["\'](?=[^\s;|&)]))')  # a name that is put together, or only known when it runs
 
 
 def config_address_rule(policy_rule: str) -> tuple[str, str]:
@@ -41,7 +47,7 @@ def config_address_rule(policy_rule: str) -> tuple[str, str]:
     if not options:
         raise ValueError("approval.detection.config_set reads differently now: config_address needs a new look")
     # MUTATION: leave this rule out of approval/detection/patterns.py and no case of test_config_address_asks asks.
-    return invocation + rf'[ \t]+(?:edit\b|(?:set|unset)\b{options}(?:{_KEYS}|{_A_BLOCK}))', CONFIG_ADDRESS_DESCRIPTION
+    return invocation + rf'[ \t]+(?:edit\b|(?:set|unset)\b{options}{_KEYS}|set\b{options}(?:{_SETS}))', CONFIG_ADDRESS_DESCRIPTION
 
 
 def fold_shared_settings(command: str, fold: Callable[[str], str]) -> str:
