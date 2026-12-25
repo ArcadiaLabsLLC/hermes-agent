@@ -179,6 +179,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "models_dev_entries": "agent_runtime.providers.account",
     "naming_provider_refusal": "agent_runtime.providers.login_expiry",
     "key_may_go": "agent_runtime.providers.key_addresses",
+    "named_with_the_setup": "agent_runtime.providers.key_addresses",
     "next_turn_billed_lane": "agent_runtime.providers.billed_lane",
     "probe_runtime_provider": "agent_runtime.providers.probes",
     "provider_code_fields": "agent_runtime.providers.failure",
