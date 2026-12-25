@@ -96,6 +96,8 @@ class JoinPinMismatch(Exception):
 REFUSAL_FAMILIES = {
     "too_many_pending": "pairing_codes_pending",
     "locked_out": "pairing_locked_out",
+    # A person removed this device here; a code made by hand lets it in again.
+    "removed_here": "removed_here",
     "invalid_tier": "invalid_payload",
     # RT-EXTERNAL-GATEWAY-CHANNEL-CREDENTIAL: a channel code's two preconditions.
     "invalid_kind": "invalid_payload",

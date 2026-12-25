@@ -145,6 +145,7 @@ Its modules
   outcomes and refusals.
 - ``proof``: Derives the stored verifier and the HMAC proofs a device presents on each lane.
 - ``store``: Reads and writes the two credential files (``devices.json``, ``pairing.json``) under the store lock.
+- ``removed_here``: The devices a person removed on this computer, and what lets each in again.
 - ``pairing``: The device pairing ceremony: mints a pairing code and redeems it for a device credential.
 - ``devices``: The paired-device rows: lists, looks up, verifies a hello's proof, notes seen, revokes and prunes
   devices.
@@ -179,6 +180,7 @@ from .records import (
     PairingCode,
     StoreRefusal,
 )
+from .removed_here import left_the_account, let_in_by_hand, remember_removed, removed_here_refusal
 from .store import device_store_path, pairing_store_path, read_pairing, store_lock, write_pairing
 
 __layer__ = "stores"
@@ -214,6 +216,8 @@ __all__ = [
     "device_store_path",
     "device_verifier",
     "keyed_proof",
+    "left_the_account",
+    "let_in_by_hand",
     "list_devices",
     "lookup_device",
     "mint_pairing_code",
@@ -221,6 +225,8 @@ __all__ = [
     "pairing_store_path",
     "read_pairing",
     "redeem_pairing_code",
+    "remember_removed",
+    "removed_here_refusal",
     "revoke_device",
     "store_lock",
     "verify_device_proof",

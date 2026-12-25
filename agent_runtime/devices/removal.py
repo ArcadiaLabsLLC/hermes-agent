@@ -22,7 +22,10 @@ from agent_runtime.vocabulary import (
 from . import gateway_peers, serve_gateway_auth
 from .gateway_pairing_codes import pending_codes
 from .gateway_peers import PeerRecord, peer_store_path
-from .serve_gateway_auth import DeviceRecord, StoreRefusal, device_store_path, read_pairing, store_lock, write_pairing
+from .serve_gateway_auth import (
+    DeviceRecord, StoreRefusal, device_store_path, left_the_account, read_pairing, remember_removed, store_lock,
+    write_pairing,
+)
 from .serve_gateway_auth.store import clean_name, read_devices, write_devices
 
 __layer__ = "lanes"
@@ -127,6 +130,7 @@ def remove_account_device(store_root: Path | str, account_device_id: str, *,
             if refusal is not None:
                 return refusal
             _drop_codes(store_root, lambda code: code.get("for_device_id") == label or theirs(code, "for_install_id"))
+            left_the_account(store_root, label)
             # The peer half first: a write that fails here leaves the device rows for the next try to find.
             revoked, installs = gateway_peers.revoke_matching_peers(store_root, theirs)
             rows = read_devices(store_root)
@@ -158,11 +162,15 @@ def _drop_codes(store_root: Path | str, theirs: Callable[[dict], bool]) -> None:
 
 
 def remove_device(store_root: Path | str, device_id: str, *, bots_only: bool = False) -> Removal | StoreRefusal:
-    """Remove one paired device by its own id, and close its lines. An id not paired here is ``unknown_device``."""
+    """Remove one paired device by its own id, and close its lines. An id not paired here is ``unknown_device``. It is
+    let in again only by hand (``removed_here``); a bot has no other way in, so nothing is remembered of one."""
 
     try:
         with store_lock(store_root):
             refusal = _stores_refusal(store_root)
+            row = None if refusal or bots_only else serve_gateway_auth.lookup_device(store_root, device_id)
+            if row is not None and row.kind != DEVICE_KIND_CHANNEL:
+                remember_removed(store_root, account_device_id=row.account_device_id, machine_id=row.machine_id)
     except (OSError, HarnessLockUnavailable) as exc:
         return StoreRefusal(os_error_reason(exc), str(exc))
     if refusal is not None:
@@ -179,8 +187,20 @@ def remove_device(store_root: Path | str, device_id: str, *, bots_only: bool = F
 
 
 def remove_peer(store_root: Path | str, peer_install_id: str, *, announced: bool = False) -> Removal | StoreRefusal:
-    """Refuse one paired install from here on, and close its lines; its row is kept, marked revoked."""
+    """Refuse one paired install from here on, and close its lines; its row is kept, marked revoked. It is let in again
+    only by hand (``removed_here``)."""
 
+    try:
+        with store_lock(store_root):
+            refusal = _stores_refusal(store_root)
+            row = None if refusal else gateway_peers.lookup_peer(store_root, peer_install_id)
+            if row is not None:
+                remember_removed(store_root, account_device_id=row.account_device_id, install_id=row.peer_install_id,
+                                 machine_id=row.machine_id)
+    except (OSError, HarnessLockUnavailable) as exc:
+        return StoreRefusal(os_error_reason(exc), str(exc))
+    if refusal is not None:
+        return refusal
     outcome = gateway_peers.revoke_peer(store_root, peer_install_id, announced=announced)
     if isinstance(outcome, StoreRefusal):
         return outcome
