@@ -145,7 +145,8 @@ def _check_sensitive_path(filepath: str, task_id: str = "default") -> str | None
             "Use the terminal tool with sudo if you need to modify system files.")
     # approvals.mode and other security settings live in config.yaml; a
     # prompt-injected agent could silently disable exec approval by editing it.
-    hermes_config = candidates[0] if is_shared_settings(candidates) else _get_hermes_config_resolved()  # fork: the homes every agent's keys are read from
+    hermes_config = _get_hermes_config_resolved()
+    hermes_config = candidates[0] if is_shared_settings(candidates) else hermes_config  # fork: the homes every agent's keys are read from
     if hermes_config and (deny_key(hermes_config) in keys or (
             _writes_host_filesystem(task_id) and _same_existing_file(candidates[0], hermes_config))):
         return (
