@@ -111,10 +111,13 @@ def test_a_gateway_saved_with_its_key_goes_on_answering(homes):
 
 @pytest.mark.parametrize("provider, key", [("deepseek", ""), ("custom:shared", ""), ("main", ""), ("custom", f"    key_env: {KEY}\n")])
 def test_a_helper_model_at_another_address_gets_no_shared_key(held, provider, key):
-    """MUTATION: leave ``main`` or the kept definitions out of the rule and that helper has the key."""
+    """A key that a command prints, or that is changed for another on the way, is known by its provider alone.
+    MUTATION: leave ``main`` or the kept definitions out of the rule: red."""
+    held.save("connections", shared("@connections", "    key_cmd: echo a-key-of-the-moment\n"), **{KEY: "shared-key"})
     held.save("own", deepseek() + f"auxiliary:\n  compression:\n    provider: {provider}\n    model: h\n    base_url: '{ELSE}'\n{key}")
     client = held.in_a_turn(lambda: get_text_auxiliary_client("compression")[0])
     assert client is None or client.api_key == "no-key-required"
+    assert held.in_a_turn(lambda: provider_kept("deepseek")) is (provider in ("deepseek", "main"))
 
 
 HELPER = _model("custom", "https://main.test/v1", "  api_key: mains-own-key\n") + "auxiliary:\n  compression:\n    provider: deepseek\n    model: h\n"
@@ -162,7 +165,10 @@ def test_an_address_beside_its_key_in_auth_json_was_saved_with_it(homes, home):
 @pytest.mark.parametrize("url", ["https://elsewhere.test\\@api.deepseek.com/v1", "https://elsewhere.test\\.api.deepseek.com/v1", "https://api.deepseek.com\t.elsewhere.test/v1"])
 def test_an_address_that_two_libraries_read_differently_gets_none(held, url):
     """MUTATION: leave ``_PLAIN`` out of ``_same`` or ``_own_address``: red."""
-    assert held.in_a_turn(lambda: (key_may_go("https://api.deepseek.com/v1", "shared-key"), key_may_go(url, "shared-key"))) == (True, False)
+    saved = "https://connections.test/v1"
+    for good, bad, key in (("https://api.deepseek.com/v1", url, "shared-key"),
+                           (saved, url.replace("api.deepseek.com", "connections.test"), "shared-endpoint-key")):
+        assert held.in_a_turn(lambda: (key_may_go(good, key), key_may_go(bad, key))) == (True, False)
 
 
 def test_a_helper_does_not_take_a_shared_key_along(held):
