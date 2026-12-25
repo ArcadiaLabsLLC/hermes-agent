@@ -161,6 +161,21 @@ def test_a_provider_that_is_switched_off_helps_nobody(held, home):
     assert held.in_a_turn(_helper) is None
 
 
+@pytest.mark.parametrize("home", ["account", "connections"])
+def test_a_key_that_is_removed_helps_nobody(homes, home):
+    """A helper without a choice keeps its client; not after its key was removed or replaced, and still after a renewal."""
+    def client(provider, *rows):
+        (homes.path[home] / "auth.json").write_text(json.dumps({"version": 1, "providers": {}, "credential_pool": {provider: rows}}), encoding="utf-8")
+        return homes.in_a_turn(lambda: _get_cached_client("auto")[0])
+    first = client("deepseek", STORED)
+    assert first.api_key == "stored-key" and client("deepseek", {**STORED, "last_status": "ok"}) is first
+    assert client("deepseek", {**STORED, "access_token": "another-key"}).api_key == "another-key"
+    assert client("deepseek") is None
+    grant = {**STORED, "auth_type": "oauth", "refresh_token": "r"}
+    again = client("deepseek", grant)
+    assert again and client("deepseek", {**grant, "access_token": "renewed", "refresh_token": "r2"}) is again
+
+
 @pytest.mark.parametrize("before, after", [(HELPER, HELPER + f"    base_url: '{ELSE}'\n"),
                                            (HELPER + f"    base_url: '{ELSE}'\n", "model: [broken\n")])
 def test_a_setup_that_changes_or_breaks_while_the_turn_runs(held, before, after):
