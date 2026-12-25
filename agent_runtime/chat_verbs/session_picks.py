@@ -153,15 +153,15 @@ def _named(provider: object) -> str:
 def _defaulting(default):
     @functools.wraps(default)
     def configured_default(authority):
+        from agent_runtime.chat_settings import chat_profile_config
         from gateway.session_persistence import authority_persistence
         from gateway.session_policy import profile_target
 
-        found = default(authority)
-        if found[0]:
-            return found
-        with _as_its_agent(authority_persistence(authority).scope.profile_dir):
-            # MUTATION: answer ``found`` and test_the_agents_default_is_followed_again is refused: no default.
-            return profile_target(_profile()[1])
+        with (scope := _as_its_agent(authority_persistence(authority).scope.profile_dir)):
+            if isinstance(scope, nullcontext):
+                return default(authority)
+            # MUTATION: answer ``default(authority)`` and test_the_agents_default_is_followed_again is refused: no default.
+            return profile_target(chat_profile_config(authority, None, _profile()[0]))
 
     return configured_default
 
@@ -169,13 +169,14 @@ def _defaulting(default):
 def _preparing(prepare):
     @functools.wraps(prepare)
     async def prepare_model(authority, live, payload, prepared):
+        from agent_runtime.chat_settings import reading_chat
         from gateway.session_mutation_model import is_model_reset
         from gateway.session_persistence import authority_persistence
 
         store = authority_persistence(authority)
         # MUTATION: drop the scope and test_the_agents_own_endpoint_can_be_picked's pick of the install's is refused.
         scope = await asyncio.to_thread(_as_its_agent, store.scope.profile_dir)
-        with scope:
+        with scope, reading_chat(prepared["snapshot"]["receipt"]["session_id"]):
             done = await prepare(authority, live, payload, prepared)
             if is_model_reset(payload):
                 change = _unpinned

@@ -3,8 +3,8 @@
 RT-THE-MODEL-A-CHAT-SHOWS-IS-THE-MODEL-ITS-NEXT-REPLY-RUNS-ON / RT-FU-A-LEAD-CANNOT-READ-ITS-HELPERS-MODEL-
 BEFORE-DISPATCHING (seen 2026-11-21: the operator picked gpt-6.2-sol on helper Launcher Dev Agent's console
 chat; the helper's instance still carried a gpt-6-luna override; the lead read only the instance and
-dispatched without knowing; the turn ran on sol). A new chat between agents follows the helper's profile, whatever its
-instance or its console chat runs on.
+dispatched without knowing; the turn ran on sol). A new chat between agents runs on the helper's own model (its instance's, above
+its profile's), whatever its console chat runs on.
 """
 
 from __future__ import annotations
@@ -73,7 +73,7 @@ def test_reading_writes_nothing_and_a_plain_chat_reads_its_own_tiers():
 
 def test_a_lead_is_told_the_model_its_next_request_runs_on(monkeypatch):
     """``harness_query(question="instance")``: the helper's current chat runs the model picked in it, a new one its
-    profile's, as ``AuthorityClient.create_chat`` makes it."""
+    own, above its profile's, as ``AuthorityClient.create_chat`` makes it."""
 
     from agent_runtime.chats.sessions import chat_record
     from agent_runtime import runtime_config as config_module
@@ -98,4 +98,4 @@ def test_a_lead_is_told_the_model_its_next_request_runs_on(monkeypatch):
 
     assert answer["basis"] == "resolved_now", answer
     assert answer["default_chat"]["effective_model"] == "gpt-6.2-sol"
-    assert answer["new_dispatch"]["effective_model"] == "profiles-own"
+    assert answer["new_dispatch"]["effective_model"] == "gpt-6-luna-900k"

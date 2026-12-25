@@ -4,6 +4,7 @@ waiting for its next turn.
 The door of the fork feature ``chat-settings``: upstream code, the serve's RPC methods and every other fork feature
 import only the names in ``__all__``; the modules here import one another, never this door. Its modules:
 
+- ``agents_own_model``: puts the model and thinking level of a chat's agent copy above its profile's.
 - ``chat_goal``: the goal door: upstream's ``GoalManager`` on a persona chat root.
 - ``chat_model_override``: validates a requested chat model and builds its session override.
 - ``persona_chat_session``: chooses a persona chat's model from its row: its override, the effective model, the native
@@ -23,6 +24,9 @@ __layer__ = "lanes"
 
 # name -> module owning it: the single source of truth for __all__ and __getattr__.
 _LAZY_EXPORTS: dict[str, str] = {
+    "chat_profile_config": "agent_runtime.chat_settings.agents_own_model",
+    "unstored_chat_config": "agent_runtime.chat_settings.agents_own_model",
+    "reading_chat": "agent_runtime.chat_settings.persona_chat_session",
     "add_approval_raised_listener": "agent_runtime.chat_settings.session_controls",
     "apply_session_speed": "agent_runtime.chat_settings.session_controls",
     "APPROVAL_CHOICES": "agent_runtime.chat_settings.session_controls",

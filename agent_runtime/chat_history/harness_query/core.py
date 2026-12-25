@@ -185,8 +185,8 @@ def _next_models(instance: Any, *, withheld: bool = False) -> dict[str, Any]:
     RT-FU-A-LEAD-CANNOT-READ-ITS-HELPERS-MODEL-BEFORE-DISPATCHING: a lead read only the instance's own
     override (``instance.model``) while the target's chat ran another the operator picked in the console.
     ``default_chat`` is that chat's next turn; ``new_dispatch`` is the fresh thread a dispatch to this
-    instance makes by default (``AuthorityClient.create_chat``), which follows its agent's profile and takes
-    neither the instance's own model nor the one picked in another chat. An unreadable answer says so, never guesses.
+    instance makes by default (``AuthorityClient.create_chat``), which runs on the instance's own model, else its
+    profile's, and takes none picked in another chat. An unreadable answer says so, never guesses.
     ``withheld``: the default chat is one the asking agent may not read, so neither it nor its model is named.
     """
 
@@ -206,16 +206,15 @@ def _next_models(instance: Any, *, withheld: bool = False) -> dict[str, Any]:
             return {"basis": "unresolved", "reason": "persona_not_in_roster"}
         default_chat = str(instance.default_chat_session_id or "") or None
         with open_chat(default_chat) if default_chat else nullcontext((None, None)) as (_, session_db):
-            common = {"session_db": session_db, "config": config}
+            common = {"session_db": session_db, "config": config, "instance": instance,
+                      "persona": apply_instance_model_overrides(persona, instance)}
             return {
                 "basis": "resolved_now",
                 "default_chat_session_id": None if withheld else default_chat,
                 "default_chat": None if withheld else _model_answer(
-                    next_turn_model_selection(session_id=default_chat, instance=instance,
-                                              persona=apply_instance_model_overrides(persona, instance), **common)),
-                # MUTATION: name the instance and test_a_lead_is_told_the_model_its_next_request_runs_on reddens.
-                "new_dispatch": _model_answer(next_turn_model_selection(
-                    session_id=None, instance=None, persona=persona, **common)),
+                    next_turn_model_selection(session_id=default_chat, **common)),
+                # MUTATION: name ``default_chat`` and test_a_lead_is_told_the_model_its_next_request_runs_on reddens.
+                "new_dispatch": _model_answer(next_turn_model_selection(session_id=None, **common)),
             }
     except Exception as exc:  # a read must answer; the turn's own receipt stays the record
         return {"basis": "unresolved", "reason": f"{type(exc).__name__}"}

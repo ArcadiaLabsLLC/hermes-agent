@@ -54,12 +54,14 @@ def compress_local_chats_on_a_lent_model(lent_local_model) -> None:
         from gateway.session_policy import restore_policy
         from persistence.core.errors import AuthorityRefusal
 
+        from agent_runtime.chat_settings import reading_chat
         from agent_runtime.local_llm import LocalLlamaError
 
         snapshot = prepared["snapshot"]
         if not (policy := snapshot["receipt"]["policy"]):  # a chat with no policy of its own runs no saved model
             return await prepare(authority, live, payload, prepared)
-        config, model = restore_policy(policy).effective(authority)
+        with reading_chat(snapshot["target"]):
+            config, model = restore_policy(policy).effective(authority)
         turn = _on_a_local_model((config.get("model") or {}).get("provider"), model, snapshot["target"])
         if turn is None or payload.get("preview"):
             return await prepare(authority, live, payload, prepared)

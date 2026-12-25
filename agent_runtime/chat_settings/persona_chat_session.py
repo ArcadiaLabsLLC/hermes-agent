@@ -9,6 +9,9 @@ from __future__ import annotations
 from agent_runtime.upstream_doors import conversation_messages, session_next_run
 from persistence.conversation.messages import ConversationRequest
 
+from collections.abc import Iterator
+from contextlib import contextmanager
+from contextvars import ContextVar
 import hashlib
 import json
 import logging
@@ -29,12 +32,14 @@ __all__ = [
     "chat_model_source",
     "log_model_selection",
     "next_turn_model_selection",
+    "reading_chat",
 ]
 
 
 # Session creation and durability belong to ``persona_chat_durability``.
 
 _logger = logging.getLogger(__name__)
+_READ: ContextVar[str | None] = ContextVar("chat_whose_model_is_read", default=None)
 
 #: One INFO line per model write verb, applied or refused: which verb, which
 #: target, the scope asked for, the choice, and the store the choice landed in.
@@ -157,6 +162,21 @@ def chat_model_source(selection: dict[str, object]) -> str:
     return "profile"
 
 
+@contextmanager
+def reading_chat(session_id: str | None) -> Iterator[None]:
+    """What a stored policy restored inside resolves to is chat ``session_id``'s: it does not name its chat."""
+
+    token = _READ.set(session_id)
+    try:
+        yield
+    finally:
+        _READ.reset(token)
+
+
+def chat_being_read() -> str | None:
+    return _READ.get()
+
+
 def next_turn_model_selection(
     *,
     session_db,
@@ -173,7 +193,9 @@ def next_turn_model_selection(
     A chat the session authority has opened runs what its stored policy says; the fork's own override does not count.
     """
 
-    if session_id and session_db is not None and (held := session_next_run(session_db, session_id)) is not None:
+    with reading_chat(session_id):
+        held = session_next_run(session_db, session_id) if session_id and session_db is not None else None
+    if held is not None:
         return _authority_model(held, persona=persona, config=config, instance=instance)
     override = chat_model_override_from_config(chat_session_model_config(session_db, session_id)) if session_id else None
     selection = effective_model_payload(persona=persona, config=config, override=override, instance=instance)

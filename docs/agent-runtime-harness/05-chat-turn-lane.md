@@ -202,18 +202,21 @@ profile on its owner (`authority_members.py`), apart from the agent's own chats.
 A turn runs on what its chat's policy in the owner says. Highest first:
 
 ```
-picked for this one message  >  picked in the chat  >  the agent's profile  >  the install's default
+picked for this one message  >  picked in the chat  >  the agent copy's own  >  the agent's profile  >  the install's default
 ```
 
 - A pick in the chat is `session.mutate`'s; Hermes teaches it the install's providers, saved local models and "use the
   agent's default" (`agent_runtime/chat_verbs/session_picks.py`).
 - A chat made with `follow_profile_config` reads the agent's model anew each turn. Eternia's chats and the threads an
   agent's request opens are made so; such a thread takes no model picked in another chat.
+- A copy's own model and thinking level (`runtime.persona.instance.set_model`; owner 2026-12-20: above the profile's,
+  which every copy shares) come in at one place, `agent_runtime/chat_settings/agents_own_model.py`, for a chat the session
+  owner opened and for a messaging app's.
 - An agent's profile takes the model, providers and fallback models it does not name from the install
   (`agent_runtime/agents/identity/agent_records.py::agent_profile_config`, `install_fallback.py`).
 
 `agent_runtime/chat_settings/persona_chat_session.py::next_turn_model_selection` answers which model and effort the next
-turn uses and why; it writes nothing. It also knows an instance's own model, above the profile's. For a chat the owner has
+turn uses and why; it writes nothing. For a chat not made yet it reads the copy's own model. For a chat the owner has
 not opened yet it reads the older override in the chat's row (`mission_control_chat_model_override`).
 
 `api_mode` belongs to the provider it was chosen with: a pick onto another provider derives its own

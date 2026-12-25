@@ -288,6 +288,7 @@ def _policy(turn_runner, run, record, lent, seen, held):
     offers their toolset only while the registry holds them)."""
 
     from agent_runtime import chat_binding, chat_start, chats
+    from agent_runtime.chat_settings import unstored_chat_config
     from agent_runtime.chat_turn import live_turns
     from agent_runtime.turn_run import operator_turn_scopes
     from agent_runtime.turn_context import TurnGiven, given_to_turn, own_character
@@ -320,6 +321,9 @@ def _policy(turn_runner, run, record, lent, seen, held):
     if own_message(ctx) is not None and sent_by_a_person() and chat_binding.make_current(
             chat, place=chat_start.reuse_or_place):
         chat = chats.chat_in(store, ctx.session_id)
+    thinking = None
+    if active_policy() is None:  # once the chat is its agent's; what a stored policy resolves to has it already
+        ctx.user_config, thinking = unstored_chat_config(ctx.user_config or {}, store, ctx.session_id)
     root = str(chat.root["id"]) if chat is not None else ctx.session_id
     agents: list = []
     given, folder_is_chosen = TurnGiven(), (
@@ -365,6 +369,8 @@ def _policy(turn_runner, run, record, lent, seen, held):
         run_conversation = turn_runner._run_conversation_with_approval
 
         def with_policy(agent, *args):
+            # MUTATION: leave it out and test_an_agents_own_model_answers_in_a_messaging_app thinks as its profile.
+            agent.reasoning_config = thinking or agent.reasoning_config
             with (_keeping_unread_steers(agent, seen), _door(turn, agent, ctx), _run_folder(
                     agent, ctx.session_key, request.workdir, chat_folder_path_for(request.persona_instance_id, root),
                     lent=bool(run.get("workdir"))),
