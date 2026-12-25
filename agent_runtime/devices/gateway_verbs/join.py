@@ -109,6 +109,7 @@ def gateway_peers_join(
     join.attest()
     join.correlation = parse_correlation(correlation)
     join.account_device_id = account_device_id
+    join.welcome()
     row = join.build()
     return attach_root_observability(object_envelope("gateway_peer", row))
 
@@ -209,6 +210,19 @@ class Join:
         # equal, and taking the attested one is what makes that an invariant
         # rather than a coincidence a later edit could break.
         self.parsed["cert_fingerprint"] = expected
+
+    def welcome(self) -> None:
+        """Nothing is dialled for the account's pairing with a device a person removed here (``record_peer`` holds
+        the same rule under the lock)."""
+
+        from ..gateway_peers import peer_store_path
+        from ..serve_gateway_auth import removed_here_refusal
+
+        refusal = removed_here_refusal(
+            self.root, account_device_id=self.account_device_id, install_id=self.parsed["install_id"],
+            machine_id=self.parsed.get("machine_id")) if self.account_device_id else None
+        if refusal is not None:
+            raise store_refusal(refusal, store_path=peer_store_path(self.root))
 
     def identity(self) -> None:
         self.install, self.certificate = gateway_install_and_certificate()

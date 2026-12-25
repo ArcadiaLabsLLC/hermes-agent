@@ -254,6 +254,7 @@ class Introduce:
             name=self.note,
             credential_ttl_seconds=CREDENTIAL_TTL_SECONDS_INTRODUCED,
             for_device_id=self.for_device_id,
+            for_install_id=self.for_install_id or None,
             for_machine_id=self.for_machine_id or None,
             correlation=self.correlation,
             client_scope=self.client_scope,

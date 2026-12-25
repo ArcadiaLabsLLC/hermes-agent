@@ -35,6 +35,7 @@ from .records import (
     StoreRefusal,
     clean_bound_instances,
 )
+from .removed_here import let_in_by_hand, removed_here_refusal
 from .store import clean_name, decode_client_scope, decode_device, read_devices, read_pairing, store_lock, write_devices, write_pairing
 
 __layer__ = "stores"
@@ -46,6 +47,7 @@ def mint_pairing_code(
     name: str | None = None,
     credential_ttl_seconds: int | None = None,
     for_device_id: str | None = None,
+    for_install_id: str | None = None,
     for_machine_id: str | None = None,
     correlation: str | None = None,
     kind: str = DEVICE_KIND_DEVICE,
@@ -72,6 +74,10 @@ def mint_pairing_code(
     requester = clean_name(for_device_id) or None
     try:
         with store_lock(store_root):
+            refusal = removed_here_refusal(store_root, account_device_id=requester, install_id=for_install_id,
+                                           machine_id=for_machine_id)
+            if refusal is not None:
+                return refusal
             state = read_pairing(store_root)
             expire_pending(state, now=stamp)
             # R-D5: a named requester's earlier codes are superseded BEFORE the cap is counted, so a
@@ -138,6 +144,7 @@ def redeem_pairing_code(
                         if not isinstance(row, dict) or row.get("account_device_id") != account_device_id}
             rows[device_id] = _device_row(device_id, name, token, matched, account_device_id, bound_machine, stamp)
             write_devices(store_root, rows)
+            let_in_by_hand(store_root, matched, machine_id=bound_machine)
             return _issued(device_id, token, DEFAULT_DEVICE_TIER, name, rows[device_id])
     except (OSError, HarnessLockUnavailable) as exc:
         return StoreRefusal(_os_reason(exc), str(exc))

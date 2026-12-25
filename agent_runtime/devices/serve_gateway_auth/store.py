@@ -124,9 +124,24 @@ def read_devices(store_root: Path | str) -> dict[str, Any]:
 
 
 def write_devices(store_root: Path | str, rows: dict[str, Any]) -> None:
+    _write_device_store(store_root, rows, read_removed_here(store_root))
+
+
+def read_removed_here(store_root: Path | str) -> list[dict[str, Any]]:
+    """The devices a person removed on this computer (:mod:`.removed_here`)."""
+
+    held = _read_json(device_store_path(store_root)).get("removed_here")
+    return [entry for entry in held if isinstance(entry, dict)] if isinstance(held, list) else []
+
+
+def write_removed_here(store_root: Path | str, removed: list[dict[str, Any]]) -> None:
+    _write_device_store(store_root, read_devices(store_root), removed)
+
+
+def _write_device_store(store_root: Path | str, rows: dict[str, Any], removed: list[dict[str, Any]]) -> None:
     _write_secure(
         device_store_path(store_root),
-        {"contract": DEVICE_STORE_CONTRACT, "devices": rows},
+        {"contract": DEVICE_STORE_CONTRACT, "devices": rows, **({"removed_here": removed} if removed else {})},
     )
 
 
