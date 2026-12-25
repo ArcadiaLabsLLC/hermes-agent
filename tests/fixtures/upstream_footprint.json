@@ -1,7 +1,7 @@
 {
-  "measured_at": "2026-12-23",
+  "measured_at": "2026-12-25",
   "base": "364f658202",
-  "files": 219,
+  "files": 221,
   "deleted_lines": 780,
   "heavy": 1,
   "reasons": [
@@ -1900,6 +1900,36 @@
       },
       "reason": "upstream adopts an old chat's newest part alone and refuses one that has a later part, so a chat the old engine compressed answered sending and turn facts by its own id with a refusal: three added lines let the fork's bind_old_chat_parts bind every part of an agent's old compressed chat inside upstream's one write, each part under upstream's own checks; any other chat goes upstream's way unchanged (two more marked seams, in session_local_migration.py, pick the first part and move the turns on to the newest). Chosen by the coordinator (2026-12-22) under the cited rulings over mapping the chat's id to its newest part in the fork's gate, which needs no upstream edit: every list, event, sender and record would then have to translate both ways, for these chats alone. The seam leaves when upstream adopts a compressed lineage whole",
       "owner_ruling": "2026-12-12, owner: 'make sure if you can put it in fork owned logic to do so otherwise yes edit upstream' (row RT-PKG-A-CHAT-MADE-FROM-THE-COMMAND-LINE-REACHES-ETERNIAS-CHAT-LIST-PUSH); 2026-12-21, owner: 'come up with good reccomended decisions go with reccomended'"
+    },
+    {
+      "change": "lane/region-host: a region is a name",
+      "before": {
+        "files": 219,
+        "deleted_lines": 780,
+        "heavy": 1
+      },
+      "after": {
+        "files": 220,
+        "deleted_lines": 780,
+        "heavy": 1
+      },
+      "reason": "**Bucket c**: one import and one decorator on `_resolve_region`, the single way to the region that becomes a part of the address: `agent_runtime.providers.region_is_a_name` refuses, by the setting's name, a value that is not a region's name. No upstream hook sees the region before the address is built. Guarded by `tests/agent_runtime/test_provider_regions.py`. Goes when upstream checks its region settings itself",
+      "owner_ruling": "2026-12-25, coordinator: 'Yes: two added, marked seams (one import and one decorator each), additive as the rules allow, the check itself in agent_runtime/providers'; the owner's 2026-12-21 'come up with good reccomended decisions go with reccomended'"
+    },
+    {
+      "change": "lane/region-host: a region is a name",
+      "before": {
+        "files": 220,
+        "deleted_lines": 780,
+        "heavy": 1
+      },
+      "after": {
+        "files": 221,
+        "deleted_lines": 780,
+        "heavy": 1
+      },
+      "reason": "**Bucket c**: one import and one decorator on `resolve_bedrock_runtime_region`, the single way to the region that becomes a part of the address: `agent_runtime.providers.region_is_a_name` refuses, by the setting's name, a value that is not a region's name. No upstream hook sees the region before the address is built. Guarded by `tests/agent_runtime/test_provider_regions.py`. Goes when upstream checks its region settings itself",
+      "owner_ruling": "2026-12-25, coordinator: 'Yes: two added, marked seams (one import and one decorator each), additive as the rules allow, the check itself in agent_runtime/providers'; the owner's 2026-12-21 'come up with good reccomended decisions go with reccomended'"
     }
   ]
 }

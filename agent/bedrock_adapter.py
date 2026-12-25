@@ -24,6 +24,7 @@ import httpx
 
 from agent.errors import EmptyStreamError
 from agent.tool_history_as_text import tool_history_for_request
+from agent_runtime.providers import region_is_a_name  # fork seam: a region is a name
 
 logger = logging.getLogger(__name__)
 
@@ -522,6 +523,7 @@ def resolve_bedrock_region(env: Optional[dict[str, str]] = None) -> str:
     return "us-east-1"
 
 
+@region_is_a_name("bedrock", "Amazon Bedrock", "bedrock.region, AWS_REGION or AWS_DEFAULT_REGION")  # fork seam: a region is a name
 def resolve_bedrock_runtime_region(config: Optional[dict[str, Any]] = None) -> str:
     """``bedrock.region`` from config.yaml, else :func:`resolve_bedrock_region`. Every non-runtime Bedrock
     endpoint must use this so auxiliary calls never leave the primary runtime's region. *config* skips disk."""

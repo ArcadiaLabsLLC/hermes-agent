@@ -15,6 +15,7 @@ from typing import Any, Optional, Tuple
 
 from agent.credential_source import VERTEX_OAUTH, tag_credential_source
 from agent.secret_scope import get_secret as _get_secret, is_multiplex_active
+from agent_runtime.providers import region_is_a_name  # fork seam: a region is a name
 
 try:
     import google.auth
@@ -72,6 +73,7 @@ def _env_or_config(env_var: str, config_key: str) -> str:
     return (_get_secret(env_var) or "").strip() or str(_vertex_config().get(config_key) or "").strip()
 
 
+@region_is_a_name("vertex", "Google Vertex", "vertex.region or VERTEX_REGION")  # fork seam: a region is a name
 def _resolve_region(explicit: Optional[str] = None) -> str:
     """Region precedence: explicit arg > VERTEX_REGION env > config.yaml > default."""
     return explicit or _env_or_config("VERTEX_REGION", "region") or DEFAULT_REGION

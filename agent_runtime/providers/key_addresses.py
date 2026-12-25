@@ -31,6 +31,7 @@ _OWN_ENV = {"HERMES_CODEX_BASE_URL": ("openai-codex",), "NOUS_INFERENCE_BASE_URL
 _A_VARIABLE = re.compile(r"\$\{?(\w+)")
 # One host, whoever reads it: with a backslash or a blank in it, one library asks another host than the next.
 _PLAIN = re.compile(r"(?:[a-z][a-z0-9+.-]*://)?(?:[^/?#@\\\s]*@)?(?:[\w.-]+|\[[0-9a-f:.]+\])(?::\d*)?(?:[/?#][^\\\s]*)?", re.I)
+_A_REGION = re.compile(r"[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?")
 logger = logging.getLogger(__name__)
 
 
@@ -126,6 +127,27 @@ def refuse_shared_key_at(url: Any, key: Any) -> None:
         raise NamedProviderNotConfiguredError(
             "The address of this helper or model was not saved together with your key, so nothing was sent. Give it a key of its own, "
             "or leave its address out.", provider="", credentials_reason=PROVIDER_UNAVAILABLE_REASON)
+
+
+def region_is_a_name(provider: str, label: str, settings: str) -> Callable[[Callable[..., str]], Callable[..., str]]:
+    """For upstream's way to a cloud region, which becomes a part of the address: what is not a region's name is refused, by
+    the name of its setting. No other region, key or model is taken for it. Nothing set is upstream's own default."""
+    def named(resolve: Callable[..., str]) -> Callable[..., str]:
+        @functools.wraps(resolve)
+        def checked(*args: Any, **kwargs: Any) -> str:
+            from agent_runtime.providers.login_expiry import NamedProviderNotConfiguredError
+            from agent_runtime.providers.provider_refusal_verdict import PROVIDER_UNAVAILABLE_REASON
+
+            region = resolve(*args, **kwargs)
+            # MUTATION: return here and test_what_is_no_region_is_refused builds an address; ``match`` with a ``$``: its line break.
+            if not _A_REGION.fullmatch(region):
+                raise NamedProviderNotConfiguredError(
+                    f"The region set for {label} is not a region's name, so nothing was sent. A region has only small letters, digits "
+                    f"and dashes. Correct {settings}, then send the message again.",
+                    provider=provider, credentials_reason=PROVIDER_UNAVAILABLE_REASON)
+            return region
+        return checked
+    return named
 
 
 def without_a_shared_key_elsewhere(resolve: Callable[..., tuple[Any, Any]]) -> Callable[..., tuple[Any, Any]]:

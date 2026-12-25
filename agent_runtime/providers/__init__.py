@@ -187,6 +187,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "provider_homes_held": "agent_runtime.providers.homes",
     "provider_kept": "agent_runtime.providers.key_addresses",
     "refuse_shared_key_at": "agent_runtime.providers.key_addresses",
+    "region_is_a_name": "agent_runtime.providers.key_addresses",
     "without_a_shared_key_elsewhere": "agent_runtime.providers.key_addresses",
     "without_kept": "agent_runtime.providers.key_addresses",
     "shared_homes": "agent_runtime.providers.homes",
