@@ -49,6 +49,7 @@ def test_it_does_not_ask(command):
 def test_a_long_run_of_flags_stays_fast():
     began = time.perf_counter()
     detect_dangerous_command("hermes " + "--flag=x " * 400 + "config set " + "--force " * 400 + "a." * 400 + "z v")
+    detect_dangerous_command("cd /x && " + "sed -n p ./notes/config.yaml.md; " * 300)
     assert time.perf_counter() - began < 1
 
 
