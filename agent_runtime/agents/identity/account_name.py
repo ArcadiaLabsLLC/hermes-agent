@@ -8,9 +8,10 @@ name and its key are a contract between two repositories, and THIS module owns b
 (EterniaLauncher ``tool/test_quality/hermes_mirrors.json``), never a hand copy.
 
 Contract: Eternia writes ``<namespace root>/account_profile.json`` as ``{"display_name": "<name>"}`` while an
-account's namespace is active and removes it on sign-out. The runtime only reads it, at turn time: the first
-line of the value, trimmed and capped, else :data:`FALLBACK_NAME` (missing, empty, unreadable or malformed
-file, or no namespace at all — the base root belongs to no account).
+account's namespace is active, and at sign-out or another account's sign-in as ``{"signed_in": false}``
+(:func:`account_signed_out`). The runtime only reads it, at turn time: the first line of the name,
+trimmed and capped, else :data:`FALLBACK_NAME` (missing, empty, unreadable or malformed file, or no namespace at
+all — the base root belongs to no account).
 
 Every prompt-text reader fills through :func:`fill_user`; none reads the file itself. The stored text keeps
 the literal ``{user}``: a SOUL published to a team repository carries the placeholder, never a name.
@@ -24,6 +25,7 @@ from __future__ import annotations
 
 import json
 import os
+import time
 from collections.abc import Mapping
 from pathlib import Path
 
@@ -33,16 +35,20 @@ __all__ = [
     "DISPLAY_NAME_KEY",
     "FALLBACK_NAME",
     "MAX_NAME_CHARS",
+    "SIGNED_IN_KEY",
     "USER_PLACEHOLDER",
     "account_display_name",
     "account_profile_path",
+    "account_signed_out",
     "fill_user",
 ]
 
 #: The file Eternia writes at the namespace root (mirrored to Eternia).
 ACCOUNT_PROFILE_FILENAME = "account_profile.json"
-#: Its one key (mirrored to Eternia).
+#: Its key for the name (mirrored to Eternia).
 DISPLAY_NAME_KEY = "display_name"
+#: Its key that says false once the account left this computer's Eternia (mirrored to Eternia).
+SIGNED_IN_KEY = "signed_in"
 #: The exact token an agent's SOUL or profile text says.
 USER_PLACEHOLDER = "{user}"
 #: What ``{user}`` becomes when no account name is known.
@@ -82,6 +88,29 @@ def account_display_name(env: Mapping[str, str] | None = None) -> str:
     lines = value.strip().splitlines()
     name = lines[0].strip()[:MAX_NAME_CHARS].strip() if lines else ""
     return name or FALLBACK_NAME
+
+
+def account_signed_out(env: Mapping[str, str] | None = None) -> bool:
+    """Whether the account whose namespace this is left Eternia on this computer. No file, as an older Eternia, a phone or
+    an account without a name leaves it, says nothing of the kind; one that cannot be read may."""
+
+    path = account_profile_path(env)
+    if path is None:
+        return False
+    for wait in (0.05, 0.15, None):
+        try:
+            record = json.loads(path.read_text(encoding="utf-8-sig"))
+            break
+        except FileNotFoundError:
+            return False
+        except ValueError:
+            return True
+        except OSError:  # on Windows also for the moment in which Eternia puts the new file in its place
+            # MUTATION: answer at the first and test_a_run_ends_with_its_account's last case is refused.
+            if wait is None:
+                return True
+            time.sleep(wait)
+    return not isinstance(record, dict) or record.get(SIGNED_IN_KEY, True) is not True
 
 
 def fill_user(text: str | None, env: Mapping[str, str] | None = None) -> str | None:

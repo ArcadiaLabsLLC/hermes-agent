@@ -6,6 +6,7 @@ from __future__ import annotations
 import asyncio
 import dataclasses
 import json
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -13,6 +14,7 @@ import pytest
 from agent_runtime.turn_run import side_run_refusal
 from tests.agent_runtime.one_owner import persona_turns, shared_owner  # noqa: F401  (fixtures)
 
+ONE_AGENT = True
 pytestmark = pytest.mark.timeout(180)  # a real gateway start and its turns
 
 
@@ -57,6 +59,66 @@ def test_a_run_beside_an_agents_chat_is_refused_in_words_and_a_plain_profiles_ru
     AgentStore().save(dataclasses.replace(persona, hermes_profile=None))
     model.script = [shell, {"text": "ok"}]
     assert _beside(authority, chat, "prompt.background", text="look") == "ok" and ran.exists()
+    AgentStore().save(persona)  # the next test has the same agent
+
+
+def _busy():
+    raise PermissionError(13, "in use by another process")
+
+
+def test_a_run_ends_with_its_account(persona_turns, monkeypatch, tmp_path):  # noqa: F811
+    """Security: Eternia says when an account left it, and names the one account whose folder a Hermes outside it may work
+    in. Each turn and tool call asks both. Eternia closed, or an older one that says nothing, ends nothing it started."""
+    import importlib
+
+    from agent_runtime.serve.lifecycle import account_left
+
+    authority, model, _persona = persona_turns
+    ours, ran = "acct-0123456789abcdef", tmp_path / "ran"
+    base, spaces = tmp_path / "hermes", tmp_path / "ns"
+    outside, account = base / "namespace-active.json", spaces / ours / "account_profile.json"
+    base.mkdir()
+    account.parent.mkdir(parents=True)
+    # What the check reads alone: the shared owner's folders are no account's.
+    environ = {"HERMES_DEPENDENCY_ROOT": str(base), "HERMES_NAMESPACES_DIR": str(spaces), "HERMES_NAMESPACE": ours, "HERMES_LAUNCHER_SPAWNED": "1"}
+    monkeypatch.setattr(account_left, "os", SimpleNamespace(environ=environ))
+    here, gone = '{"display_name": "Tony"}', '{"signed_in": false}'
+    us, them = (json.dumps({"schema": 1, "namespace": named}) for named in (ours, "acct-fedcba9876543210"))
+
+    # The account leaves while a turn waits for its model: the step it answers with is not made.
+    account.write_text(here, encoding="utf-8")
+    leaves = SimpleNamespace(wait=lambda _seconds: account.write_text(gone, encoding="utf-8"))
+    model.script = [{"tool": "terminal", "args": {"command": f"touch '{ran}'"}, "until": leaves}, {"text": "ok"}]
+    authority.turn("go")
+    assert not ran.exists() and "no longer signed in to Eternia" in json.dumps(model.requests[-1])
+
+    # Nor is the model asked for the next turn.
+    begins = importlib.import_module("plugins.eternia-harness").begin_turn(session_id="s")
+    assert begins == {"action": "block", "message": account_left.ACCOUNT_LEFT}
+
+    for mark, chats, opened, says, names, refused in [
+            ("1", True, False, gone, None, True), ("1", True, False, "{", None, True), ("", False, True, gone, us, True),
+            ("", True, True, gone, None, True), ("", False, True, here, None, True), ("", False, True, here, them, True),
+            ("", False, True, here, "{", True), ("", True, False, here, None, True),
+            ("1", True, False, here, None, False), ("1", True, False, None, None, False), ("", True, True, here, None, False),
+            ("", False, False, None, us, False)]:
+        environ["HERMES_LAUNCHER_SPAWNED"] = mark
+        monkeypatch.setattr("gateway.session_cron.owner_for_home", lambda _home, chats=chats: chats or None)
+        monkeypatch.setattr(account_left, "eternia_is_open", lambda opened=opened: opened)
+        for file, text in ((account, says), (outside, names)):
+            file.unlink(missing_ok=True)
+            if text:
+                file.write_text(text, encoding="utf-8")
+        assert (account_left.account_left_refusal() is not None) is refused, (mark, chats, opened, says, names)
+
+    # A read that meets Eternia's replace of the file is made again; one that goes on failing is not taken for a yes.
+    account.write_text(here, encoding="utf-8")
+    environ["HERMES_LAUNCHER_SPAWNED"], read = "1", Path.read_text
+    for fails, refused in ((2, False), (9, True)):
+        left = [None] * fails
+        monkeypatch.setattr(Path, "read_text", lambda self, *a, **k: _busy() if self == account and left and not left.pop() else read(self, *a, **k))
+        assert (account_left.account_left_refusal() is not None) is refused, fails
+
 
 
 def test_a_side_run_whose_agent_does_not_read_is_refused(monkeypatch):
@@ -90,42 +152,3 @@ def test_a_side_runs_tool_call_is_refused_too(monkeypatch):
     plugin = importlib.import_module("plugins.eternia-harness")
     assert plugin.refuse_tool_call(tool_name="read_file", args={}, session_id="bg_1a2b3c") == {
         "action": "block", "message": side_runs.SIDE_RUN_REFUSED}
-
-
-def test_a_run_outside_eternia_ends_with_its_account(persona_turns, monkeypatch, tmp_path):  # noqa: F811
-    """Security: Eternia names the one account whose folder a Hermes outside it may work in; its start asked that, and so
-    does each of its turns and tool calls."""
-    from agent_runtime.serve.lifecycle import account_left
-
-    authority, model, _persona = persona_turns
-    record, ran, ours = tmp_path / "namespace-active.json", tmp_path / "ran", "acct-0123456789abcdef"
-    # What the check reads alone: the shared owner's folders are no account's.
-    environ = {"HERMES_DEPENDENCY_ROOT": str(tmp_path), "HERMES_NAMESPACE": ours}
-    monkeypatch.setattr(account_left, "os", SimpleNamespace(environ=environ))
-    serves = "agent_runtime.serve.registry.serve_listing.another_serve_is_live"
-    monkeypatch.setattr(serves, lambda _store: False)
-
-    def names(account):
-        record.write_text(json.dumps({"schema": 1, "namespace": account}), encoding="utf-8")
-
-    # The account leaves while a turn runs: its next step is not made, and the next turn does not ask the model.
-    names(ours)
-    model.script = [{"tool": "terminal", "args": {"command": command}} for command in (f"mv '{record}' '{record}.gone'", f"touch '{ran}'")] + [{"text": "ok"}]
-    authority.turn("go")
-    assert not record.exists() and not ran.exists() and "no longer signed in to Eternia" in json.dumps(model.requests[-1])
-    names("acct-fedcba9876543210")
-    asked = len(model.requests)
-    assert "no longer signed in to Eternia" in json.dumps(authority.turn("go").events) and len(model.requests) == asked
-    refusal = account_left.account_left_refusal
-    # The process with every chat, started from a terminal, goes on for an Eternia that is open; another one does not.
-    monkeypatch.setattr(serves, lambda _store: True)
-    for chats, said in (("theirs", None), (None, account_left.ACCOUNT_LEFT)):
-        monkeypatch.setattr("gateway.session_cron.owner_for_home", lambda _home, chats=chats: chats)
-        assert refusal() == said
-    record.write_text("{", encoding="utf-8")
-    assert refusal() == account_left.ACCOUNT_LEFT
-    names(ours)
-    assert refusal() is None
-    record.unlink()
-    environ["HERMES_LAUNCHER_SPAWNED"] = "1"  # Eternia's own
-    assert refusal() is None
