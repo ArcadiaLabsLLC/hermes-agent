@@ -50,12 +50,13 @@ class ClientRequestFailed(Exception):
 
 
 class _Pending:
-    __slots__ = ("event", "frame", "sink")
+    __slots__ = ("abandoned", "event", "frame", "sink")
 
     def __init__(self, sink: Any) -> None:
         self.sink = sink
         self.event = threading.Event()
         self.frame: dict[str, Any] | None = None
+        self.abandoned = False
 
 
 def is_response_frame(frame: Any) -> bool:
@@ -77,7 +78,9 @@ class ClientRequests:
         self._open: dict[str, _Pending] = {}
 
     def request(self, sink: Any, method: str, params: Mapping[str, Any], *, timeout: float) -> dict[str, Any]:
-        """Send one request on *sink* and wait for its result (a dict)."""
+        """Send one request on *sink* and wait for its result (a dict).
+
+        A *sink* with a ``withdraw(request_id)`` hears of a request nobody waits for any more."""
 
         request_id = f"lrq-{uuid.uuid4().hex[:12]}"
         pending = _Pending(sink)
@@ -89,6 +92,8 @@ class ClientRequests:
         finally:
             with self._lock:
                 self._open.pop(request_id, None)
+        if (not answered or pending.abandoned) and (withdraw := getattr(sink, "withdraw", None)) is not None:
+            withdraw(request_id)
         if not answered or pending.frame is None:
             raise ClientRequestFailed(_NO_REPLY_CODE, f"no reply to {method} within {timeout:g}s", timed_out=True)
         return _result_of(pending.frame)
@@ -124,6 +129,7 @@ class ClientRequests:
             for request_id, _ in abandoned:
                 self._open.pop(request_id, None)
         for request_id, pending in abandoned:
+            pending.abandoned = True
             pending.frame = {"jsonrpc": "2.0", "id": request_id, "error": {
                 "code": _NO_REPLY_CODE,
                 "message": "the client connection closed before it answered",
