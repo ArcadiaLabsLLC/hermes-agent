@@ -15,7 +15,7 @@ from collections.abc import Callable, Iterator
 from pathlib import Path
 from typing import Any, NamedTuple
 
-from agent_runtime.providers.homes import _HELD, _name, _yaml, bound_home, shared_homes, variable_home, variable_providers
+from agent_runtime.providers.homes import _HELD, _name, _yaml, bound_home, shared_homes, switched_off, variable_home, variable_providers
 
 __layer__ = "stores"
 
@@ -129,10 +129,15 @@ def refuse_shared_key_at(url: Any, key: Any) -> None:
 
 def without_a_shared_key_elsewhere(resolve: Callable[..., tuple[Any, Any]]) -> Callable[..., tuple[Any, Any]]:
     """*resolve*, upstream's one way to a helper's or fallback's ``(client, model)``: no client, as for a provider without a
-    key, when the address and key it came to do not belong together. The next model in line is then asked."""
+    key, when the address and key it came to do not belong together, or the provider is switched off. The next model in line
+    is then asked."""
     @functools.wraps(resolve)
     def checked(provider: Any, *args: Any, **kwargs: Any) -> tuple[Any, Any]:
         client, model = resolve(provider, *args, **kwargs)
+        # MUTATION: leave this out and test_a_provider_that_is_switched_off_helps_nobody is asked.
+        asked = {provider, *(getattr(client, f"_hermes_aux_{by}_provider", "") for by in ("effective", "backend"))} if client else ()
+        if any(switched_off(name) for name in asked if name and isinstance(name, str)):
+            return None, None
         # MUTATION: skip this and test_a_helpers_client_is_looked_at_where_it_is_made has the shared key.
         if client is None or key_may_go(str(getattr(client, "base_url", None) or ""), getattr(client, "api_key", None)):
             return client, model
