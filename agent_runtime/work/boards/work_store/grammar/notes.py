@@ -30,7 +30,7 @@ from agent_runtime.work.boards.work_store.grammar.rows import (
     Status,
     parse_outcome,
     requires_hosts,
-    split_segments,
+    row_segments,
 )
 from agent_runtime.work.boards.work_store.queue_notes import queue_dir_of
 
@@ -48,26 +48,28 @@ __all__ = [
 
 
 def parse_row(line: str, *, slot: str, note: str, line_no: int, heading: str = "",
-              archived: bool = False) -> Row | None:
-    """The row on ``line``, or None when the line is not a row. A defective row still parses."""
+              archived: bool = False, brief: bool = False) -> Row | None:
+    """The row on ``line``, or None when the line is not a row. A defective row still parses. ``brief``: its line,
+    segments, pointers, rulings, skills and heading are left empty, most of what a closed row costs to read and keep."""
 
     if not ROW.match(line):
         return None
-    segments = tuple(s.strip() for s in split_segments(line))
+    segments, marked = row_segments(line)
+    said = marked[1:]
     id_match = re.search(r"\*\*`([^`]*)` — ", line)
     title = TITLE.match(line)
-    statuses = [m for m in map(STATUS.match, segments[1:]) if m]
+    statuses = [m for m in map(STATUS.match, said) if m]
     status = statuses[0] if statuses else None
-    recommend = next((m.group(1).strip() for m in map(RECOMMEND.match, segments[1:]) if m), None)
-    assignee = next((Assignee(m.group(1)) for m in map(ASSIGNEE.match, segments[1:]) if m), None)
-    lent = next((s for s in segments[1:] if SKILLS.match(s)), None)
-    hosts = next((h for h in map(requires_hosts, segments[1:]) if h is not None), ())
-    group = next((m.group(1) for m in map(GROUP.match, segments[1:]) if m), None)
-    task = next((m.group(1) for m in map(TASK.match, segments[1:]) if m), None)
+    recommend = next((m.group(1).strip() for m in map(RECOMMEND.match, said) if m), None)
+    assignee = next((Assignee(m.group(1)) for m in map(ASSIGNEE.match, said) if m), None)
+    lent = next((s for s in said if SKILLS.match(s)), None)
+    hosts = next((h for h in map(requires_hosts, said) if h is not None), ())
+    group = next((m.group(1) for m in map(GROUP.match, said) if m), None)
+    task = next((m.group(1) for m in map(TASK.match, said) if m), None)
     taken = claim_mark(line)
-    outcomes = [o for o in map(parse_outcome, (s for s in segments[1:] if OUTCOME_OPEN.match(s)))]
-    result = next((s[len("result:"):].strip() for s in segments[1:] if s.startswith("result:")), None)
-    review = next((s[len("review:"):].strip() for s in segments[1:] if s.startswith("review:")), None)
+    outcomes = [o for o in map(parse_outcome, (s for s in said if OUTCOME_OPEN.match(s)))]
+    result = next((s[len("result:"):].strip() for s in said if s.startswith("result:")), None)
+    review = next((s[len("review:"):].strip() for s in said if s.startswith("review:")), None)
     return Row(
         ref=RowRef(slot, note, id_match.group(1) if id_match else ""),
         title=title.group(1).strip() if title else "",
@@ -77,14 +79,15 @@ def parse_row(line: str, *, slot: str, note: str, line_no: int, heading: str = "
         recommend=recommend,
         assignee=assignee,
         taken=Claim(taken.group(1), taken.group(2).strip()) if taken else None,
-        rulings=tuple(s for s in segments[1:] if s.startswith("RULED")),
-        pointers=tuple(span for s in segments[1:] if not s.startswith("skills:") for span in CODE_SPAN.findall(s)),
-        segments=segments,
-        heading=heading,
+        rulings=() if brief else tuple(s for s in said if s.startswith("RULED")),
+        pointers=() if brief else tuple(
+            span for s in segments[1:] if not s.startswith("skills:") for span in CODE_SPAN.findall(s)),
+        segments=() if brief else segments,
+        heading="" if brief else heading,
         line_no=line_no,
-        raw=line,
-        defects=tuple(row_defects(line, archived=archived)),
-        skills=tuple(CODE_SPAN.findall(lent)) if lent else (),
+        raw="" if brief else line,
+        defects=tuple(row_defects(line, archived=archived, marked=marked)),
+        skills=tuple(CODE_SPAN.findall(lent)) if lent and not brief else (),
         requires=hosts,
         group=group,
         task=task,
@@ -115,10 +118,11 @@ def _body_lines(lines: list[str]) -> Iterable[tuple[int, str]]:
             yield i, line
 
 
-def parse_note(text: str, *, slot: str, note: str, archived: bool | None = None) -> list[Row]:
+def parse_note(text: str, *, slot: str, note: str, archived: bool | None = None, brief: bool = False) -> list[Row]:
     """Every row of one queue note, each with the ``##``/``###`` heading it sits under.
 
     ``archived`` (default: read off the note's frontmatter) parses the rows under the archive grammar.
+    ``brief``: each as :func:`parse_row` says.
     """
 
     if archived is None:
@@ -130,7 +134,8 @@ def parse_note(text: str, *, slot: str, note: str, archived: bool | None = None)
         if line.startswith("#"):
             heading = line.lstrip("#").strip()
             continue
-        row = parse_row(line, slot=slot, note=note, line_no=i + 1, heading=heading, archived=archived)
+        row = parse_row(line, slot=slot, note=note, line_no=i + 1, heading=heading, archived=archived,
+                        brief=brief)
         if row is None:
             continue
         following = lines[i + 1].rstrip("\r") if i + 1 < len(lines) else ""
