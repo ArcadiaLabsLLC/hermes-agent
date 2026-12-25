@@ -106,7 +106,7 @@ def detach_left_remote(workspace_id: str, *, at: str, server_id: str | None = No
     remotes at that URL are removed (history kept, ``branch.*`` upstreams with them), the folder is no longer the
     slot ``brain``'s, and the binding goes back to a local brain (no ``remote_url``, no declaration) recording
     ``left_remote`` ``{url, at, head}``. Every task the board listed stays listed (:func:`branch_kept_here`); where
-    that cannot be made sure the receipt ``work.board_let_go`` says ``tasks_incomplete``. Nothing of this leaves the machine: the slot document that declared the URL is
+    that cannot be made sure ``left_remote.may_be_short`` and the receipt ``work.board_let_go`` say so. Nothing of this leaves the machine: the slot document that declared the URL is
     :func:`retire_left_slot`'s. The board is then the default
     board, ``local``: the writer advances the branch and pushes nowhere. Nothing promotes on its own, and
     ``remote_state`` does not offer it a remote (owner 2026-11-12): it stays on this machine until the member
@@ -138,7 +138,8 @@ def detach_left_remote(workspace_id: str, *, at: str, server_id: str | None = No
             # A write under way ends first; one that cannot be waited out refuses, and nothing was let go.
             held.enter_context(Writer(board, machine_id=this_machine()).admitted())
         # MUTATION: take the remotes away first and test_a_let_go_board_lists_what_it_listed lists nothing.
-        boards = [_on_its_own_branch(board) for board in boards]
+        kept = [_on_its_own_branch(board) for board in boards]
+        boards = [board for board, _whole in kept]
         for root in roots:
             _remove_remotes(root, urls)
         board = next((board for root in roots for board in boards if board.checkout == root), None)
@@ -156,7 +157,7 @@ def detach_left_remote(workspace_id: str, *, at: str, server_id: str | None = No
             # A second call keeps the first one's moment: what was written since is this machine's own.
             "left_remote": record["left_remote"] if let_go_of(record, declared)
             else {"url": urls[0], "at": at, "head": (record or {}).get("let_go_at") or head,
-                  "server_id": server_id, "moved": moved}})
+                  "server_id": server_id, "moved": moved, "may_be_short": not all(whole for _board, whole in kept)}})
         if here is not None:
             write_fill(DEFAULT_BRAIN_SLOT, None, workspace_id=workspace_id)
     for other in boards:
@@ -165,16 +166,16 @@ def detach_left_remote(workspace_id: str, *, at: str, server_id: str | None = No
     return urls[0] if boards else None
 
 
-def _on_its_own_branch(board: Board) -> Board:
-    """``board`` as this machine's own, over the branch that holds every task it listed."""
+def _on_its_own_branch(board: Board) -> tuple[Board, bool]:
+    """``board`` as this machine's own, over the branch that holds every task it listed; False: it may miss some."""
 
     from agent_runtime.vocabulary import run_git
 
     if board.local:
-        return board
+        return board, True
     branch, whole = branch_kept_here(run_git, board.checkout, board.default_branch)
     receipts.emit("work.board_let_go", workspace_id=board.workspace_id, branch=branch, tasks_incomplete=not whole)
-    return replace(board, local=True, clone_url=None, default_branch=branch)
+    return replace(board, local=True, clone_url=None, default_branch=branch), whole
 
 
 def _keep_rows(workspace_id: str, other: Board) -> None:

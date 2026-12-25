@@ -221,7 +221,7 @@ address (`work_store/brain_promotion.py`). A repository already there is refused
 adopted. Before that `capabilities` says `needs_git_account` or `remote_offered`; a refused press reads
 `remote_refused`, and the next press tries again. The slot is then declared, or, where this machine may not
 publish the realm, waits for Eternia's next `slots.declare`. A second machine clones a declared brain
-instead of making one, and moves the rows it already had into it with their IDs.
+instead of making one, and moves the rows it already had into it with their IDs, once the press named them (`join`).
 
 **Every write** (`work_store/writer.py`) is one row and one commit:
 

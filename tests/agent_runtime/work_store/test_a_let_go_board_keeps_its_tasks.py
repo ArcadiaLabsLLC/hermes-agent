@@ -5,25 +5,29 @@ from __future__ import annotations
 import logging
 import shutil
 import subprocess
+from datetime import UTC, datetime
 
 import pytest
 
+from agent_runtime.install_roots import ensure_install_identity, roots
+from agent_runtime.office import office_surface_path
 from agent_runtime.realm_kit import RealmRevokedReason
 from agent_runtime.realm_rekey.realm_rekey import rekey_realm
 from agent_runtime.realms import make_realm_local
 from agent_runtime.store import RealmStore, WorkspaceStore
 from agent_runtime.store.locations import workspace_path
-from agent_runtime.vocabulary import now_iso
-from agent_runtime.work import WorkRefused, board, default_brain, default_brain_dir
+from agent_runtime.vocabulary import STDIO_OWNER, now_iso
+from agent_runtime.work import WorkRefused, board, default_brain, default_brain_dir, service
 from agent_runtime.work import sync as work_sync
 from agent_runtime.work.boards.batch.lane_git import board_clone
-from agent_runtime.work.boards.work_store import brain_promotion
+from agent_runtime.work.boards.work_store import brain_promotion, brain_remote
 from agent_runtime.workspace_admin.workspace_slot_declare import declare
 from agent_runtime.workspaces import load_document, write_document
 from tests.agent_runtime.test_workspace_move_out_of_server_realm import _move
 from tests.agent_runtime.work_store.test_board_of_a_moved_workspace import _write
 from tests.agent_runtime.work_store.test_default_brain import (  # noqa: F401 - host is a fixture
     QUEUE_NOTE_PATH, _become_a_second_machine, _commit_row, _connected_realm, _git, host)
+from tests.serve_authority import minted
 from work_store_support import LATER, bind_here, slot_decl
 
 
@@ -60,7 +64,53 @@ def test_a_let_go_board_lists_what_it_listed(workspace, host, tmp_path, caplog, 
     assert _listed(workspace) == ["WORK-AFTERA", *(["WORK-MYSENT", "WORK-THEIRS"] if checkout != "never read" else [])]
     assert ("WORK-UNSENA" in _git(root, "show", f"main:{QUEUE_NOTE_PATH}")) is (checkout == "unsent")
     assert ('"tasks_incomplete": true' in caplog.text) is (checkout == "never read")
+    assert ("may_be_short" in service._brain_state(workspace, observe=True)) is (checkout == "never read")
     assert "WORK-AFTERA" not in _git(team, "show", f"main:{QUEUE_NOTE_PATH}")
+
+
+def test_the_shared_board_is_joined_by_a_press_that_names_what_goes(workspace, host, tmp_path):
+    """Let in again: the board says which shared one it can join and which task would go there, and stays here until a
+    press names it. A press that names none, or that a task written since is missing from, sends nothing; one that
+    fails says why and may be made again at once. Another computer has none to name."""
+    _realm, url, team = _connected_realm(workspace, host)
+    _write(workspace, "WORK-MYSENT")
+    brain_remote.detach_left_remote(workspace, at=LATER, server_id="srv_team")
+    _write(workspace, "WORK-SINCEA")
+    install = ensure_install_identity(roots.store_root()).install_id
+    office_surface_path(workspace).parent.mkdir(parents=True, exist_ok=True)
+    office_surface_path(workspace).write_text("{}", encoding="utf-8")
+
+    def ask(operation, **fields):
+        request = {} if operation == "capabilities" else {
+            "install_id": install, "owner": service.WorkScope(install, workspace).owner, "request_id": "press"}
+        return service.work_request(operation, {**request, **fields},
+                                    minted(f"runtime.work.{operation}", caller=STDIO_OWNER))
+
+    def state(**fields):
+        return ask("capabilities", **fields)["default_brain"][workspace]
+
+    assert "can_join" not in state()
+    brain_remote.let_in_again(workspace, granted_at=datetime.now(UTC), server_id="srv_team")
+    name, tip = url.rsplit("/", 1)[-1].removesuffix(".git"), _git(team, "rev-parse", "main")
+    assert state(observe=True)["can_join"] == {"repo_name": name}
+    named = state()["can_join"]
+    assert named == {"repo_name": name, "tasks": [{"id": "WORK-SINCEA", "title": "written here"}]}
+    for press in ({}, {"promote": True}, {"join": []}):
+        with pytest.raises(WorkRefused, match="WORK-SINCEA"):
+            ask("create_brain", **press)
+    away = team.with_name("away")
+    team.rename(away)
+    with pytest.raises(WorkRefused):
+        ask("create_brain", join=["WORK-SINCEA"])
+    away.rename(team)
+    assert _git(team, "rev-parse", "main") == tip and "can_join" in state()
+    ask("create_brain", join=["WORK-SINCEA"])
+    assert state() == {"state": "remote", "clone_url": url}
+    assert "WORK-SINCEA" in _git(team, "show", f"main:{QUEUE_NOTE_PATH}")
+    _become_a_second_machine(workspace, tmp_path)
+    assert state() == {"state": "missing", "can_join": {"repo_name": name, "tasks": []}}
+    ask("create_brain")
+    assert state() == {"state": "remote", "clone_url": url}
 
 
 def _out(ws, realm, way) -> None:

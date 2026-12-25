@@ -441,10 +441,21 @@ def done(scope, params, actor, *, context=None, gate=None):
             "receipt": receipt.wire()}
 
 
+def _named_to_join(params) -> frozenset[str]:
+    """``join``: the IDs of the tasks the person was shown and said yes to; without it a join that would send refuses."""
+    named = params.get("join")
+    if named is None:
+        return frozenset()
+    if not isinstance(named, list) or any(not isinstance(task, str) for task in named):
+        raise WorkRefused(Reason.INVALID, "join is a list of task IDs")
+    return frozenset(named)
+
+
 def _create_default(scope, params, actor):
     from agent_runtime.work.boards.work_store.default_brain import ensure_with_result
 
-    made, created = ensure_with_result(scope.workspace_id, issued_at=_now().isoformat(timespec="seconds"))
+    made, created = ensure_with_result(scope.workspace_id, issued_at=_now().isoformat(timespec="seconds"),
+                                       named=_named_to_join(params))
     try:
         # Home's read makes no worktree, so the new board gets its own here.
         # MUTATION: drop this and test_a_new_board_reads_empty_at_once reads it unreadable.
@@ -458,12 +469,12 @@ def _create_default(scope, params, actor):
 
 def _promote_default(scope, params, actor):
     """``promote: true`` — the manual door to the default brain's remote (p10-work §2.5); it ignores the back-off."""
-    from agent_runtime.work.boards.work_store.default_brain import ensure_default_brain
+    from agent_runtime.work.boards.work_store.default_brain import ensure_default_brain, ensure_with_result
     from agent_runtime.work.boards.work_store.brain_promotion import promote_default_brain
 
     issued = _now().isoformat(timespec="seconds")
     # First: a board the realm shares already is joined, never given a second repository.
-    ensure_default_brain(scope.workspace_id, issued_at=issued)
+    ensure_with_result(scope.workspace_id, issued_at=issued, named=_named_to_join(params))
     promotion = promote_default_brain(scope.workspace_id, issued_at=issued)
     made = ensure_default_brain(scope.workspace_id, issued_at=issued)
     record = receipts.emit("work.brain_create", workspace_id=scope.workspace_id, slot=made.slot, who=actor,

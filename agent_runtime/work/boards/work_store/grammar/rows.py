@@ -78,6 +78,7 @@ __all__ = [
     "render_status",
     "requires_hosts",
     "segment_text",
+    "row_segments",
     "split_segments",
 ]
 
@@ -117,6 +118,11 @@ PLACE_REQUIRED_FROM = "2026-10-27"
 REQUIRES = re.compile(r"^REQUIRES(?:\s+(.*))?$", re.DOTALL)
 HOSTS = ("windows", "macos", "linux")
 RECOMMEND = re.compile(r"^Recommend:\s*(.*)$", re.DOTALL)
+#: How every segment the grammar gives a meaning opens; any other is prose, and no pattern above or below is tried
+#: on it. A new segment word is added here too.
+MARKED = re.compile(r"READY |BLOCKED |DEFERRED |NEEDS PLAN |LIVE CHECK |DECISION |RULED|VERDICT|DESIGN|OWNER|PLAN|VERIFY"
+                    r"|handoff |assignee:|skills:|group:|task:|REQUIRES|Recommend:|DONE |REFUTED |CLOSED |result:|review:"
+                    r"|waits:")
 #: The title spans code spans whole: a title quoting ``**…**`` in backticks is not cut at its stars.
 TITLE = re.compile(r"^\s*- (?:\[[ xX]\] )?\*\*`[^`]*` — ((?:`[^`]*`|[^`])*?)\*\*")
 CODE_SPAN = re.compile(r"`([^`]+)`")
@@ -331,20 +337,26 @@ class Row:
 def split_segments(line: str) -> list[str]:
     """The `` · ``-separated segments of ``line``, never splitting inside a code span.
 
-    Split on backticks: an even-numbered piece is outside every code span, and `` · `` holds no
-    backtick, so it splits only there. One ``str.split`` per piece instead of a Python loop per
-    character (FH-PREPUSH-GATES-OVER-BUDGET): the sibling brains' ~17,000 live and archived rows
-    took 7.4 s of the prepush gates step at load ~40 through the per-character loop."""
-    out = [""]
-    for index, piece in enumerate(line.split("`")):
-        tick = "`" if index else ""
-        if index % 2:
-            out[-1] += tick + piece
-            continue
-        first, *rest = piece.split(SEPARATOR)
-        out[-1] += tick + first
-        out.extend(rest)
+    Split on the separator, then join again what opened inside a code span: a separator is outside one when the
+    backticks before it are even in number. No Python loop per character or per backtick
+    (FH-PREPUSH-GATES-OVER-BUDGET): a task list reads every closed row of a workspace's brains, 10,000 and more."""
+    out: list[str] = []
+    inside = False
+    for piece in line.split(SEPARATOR):
+        if inside:
+            out[-1] += SEPARATOR + piece
+        else:
+            out.append(piece)
+        if piece.count("`") % 2:
+            inside = not inside
     return out
+
+
+def row_segments(line: str) -> tuple[tuple[str, ...], tuple[str, ...]]:
+    """The stripped segments of ``line``, and its lead with only those that carry a meaning (:data:`MARKED`)."""
+
+    segments = tuple(s.strip() for s in split_segments(line))
+    return segments, (segments[0], *(s for s in segments[1:] if MARKED.match(s)))
 
 
 def requires_hosts(segment: str) -> tuple[str, ...] | None:

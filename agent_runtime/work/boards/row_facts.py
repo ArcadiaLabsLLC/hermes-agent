@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 from collections import defaultdict
-from dataclasses import replace
 from datetime import date, datetime
 from hashlib import sha256
 
@@ -34,8 +33,6 @@ def selected_month(params):
 #: Every read opens the file and compares the whole text, so an edit by git or an editor is never missed, whatever its
 #: time says; only the parsing is spared.
 _PARSED: dict[tuple, tuple[bytes, tuple]] = {}
-#: What a closed row is counted, filed and named by leaves out: most of the kept memory. A month's page reads them whole.
-_UNREAD = {"raw": "", "segments": (), "pointers": (), "rulings": (), "skills": (), "heading": ""}
 
 
 def archive_summary(row):
@@ -113,14 +110,15 @@ class RowIndex:
                 self.notes[board.slot].append((note, note_meta(path), rows))
 
     def _rows_of(self, board, note, content, archived):
-        def parsed():
-            return parse_note(content, slot=board.slot, note=note, archived=archived)
+        def parsed(brief=False):
+            return parse_note(content, slot=board.slot, note=note, archived=archived, brief=brief)
 
         key, digest = (board.read_root, board.slot, note, archived), sha256(content.encode()).digest()
         kept = _PARSED.get(key)
         # MUTATION: skip the comparison and test_an_unchanged_note_is_not_parsed_again reads the row as it was.
         if kept is None or kept[0] != digest:
-            kept = digest, tuple(replace(row, **_UNREAD) if archived else row for row in parsed())
+            # What a closed row is counted, filed and named by; a month's page reads its rows whole.
+            kept = digest, tuple(parsed(brief=archived))
         self._parsed[key] = kept
         if archived and any(row.outcome and row.outcome.date[:7] == self.month for row in kept[1]):
             return parsed()

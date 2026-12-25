@@ -32,6 +32,7 @@ from agent_runtime.work.boards.work_store.grammar.rows import (
     blocked_reason,
     parse_outcome,
     requires_hosts,
+    row_segments,
     split_segments,
 )
 from agent_runtime.work.boards.work_store.grammar.waits import waits_segment_defects
@@ -179,13 +180,14 @@ def _outcome_defects(segments: list[str], line: str, *, archived: bool) -> list[
     return defects
 
 
-def row_defects(line: str, *, archived: bool = False) -> list[str]:
+def row_defects(line: str, *, archived: bool = False, marked: tuple[str, ...] | None = None) -> list[str]:
     """Every grammar defect of one row line (empty when the row is canonical) — the lint's verdict.
 
-    ``archived``: the line is from a ``type: queue-archive`` note, so an outcome replaces the status.
+    ``archived``: the line is from a ``type: queue-archive`` note, so an outcome replaces the status. ``marked``: the
+    line's :func:`row_segments`, when the caller split it already.
     """
 
-    segments = [s.strip() for s in split_segments(line)]
+    segments = list(row_segments(line)[1] if marked is None else marked)
     status = [] if archived else _status_defects(segments)
     return (_lead_defects(line) + status + _segment_defects(segments) + _outcome_defects(segments, line, archived=archived)
             + _claim_defects(line))
