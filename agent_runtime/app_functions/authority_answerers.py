@@ -7,7 +7,8 @@ JSON-RPC frame with its own id); an answer (``plugin.eternia-harness.app_functio
 carries the session's current token; every other answer is refused and logged. A later declaration replaces the
 earlier one. A session nobody declared binds no link: the turn is offered no app function, and a call reaches no
 client. No hook says that a declaring connection closed, so each call first asks it for its list: silence is the
-typed ``no_launcher`` refusal within that short wait, never the call's own long one.
+typed ``no_launcher`` refusal within that short wait, never the call's own long one. A request given up, by a later
+declaration or because its time ran out, is taken back with ``plugin.eternia-harness.app_function.withdrawn`` (its id).
 
 A declaration holds at once, for a turn that runs too. Who may declare and answer is checked before these handlers, as for
 sending a message: a connection that named its account, by ``chat_binding.acting_account._require_its_own``, on that
@@ -32,11 +33,12 @@ from agent_runtime.app_functions.launcher_app_functions import (
 from agent_runtime.vocabulary import CLIENT_REQUESTS, ClientRequestFailed, is_response_frame
 
 __layer__ = "stores"
-__all__ = ["AuthorityAnswerers", "REQUEST_EVENT"]
+__all__ = ["AuthorityAnswerers", "REQUEST_EVENT", "WITHDRAWN_EVENT"]
 
 logger = logging.getLogger(__name__)
 
 REQUEST_EVENT = "app_function.request"
+WITHDRAWN_EVENT = "app_function.withdrawn"
 
 
 class _Answerer:
@@ -51,6 +53,11 @@ class _Answerer:
         if not self.ctx.emit_to_session(self.session_id, REQUEST_EVENT, frame):
             # No viewer took it: Eternia is not open on this chat. Settled now, as a typed no_launcher refusal.
             CLIENT_REQUESTS.abandon(self, reason="no_launcher")
+
+    def withdraw(self, request_id: str) -> None:
+        """Nobody waits for this answer any more: its Eternia takes the approval card away."""
+        # MUTATION: say nothing and test_an_app_function_reaches_only_the_eternia_that_declared_it reddens.
+        self.ctx.emit_to_session(self.session_id, WITHDRAWN_EVENT, {"id": request_id})
 
 
 class _AuthorityLink(LauncherLink):

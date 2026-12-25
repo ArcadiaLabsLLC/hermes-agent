@@ -371,6 +371,8 @@ class _Eternia(_Transport):
 
     async def _answer(self, session_id, request):
         result = self.answers[request["method"]](request["params"])
+        if asyncio.iscoroutine(result):
+            result = await result
         reply = await self.rpc("plugin.eternia-harness.app_functions.answer", refused=self.token is None,
                                session_id=session_id, token=self.token or "guess",
                                frame={"jsonrpc": "2.0", "id": request["id"], "result": result})
@@ -436,8 +438,9 @@ def test_an_app_function_reaches_only_the_eternia_that_declared_it(persona_turns
         newer.token = (await newer.rpc("plugin.eternia-harness.app_functions.declare", session_id=session_id))["token"]
         taken.set()
 
-    def then_leaves(params):
-        asyncio.run_coroutine_threadsafe(take_over(), eternia.loop)
+    async def then_leaves(params):
+        eternia.token = None  # replaced: its late answer is refused
+        await take_over()
         return answer(params)
 
     eternia.answers["launcher.page.open"] = then_leaves
@@ -445,6 +448,11 @@ def test_an_app_function_reaches_only_the_eternia_that_declared_it(persona_turns
     authority.turn(session_id=session_id)
     first, second = (json.loads(result) for result in model.tool_results()[-2:])
     assert second == {"opened": "garden", "origin": "local"}, (first, second)
+    asked, taken_back = ([event["params"]["payload"] for event in eternia.events
+                          if (event.get("params") or {}).get("type") == f"plugin.eternia-harness.app_function.{kind}"]
+                         for kind in ("request", "withdrawn"))
+    opened = [request["id"] for request in asked if request["method"] == "launcher.page.open"]
+    assert first["refusal"] == "connection_closed" and taken_back == [{"id": opened[1]}]
     authority.turn(session_id=session_id)  # its list is asked as the next turn starts
 
     # Eternia declared and listed, then left without a word: the call is refused, typed.
