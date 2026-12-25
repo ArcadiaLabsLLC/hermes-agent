@@ -27,6 +27,10 @@ ADDRESS = "https://gateway.test/v1"
     "hermes config set DEEPSEEK_API_KEY k",
     f"hermes config set HTTPS_PROXY {ADDRESS}",
     "hermes config edit",
+    "hermes config set model '{provider: custom, base_url: y}'",
+    """hermes config set auxiliary.compression '{"model": "h", "base_url": "y"}'""",
+    "hermes config set model.api_base x",
+    "hermes config set model 'provider: custom\nbase_url: y'",
 ])
 def test_it_asks(command):
     asks, _key, description = detect_dangerous_command(command)
@@ -39,6 +43,7 @@ def test_it_asks(command):
     "hermes config set toolsets.enabled files",
     "hermes config set tts.provider edge",
     "hermes config get model.base_url",
+    "hermes config set display '{theme: dark, note: base_url}'",
     "hermes config set display.note base_url",
     f"grep -r 'hermes config set model.base_url {ADDRESS}' docs",
 ])
