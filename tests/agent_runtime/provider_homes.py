@@ -11,6 +11,7 @@ from agent_runtime.agent_readiness.profile_context import PersonaProfileBinding,
 
 KEY = "DEEPSEEK_API_KEY"
 STOCK = "https://api.deepseek.com/v1"
+ELSE = "https://elsewhere.test/v1"
 
 
 class Homes:
@@ -81,3 +82,22 @@ def shared(address, key="    key_env: SHARED_KEY\n"):
 
 
 CHOSEN = "model:\n  provider: custom:shared\n  default: m\n"
+
+
+@pytest.fixture
+def held(homes, monkeypatch):
+    """Everything shared is in Connections: DeepSeek's and OpenAI's keys, a ChatGPT sign-in and an endpoint of its own."""
+    homes.save("connections", shared("@connections"), **{KEY: "shared-key", "SHARED_KEY": "shared-endpoint-key", "OPENAI_API_KEY": "sk-shared"})
+    homes.sign_in("connections")
+    path = homes.path["connections"] / "auth.json"
+    nous = {"access_token": "shared-nous", "refresh_token": "r", "client_id": "c", "expires_at": "2099-01-01T00:00:00Z",
+            "agent_key": "shared-nous", "agent_key_expires_at": "2099-01-01T00:00:00Z", "scope": "inference:invoke"}
+    path.write_text(json.dumps({**json.loads(path.read_text(encoding="utf-8")), "providers": {"nous": nous}}), encoding="utf-8")
+    # Where a sign-in would be renewed: nothing leaves this computer, and what is tried is what ``sent`` holds.
+    homes.sent = []
+    monkeypatch.setattr("httpx.Client.send", lambda _self, request, **_: homes.sent.append(request.url.host) or 1 / 0)
+    return homes
+
+
+def model_at(provider, address=ELSE, more=""):
+    return f"model:\n  provider: {provider}\n  default: m\n  base_url: '{address}'\n{more}"

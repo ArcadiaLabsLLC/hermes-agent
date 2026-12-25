@@ -91,10 +91,20 @@ def shared_homes(own: Path | None = None) -> _Shared | None:
     run on hand reads them: only one that borrows its sign-ins, as every turn does. The serve's own reads are its own."""
     from hermes_constants import get_default_hermes_root, get_hermes_home
 
-    root = get_default_hermes_root().resolve()
+    # Asked some three hundred times while a helper looks for a model: the folders are worked out once a run.
+    held, asked = _HELD.get(), ("asked", own, get_hermes_home(), get_hermes_auth_home(), get_hermes_head_home(), os.environ.get("HERMES_HOME"))
+    if held is not None and asked in held:
+        return held[asked]
+    shared = _shared_homes_now(own, get_default_hermes_root().resolve(), get_hermes_home())
+    if held is not None and shared is not None:
+        held[asked] = shared
+    return shared
+
+
+def _shared_homes_now(own: Path | None, root: Path, bound_own: Path) -> _Shared | None:
     if (connections := connections_home(root)) is None or (own is None and bound_home() not in (connections, root)):
         return None
-    own, held = (own or get_hermes_home()).resolve(), _HELD.get()
+    own, held = (own or bound_own).resolve(), _HELD.get()
     if held is not None and (own, root) in held:
         return held[own, root]
     shared = _shared(_home(connections, root), _home(root), own)
