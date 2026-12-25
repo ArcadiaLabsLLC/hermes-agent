@@ -164,6 +164,24 @@ def test_an_add_where_you_may_only_read_is_refused_in_the_same_words_everywhere(
     assert "result" in _add(_console(), "unsaid", verb=verb, client_scope=MEMBER)
 
 
+def test_a_level_where_you_may_only_read(account):  # noqa: F811
+    from agent_runtime.realm_families import LevelStore
+
+    def change(workspace=TEAM, document='{"version": 3}'):
+        done = [_ask(_console(), "runtime.level.set", workspace_id=workspace, document=document),
+                _ask(_console(), "runtime.level.clear", workspace_id=workspace)]
+        return [item["error"]["data"]["reason"] if "error" in item else "done" for item in done]
+
+    _say({account["realm"]: True})
+    assert "result" in _ask(_console(), "runtime.level.set", workspace_id=TEAM, document='{"version": 3}')
+    _say({account["realm"]: False})
+    assert change(document='{"version": 4}') == ["role_insufficient"] * 2
+    assert LevelStore().read(TEAM) == b'{"version": 3}'
+    assert change(WORKSPACE) == ["done"] * 2, "a workspace of no shared realm asks nobody"
+    _say(None)
+    assert change() == ["done"] * 2, "nobody has said"
+
+
 def test_an_agents_own_add_is_refused_by_what_the_serve_was_told(account, monkeypatch):  # noqa: F811
     """The tool runs in the session owner's process, which Eternia tells nothing: it asks the serve, stood in here by
     the serve's own handler. Mutations, each red: never ask the serve; take no answer as a refusal."""

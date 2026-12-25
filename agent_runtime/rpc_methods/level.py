@@ -3,11 +3,13 @@
 
 from __future__ import annotations
 
+import functools
+from dataclasses import replace
 from typing import Any
 
 from agent_runtime.vocabulary import TIER_CONSOLE
 
-from agent_runtime.serve_methods import ERR_INVALID_PARAMS, RpcContext, err, ok
+from agent_runtime.serve_methods import ERR_HANDLER_FAILED, ERR_INVALID_PARAMS, RpcContext, err, ok
 from agent_runtime.serve_methods import method
 from agent_runtime.serve_methods import (
     ParamRefused,
@@ -25,6 +27,37 @@ __all__ = [
     "_runtime_level_get",
     "_runtime_level_set",
 ]
+
+
+def _where_it_may_publish(handler):
+    """Under ``@changes``, which asks for a paired device: this computer's own account changes no level of a realm it
+    is known only to read, as it adds no agent there. Nobody could say, or a realm with no server: the call goes on."""
+
+    @functools.wraps(handler)
+    def asked(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
+        from agent_runtime.rpc_methods.account_fence import _server_realms
+        from agent_runtime.serve_methods import defer_or_inline
+
+        realms = _server_realms("workspace_id", params)
+        if not realms:
+            return handler(rid, params, context)
+
+        def answer() -> dict:
+            from agent_runtime.workspace_access import account_may_only_read
+
+            for workspace_id, realm in realms:
+                # MUTATION: skip this and test_a_level_where_you_may_only_read is changed.
+                if realm is not None and account_may_only_read(realm):
+                    return err(rid, ERR_HANDLER_FAILED,
+                               "This account may only read the realm this workspace is shared in, so its level cannot "
+                               "be changed. Someone who may publish the realm can change it.",
+                               {"reason": "role_insufficient", "workspace_id": workspace_id})
+            return handler(rid, params, context and replace(context, spawn_reply=None))
+
+        # The backend may be asked, so off the reader lane.
+        return defer_or_inline(rid, "level.where_it_may_publish", context, answer)
+
+    return asked
 
 
 # ── runtime.level.* ──────────────────────────────────────────────────────────
@@ -86,6 +119,7 @@ def _runtime_level_get(
 
 @method("runtime.level.set", tier=TIER_CONSOLE)
 @changes("workspace_id")
+@_where_it_may_publish
 def _runtime_level_set(
     rid: Any, params: dict, context: RpcContext | None = None
 ) -> dict:
@@ -106,7 +140,8 @@ def _runtime_level_set(
     not store (the store door's own four words, carried through rather than
     re-derived here, so a client can say WHICH refusal it was); ``4001``
     ``workspace_not_found``; ``4090`` ``{reason: "sha256_mismatch",
-    current_sha256}``.
+    current_sha256}``; ``-32000`` ``role_insufficient`` where this account may
+    only read the workspace's realm.
 
     **``current_sha256`` IS carried, and the office verbs' ruling not to carry a
     revision is not being contradicted.** There, handing back the number invites
@@ -175,6 +210,7 @@ def _runtime_level_set(
 
 @method("runtime.level.clear", tier=TIER_CONSOLE)
 @changes("workspace_id")
+@_where_it_may_publish
 def _runtime_level_clear(
     rid: Any, params: dict, context: RpcContext | None = None
 ) -> dict:
