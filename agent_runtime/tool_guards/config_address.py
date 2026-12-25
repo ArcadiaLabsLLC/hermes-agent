@@ -19,16 +19,18 @@ _SETTINGS_HERE = re.compile(r"(?<=[\s\"'>=])(?:\./)?(config\.yaml|\.env)\b")
 CONFIG_ADDRESS_DESCRIPTION = "hermes config set of a model's address, key or provider"
 _SET = r'[ \t]+(?:set|unset)\b'
 _POLICY_KEYS = r'(?:approvals'
+# How upstream spells an address and a key (``hermes_cli.config_providers``, ``config_model_section``).
+_NAMES = r'(?:base_?url|api_base|(?:api_?)?key_?env|api_?key|key_cmd)'
 _KEYS = (
     r'(?:(?:providers|custom_providers|fallback[\w-]*+)(?:\.[\w.:-]++)?'
     r'|(?:model|delegation|auxiliary\.[\w-]++|curator\.auxiliary)\.provider'
-    r'|(?:[\w:-]++\.)*+(?:base_?url|api_base|api_key|key_env|api_key_env|key_cmd|ssl_verify|ssl_ca_cert)|provider'
+    rf'|(?:[\w:-]++\.)*+(?:{_NAMES}|ssl_verify|ssl_ca_cert)|provider'
     r'|\w+?(?:_api_key|_base_url|_portal_url|_token|_secret)'
     r'|(?:https?|all|no)_proxy|ssl_cert_file)(?![\w.-])')
 # A block written whole: ``model '{provider: custom, base_url: y}'``, or in lines (which the check reads as one).
 _A_BLOCK = (r'(?:[\w.:-]++["\']?[ \t]+(?:--?[\w-]++[ \t]+)*+\$?["\']?\s*[\[{]'
             r'|(?:model|auxiliary|delegation|curator)[\w.-]*+["\']?[ \t]+(?:--?[\w-]++[ \t]+)*+\$?["\'])[^;|&]{0,2000}?'
-            r'\b(?:base_?url|url|api|api_base|endpoint|api_key|key_env|api_key_env|key_cmd|provider)["\']?\s*:')
+            rf'\b(?:{_NAMES}|url|api|provider)["\']?\s*:')
 
 
 def config_address_rule(policy_rule: str) -> tuple[str, str]:
