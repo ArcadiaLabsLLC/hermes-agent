@@ -119,7 +119,7 @@ def test_a_key_goes_to_no_address_it_was_not_saved_for(homes, account, connectio
 
 
 @pytest.mark.parametrize("held, token", [({"accessToken": "file", "expiresAt": 9_000}, "file"),
-                                         ({"accessToken": "file", "expiresAt": 5_000}, "row"), ({"expiresAt": 9_000}, "row")])
+                                         ({"accessToken": "file", "expiresAt": 4_999}, "row"), ({"expiresAt": 9_000}, "row")])
 def test_claudes_file_is_taken_when_it_is_the_newer_one(tmp_path, held, token):
     """What a renewal reads once it has the lock. A half-written file is no pair."""
     from types import SimpleNamespace
@@ -132,7 +132,7 @@ def test_claudes_file_is_taken_when_it_is_the_newer_one(tmp_path, held, token):
     assert claude_file_row(pool, row, tmp_path / "held").access_token == token
 
 
-@pytest.mark.parametrize("row_ends, token", [(5_000_000_000_000, "row"), (4_000_000_000_000, "file")])
+@pytest.mark.parametrize("row_ends, token", [(5_000_000_000_000, "row"), (4_500_000_000_000, "file"), (4_000_000_000_000, "file")])
 @pytest.mark.parametrize("home", ["account", "connections"])
 def test_claudes_file_left_behind_is_not_taken(homes, home, row_ends, token):
     """A pair is good for one renewal; which of the two is spent, its date says."""
