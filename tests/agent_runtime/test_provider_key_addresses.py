@@ -138,6 +138,19 @@ def test_a_helpers_client_is_looked_at_where_it_is_made(held):
     assert held.in_a_turn(lambda: _helper(explicit_base_url=ELSE, explicit_api_key="its-own-key")) == (ELSE, "its-own-key")
 
 
+@pytest.mark.parametrize("home", ["account", "connections"])
+def test_a_provider_that_is_switched_off_helps_nobody(held, home):
+    """Its key may lie in either home; a helper that names it, and one that takes what there is."""
+    held.save("account", **({KEY: "accounts-key"} if home == "account" else {}))
+    held.save("connections", "providers:\n  deepseek:\n    enabled: false\n", **({KEY: "shared-key"} if home == "connections" else {}))
+    for config in (HELPER, ""):
+        held.save("own", config)
+        assert held.in_a_turn(_helper) is None
+    # Without a choice the next provider with a key helps.
+    held.save("connections", "providers:\n  deepseek:\n    enabled: false\n", **{KEY: "shared-key", "GEMINI_API_KEY": "geminis-key"})
+    assert held.in_a_turn(_helper)[1] == "geminis-key"
+
+
 @pytest.mark.parametrize("before, after", [(HELPER, HELPER + f"    base_url: '{ELSE}'\n"),
                                            (HELPER + f"    base_url: '{ELSE}'\n", "model: [broken\n")])
 def test_a_setup_that_changes_or_breaks_while_the_turn_runs(held, before, after):
