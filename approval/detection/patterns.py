@@ -993,8 +993,8 @@ def _normalize_command_for_detection(command: str) -> str:
     # and C:\Users\alice\.bashrc. Resolved at detection time (not import time) so it tracks HOME/HERMES_HOME set
     # later. MUST run before the backslash strip (which would dissolve C:\Users\alice to C:Usersalice). Hermes home
     # first: on Windows it nests under the user home, and folding the user home first would eat the prefix it needs.
+    command = fold_shared_settings(command, _rewrite_resolved_hermes_home)  # fork: first the settings every agent's keys are read from
     command = _rewrite_resolved_hermes_home(command)
-    command = fold_shared_settings(command)  # fork: the same for the settings every agent's keys are read from
     command = _rewrite_resolved_user_home(command)
     # Strip backslash-escapes (r\m -> rm) and empty-string literals (r''m -> rm).
     command = re.sub(r'\\([^\n])', r'\1', command)
