@@ -68,6 +68,7 @@ Lanes (the verbs):
 - ``pull``: ``pull_realm_sync``: brings the team's commits in and runs each family's applier in order.
 - ``agent_skills``: the changed shared skills not known to be the person's, which only a publish that names what was shown takes along.
 - ``publish``: ``publish_realm_sync``: commits and pushes this machine's realm data and updates the baselines.
+- ``names``: the names of what a status read tells by id, for whoever draws it.
 - ``status``: ``realm_sync_status``: the realm's sync state: ahead, behind, unpublished changes and conflicts.
 - ``history``: the realm's published versions, read-only from ``git log`` over the realm subtree.
 - ``remote``: points a server-less realm at a backup repository, or clears it.
@@ -124,6 +125,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "LevelPublishScan": "agent_runtime.realm_sync.publish_scans",
     "document_holds": "agent_runtime.realm_sync.holds",
     "live_holds": "agent_runtime.realm_sync.holds",
+    "names_told": "agent_runtime.realm_sync.names",
     "MapPublishScan": "agent_runtime.realm_sync.publish_scans",
     "merge_deleted_workspace_ledgers": "agent_runtime.realm_sync.ledgers",
     "merge_workspace_lift_ledgers": "agent_runtime.realm_sync.ledgers",

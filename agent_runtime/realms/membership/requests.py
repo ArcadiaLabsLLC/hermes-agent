@@ -10,7 +10,7 @@ from agent_runtime.realm_git import compare, digest, pinned, seal, tips, tree_di
 from agent_runtime.realm_sync import realm_sync_history, require_history_version
 from agent_runtime.realm_sync import document_holds, live_holds, offer, resolve
 from agent_runtime.realm_kit import RealmSyncError
-from agent_runtime.realm_sync import last_pull
+from agent_runtime.realm_sync import last_pull, names_told
 from agent_runtime.realm_kit import MEMBER_ACCESS_REASONS
 from agent_runtime.realm_git import _realm_subtree, sync_repo_path
 from . import realm_verbs as verbs
@@ -52,8 +52,10 @@ def _status(scope, p, credential, caller):
     actions = dict(history=offer(), pull=offer(blocked) if blocked else pull,
                    publish=offer(publish) if publish else publish_offer(realm, credential),
                    revert=offer(), resolve=offer(None if any_held else "hold_unavailable"))
+    pulled = last_pull(realm)
     return data | scope.result() | dict(sync_revision=sync_revision(realm, scope.key), actions=actions,
-                                        holds=holds, document_holds=documents, last_pull_outcome=last_pull(realm))
+                                        holds=holds, document_holds=documents, last_pull_outcome=pulled,
+                                        names=names_told(data["store_drift"], pulled.get("outcomes")))
 
 
 def _revert(scope, p):

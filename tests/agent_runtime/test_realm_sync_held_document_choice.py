@@ -14,10 +14,11 @@ from agent_runtime.office import PREFAB_FAMILY
 from agent_runtime.realm_families import LEVEL_FAMILY, MAP_FAMILY
 from agent_runtime.realm_git import sync_repo_path
 from agent_runtime.realm_kit import DocumentStore, RealmSyncError
-from agent_runtime.realm_sync import held_documents, publish_realm_sync, pull_realm_sync
+from agent_runtime.realm_sync import held_documents, names_told, publish_realm_sync, pull_realm_sync
 from agent_runtime.realms.membership.requests import local_review
 from agent_runtime.store import RealmStore, WorkspaceStore
 from tests.agent_runtime.lens.test_lens_recipe_realm_sync import _manifest
+from tests.agent_runtime.test_persona_instance_drift import INSTANCE_ID, _local
 from tests.agent_runtime.test_workspace_move_out_of_server_realm import _Team
 
 #: A recipe has no words of its own: its check runs at each one's pace.
@@ -134,3 +135,14 @@ def test_what_can_go_wrong_with_a_choice(held, monkeypatch):
     shutil.rmtree(_published(held, "lens_recipe").parent.parent)
     pull_realm_sync(held.realm.id)
     assert "lens_recipe" not in _rows(held)
+
+
+def test_a_status_names_what_it_tells_by_id(held):
+    _choose(held, "level", "local", _rows(held))
+    status = local_review("sync.status", held.realm.id, workspace_id=None)
+    assert [row["container"] for row in status["store_drift"]["items"]] == [held.room]
+    assert status["names"] == {held.room: "Office"}
+    # The pull's account beside it: an agent, its canvas, a prefab; one that is gone from here has no name.
+    _local(held.room)
+    told = {"held": [INSTANCE_ID, "default/p1"], "refused": [{"key": f"runtime:{INSTANCE_ID}", "code": "gone_agent"}]}
+    assert names_told(told) == {INSTANCE_ID: "Neko", f"runtime:{INSTANCE_ID}": "Neko", "default/p1": "Name"}
