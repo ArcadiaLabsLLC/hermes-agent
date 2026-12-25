@@ -16,7 +16,7 @@ from collections.abc import Callable, Iterator
 from pathlib import Path
 from typing import Any, NamedTuple
 
-from agent_runtime.providers.homes import _HELD, _name, _yaml, bound_home, shared_homes, switched_off, variable_home, variable_providers
+from agent_runtime.providers.homes import _HELD, _provider_name, _yaml, bound_home, shared_homes, switched_off, variable_home, variable_providers
 
 __layer__ = "stores"
 
@@ -50,23 +50,23 @@ class _Address(NamedTuple):
 def provider_kept(provider: Any, own: Path | None = None) -> bool:
     """Whether the homes' keys and sign-ins of *provider* are held back from the agent at *own* (the one on hand). Of the
     nameless ``custom``: whether any key's name is."""
-    kept = _kept(own)
-    return bool(kept.variables) if provider == "custom" else bool(provider) and _name(provider) in kept.providers
+    kept = _kept_from(own)
+    return bool(kept.variables) if provider == "custom" else bool(provider) and _provider_name(provider) in kept.providers
 
 
 def without_kept(pools: dict[str, Any]) -> dict[str, Any]:
     """*pools*, by provider, without those held back from the agent on hand."""
-    kept = _kept().providers
-    return {name: rows for name, rows in pools.items() if _name(name) not in kept} if kept else pools
+    kept = _kept_from().providers
+    return {name: rows for name, rows in pools.items() if _provider_name(name) not in kept} if kept else pools
 
 
 def variable_kept(variable: str) -> bool:
     """The same for a key by its variable's name."""
-    kept = _kept()
+    kept = _kept_from()
     return variable in kept.variables or bool(kept.providers & variable_providers(variable))
 
 
-def _kept(own: Path | None = None) -> _Kept:
+def _kept_from(own: Path | None = None) -> _Kept:
     from hermes_constants import get_hermes_home
 
     bound, own = bound_home(), (own or get_hermes_home()).resolve()
@@ -77,7 +77,7 @@ def _kept(own: Path | None = None) -> _Kept:
     if held is not None and asked_for in held:
         return held[asked_for]
     shared, homes = _homes(own, bound)
-    known = {home: list(_addresses(home)) for home in homes}
+    known = {home: list(_known_addresses(home)) for home in homes}
     providers: set[str] = set()
     variables: set[str] = set()
     for address in known[own] if own in known else (*_in_config(own, but=_INSTALLS_OWN), *_in_env(own, _OWN_ENV)):
@@ -107,9 +107,9 @@ def key_may_go(url: Any, key: Any) -> bool:
         return True
     own = get_hermes_home().resolve()
     _shared, homes = _homes(own, bound)
-    if own not in homes and (key in _secrets(own).values() or key in _texts(_config(own))):
+    if own not in homes and (key in _secrets(own).values() or key in _texts_within(_expanded_config(own))):
         return True
-    known = {home: list(_addresses(home)) for home in homes}
+    known = {home: list(_known_addresses(home)) for home in homes}
     owners = [(home, _keyed(home, key, known[home])) for home in homes]
     if not any(names or variables or places for _home, (names, variables, places) in owners):
         return True
@@ -159,11 +159,11 @@ def named_with_the_setup(cache_key: Callable[..., tuple]) -> Callable[..., tuple
         _shared, homes = _homes(get_hermes_home().resolve(), bound)
         # MUTATION: leave these out and a provider that is switched off goes on helping with the client it had; the rows, and
         # test_a_key_that_is_removed_helps_nobody.
-        return (*cache_key(*args, **kwargs), *_stamps(get_hermes_home().resolve(), *homes), *map(_rows, homes))
+        return (*cache_key(*args, **kwargs), *_stamps(get_hermes_home().resolve(), *homes), *map(_row_identities, homes))
     return named
 
 
-def _rows(home: Path) -> frozenset[tuple]:
+def _row_identities(home: Path) -> frozenset[tuple]:
     """Which keys and sign-ins *home* has, by their ids. A key put in place of another counts, by its hash; a sign-in that is
     renewed is the same one, with the client it has."""
     from agent_runtime.upstream_doors import load_auth_store
@@ -182,7 +182,7 @@ def _keyed(home: Path, key: str, addresses: list[_Address]) -> tuple[set[str], s
     store = load_auth_store(home / "auth.json")
     names = {name for variable in variables for name in variable_providers(variable)}
     for section in ("credential_pool", "providers"):
-        names |= {_name(name) for name, held in (store.get(section) or {}).items() if key in _texts(held)}
+        names |= {_provider_name(name) for name, held in (store.get(section) or {}).items() if key in _texts_within(held)}
     return names, variables, [address.url for address in addresses if address.key == key]
 
 
@@ -195,11 +195,11 @@ def _stamps(*homes: Path) -> Iterator[tuple[int, int] | None]:
             yield None
 
 
-def _texts(held: Any) -> Iterator[str]:
+def _texts_within(held: Any) -> Iterator[str]:
     if isinstance(held, str):
         yield held
     for inner in held.values() if isinstance(held, dict) else held if isinstance(held, list) else ():
-        yield from _texts(inner)
+        yield from _texts_within(inner)
 
 
 def _secrets(home: Path) -> dict[str, str]:
@@ -222,7 +222,7 @@ def _allowed(url: str, name: str, keys: Path, own: Path, known: dict[Path, list[
 def _defaults(homes: tuple[Path, ...]) -> set[str]:
     """What a helper's ``provider: main`` may stand for."""
     blocks = [_yaml(home).get("model") for home in homes]
-    return {_name(block["provider"]) for block in blocks if isinstance(block, dict) and block.get("provider")} - {"auto", "custom"}
+    return {_provider_name(block["provider"]) for block in blocks if isinstance(block, dict) and block.get("provider")} - {"auto", "custom"}
 
 
 def _same(a: str, b: str) -> bool:
@@ -263,12 +263,12 @@ def _own_address(url: str, name: str) -> bool:
 
 def _in_config(home: Path, *, but: tuple[str, ...] = ()) -> Iterator[_Address]:
     """Every address *home*'s config has, at any depth, as a turn reads them: an ``${ADDRESS}`` by its value."""
-    for section, value in _config(home).items():
+    for section, value in _expanded_config(home).items():
         if section not in (*but, "mcp_servers"):
             yield from (found._replace(default=section == "model") for found in _in_block(section, value))
 
 
-def _config(home: Path) -> dict:
+def _expanded_config(home: Path) -> dict:
     from agent_runtime.runtime_config import configuration_at
 
     # MUTATION: read the file as it is written (``_yaml``) and "the provider's own address by a name" is refused.
@@ -287,7 +287,7 @@ def _in_env(home: Path, variables: dict[str, tuple[str, ...]]) -> Iterator[_Addr
             yield _Address(value, variables[variable], frozenset())
 
 
-def _addresses(home: Path) -> Iterator[_Address]:
+def _known_addresses(home: Path) -> Iterator[_Address]:
     """Every address one of the homes has, one beside its key in auth.json too."""
     from agent.credential_persistence import is_borrowed_credential_source
     from agent_runtime.upstream_doors import load_auth_store
@@ -301,7 +301,7 @@ def _addresses(home: Path) -> Iterator[_Address]:
                                     if isinstance(row, dict) and not is_borrowed_credential_source(row.get("source"), name)])
 
     yield from _in_config(home)
-    yield from _in_env(home, {**_OWN_ENV, **{p.base_url_env_var: (_name(p.id),) for p in PROVIDER_REGISTRY.values() if p.base_url_env_var}})
+    yield from _in_env(home, {**_OWN_ENV, **{p.base_url_env_var: (_provider_name(p.id),) for p in PROVIDER_REGISTRY.values() if p.base_url_env_var}})
 
 
 def _in_block(key: str, block: Any) -> Iterator[_Address]:
@@ -313,7 +313,7 @@ def _in_block(key: str, block: Any) -> Iterator[_Address]:
     texts = {str(k): v for k, v in block.items() if isinstance(v, str) and v.strip()}
     urls = [v.strip() for k, v in texts.items() if _AN_ADDRESS.search(k) and ("://" in v or k == "base_url")]
     named = texts.get("provider") or texts.get("name") or key
-    providers = tuple({_name(named), *(("openai-api",) if named.strip().lower() == "openai" else ())} - {"", "auto", "custom"})
+    providers = tuple({_provider_name(named), *(("openai-api",) if named.strip().lower() == "openai" else ())} - {"", "auto", "custom"})
     variables = frozenset(texts[k] for k in ("key_env", "api_key_env") if k in texts) | {
         found for text in texts.values() for found in _A_VARIABLE.findall(text)}
     yield from (_Address(url, providers, variables, texts.get("api_key", "").strip()) for url in urls)

@@ -29,7 +29,7 @@ _VARIABLES = {"OPENROUTER_API_KEY": "openrouter"}  # upstream's registry leaves 
 
 
 class _Home(NamedTuple):
-    """What one home has. Names are canonical (:func:`_name`)."""
+    """What one home has. Names are canonical (:func:`_provider_name`)."""
 
     path: Path
     config: dict
@@ -51,7 +51,7 @@ class _Shared(NamedTuple):
     def home_of(self, provider: str) -> Path:
         """The home *provider* is resolved in, whole. The address of a shared default or fallback decides, then Connections
         if anything was saved, removed or switched off there, then the account folder."""
-        name, (connections, account) = _name(provider), self.homes
+        name, (connections, account) = _provider_name(provider), self.homes
         # MUTATION: skip the pins and test_a_key_goes_to_no_address_it_was_not_saved_for asks the account's with Connections' key.
         return self.pinned.get(name) or (connections if name in connections.answers else account).path
 
@@ -61,7 +61,7 @@ class _Shared(NamedTuple):
         return bool(names) and all(map(self.is_off, names))
 
     def is_off(self, provider: str) -> bool:
-        name, home = _name(provider), self.home_of(provider)
+        name, home = _provider_name(provider), self.home_of(provider)
         return name in self.homes[0].off or any(name in held.off for held in self.homes if held.path == home)
 
 
@@ -107,7 +107,7 @@ def _shared_homes_now(own: Path | None, root: Path, bound_own: Path) -> _Shared 
     own, held = (own or bound_own).resolve(), _HELD.get()
     if held is not None and (own, root) in held:
         return held[own, root]
-    shared = _shared(_home(connections, root), _home(root), own)
+    shared = _shared_between(_home(connections, root), _home(root), own)
     if held is not None:
         held[own, root] = shared
     return shared
@@ -118,7 +118,7 @@ def switched_off(provider: str) -> bool:
     if shared := shared_homes():
         return shared.is_off(provider)
     return (bound := bound_home()) is not None and any(
-        name == _name(provider) and entry.get("enabled") is False for name, entry in _entries(_yaml(bound)))
+        name == _provider_name(provider) and entry.get("enabled") is False for name, entry in _provider_entries(_yaml(bound)))
 
 
 def bound_home() -> Path | None:
@@ -171,18 +171,18 @@ def variable_providers(variable: str) -> set[str]:
     from hermes_cli.auth import PROVIDER_REGISTRY
 
     plain = re.sub(r"_\d+$", "", variable)
-    return {_name(name) for name, provider in PROVIDER_REGISTRY.items()
+    return {_provider_name(name) for name, provider in PROVIDER_REGISTRY.items()
             if plain in (*provider.api_key_env_vars, provider.base_url_env_var)} | ({_VARIABLES[plain]} if plain in _VARIABLES else set())
 
 
 def shared_definitions(shared: _Shared, configs: dict[Path, dict]) -> dict[str, Any]:
     """The provider definitions in the two homes' *configs*, each from its provider's home. An entry with neither address
     nor key (a timeout, a chosen source) also counts from the other one, where that home has no entry."""
-    named = {path: {name for name, _entry in _entries(config)} for path, config in configs.items()}
+    named = {path: {name for name, _entry in _provider_entries(config)} for path, config in configs.items()}
 
     def ours(path: Path, name: str, entry: Any) -> bool:
         home = shared.home_of(name)
-        return home == path or not (_answers(entry) or _name(name) in named[home])
+        return home == path or not (_answers(entry) or _provider_name(name) in named[home])
 
     found: dict[str, Any] = {}
     for path, config in reversed(configs.items()):
@@ -195,7 +195,7 @@ def shared_definitions(shared: _Shared, configs: dict[Path, dict]) -> dict[str, 
     return found
 
 
-def _name(provider: Any) -> str:
+def _provider_name(provider: Any) -> str:
     from hermes_cli.auth import PROVIDER_REGISTRY
     from hermes_cli.models import normalize_provider
     from providers import list_providers
@@ -212,16 +212,16 @@ def listed_name(entry: Any) -> str:
     return str(entry.get("name") or entry.get("base_url") or "") if isinstance(entry, dict) else ""
 
 
-def _entries(config: dict) -> Iterator[tuple[str, dict]]:
+def _provider_entries(config: dict) -> Iterator[tuple[str, dict]]:
     """Each provider definition of *config* under its canonical name, and under the name it is shown by."""
     providers, listed = config.get("providers"), config.get("custom_providers")
     for key, entry in providers.items() if isinstance(providers, dict) else ():
         if isinstance(entry, dict):
-            for name in {_name(key), _name(entry.get("name") or key)}:
+            for name in {_provider_name(key), _provider_name(entry.get("name") or key)}:
                 yield name, entry
     for entry in listed if isinstance(listed, list) else ():
         if isinstance(entry, dict):
-            yield _name(listed_name(entry)), entry
+            yield _provider_name(listed_name(entry)), entry
 
 
 def _answers(entry: Any) -> bool:
@@ -232,7 +232,7 @@ def _grants(store: dict) -> set[tuple[str, Any]]:
     """What names each sign-in of *store*: its provider with its row's id, and with its refresh token."""
     rows = [(key, row) for key, listed in (store.get("credential_pool") or {}).items() for row in listed or ()]
     rows += [(key, state.get("tokens") or state) for key, state in (store.get("providers") or {}).items() if isinstance(state, dict)]
-    return {(_name(key), row[field]) for key, row in rows if row.get("refresh_token") for field in ("id", "refresh_token") if row.get(field)}
+    return {(_provider_name(key), row[field]) for key, row in rows if row.get("refresh_token") for field in ("id", "refresh_token") if row.get(field)}
 
 
 def _home(path: Path, account: Path | None = None) -> _Home:
@@ -252,23 +252,23 @@ def _home(path: Path, account: Path | None = None) -> _Home:
     # A row upstream writes for a key in an .env, or for Claude's file, tells where a sign-in was once READ, not that it
     # is saved here. MUTATION: count them and test_a_key_is_found_wherever_it_was_saved's third
     # message is refused.
-    rows = {_name(key) for key, listed in (store.get("credential_pool") or {}).items() for row in listed or ()
+    rows = {_provider_name(key) for key, listed in (store.get("credential_pool") or {}).items() for row in listed or ()
             if not (row.get("source") == "hermes_pkce" or is_borrowed_credential_source(row.get("source"), key))
-            and not {(_name(key), row.get("id")), (_name(key), row.get("refresh_token"))} & moves}
-    rows |= {_name(key) for key, state in (store.get("providers") or {}).items()
-             if state and (_name(key), (state.get("tokens") or state).get("refresh_token")) not in moves}
-    rows |= {_name(key) for key, sources in (store.get("suppressed_sources") or {}).items() if set(sources or ()) - {"claude_code"}}
+            and not {(_provider_name(key), row.get("id")), (_provider_name(key), row.get("refresh_token"))} & moves}
+    rows |= {_provider_name(key) for key, state in (store.get("providers") or {}).items()
+             if state and (_provider_name(key), (state.get("tokens") or state).get("refresh_token")) not in moves}
+    rows |= {_provider_name(key) for key, sources in (store.get("suppressed_sources") or {}).items() if set(sources or ()) - {"claude_code"}}
     hydrate_profile_secret_sources(path)
     secrets = build_profile_secret_scope(path)
-    keys = {_name(name) for name, provider in PROVIDER_REGISTRY.items() if any(secrets.get(v) for v in provider.api_key_env_vars)}
+    keys = {_provider_name(name) for name, provider in PROVIDER_REGISTRY.items() if any(secrets.get(v) for v in provider.api_key_env_vars)}
     keys |= {name for variable, name in _VARIABLES.items() if secrets.get(variable)}
     keys |= {"anthropic"} if claude else set()
-    entries = list(_entries(config))
+    entries = list(_provider_entries(config))
     off = {name for name, entry in entries if entry.get("enabled") is False}
-    elsewhere = {name for name, entry in (*entries, *((_name(block.get("provider")), block) for block in (_default(config), *_fallbacks(config))))
+    elsewhere = {name for name, entry in (*entries, *((_provider_name(block.get("provider")), block) for block in (_default(config), *_fallbacks(config))))
                  if _foreign(entry, name)}
-    elsewhere |= {_name(name) for name, provider in PROVIDER_REGISTRY.items() if provider.base_url_env_var
-                  and _foreign({"base_url": secrets.get(provider.base_url_env_var)}, _name(name))}
+    elsewhere |= {_provider_name(name) for name, provider in PROVIDER_REGISTRY.items() if provider.base_url_env_var
+                  and _foreign({"base_url": secrets.get(provider.base_url_env_var)}, _provider_name(name))}
     return _Home(path, config, frozenset(rows | keys | {name for name, entry in entries if _answers(entry)}), frozenset(rows | off),
                  frozenset(off), frozenset(elsewhere))
 
@@ -288,13 +288,13 @@ def _fallbacks(config: dict) -> list[dict]:
     return get_fallback_chain(config)
 
 
-def _shared(connections: _Home, account: _Home, own: Path) -> _Shared:
+def _shared_between(connections: _Home, account: _Home, own: Path) -> _Shared:
     config = _yaml(own) if own != account.path else {}
     pinned: dict[str, Path] = {}
 
     def usable(entry: dict, home: _Home) -> bool:
         """Whether *entry* can be asked with what its own home has for it; it then settles its provider's home."""
-        name = _name(entry.get("provider"))
+        name = _provider_name(entry.get("provider"))
         # Eternia writes a default with its provider's own address, where any key of that provider may go.
         # MUTATION: skip that and test_a_default_at_the_providers_own_address is refused the account's key.
         if name not in ("", "auto", "custom") and _foreign(entry, name):

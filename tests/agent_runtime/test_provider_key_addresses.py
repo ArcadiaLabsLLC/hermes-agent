@@ -37,7 +37,7 @@ KEPT = "that was not saved together with your key or sign-in, so nothing was sen
     pytest.param(deepseek(), {"DEEPSEEK_BASE_URL": ELSE}, DS, id="a variable that no turn reads"),
 ])
 def test_an_address_of_the_agents_own_gets_no_shared_key(held, config, env, asked):
-    """MUTATION: hold nothing back (``_kept``); leave out ``_own_address``, ``_left_over`` or ``_OWN_ENV``: red."""
+    """MUTATION: hold nothing back (``_kept_from``); leave out ``_own_address``, ``_left_over`` or ``_OWN_ENV``: red."""
     held.save("own", config, **env)
     said = held.ask()
     assert said == asked if isinstance(asked, tuple) else asked in said
