@@ -39,7 +39,7 @@ _HEALTH_READINESS = {
     "exhausted": READINESS_QUOTA_EXHAUSTED,
     "rate_limited": READINESS_QUOTA_EXHAUSTED,
     "auth_failed": READINESS_AUTH_FAILED,
-    "dead": READINESS_AUTH_FAILED,  # a dead grant, and a login some profile refused (``_login_expired``)
+    "dead": READINESS_AUTH_FAILED,  # a dead grant
 }
 
 

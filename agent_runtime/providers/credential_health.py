@@ -1,10 +1,7 @@
-"""Credential health and refusal: one pooled credential's typed health, its preview, and the tokens any profile refused."""
+"""One pooled credential's typed health and its preview."""
 
 from __future__ import annotations
 
-import hashlib
-import json
-from pathlib import Path
 from typing import Optional
 
 from agent_runtime.upstream_doors import classify_exhausted_status, exhausted_until, format_exhausted_status
@@ -13,10 +10,6 @@ __layer__ = "stores"
 __all__ = [
     "_credential_health",
     "credential_token_preview",
-    "folded_health",
-    "namespace_auth_stores",
-    "refused_tokens",
-    "token_digest",
 ]
 
 
@@ -96,96 +89,3 @@ def credential_token_preview(entry) -> Optional[str]:
         return f"…{value[-_TOKEN_PREVIEW_CHARS:]}"
     except Exception:
         return None
-
-
-#: The health states that say a TOKEN was refused, not a window spent: a dead
-#: grant, or a 401/403 the pool classified ``auth failed``. A 429 is a fact about
-#: the account's window and never makes a sibling profile's copy read expired.
-_REFUSED_STATES = {"dead": 2, "auth_failed": 1}
-
-
-def token_digest(token) -> Optional[str]:
-    """sha256 of a credential, compared in memory only and never emitted."""
-    if not isinstance(token, str) or not token.strip():
-        return None
-    return hashlib.sha256(token.strip().encode("utf-8")).hexdigest()
-
-
-def namespace_auth_stores() -> list[tuple[str, dict]]:
-    """``(profile, auth.json)`` for the namespace root and every profile under it.
-
-    Read as plain JSON (never ``load_pool``, which binds to ONE home and may
-    write); an unreadable store is skipped. A host secure store (the phone
-    edition) has no sibling profiles on disk, so it answers nothing.
-    """
-    from agent_runtime.secret_files import secret_files
-    from hermes_constants import get_default_hermes_root, get_hermes_home
-
-    if secret_files.bound():
-        return []
-    root = get_default_hermes_root(home=get_hermes_home())
-    paths: list[tuple[str, Path]] = [("root", root / "auth.json")]
-    profiles = root / "profiles"
-    if profiles.is_dir():
-        paths += [(child.name, child / "auth.json") for child in sorted(profiles.iterdir()) if child.is_dir()]
-    stores = []
-    for profile, path in paths:
-        try:
-            raw = json.loads(path.read_text(encoding="utf-8-sig"))
-        except (OSError, ValueError):
-            continue
-        if isinstance(raw, dict) and isinstance(raw.get("credential_pool"), dict):
-            stores.append((profile, raw))
-    return stores
-
-
-def refused_tokens(provider: str, stores: Optional[list[tuple[str, dict]]] = None) -> dict[str, dict]:
-    """``{token digest: {state, code, profile}}`` — the worst refusal any profile
-    under the namespace root recorded for each of ``provider``'s tokens
-    (RT-CONNECTIONS-SHOWS-EXPIRED-LOGIN-CONNECTED).
-
-    One token copied into several profiles' ``.env`` is one credential: the pool
-    that tried it and was refused is the only one that knows, so every other
-    profile's pool kept reading it healthy. The state is read through
-    [_credential_health], the one classification of a pooled entry.
-    """
-    from agent.credential_pool import PooledCredential
-
-    worst: dict[str, dict] = {}
-    for profile, raw in namespace_auth_stores() if stores is None else stores:
-        entries = raw["credential_pool"].get(provider)
-        for payload in entries if isinstance(entries, list) else ():
-            if not isinstance(payload, dict):
-                continue
-            digest = token_digest(payload.get("access_token"))
-            if digest is None:
-                continue
-            try:
-                health = _credential_health(PooledCredential.from_dict(provider, payload))
-            except Exception:
-                continue
-            rank = _REFUSED_STATES.get(health["state"], 0)
-            held = worst.get(digest)
-            if rank and (held is None or rank > _REFUSED_STATES[held["state"]]):
-                worst[digest] = {"state": health["state"], "code": health.get("code"), "profile": profile}
-    return worst
-
-
-def _login_expired(health: dict, refusal: dict) -> dict:
-    """A static env token some profile's pool refused: expired, whatever this pool read."""
-    return {
-        "state": "dead",
-        "code": refusal.get("code") if refusal.get("code") is not None else health.get("code"),
-        "reason": "login_expired",
-        "retry_at": None,
-        "message": f"Login expired — sign in again (refused in profile {refusal['profile']})",
-    }
-
-
-def folded_health(entry, refused: dict[str, dict]) -> dict:
-    """[_credential_health], with an ``env:*`` token any sibling profile refused read as expired."""
-    health = _credential_health(entry)
-    if not str(getattr(entry, "source", "") or "").startswith("env:"):
-        return health
-    refusal = refused.get(token_digest(getattr(entry, "access_token", None)) or "")
-    return _login_expired(health, refusal) if refusal else health

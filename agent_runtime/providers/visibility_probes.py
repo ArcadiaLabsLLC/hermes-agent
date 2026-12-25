@@ -2,11 +2,7 @@
 
 from __future__ import annotations
 
-import logging
-
 from agent_runtime.upstream_doors import configured_model_label, effective_provider_label, first_env_value, status_api_keys
-
-from .credential_health import refused_tokens, token_digest
 
 __layer__ = "stores"
 __all__ = [
@@ -14,8 +10,6 @@ __all__ = [
     "provider_visibility_auth_logins",
     "provider_visibility_environment",
 ]
-
-logger = logging.getLogger(__name__)
 
 
 def provider_visibility_environment() -> dict:
@@ -41,22 +35,8 @@ def provider_visibility_api_keys() -> list[dict]:
         {"name": name, "configured": bool(first_env_value(env_ref))}
         for name, env_ref in status_api_keys().items()
     ]
-    key = get_anthropic_key()
-    out.append({"name": "Anthropic", "configured": bool(key), "expired": _anthropic_key_refused(key)})
+    out.append({"name": "Anthropic", "configured": bool(get_anthropic_key())})
     return out
-
-
-def _anthropic_key_refused(key) -> bool:
-    """True when some profile under the root recorded the resolved Anthropic key refused —
-    presence alone read a May env token "configured" while every turn on it failed."""
-    digest = token_digest(key)
-    if digest is None:
-        return False
-    try:
-        return digest in refused_tokens("anthropic")
-    except Exception:
-        logger.warning("provider_token_fold_failed provider=anthropic", exc_info=True)
-        return False
 
 
 def provider_visibility_auth_logins() -> list[dict]:

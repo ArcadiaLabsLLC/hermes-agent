@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import json
 import os
+from types import SimpleNamespace
 
 import pytest
 
@@ -54,6 +55,19 @@ def test_remove_deletes_every_line_and_the_entry_each_seeded(namespace, monkeypa
     assert sorted(purged) == sorted([(str(namespace), "ANTHROPIC_TOKEN"),
                                      (str(namespace / "profiles" / "neko"), "ANTHROPIC_TOKEN")])
     assert os.environ.get("ANTHROPIC_TOKEN") is None
+
+
+def test_a_sign_out_names_the_files_that_still_hold_the_token(namespace, monkeypatch):
+    """Killing mutation: ``_env_tokens_left`` answering ``[]`` -> red; a value read out -> SECRET leaks, red."""
+    from hermes_cli import auth_commands
+
+    (namespace / "profiles" / "base" / ".env").write_text("ANTHROPIC_TOKEN_OLD=1\n", encoding="utf-8")
+    monkeypatch.setattr(auth_commands, "auth_logout_command", lambda args: None)
+    monkeypatch.setattr("agent.credential_pool.load_pool", lambda provider: SimpleNamespace(
+        entries=lambda: [SimpleNamespace(source="env:ANTHROPIC_TOKEN", access_token=SECRET)]))
+    result = provider_account.provider_signout("anthropic")
+    assert SECRET not in json.dumps(result)
+    assert result["env_tokens"] == [{"variable": "ANTHROPIC_TOKEN", "files": [".env", "profiles/neko/.env"]}]
 
 
 def test_only_a_variable_signout_reported_can_be_removed(namespace, monkeypatch):

@@ -74,10 +74,8 @@ absent and named in `block_errors` by exception class; the rest still answers.
 - `providers[]`: one per non-empty pool, `{id, credentials, credential_source, readiness}`. A credential is
   `{id, kind, index, label, auth_type, source, selected, health, token_preview, removable}`. `token_preview` is the last
   four characters, null for a value shorter than eight.
-- `health.state` is `healthy`, `auth_failed`, `rate_limited`, `exhausted` or `dead`. An `env:*` token that any profile
-  under the root recorded dead or refused (401/403, not 429) reads `dead` / `login_expired` in every profile: one token
-  copied into several `.env` files is one credential (`credential_health.py::refused_tokens`, compared by a digest held
-  in memory). The Anthropic row of `api_keys` carries `expired` by the same rule.
+- `health.state` is `healthy`, `auth_failed`, `rate_limited`, `exhausted` or `dead`. A key its provider refused (401/403)
+  stays `auth_failed` until a turn has asked with it again; a limit that is over is no longer shown.
 - `catalog[]`: every provider that can be connected, `{id, name, flows, key_var, models_dev_id, docs_url,
   disconnect_command, model_picker, auth_modes, sign_in_required, browser_login, browser_login_methods}`.
   `sign_in_required` says whether a turn needs a stored credential; read it, never guess it from `flows` or `key_var`.

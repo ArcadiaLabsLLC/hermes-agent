@@ -185,6 +185,35 @@ def test_azure_is_asked_at_the_saved_address_with_the_key_beside_it(homes):
         assert homes.ask() == (asked, asked) if asked in homes.path else asked in homes.ask(), (account, connections, own)
 
 
+def test_a_refused_key_stays_shown_as_refused(homes):
+    """One agent's turn has the shared key refused: Connections says so, also when it is looked at long after. The next turn
+    asks with the key again, and what becomes of that is shown."""
+    from agent.credential_pool import load_pool
+    from agent.secret_scope import build_profile_secret_scope, reset_secret_scope, set_secret_scope
+    from agent_runtime.install_roots import process_home_scope
+    from agent_runtime.providers import visibility
+
+    homes.save("own", deepseek())
+    homes.save("connections", **{KEY: "shared-key"})
+    kept = homes.path["connections"] / "auth.json"
+
+    def shown():
+        with process_home_scope(homes.path["connections"]):
+            scope = set_secret_scope(build_profile_secret_scope(homes.path["connections"]))
+            rows = {row["id"]: row for row in visibility.build_provider_visibility()["providers"]}
+            reset_secret_scope(scope)
+        return rows["deepseek"]["credentials"][0]["health"]["state"]
+
+    homes.in_a_turn(lambda: (pool := load_pool("deepseek")).select() and pool.mark_exhausted_and_rotate(status_code=401))
+    assert shown() == "auth_failed"
+    store = json.loads(kept.read_text(encoding="utf-8"))
+    store["credential_pool"]["deepseek"][0]["last_status_at"] -= 7200
+    kept.write_text(json.dumps(store), encoding="utf-8")
+    assert shown() == shown() == "auth_failed"
+    homes.in_a_turn(lambda: load_pool("deepseek").select())
+    assert shown() == "healthy"
+
+
 def test_an_empty_list_an_older_hermes_wrote_is_no_answer(homes):
     """A real Connections home of October 2026 has it (``tests/fixtures/profile_roots``): nobody emptied anything."""
     homes.save("account", "fallback_providers:\n  - provider: deepseek\n    model: m\n    base_url: '@account'\n", **{KEY: "accounts"})

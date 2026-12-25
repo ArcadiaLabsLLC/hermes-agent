@@ -7,12 +7,28 @@ connected / spent / refused / no-models itself and reads this word. Read through
 from __future__ import annotations
 import agent_runtime.rpc_methods  # noqa: F401  (the serve process registers every RPC family at start-up)
 
-import pytest
+from types import SimpleNamespace
 
 from agent import credential_pool
 from agent_runtime.serve_methods import serve_rpc
 from agent_runtime.providers import visibility as provider_visibility
-from tests.hermes_cli.test_provider_visibility_token_fold_downstream import _namespace, _Pool, _pool_entry
+
+
+class _Pool:
+    def __init__(self, *entries):
+        self._entries = list(entries)
+
+    def entries(self):
+        return list(self._entries)
+
+    def peek(self):
+        return self._entries[0] if self._entries else None
+
+
+def _pool_entry(source: str = "env:ANTHROPIC_TOKEN", token: str = "KEY-0000000000-A"):
+    return SimpleNamespace(id="e1", label="ANTHROPIC_TOKEN", auth_type="api_key", source=source,
+                           access_token=token, last_status=None, last_error_code=None, last_error_reason=None,
+                           last_error_message=None, last_error_reset_at=None, last_status_at=None)
 
 
 def _entry(status=None, code=None, *, source="manual", token="KEY-0000000000-A"):
@@ -34,12 +50,7 @@ def _readiness(monkeypatch, pools: dict, pickers: dict | None = None) -> dict[st
     return {row["id"]: row["readiness"] for row in reply["result"]["providers"]}
 
 
-@pytest.fixture
-def no_sibling_refusals(tmp_path, monkeypatch):
-    _namespace(tmp_path, monkeypatch, neko_status=None)
-
-
-def test_each_provider_reads_back_its_readiness(no_sibling_refusals, monkeypatch):
+def test_each_provider_reads_back_its_readiness(monkeypatch):
     """Killing mutation: judge every provider ``ready`` -> red."""
     readiness = _readiness(monkeypatch, {
         "anthropic": [_entry()],                                          # healthy, reference catalog
@@ -54,14 +65,8 @@ def test_each_provider_reads_back_its_readiness(no_sibling_refusals, monkeypatch
                          "nous": "auth_failed", "openai-codex": "ready", "zai": "no_models"}
 
 
-def test_an_expired_login_reads_auth_failed(tmp_path, monkeypatch):
-    """A static env token a sibling profile's pool found dead is an expired login here."""
-    _namespace(tmp_path, monkeypatch, neko_status=credential_pool.STATUS_DEAD, neko_code=401)
-    assert _readiness(monkeypatch, {"anthropic": [_pool_entry()]})["anthropic"] == "auth_failed"
-
-
 def test_the_credential_turns_spend_decides_and_a_verified_empty_catalog_has_no_models(
-        no_sibling_refusals, monkeypatch):
+        monkeypatch):
     spent_first = [_entry(credential_pool.STATUS_EXHAUSTED, 429), _entry(token="KEY-0000000000-B")]
     readiness = _readiness(monkeypatch, {"openrouter": spent_first, "openai-codex": [_entry()]},
                            pickers={"openai-codex": {"catalog_mode": "verified", "model_ids": []}})
@@ -89,14 +94,14 @@ def _lanes(result: dict) -> dict[str, dict]:
     return {lane["id"]: lane for lane in result["lanes"]}
 
 
-def test_a_logged_in_login_only_lane_reads_signed_in(no_sibling_refusals, monkeypatch):
+def test_a_logged_in_login_only_lane_reads_signed_in(monkeypatch):
     """Killing mutation: ``login_readiness`` answers ``not_connected`` always -> red."""
     lanes = _lanes(_list(monkeypatch, {}, logins=[("nous", True), ("qwen-oauth", False)]))
     assert (lanes["nous"]["origin"], lanes["nous"]["readiness"]) == ("login", "signed_in_unverified")
     assert lanes["qwen-oauth"]["readiness"] == "not_connected"
 
 
-def test_each_lane_is_listed_once_and_hidden_ids_never(no_sibling_refusals, monkeypatch):
+def test_each_lane_is_listed_once_and_hidden_ids_never(monkeypatch):
     result = _list(monkeypatch, {"anthropic": [_entry()], "openai-codex": [_entry()]},
                    logins=[("openai-codex", True), ("claude-code", True)])
     ids = [lane["id"] for lane in result["lanes"]]
@@ -108,14 +113,14 @@ def test_each_lane_is_listed_once_and_hidden_ids_never(no_sibling_refusals, monk
     assert ids[:2] == ["anthropic", "openai-codex"]
 
 
-def test_the_active_lane_is_marked(no_sibling_refusals, monkeypatch):
+def test_the_active_lane_is_marked(monkeypatch):
     """Killing mutation: ``"active": False`` always -> red."""
     result = _list(monkeypatch, {"openrouter": [_entry()], "anthropic": [_entry()]}, active="openrouter")
     assert result["active_provider_id"] == "openrouter"
     assert [lane["id"] for lane in result["lanes"] if lane["active"]] == ["openrouter"]
 
 
-def test_a_spent_or_refused_lane_carries_its_issue(no_sibling_refusals, monkeypatch):
+def test_a_spent_or_refused_lane_carries_its_issue(monkeypatch):
     lanes = _lanes(_list(monkeypatch, {
         "openrouter": [_entry(credential_pool.STATUS_EXHAUSTED, 429)],
         "nous": [_entry(credential_pool.STATUS_EXHAUSTED, 401)],
@@ -127,7 +132,7 @@ def test_a_spent_or_refused_lane_carries_its_issue(no_sibling_refusals, monkeypa
     assert lanes["anthropic"]["issue"] is None
 
 
-def test_the_runtime_access_word_names_why_no_turn_can_run(no_sibling_refusals, monkeypatch):
+def test_the_runtime_access_word_names_why_no_turn_can_run(monkeypatch):
     """Killing mutation: drop the usable check in ``provider_access`` -> ``reauthentication_required``, red."""
     refused = {"nous": [_entry(credential_pool.STATUS_EXHAUSTED, 401)]}
     assert _list(monkeypatch, refused)["access"] == "reauthentication_required"

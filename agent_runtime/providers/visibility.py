@@ -11,7 +11,7 @@ from typing import Optional
 
 from agent_runtime.upstream_doors import display_source
 
-from .credential_health import credential_token_preview, folded_health, namespace_auth_stores, refused_tokens
+from .credential_health import _credential_health, credential_token_preview
 from .provider_access import provider_access, provider_readiness
 from .provider_lanes import active_provider_id, provider_lanes
 from .visibility_probes import (
@@ -95,12 +95,12 @@ def _lift_reopened_cooldowns(pool, entries: list, provider: str = "") -> list:
     ``_available_entries(clear_expired=True)``, with its throttled quota probe); this read
     never selected, so it reported a stale window for days. The same public lift
     ``select()`` performs (``CredentialPool.lift_reopened_cooldowns``), run only when an
-    entry is in cooldown; a failure keeps the rows as read and is logged with the provider
+    entry waits for its limit to end; a refused key is no limit and stays shown as refused until a turn has asked with it
+    again; a failure keeps the rows as read and is logged with the provider
     id (``provider_cooldown_lift_failed``) — this read may run a Codex quota probe.
     """
-    from agent.credential_pool import STATUS_EXHAUSTED
-
-    if not any(getattr(entry, "last_status", None) == STATUS_EXHAUSTED for entry in entries):
+    # MUTATION: lift for a refused key too and test_a_refused_key_stays_shown_as_refused reads "healthy" two hours later.
+    if all(_credential_health(entry)["state"] in {"healthy", "dead", "auth_failed"} for entry in entries):
         return entries
     try:
         pool.lift_reopened_cooldowns()
@@ -150,7 +150,6 @@ def build_provider_visibility() -> dict:
     from .login_catalog import provider_disabled
 
     providers_out = []
-    stores: Optional[list] = None
     for provider in sorted(pool_provider_ids()):
         if provider_disabled(provider):
             continue  # never even read a switched-off provider's credential source
@@ -161,13 +160,6 @@ def build_provider_visibility() -> dict:
             continue
         entries = _lift_reopened_cooldowns(pool, entries, provider)
         current = pool.peek()
-        refused: dict[str, dict] = {}
-        if any(str(getattr(entry, "source", "") or "").startswith("env:") for entry in entries):
-            try:
-                stores = namespace_auth_stores() if stores is None else stores
-                refused = refused_tokens(provider, stores)
-            except Exception:  # the fold only darkens a row; it never breaks the payload
-                logger.warning("provider_token_fold_failed provider=%s", provider, exc_info=True)
         credentials = []
         for idx, entry in enumerate(entries, start=1):
             credentials.append(
@@ -180,7 +172,7 @@ def build_provider_visibility() -> dict:
                     "auth_type": entry.auth_type,
                     "source": display_source(entry.source),
                     "selected": current is not None and entry.id == current.id,
-                    "health": folded_health(entry, refused),
+                    "health": _credential_health(entry),
                     # Last-4 only, matching the dashboard's existing preview
                     # rule. Enough to tell two keys apart in a UI; never enough
                     # to use. See credential_token_preview for why this is the
