@@ -148,7 +148,8 @@ def test_a_provider_that_is_switched_off_helps_nobody(held, home):
         assert held.in_a_turn(_helper) is None
     # One that was kept from before is not used again.
     held.save("connections", **{KEY: "shared-key"})
-    assert held.in_a_turn(lambda: _get_cached_client("auto")[0].api_key) == "shared-key"
+    for _ in range(2):  # the first use notes in auth.json where the key was read
+        assert held.in_a_turn(lambda: _get_cached_client("auto")[0].api_key) == "shared-key"
     held.save("connections", "providers:\n  deepseek:\n    enabled: false\n", **{KEY: "shared-key"})
     assert held.in_a_turn(lambda: _get_cached_client("auto")[0]) is None
     # Without a choice the next provider with a key helps.
