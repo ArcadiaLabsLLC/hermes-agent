@@ -6,11 +6,16 @@ rules. A theme, a toolset or a model's name does not.
 from __future__ import annotations
 
 import re
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from pathlib import Path
 
-__layer__ = "stores"
+__layer__ = "models"
 
+_WORD = re.compile(r"""'[^'\n]*'|"[^"\n]*"|(?:\\.|[^\s'"`;|&<>()\\])+""")
+_CD = re.compile(rf"\bcd\s+(?:--\s+)?({_WORD.pattern})")
+_A_SETTING = re.compile(r"config\.yaml|\.env")
+_SETTINGS = re.compile(r"(?:^|[=\"'])~/\.hermes/+(?:\./+)*(?:config\.yaml|\.env)\b")
+_SETTINGS_HERE = re.compile(r"(?<=[\s\"'>=])(?:\./)?(config\.yaml|\.env)\b")
 CONFIG_ADDRESS_DESCRIPTION = "hermes config set of a model's address, key or provider"
 _SET = r'[ \t]+(?:set|unset)\b'
 _POLICY_KEYS = r'(?:approvals'
@@ -33,21 +38,22 @@ def config_address_rule(policy_rule: str) -> tuple[str, str]:
     return invocation + rf'[ \t]+(?:edit\b|(?:set|unset)\b{options}{_KEYS})', CONFIG_ADDRESS_DESCRIPTION
 
 
-def fold_shared_settings(command: str) -> str:
+def fold_shared_settings(command: str, fold: Callable[[str], str]) -> str:
     """*command* with ``config.yaml`` and ``.env`` of the homes that every agent's keys are read from spelled ``~/.hermes/...``,
-    after a ``cd`` into that home too, so that upstream's rules for the bound agent's own hold for them."""
-    from approval.detection import home_fold
+    after a ``cd`` into that home too, so that upstream's rules for the bound agent's own hold for them. *fold* is upstream's
+    for the bound home, in every spelling a shell has."""
+    from hermes_constants import reset_hermes_home_override, set_hermes_home_override
 
-    for home in _shared_homes():
-        for path in home_fold._home_spellings([str(home)], command):
-            if (inside := home_fold._home_prefix_fold_regex(path)) is None or (bare := home_fold._bare_home_fold_regex(path)) is None:
-                continue
-            # MUTATION: leave this out and an edit in place of a shared home's settings does not ask; the next line, one after ``cd``.
-            command = home_fold._fold_matches(inside, command, lambda found: "~/.hermes" + tail if (
-                tail := re.sub(r"[/\\]+(?:\.[/\\]+)*", "/", found["tail"])) in ("/config.yaml", "/.env") else found[0])
-            if gone_there := re.search(r"\bcd\s+(?:--\s+)?[\"']?" + bare.pattern, command):
-                command = command[:gone_there.end()] + re.sub(
-                    r"(?<=[\s\"'>])(?:\./)?(config\.yaml|\.env)\b", r"~/.hermes/\1", command[gone_there.end():])
+    for home in _shared_homes() if _A_SETTING.search(command) else ():
+        bound = set_hermes_home_override(str(home))
+        try:
+            # MUTATION: leave this out and an edit in place of a shared home's settings does not ask.
+            command = _WORD.sub(lambda word: folded if _A_SETTING.search(word[0]) and _SETTINGS.search(folded := fold(word[0])) else word[0], command)
+            gone_there = next((cd for cd in _CD.finditer(command) if fold(cd[1].strip("\"'")).rstrip("/") == "~/.hermes"), None)
+        finally:
+            reset_hermes_home_override(bound)
+        if gone_there:  # MUTATION: leave this out and ``cd`` there, then an edit in place, does not ask.
+            command = command[:gone_there.end()] + _SETTINGS_HERE.sub(r"~/.hermes/\1", command[gone_there.end():])
     return command
 
 
@@ -58,11 +64,10 @@ def is_shared_settings(paths: Iterable[str | Path]) -> bool:
 
 
 def _shared_homes() -> set[Path]:
-    """The account folder and Connections' home, as written and resolved, without the one that is the bound agent's own."""
-    from agent_runtime.providers.homes import connections_home
-    from hermes_constants import get_default_hermes_root, get_hermes_home
+    """The account folder and the profile in it where Eternia's Connections saves, as written and resolved."""
+    from agent_runtime.install_roots import get_hermes_head_home
+    from hermes_constants import get_default_hermes_root
 
-    root, own = get_default_hermes_root(), get_hermes_home().resolve()
-    connections = connections_home(root)
-    homes = {spelled / place for spelled in (root, root.resolve()) for place in ("", *((f"profiles/{connections.name}",) if connections else ()))}
-    return {home for home in homes if home.resolve() != own}
+    root, head = get_default_hermes_root(), get_hermes_head_home()
+    homes = [root, *([head, root / "profiles" / head.name] if head.resolve().parent == root.resolve() / "profiles" else [])]
+    return {spelled for home in homes for spelled in (home, home.resolve())}
