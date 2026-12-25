@@ -12,7 +12,8 @@
 ``handoff`` adds ONE `` · handoff <date> (<lane>): <text>`` segment to the row, before its claim mark, and leaves
 every other segment alone (RT-QUEUE-ROW-HANDOFF-HAS-NO-COMMAND; a second blocker is ``set-status`` with a list:
 ``"BLOCKED <date>: another lane — `A` then `B`: why"``, or ``… — `A` and backend `B`: why`` for a row in another
-brain). ``append`` places the new row beside its own: a subtask
+brain). ``append`` refuses a row that names no ``feature:`` and ``touches:``
+(``scripts/row_modules.py`` works them out) and places the new row beside its own: a subtask
 after the last live row of its task in the note that holds them, a task row after the last row under that note's
 ``## Tasks`` heading, ``--under "<heading>"`` after the last row under the heading that starts with those words
 (with no ``--note``: in the row's home note when it has that heading, else the one queue note that does — two such
@@ -118,6 +119,7 @@ from agent_runtime.work import (
     siblings_visible, subtasks_of, task_of, task_refuses_done, write_task_defects,
 )
 from agent_runtime.work import field_waiters_of, listing_line
+from scripts.row_modules import module_defects
 
 COMMANDS = {"claim": Op.CLAIM, "release": Op.RELEASE, "set-status": Op.SET_STATUS, "delete": Op.DELETE,
             "append": Op.APPEND, "close": Op.CLOSE}
@@ -432,6 +434,9 @@ def edited_text(text: str, args: argparse.Namespace) -> str:
     if op is Op.APPEND:
         if not args.row or row_defects(args.row) or f"`{args.row_id}` — " not in args.row:
             raise WorkRefused(Reason.GRAMMAR_INVALID, "--row is one canonical row carrying the ID")
+        # A task spans its subtasks' modules.
+        if _new_row(args.row).task is None and (missing := module_defects(args.row)):
+            raise WorkRefused(Reason.GRAMMAR_INVALID, "the row does not say which modules it touches: " + "; ".join(missing))
         return appended_text(text, args.row, args.under)
     row = find(parse_note(text, slot="", note=""), args.row_id)
     lines = text.split("\n")

@@ -11,6 +11,13 @@ differs here.
 - **The tool is `scripts/work_row.py`** (`append`, `claim`, `close --done <sha>`, `handoff`, `release`,
   `set-status`); it commits and pushes each op, and refuses a push that would carry unlanded commits
   (`--no-push`, then push the row with the landing). Never edit a claim or a close by hand.
+- **A new row says which modules it touches** (owner 2026-12-25: "add a rule that lanes have to calculate what
+  modules a row it creates will touch"): `python scripts/row_modules.py <file> ...`, with every file the work would
+  change, prints the owning module, the modules that read it and their open rows. The row carries
+  `feature: <module>` (the one that owns the fact) and `touches: <module>, <module>`, named as in
+  `docs/agent-runtime-harness/reference/fork-features.yaml` (`none (<why>)` for tools and docs); `append` refuses
+  one without. An open row of that module that fits is widened first; a new one beside it says why in
+  ` · beside: <ID> (<why>)`.
 - **The row grammar** is `Harness_Brain/30 — Decisions/0011` § Row grammar, enforced by
   `tests/tooling/test_work_queue_row_grammar.py`. A closed row is archived, never deleted.
 - **The queues** are under `Harness_Brain/20 — Active Initiatives/`; `Harness_Brain/TODO.md` points at

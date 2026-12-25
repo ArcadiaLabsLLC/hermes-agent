@@ -14,6 +14,7 @@ pytestmark = pytest.mark.gate
 ROOT = Path(__file__).resolve().parents[2]
 NOTE = "Harness_Brain/20 — Active Initiatives/q.md"
 HEAD = "---\ntype: queue\nprogram: test\n---\n\n## Open\n\n"
+MODULES = " · feature: discussions · touches: discussions, chat-tools.scope"
 ROWS = "- **`RT-A` — first** · READY 2026-10-18\n- **`RT-B` — second** · READY 2026-10-18\n"
 
 
@@ -254,7 +255,7 @@ def test_a_push_that_lands_first_time_never_fetches_or_resets(clones):
         return subprocess.CompletedProcess(args, 0, "", "")
 
     for argv in (["claim", "RT-A"], ["set-status", "RT-A", "--status", "DEFERRED 2026-10-18: later"],
-                 ["delete", "RT-B"], ["append", "RT-C", "--row", "- **`RT-C` — new** · READY 2026-10-18"]):
+                 ["delete", "RT-B"], ["append", "RT-C", "--row", f"- **`RT-C` — new**{MODULES} · READY 2026-10-18"]):
         assert work_row.main([*argv, "--who", "r-lane", "--repo", str(mine)], git=fake) == 0
     verbs = {call[0] for call in calls}
     assert verbs == {"add", "commit", "diff", "push", "symbolic-ref"}
@@ -477,7 +478,7 @@ def test_append_puts_a_row_beside_its_tasks_other_rows(clones, tmp_path, monkeyp
     (mine / NOTE).write_text(PLACED, encoding="utf-8", newline="\n")
 
     def append(row_id: str, tail: str, *more: str) -> int:
-        return work_row.main(["append", row_id, "--who", "r", "--row", f"- **`{row_id}` — new** · {tail} · READY 2026-11-12",
+        return work_row.main(["append", row_id, "--who", "r", "--row", f"- **`{row_id}` — new** · {tail}{MODULES} · READY 2026-11-12",
                               "--repo", str(mine), "--no-commit", *more])
 
     def order(path: Path) -> list[str]:
@@ -514,7 +515,7 @@ def test_append_under_picks_the_note_the_heading_is_in(clones, tmp_path, monkeyp
                              "- **`RT-F1` — filed** · group: f · READY 2026-11-09\n", encoding="utf-8", newline="\n")
 
     def append(row_id: str, tail: str, *more: str) -> int:
-        return work_row.main(["append", row_id, "--who", "r", "--row", f"- **`{row_id}` — new** · {tail} · READY 2026-11-12",
+        return work_row.main(["append", row_id, "--who", "r", "--row", f"- **`{row_id}` — new** · {tail}{MODULES} · READY 2026-11-12",
                               "--repo", str(mine), "--no-commit", *more])
 
     def ids(path: Path) -> list[str]:
@@ -959,11 +960,11 @@ def test_a_write_whose_changed_rows_break_the_task_rules_is_refused(clones, tmp_
     _, mine, _ = clones
     _siblings(tmp_path)
     _seed(mine, "- **`TASK-P` — Pills on the board** · task: p · READY 2026-11-09\n")
-    lone = "- **`RT-LONE` — lone** · READY 2026-11-09"
+    lone = f"- **`RT-LONE` — lone**{MODULES} · READY 2026-11-09"
     assert work_row.main(["append", "RT-LONE", "--who", "r", "--row", lone, "--repo", str(mine),
                           "--no-commit"]) == work_row.EXIT_REFUSED
     assert "(ROW HAS NO TASK" in capsys.readouterr().err and "RT-LONE" not in (mine / NOTE).read_text(encoding="utf-8")
-    sub = "- **`RT-SUB` — slice** · group: p · READY 2026-11-09"
+    sub = f"- **`RT-SUB` — slice** · group: p{MODULES} · READY 2026-11-09"
     assert work_row.main(["append", "RT-SUB", "--who", "r", "--row", sub, "--repo", str(mine), "--no-commit"]) == 0
     # A close whose task step rewrites a task line carrying an old TASK TITLE defect: the changed line is refused.
     _seed(mine, "- **`TASK-Q` — Fix `x.py` here** · task: q · READY 2026-11-09\n" + SUBTASK.replace("group: p", "group: q")
@@ -987,7 +988,7 @@ def test_append_without_a_home_note_refuses_instead_of_taking_the_first(clones, 
                              encoding="utf-8", newline="\n")
 
     def append(row_id: str, tail: str, *more: str) -> int:
-        return work_row.main(["append", row_id, "--who", "r", "--row", f"- **`{row_id}` — new** · {tail} · READY 2026-11-12",
+        return work_row.main(["append", row_id, "--who", "r", "--row", f"- **`{row_id}` — new** · {tail}{MODULES} · READY 2026-11-12",
                               "--repo", str(mine), "--no-commit", *more])
 
     def ids(path: Path) -> list[str]:
@@ -1073,3 +1074,44 @@ def test_the_unblocked_record_a_close_writes_is_not_a_stale_mention(clones, tmp_
     assert "unblocked 2026-11-09: `RT-S1`" in (mine / NOTE).read_text(encoding="utf-8")
     assert "still mentions" not in out
     git("checkout", "-q", "--", ".", cwd=mine)
+
+
+def test_a_new_row_names_the_modules_it_touches_or_is_refused_naming_the_command(clones, tmp_path, monkeypatch, capsys):
+    """Owner 2026-12-25. KILLING MUTATION: drop ``module_defects`` in ``edited_text`` -> RT-NEW is filed, red."""
+    monkeypatch.delenv("ETERNIA_WORKSPACE_ROOTS", raising=False)
+    _, mine, _ = clones
+    _siblings(tmp_path)
+    _seed(mine, "- **`TASK-P` — Pills on the board** · task: p · READY 2026-11-09\n")
+    for fields, why in (("", "no `feature:`"), (" · feature: discussions", "no `touches:`"),
+                        (" · feature: attic · touches: discussions", "`feature: attic` is no module")):
+        row = f"- **`RT-NEW` — new** · group: p{fields} · READY 2026-11-09"
+        assert work_row.main(["append", "RT-NEW", "--who", "r", "--row", row, "--repo", str(mine),
+                              "--no-commit"]) == work_row.EXIT_REFUSED
+        said = capsys.readouterr().err
+        assert why in said and (fields and "attic" in fields or "python scripts/row_modules.py" in said)
+        assert "RT-NEW" not in (mine / NOTE).read_text(encoding="utf-8")
+
+
+def test_a_file_answers_its_module_the_modules_that_read_it_and_their_open_rows(tmp_path):
+    """``scripts/row_modules.py``: a lane works out from the code what its row touches (owner 2026-12-25)."""
+    from scripts import row_modules
+
+    def write(path: str, text: str) -> None:
+        (tmp_path / path).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / path).write_text(text, encoding="utf-8")
+
+    feature = "- {{id: {0}, name: N, does: D, layer: F1, home: h, door: d, truth: hermes, paths: [{0}/]}}\n".format
+    write(row_modules.fork_map.SOURCE, "features:\n" + feature("notes") + feature("shelf") + feature("desk"))
+    write(row_modules.fork_map.AREAS, "areas: []\n")
+    write(row_modules.fork_map.MANIFEST, "")
+    write("notes/__init__.py", '_LAZY = {\n    "NoteStore": "notes.store",\n    "NoteLook": "notes.look",\n}\n')
+    write("notes/store.py", "class NoteStore: ...\n")
+    write("notes/look.py", "class NoteLook: ...\n")
+    write("shelf/shelf.py", "from notes import NoteStore\n")
+    write("desk/desk.py", "from notes import NoteLook\n")
+    write(NOTE, HEAD + "- **`RT-N` — A note keeps its words** · group: n · feature: notes · READY 2026-12-25\n")
+    git("init", "-q", cwd=tmp_path)
+    git("add", "-A", cwd=tmp_path)
+    said = row_modules.show(["notes/store.py"], tmp_path)
+    assert "owned by: notes\n  read by: shelf\n" in said and "`RT-N` — A note keeps its words" in said
+    assert "· touches: notes, shelf\n" in said and "desk" not in said
