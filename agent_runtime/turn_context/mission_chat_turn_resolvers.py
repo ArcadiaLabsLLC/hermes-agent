@@ -119,7 +119,7 @@ class MissionChatTurnResolvers:
     #: The instance's repo-slot context (build plan §3.3); None = no assignment. Unset, read
     #: through ``agent_runtime.workspaces`` with :attr:`load_workspace_agents` (:meth:`slot_context`).
     load_slot_context: Callable[[Any], Any] | None = None
-    #: The instance's workspace's listed documents + shared guidance (its categories); None = nothing to offer.
+    #: The instance's workspace's listed documents; None = nothing to offer.
     #: Its own field: it reaches an UNASSIGNED instance too.
     load_category_context: Callable[[Any], Any] | None = None
     #: Where the turn runs (G6 workdir ladder), resolved ONCE per turn (D1.12 S1).

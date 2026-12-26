@@ -552,7 +552,6 @@
    "calls": [
     "runtime.workspace.artifacts.list",
     "runtime.workspace.category.set",
-    "runtime.workspace.guidance.set",
     "runtime.workspace.recipe.run_step",
     "runtime.workspace.recipe.script",
     "runtime.workspace.recipe.show",

@@ -10,11 +10,10 @@ key-wise, never whole-document HOLD — a HOLD would block a realm's detection o
   holds the slot live loses to the newer removal instead of resurrecting it.
 * **Inside a slot**, ``repo`` / ``toolchain`` / ``context`` / ``revision`` travel together as
   the winning record — a declaration is one decision, never spliced from two.
-* **``categories.<name>`` and ``guidance``** (RT-WS-ABSORB-CONTENT-DOC): one side's whole entry,
+* **``categories.<name>``** (RT-WS-ABSORB-CONTENT-DOC): one side's whole entry,
   the newer ``revision`` then the newer ``issued_at`` — a folder declaration is one decision, never
   spliced. After the merge ``workspace_categories.enforce_share_rule`` runs, so a peer's share beside
-  a local slot made local (or removed) cannot leave a non-source-controlled category shared, and
-  guidance stays only while its switch is on.
+  a local slot made local (or removed) cannot leave a non-source-controlled category shared.
 * **``machines`` by machine id**: disjoint by construction (each machine writes only its own
   key). This machine's own key is authored HERE ONLY: a peer's copy of ``machines.<me>`` is
   this machine's report echoed back and is ignored on pull, never merged over the local row,
@@ -31,9 +30,8 @@ validators a local edit runs — ``normalize_declaration`` for a slot record —
 * a slot whose NAME is not a root name, or whose declaration fails (a clone URL carrying userinfo,
   a malformed toolchain / context / revision) is dropped WHOLE: the local record of that name, when
   there is one, stays as it was;
-* a category that is not one of the five, or whose slot / subpath / switch / stamps fail, drops
-  ALONE (``invalid_category``); guidance past ``GUIDANCE_MAX_CHARS`` or with a non-text field drops
-  (``invalid_guidance``);
+* a category that is not one of the four, or whose slot / subpath / switch / stamps fail, drops
+  ALONE (``invalid_category``); an older peer's ``guidance`` is left out without a refusal;
 * a document filed under another workspace's name is refused whole (``slot_document_misfiled``);
 * another machine's report (``machines.<id>``) is shape-checked against what
   ``workspace_slots_probe.report`` writes — statuses from its vocabularies, versions as versions,
@@ -79,9 +77,8 @@ REASON_DOCUMENT_MISFILED = "slot_document_misfiled"
 REASON_INVALID_MACHINE_REPORT = "invalid_machine_report"
 #: A peer stamp past this machine's clock plus ``STAMP_SKEW_SECONDS``.
 REASON_STAMP_IN_FUTURE = "stamp_in_future"
-#: A peer category declaration or guidance entry that fails the checks a local write runs.
+#: A peer category declaration that fails the checks a local write runs.
 REASON_INVALID_CATEGORY = "invalid_category"
-REASON_INVALID_GUIDANCE = "invalid_guidance"
 
 #: The report vocabularies (``workspace_slots_probe``): a peer row speaks only these words.
 _ROW_STATUSES = frozenset({STATUS_READY, STATUS_NEEDS_SETUP, STATUS_NOT_CLONED, STATUS_PATH_MISSING, STATUS_UNKNOWN})
@@ -137,9 +134,6 @@ def merge_documents(local: dict[str, Any], remote: dict[str, Any]) -> dict[str, 
     }
     if categories:
         merged["categories"] = categories
-    guidance = _newer_decision(local.get("guidance"), remote.get("guidance"))
-    if isinstance(guidance, dict):
-        merged["guidance"] = guidance
     from agent_runtime.workspaces import enforce_share_rule
 
     # A peer's share beside a local slot made local (or removed) cannot leave a category shared.
@@ -153,7 +147,7 @@ def _decision_rank(entry: dict[str, Any]) -> tuple[int, float]:
 
 
 def _newer_decision(a: Any, b: Any) -> Any:
-    """A category or the guidance: one side's whole entry, the newer ``revision`` then the newer ``issued_at``."""
+    """A category: one side's whole entry, the newer ``revision`` then the newer ``issued_at``."""
 
     if not isinstance(a, dict) or not isinstance(b, dict):
         return a if not isinstance(b, dict) else b
@@ -341,7 +335,7 @@ def _held_machines(raw: Any, *, me: str | None, now: float, refused: list[dict[s
 def _held_category(name: str, entry: Any, now: float) -> dict[str, Any] | None:
     """One peer category declaration rebuilt from its checked fields, or None (drop it)."""
 
-    from agent_runtime.workspaces import CATEGORIES, DOCUMENTS, GUIDANCE
+    from agent_runtime.workspaces import CATEGORIES, DOCUMENTS
 
     if name not in CATEGORIES or not isinstance(entry, dict):
         return None
@@ -351,10 +345,7 @@ def _held_category(name: str, entry: Any, now: float) -> dict[str, Any] | None:
             or type(revision) is not int or revision < 0 or not isinstance(issued_at, (str, type(None)))
             or stamp_in_future(issued_at, now=now)):
         return None
-    if name == GUIDANCE:
-        if slot is not None or subpath is not None:
-            return None
-    elif not _inside_checkout(subpath):
+    if not _inside_checkout(subpath):
         return None
     held = {"slot": slot, "subpath": subpath, "shared": shared, "issued_at": issued_at, "revision": revision}
     files = entry.get("context_files")
@@ -365,24 +356,10 @@ def _held_category(name: str, entry: Any, now: float) -> dict[str, Any] | None:
     return held
 
 
-def _held_guidance(entry: Any, now: float) -> dict[str, Any] | None:
-    from agent_runtime.workspaces import GUIDANCE_MAX_CHARS
-
-    if not isinstance(entry, dict):
-        return None
-    texts = {key: entry.get(key) for key in ("description", "instructions")}
-    revision, issued_at = entry.get("revision"), entry.get("issued_at")
-    if (not all(isinstance(v, str) and len(v) <= GUIDANCE_MAX_CHARS for v in texts.values())
-            or type(revision) is not int or revision < 0 or not isinstance(issued_at, (str, type(None)))
-            or stamp_in_future(issued_at, now=now)):
-        return None
-    return {**texts, "issued_at": issued_at, "revision": revision}
-
-
 def _held_content(remote: dict[str, Any], now: float, refused: list[dict[str, str]]) -> dict[str, Any]:
-    """The peer's ``categories`` and ``guidance``, each entry checked alone (``invalid_category`` / ``invalid_guidance``)."""
+    """The peer's ``categories``, each entry checked alone (``invalid_category``)."""
 
-    from agent_runtime.workspaces import CATEGORIES
+    from agent_runtime.workspaces import CATEGORIES, RETIRED_CATEGORY
 
     out: dict[str, Any] = {}
     raw = remote.get("categories")
@@ -391,19 +368,13 @@ def _held_content(remote: dict[str, Any], now: float, refused: list[dict[str, st
         if not isinstance(raw, dict):
             refused.append({"field": "categories", "reason": REASON_INVALID_CATEGORY})
             raw = {}
-        for name in sorted(raw, key=str):
+        for name in sorted(raw.keys() - {RETIRED_CATEGORY}, key=str):
             entry = _held_category(name, raw[name], now) if isinstance(name, str) else None
             if entry is None:
                 refused.append({"category": name if name in CATEGORIES else "unknown", "reason": REASON_INVALID_CATEGORY})
                 continue
             categories[name] = entry
         out["categories"] = categories
-    if "guidance" in remote:
-        guidance = _held_guidance(remote["guidance"], now)
-        if guidance is None:
-            refused.append({"field": "guidance", "reason": REASON_INVALID_GUIDANCE})
-        else:
-            out["guidance"] = guidance
     return out
 
 

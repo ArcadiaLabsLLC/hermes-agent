@@ -72,7 +72,7 @@ class SlotRefused(Refusal, ValueError):
 
     wire_codes = {
         **dict.fromkeys(("unknown_step", "clone_url_carries_credential", "step_not_runnable",
-                         "slot_has_repository", "unknown_category", "guidance_too_long",
+                         "slot_has_repository", "unknown_category",
                          "category_not_source_controlled"), ERR_INVALID_PARAMS),
         **dict.fromkeys(("recipe_blank", "no_script", "slot_not_declared"), ERR_NOT_FOUND),
         **dict.fromkeys(("realm_publish_denied", "git_unavailable"), ERR_HANDLER_FAILED),
@@ -421,8 +421,6 @@ def require_publish_right(workspace_id: str, credential: Any = None) -> None:
 
 
 __all__ = [
-    "FOLDER_CATEGORIES",
-    "GUIDANCE",
     "CATEGORIES",
     "CHATS",
     "DOCUMENTS",
@@ -445,12 +443,12 @@ __all__ = [
 
 # ── the workspace's categories in its slot document (pure) ──────────────────────
 
-#: The four categories that are a folder inside one of the workspace's slots.
-FOLDER_CATEGORIES = ("chats", "documents", "boards", "artifacts")
-#: The fifth category: description + instructions, in the document, its own switch.
-GUIDANCE = "guidance"
-CATEGORIES = (*FOLDER_CATEGORIES, GUIDANCE)
-CHATS, DOCUMENTS, BOARDS, ARTIFACTS = FOLDER_CATEGORIES
+#: What a workspace shares, each a folder inside one of its slots.
+CATEGORIES = ("chats", "documents", "boards", "artifacts")
+CHATS, DOCUMENTS, BOARDS, ARTIFACTS = CATEGORIES
+#: A fifth until 2026-12-25, with the workspace's description and instructions in the document; an older Hermes still
+#: writes both.
+RETIRED_CATEGORY = "guidance"
 
 
 def source_controlled(record: dict[str, Any], slot: Any) -> bool:
@@ -467,12 +465,12 @@ def category(record: dict[str, Any], name: str) -> dict[str, Any]:
     held = (record.get("categories") or {}).get(name)
     if isinstance(held, dict):
         return held
-    return {"slot": None, "subpath": None if name == GUIDANCE else f".eternia/{name}", "shared": False,
+    return {"slot": None, "subpath": f".eternia/{name}", "shared": False,
             "issued_at": None, "revision": 0}
 
 
 def enforce_share_rule(record: dict[str, Any]) -> list[str]:
-    """Unshare every folder category whose slot is not source-controlled; drop unshared guidance.
+    """Unshare every category whose slot is not source-controlled; drop :data:`RETIRED_CATEGORY` and its text.
 
     Runs after a declare (a slot made local or removed) and after a merge (a peer's share beside a
     local slot change), so the owner's rule holds for the record whatever wrote it. Returns the
@@ -481,10 +479,10 @@ def enforce_share_rule(record: dict[str, Any]) -> list[str]:
 
     unshared = []
     for name, held in sorted((record.get("categories") or {}).items()):
-        if name in FOLDER_CATEGORIES and isinstance(held, dict) and held.get("shared") \
+        if name in CATEGORIES and isinstance(held, dict) and held.get("shared") \
                 and not source_controlled(record, held.get("slot")):
             record["categories"][name] = {**held, "shared": False}
             unshared.append(name)
-    if not category(record, GUIDANCE).get("shared"):
-        record.pop("guidance", None)
+    record.pop(RETIRED_CATEGORY, None)
+    (record.get("categories") or {}).pop(RETIRED_CATEGORY, None)
     return unshared

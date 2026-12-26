@@ -1151,8 +1151,8 @@ features:
       - RT-PKG-ETERNIA-HEARS-WHEN-THE-WORKSPACES-OR-REALMS-CHANGE-WITHOUT-THE-FRAME
     parts:
       - id: workspaces.manage
-        name: Categories and guidance
-        does: A workspace's categories and its guidance.
+        name: Categories
+        does: What a workspace shares, each a folder in one of its repositories.
         calls:
           - runtime.workspace.*
         commands:

@@ -1,4 +1,4 @@
-"""A workspace's category folders as hermes reads them: its documents and guidance offered to its agents, and
+"""A workspace's category folders as hermes reads them: its documents offered to its agents, and
 its default board (launcher plan ``WORKSPACE_ABSORBS_PROJECTS_2026-11-04.md`` §3, row RT-WS-ABSORB-RETIRE-PROJECT)."""
 
 from __future__ import annotations
@@ -13,7 +13,7 @@ from agent_runtime.workspaces import CategoryContext, load_category_context
 from agent_runtime.agents import set_instance_slots
 from agent_runtime.store import WorkspaceStore
 from agent_runtime.work import declared_boards, preferred
-from agent_runtime.workspaces import set_category, set_guidance
+from agent_runtime.workspaces import set_category
 from agent_runtime.workspaces import bind
 from agent_runtime.workspace_admin.workspace_slot_declare import declare
 
@@ -55,15 +55,6 @@ def test_only_the_listed_documents_load_as_sections(tmp_path):
     assert "never offered" not in context.content
 
 
-def test_guidance_loads_only_while_shared(tmp_path):
-    workspace = _setup(tmp_path, "launcher")
-    set_category(workspace, "guidance", slot=None, subpath=None, shared=True, issued_at=T0)
-    set_guidance(workspace, description="A launcher.", instructions="Prefer tokens.", issued_at=T0)
-    assert [(s.heading, s.content) for s in _context().sections] == [("## Eternia — guidance", "A launcher.\n\nPrefer tokens.")]
-    set_category(workspace, "guidance", slot=None, subpath=None, shared=False, issued_at=T1)
-    assert _context().sections == ()
-
-
 def test_every_slot_is_a_board_the_boards_slot_is_its_default(tmp_path):
     """The boards category names the workspace's one default board, listed first; never a filter.
 
@@ -78,15 +69,20 @@ def test_every_slot_is_a_board_the_boards_slot_is_its_default(tmp_path):
     assert [b.slot for b in preferred(found)] == ["launcher", "backend"]
 
 
-def _guided_agent(tmp_path):
-    """An agent with no slot, in a workspace that shares its guidance."""
+TOLD = "## Eternia/documents — listed.md\n\nPrefer tokens."
+
+
+def _told_agent(tmp_path):
+    """An agent with no slot, in a workspace that offers a document."""
     workspace = _setup(tmp_path, "launcher")
-    set_category(workspace, "guidance", slot=None, subpath=None, shared=True, issued_at=T0)
-    set_guidance(workspace, description="A launcher.", instructions="Prefer tokens.", issued_at=T0)
+    (tmp_path / "launcher" / "docs").mkdir()
+    (tmp_path / "launcher" / "docs" / "listed.md").write_text("Prefer tokens.", encoding="utf-8")
+    set_category(workspace, "documents", slot="launcher", subpath="docs", shared=False, issued_at=T0,
+                 context_files=["listed.md"])
     set_instance_slots("personainst_a", [], issued_at="2026-10-29T12:00:00+00:00")
 
 
-def test_a_turn_is_told_the_workspaces_guidance_with_and_without_a_slot(tmp_path):
+def test_a_turn_is_told_the_workspaces_documents_with_and_without_a_slot(tmp_path):
     """Mutation: drop the category context from ``workspace_content`` -> neither turn is told, red."""
     from agent_runtime.turn_context.authority_given import TurnGiven, given_to_turn
     from agent_runtime.vocabulary import AgentPersona
@@ -97,21 +93,20 @@ def test_a_turn_is_told_the_workspaces_guidance_with_and_without_a_slot(tmp_path
             root="chat-1", turn_id="turn-1", history=[], max_seconds=None, folder_is_chosen=False, run_workdir=None,
             kept_agent=None)
 
-    _guided_agent(tmp_path)
-    guidance = "## Eternia — guidance\n\nA launcher.\n\nPrefer tokens."
-    assert told()["workspace_agents_content"] == guidance
+    _told_agent(tmp_path)
+    assert told()["workspace_agents_content"] == TOLD
     set_instance_slots("personainst_a", ["launcher"], issued_at="2026-10-29T13:00:00+00:00")
     given = told()
-    assert given["workdir"].path == str(tmp_path / "launcher") and guidance in given["workspace_agents_content"]
+    assert given["workdir"].path == str(tmp_path / "launcher") and TOLD in given["workspace_agents_content"]
 
 
-def test_an_agent_with_no_assigned_folder_is_still_told_the_workspaces_guidance(tmp_path):
+def test_an_agent_with_no_assigned_folder_is_still_told_the_workspaces_documents(tmp_path):
     from agent_runtime.turn_context import workspace_content
     from agent_runtime.turn_context.mission_chat_workspace_context import _turn_workspace
     from agent_runtime.prompt_observability import chat_turn_resolvers
 
-    _guided_agent(tmp_path)
+    _told_agent(tmp_path)
     slot_context, _workdir, categories = _turn_workspace(
         chat_turn_resolvers(), None, PersonaInstanceStore().get("personainst_a"))
     assert slot_context is None
-    assert "## Eternia — guidance\n\nA launcher.\n\nPrefer tokens." in workspace_content(slot_context, categories)
+    assert TOLD in workspace_content(slot_context, categories)

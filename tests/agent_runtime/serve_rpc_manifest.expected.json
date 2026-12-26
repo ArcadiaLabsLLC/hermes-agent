@@ -389,7 +389,6 @@
     "runtime.workspace.create",
     "runtime.workspace.delete",
     "runtime.workspace.get",
-    "runtime.workspace.guidance.set",
     "runtime.workspace.list",
     "runtime.workspace.move_realm",
     "runtime.workspace.recipe.run_step",
@@ -1499,13 +1498,6 @@
     "runtime.workspace.get": [
       "workspace_id",
       "client_scope"
-    ],
-    "runtime.workspace.guidance.set": [
-      "workspace_id",
-      "issued_at",
-      "credential",
-      "description",
-      "instructions"
     ],
     "runtime.workspace.list": [
       "realm_id",

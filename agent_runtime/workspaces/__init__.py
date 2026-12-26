@@ -1,10 +1,10 @@
-"""A workspace's records: its categories and guidance, the repositories it declares (slots) and how this machine fills them, who may read or change it, and the context an agent's turns load from its slots.
+"""A workspace's records: its categories, the repositories it declares (slots) and how this machine fills them, who may read or change it, and the context an agent's turns load from its slots.
 
 The door of the fork feature ``workspaces``: upstream code, the serve's RPC methods and every other fork feature import
 only the names in ``__all__``; the modules here import one another, never this door. Making, listing and managing
 workspaces and realms is ``workspace-admin``'s; a project folder's reader is ``project-files``'. Its part folders:
 
-- ``manage/``: a workspace's content: its categories, guidance and share rule.
+- ``manage/``: a workspace's content: its categories and the share rule.
 - ``slots/``: the repositories a workspace declares, how this machine clones and sets them up (the fill, the overlay, the
   recipe, the setup runs), the development worktrees cut from a slot, the slots an agent may be assigned and the
   context they load, the git remote door, and the user's line-ending config carried into Hermes's internal git.
@@ -53,8 +53,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "enforce_share_rule": "agent_runtime.workspaces.slots.workspace_slots",
     "env_overlay": "agent_runtime.workspaces.slots.workspace_slot_overlay",
     "fill_shape": "agent_runtime.workspaces.slots.workspace_slot_env",
-    "GUIDANCE": "agent_runtime.workspaces.slots.workspace_slots",
-    "GUIDANCE_MAX_CHARS": "agent_runtime.workspaces.manage.workspace_categories",
+    "RETIRED_CATEGORY": "agent_runtime.workspaces.slots.workspace_slots",
     "install_id": "agent_runtime.workspaces.slots.workspace_slot_machine",
     "known_machine_id": "agent_runtime.workspaces.slots.workspace_slot_machine",
     "live_slots": "agent_runtime.workspaces.slots.workspace_slots",
@@ -99,7 +98,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "runs_path": "agent_runtime.workspaces.slots.workspace_slot_runs",
     "secret_keys": "agent_runtime.workspaces.slots.workspace_slots",
     "set_category": "agent_runtime.workspaces.manage.workspace_categories",
-    "set_guidance": "agent_runtime.workspaces.manage.workspace_categories",
     "set_slot_env": "agent_runtime.workspaces.slots.workspace_slot_here",
     "set_slot_fill": "agent_runtime.workspaces.slots.workspace_slot_env",
     "settle_runs": "agent_runtime.workspaces.slots.workspace_slot_setup",

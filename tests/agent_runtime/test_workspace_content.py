@@ -1,4 +1,4 @@
-"""The workspace slot document carries the categories, guidance and machines (row RT-WS-ABSORB-CONTENT-DOC).
+"""The workspace slot document carries the categories and machines (row RT-WS-ABSORB-CONTENT-DOC).
 
 Plan ``EterniaLauncher/docs/mission_control/planned/WORKSPACE_ABSORBS_PROJECTS_2026-11-04.md`` §3 / §6.
 """
@@ -21,6 +21,7 @@ from agent_runtime.shared_chats import ChatHome, fold_from_remote, register_chat
 from agent_runtime.shared_chats import shared_store_reader
 from agent_runtime.store import WorkspaceStore
 from agent_runtime.workspaces import CHATS_UNSHARED, bind, load_document
+from agent_runtime.workspaces.slots.workspace_slots import write_document
 from agent_runtime.workspace_admin.workspace_slot_declare import declare
 from agent_runtime.realm_families.workspace_slots_sync import apply_workspace_slots_pull, merge_documents
 from agent_runtime.serve_methods.serve_rpc import method_tier
@@ -29,8 +30,8 @@ OLD = "2026-11-04T10:00:00+00:00"
 NEW = "2026-11-04T12:00:00+00:00"
 CLONED = {"name": "launcher", "repo": {"clone_url": "https://example.com/launcher.git"}}
 LOCAL = {"name": "notes", "repo": {"local": True}}
-CONTENT_VERBS = ("runtime.workspace.category.set", "runtime.workspace.guidance.set",
-                 "runtime.workspace.artifacts.list", "runtime.workspace.chat.share")
+CONTENT_VERBS = ("runtime.workspace.category.set", "runtime.workspace.artifacts.list",
+                 "runtime.workspace.chat.share")
 
 
 def _rpc(verb, **params):
@@ -43,24 +44,15 @@ def _workspace(slots=(CLONED, LOCAL), issued_at=OLD):
     return workspace_id
 
 
-def test_the_slot_document_round_trips_categories_and_guidance_through_the_verbs():
+def test_the_slot_document_round_trips_categories_through_the_verbs():
     ws = _workspace()
     done = _rpc("runtime.workspace.category.set", workspace_id=ws, category="documents", slot="launcher",
                 subpath="docs/shared", shared=True, issued_at=OLD, context_files=["a.md", "a.md", "b.md"])
     assert done["result"]["record"] == {"slot": "launcher", "subpath": "docs/shared", "shared": True,
                                         "issued_at": OLD, "revision": 1, "context_files": ["a.md", "b.md"]}
-    assert _rpc("runtime.workspace.category.set", workspace_id=ws, category="guidance", shared=True,
-                issued_at=OLD)["result"]["record"]["subpath"] is None
-    guidance = _rpc("runtime.workspace.guidance.set", workspace_id=ws, description="The team", instructions="Be kind.",
-                    issued_at=OLD)["result"]["guidance"]
-    assert guidance == {"description": "The team", "instructions": "Be kind.", "issued_at": OLD, "revision": 1}
     shown = _rpc("runtime.workspace.slots.show", workspace_id=ws)["result"]
     assert shown["document"]["categories"]["documents"]["shared"] is True
-    assert shown["document"]["guidance"]["instructions"] == "Be kind." and shown["shared_chats"] == []
-    assert json.loads(workspace_slots_path(ws).read_text(encoding="utf-8"))["guidance"] == guidance
-    # Turning the guidance share off takes the text out of the document: unshared guidance never syncs.
-    _rpc("runtime.workspace.category.set", workspace_id=ws, category="guidance", shared=False, issued_at=NEW)
-    assert "guidance" not in load_document(ws)
+    assert shown["shared_chats"] == []
 
 
 def test_the_content_verbs_refuse_with_typed_reasons():
@@ -72,16 +64,11 @@ def test_the_content_verbs_refuse_with_typed_reasons():
     cases = {
         "unknown_category": ("runtime.workspace.category.set", {"category": "bogus", "shared": False}),
         "slot_not_declared": ("runtime.workspace.category.set", {"category": "boards", "slot": "gone", "shared": False}),
-        "guidance_not_shared": ("runtime.workspace.guidance.set", {"description": "d", "instructions": "i"}),
         "workspace_not_found": ("runtime.workspace.artifacts.list", {"workspace_id": "ws_missing"}),
     }
     for reason, (verb, params) in cases.items():
         reply = _rpc(verb, **{"workspace_id": ws, "issued_at": OLD, **params})
         assert reply["error"]["data"]["reason"] == reason, (reason, reply)
-    _rpc("runtime.workspace.category.set", workspace_id=ws, category="guidance", shared=True, issued_at=OLD)
-    too_long = _rpc("runtime.workspace.guidance.set", workspace_id=ws, description="", instructions="x" * 32001,
-                    issued_at=OLD)["error"]["data"]["reason"]
-    assert too_long == "guidance_too_long"
     # A retried older write is stale; positive control: the newer one lands.
     _rpc("runtime.workspace.category.set", workspace_id=ws, category="boards", slot="launcher", shared=False,
          issued_at=NEW)
@@ -111,23 +98,26 @@ def _slot(url="https://example.com/launcher.git", issued_at=NEW, revision=0, loc
             "recipe": {"revision": revision, "steps": []}, "issued_at": issued_at, "removed_at": None}
 
 
-def test_a_peers_categories_and_guidance_merge_key_by_key_and_a_bad_entry_drops_alone(tmp_path):
+def test_a_peers_categories_merge_key_by_key_and_a_bad_entry_drops_alone(tmp_path):
     ws = _workspace()
+    text = {"description": "", "instructions": "Be kind.", "issued_at": OLD, "revision": 1}
+    switch = {"slot": None, "subpath": None, "shared": True, "issued_at": OLD, "revision": 1}
+    held = load_document(ws)
+    write_document(ws, {**held, "categories": {"guidance": switch}, "guidance": text})
     published = tmp_path / "store" / "workspace_slots"
     published.mkdir(parents=True)
     peer = _peer(ws, {"launcher": _slot(revision=5)},
                  {"documents": {"slot": "launcher", "subpath": "docs", "shared": True, "issued_at": NEW, "revision": 3},
                   "chats": {"slot": "launcher", "subpath": "../out", "shared": True, "issued_at": NEW, "revision": 1},
-                  "bogus": {"slot": None}},
-                 guidance={"description": "", "instructions": "x" * 32001, "issued_at": NEW, "revision": 1})
+                  "bogus": {"slot": None}, "guidance": switch}, guidance=text)
     (published / workspace_slots_path(ws).name).write_text(json.dumps(peer), encoding="utf-8")
     summary = apply_workspace_slots_pull("realm", tmp_path)
     refused = sorted((row.get("category") or row.get("field"), row["reason"]) for row in summary.refused)
-    assert refused == [("chats", "invalid_category"), ("guidance", "invalid_guidance"), ("unknown", "invalid_category")]
+    assert refused == [("chats", "invalid_category"), ("unknown", "invalid_category")]
     document = load_document(ws)
     assert document["categories"] == {"documents": {"slot": "launcher", "subpath": "docs", "shared": True,
                                                     "issued_at": NEW, "revision": 3}}
-    assert "guidance" not in document
+    assert "guidance" not in document  # what an older Hermes wrote here or there goes without a word
     assert apply_workspace_slots_pull("realm", tmp_path).changed is False
 
 
@@ -137,15 +127,10 @@ def test_the_newer_revision_wins_a_category_and_the_share_rule_runs_after_the_me
     remote = _peer("ws", {"launcher": _slot(issued_at=OLD)},
                    {"boards": {"slot": "launcher", "subpath": "b", "shared": False, "issued_at": NEW, "revision": 2},
                     "chats": {"slot": "launcher", "subpath": ".eternia/chats", "shared": True, "issued_at": NEW,
-                              "revision": 1}},
-                   guidance={"description": "", "instructions": "x", "issued_at": NEW, "revision": 1})
+                              "revision": 1}})
     merged = merge_documents(local, remote)
     assert merged["categories"]["boards"]["subpath"] == "a"  # revision 4 beats revision 2
     assert merged["categories"]["chats"]["shared"] is False  # the winning slot is local
-    assert "guidance" not in merged  # its switch was never on
-    # Positive control: with the guidance switch on, the peer's guidance merges in.
-    remote["categories"]["guidance"] = {"slot": None, "subpath": None, "shared": True, "issued_at": NEW, "revision": 1}
-    assert merge_documents(local, remote)["guidance"]["instructions"] == "x"
 
 
 def test_artifacts_list_names_the_folders_files_on_this_machine(tmp_path):

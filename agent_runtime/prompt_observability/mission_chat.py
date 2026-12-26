@@ -383,11 +383,11 @@ class MissionChatObservability:
                     "order": 50,
                     "injection_location": "system_context",
                     "included": row["prompt_included"],
-                    # A file's size is its context-file row's; the workspace's guidance has no file.
-                    **({"token_attribution": "context_file", "source_context_file": row["name"],
-                        "source_path": row["path"], "source_sha256": row.get("sha256")} if row.get("path") else
-                       {"token_attribution": "direct", "chars": row["prompt_chars"],
-                        "token_estimate": row["prompt_token_estimate"]}),
+                    # A file's size is its context-file row's.
+                    "token_attribution": "context_file",
+                    "source_context_file": row["name"],
+                    "source_path": row["path"],
+                    "source_sha256": row.get("sha256"),
                 }
                 for row in self.workspace.loaded
             ),

@@ -53,7 +53,7 @@ Modules (verb families and their shared helpers):
   the active workspace or realm and manages realms.
 - ``workspace``: ``runtime.workspace.*``: creates, renames, archives, unarchives and deletes a workspace, moves it
   between realms and lists its conversations.
-- ``workspace_slots``: a workspace's repo slots, recipes, category, guidance, artifacts and chat share/fold, and
+- ``workspace_slots``: a workspace's repo slots, recipes, category, artifacts and chat share/fold, and
   an agent's slots and recall.
 - ``workspace_reads``: reads workspaces, realms, operator channels and an agent's steering, fenced to the
   asking account.

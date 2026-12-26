@@ -202,13 +202,12 @@ def _instance_recall_set(params):
                                issued_at=str(params.get("issued_at") or ""))
 
 
-# ── the workspace's content: categories, guidance, artifacts, shared chats (RT-WS-ABSORB-CONTENT-DOC) ──
+# ── the workspace's content: categories, artifacts, shared chats (RT-WS-ABSORB-CONTENT-DOC) ──
 
 _CONTENT_WRITE = ("workspace_id", "issued_at", "credential")
 #: The honoured keys of the workspace content verbs (the manifest's ``params``, the launcher mirror).
 WORKSPACE_CONTENT_METHOD_PARAMS: dict[str, tuple[str, ...]] = {
     "runtime.workspace.category.set": (*_CONTENT_WRITE, "category", "slot", "subpath", "shared", "context_files"),
-    "runtime.workspace.guidance.set": (*_CONTENT_WRITE, "description", "instructions"),
     "runtime.workspace.artifacts.list": ("workspace_id",),
     "runtime.workspace.chat.share": ("workspace_id", "session_id", "shared", "credential", "client_scope"),
 }
@@ -235,17 +234,6 @@ def _category_set(params):
     return set_category(_workspace(params), str(params.get("category") or ""), slot=params.get("slot"),
                         subpath=params.get("subpath"), shared=params.get("shared"), issued_at=_issued_at(params),
                         context_files=params.get("context_files"), credential=_inline_credential(params))
-
-
-@method("runtime.workspace.guidance.set", tier=TIER_CONSOLE)
-@changes("workspace_id")
-@_guarded
-def _guidance_set(params):
-    from agent_runtime.workspaces import set_guidance
-
-    return set_guidance(_workspace(params), description=params.get("description"),
-                        instructions=params.get("instructions"), issued_at=_issued_at(params),
-                        credential=_inline_credential(params))
 
 
 @method("runtime.workspace.artifacts.list", tier=TIER_CONSOLE)

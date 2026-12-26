@@ -45,7 +45,7 @@ def workspace_files(instance: Any) -> WorkspaceFiles:
                  for section in context.sections}
         for row in context.receipts:
             if row.get("included"):
-                file = str(row.get("file") or "guidance")
+                file = str(row["file"])
                 size = chars.get((row.get("slot") or row["label"].removesuffix(f"/{file}"), file), 0)
                 loaded.append({**row, "name": Path(row.get("path") or file).name, "prompt_chars": size,
                                "prompt_token_estimate": size // 4, "prompt_included": size > 0,

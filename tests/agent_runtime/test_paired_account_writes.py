@@ -51,7 +51,6 @@ WRITES = {
     "runtime.workspace.move_realm": {"workspace_id": WORKSPACE, **R},
     "runtime.workspace.slots.declare": W,
     "runtime.workspace.category.set": W,
-    "runtime.workspace.guidance.set": W,
     "runtime.workspace.chat.share": W,
     "runtime.workspace.skills.add": W,
     "runtime.workspace.skills.remove": W,
