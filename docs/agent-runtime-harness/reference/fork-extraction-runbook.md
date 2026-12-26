@@ -6,16 +6,17 @@ every field) and [`fork-feature-sort.yaml`](fork-feature-sort.yaml).
 
 ## The shared rules: Eternia's runbook
 
-These hold here as written in `EterniaLauncher/docs/development/CAPABILITY_EXTRACTION_AND_PAGE_PULL_RUNBOOK.md`, read
-by heading:
+These hold here as written in `EterniaLauncher/docs/development/FEATURE_RUNBOOK.md`, read by heading:
 
 - "Feature, capability and page": a feature is one job behind one door.
-- "Sort every piece before it moves", all of it: dead (`unreached` or `legacy`) and copies are deleted with their tests,
-  "needs rewrite" is rebuilt lean, only good code moves. Plan the modules first, sort files by who reads them, and ask
-  the three questions. The owner of a fact here is upstream Hermes or the fork feature that serves it.
-- "Bugs and security holes go through the interface": a found bug is recorded and mended after the move, not patched
+- "Each fact is read from its owner": here the owner is upstream Hermes or the fork feature that serves the fact.
+- "Bugs and security holes go through the interface": a found bug is recorded and mended after a move, not patched
   onto tangled code.
-- "One feature at a time" and "No legacy paths": a retired way just stops working; no migration, no old reader.
+- "No legacy paths": a retired way just stops working; no migration, no old reader.
+
+Before code moves, every piece of it is sorted. Dead code (`unreached` or `legacy`) and copies are deleted with their
+tests, "needs rewrite" is rebuilt lean, only good code moves. Plan the modules first, sort files by who reads them, and
+move one feature at a time.
 
 ## What differs in Hermes
 
@@ -64,7 +65,7 @@ Beside its feature's layer, each module says its own kind in `__layer__`: `model
 
 ## Adding a feature
 
-The order is Eternia's runbook, "Part 3 — Procedure B: add a new feature". Every addition takes it, however small: a new
+The order is Eternia's runbook, "Part 2 — Add or widen a feature". Every addition takes it, however small: a new
 RPC method or a new field goes into its owning feature, behind that feature's door.
 
 1. **Upstream first.** Read the map's [Upstream areas](fork-feature-map.md#upstream-areas) and
