@@ -350,3 +350,14 @@ def test_realm_sync_redaction_leaves_clean_text_untouched():
     assert realm_git._redact_text("fatal: could not read Username") == (
         "fatal: could not read Username"
     )
+
+
+def test_every_key_word_is_found():
+    """The quick look for a key word before the pattern lets none of the pattern's own keys through."""
+
+    from agent_runtime.vocabulary.redaction import GATE_SECRET_KEYS, has_secret_assignment
+
+    for key in GATE_SECRET_KEYS.split("|"):
+        for join in ("", "_", "-"):
+            text = f"{key.replace('[_-]?', join).title()}: abcdefghijklmnop"
+            assert SECRET_ASSIGNMENT_RE.search(text) and has_secret_assignment(text), text

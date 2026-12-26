@@ -171,6 +171,7 @@ def error_hint(code: str) -> str:
         "sync_push_rejected": "Another member published first. Run `hermes harness realm sync pull <realm> --json`, resolve anything it holds, then publish again.",
         "sync_repo_missing": "Run `hermes harness realm sync pull <realm> --json` first — a revert reconciles against the last-pulled subtree.",
         "sync_secret_excluded": "Remove secrets/state from the realm sync allowlist source before retrying.",
+        "sync_file_unreadable": "Close the program that holds the named files, or mend their permissions, then retry.",
         "sync_remote_unreachable": "Check network/git remote availability and retry.",
         "sync_auth_failed": "Provide a fresh launcher-brokered credential via --credential-file or HERMES_REALM_SYNC_CREDENTIAL.",
         # The default hint says "retry after correcting the request", which is

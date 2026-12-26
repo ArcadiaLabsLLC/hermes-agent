@@ -92,6 +92,20 @@ SECRET_ASSIGNMENT_RE = re.compile(
     r"(?i)\b(" + GATE_SECRET_KEYS + r")\b" + SECRET_KEY_SEPARATOR + r"['\"]?[A-Za-z0-9_./+=:-]{16,}"
 )
 
+#: A word of every ``GATE_SECRET_KEYS`` key, folded: a text with none of them holds no :data:`SECRET_ASSIGNMENT_RE`
+#: match, and looking for them costs a tenth of the pattern (``has_secret_assignment``).
+_GATE_SECRET_WORDS = ("token", "secret", "password", "bearer", "authorization", "apikey", "api_key", "api-key",
+                      "privatekey", "private_key", "private-key")
+
+
+def has_secret_assignment(text: str, start: int = 0) -> bool:
+    """Whether *text* holds a :data:`SECRET_ASSIGNMENT_RE` match that begins at *start* or later."""
+
+    folded = text.casefold()
+    # MUTATION: drop a word and test_every_key_word_is_found reddens.
+    return any(word in folded for word in _GATE_SECRET_WORDS) and SECRET_ASSIGNMENT_RE.search(text, start) is not None
+
+
 #: Env-var-shaped redaction used by stream and packet projection.
 #: One group: the full key (``HERMES_API_KEY``, not just ``API_KEY``).
 ENV_SECRET_ASSIGNMENT_RE = re.compile(

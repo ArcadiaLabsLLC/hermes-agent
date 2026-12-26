@@ -857,6 +857,8 @@ cannot be given now, nothing is adopted: `realm_busy`, `retryable: true`, with `
 (`realm_publishing/`), and only with a credential made for publishing (`sync_auth_failed`). First a dry run, which answers the exact `paths`; then `yes: true` with those `paths`,
 refused `publishing_list_changed` when the folder differs. Hidden files and what `.publishignore` names are
 left out. Anything that looks like a secret refuses the whole push, `sync_secret_excluded`, dry run included.
+Every file is checked whatever its size, and one that cannot be read refuses it too, `sync_file_unreadable`;
+both name the files in `paths`.
 
 ### Moving and putting away
 

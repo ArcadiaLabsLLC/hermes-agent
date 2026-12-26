@@ -81,6 +81,8 @@ def package_admission_refusal(skill: str, package_dir: Path) -> "Refusal | None"
     from agent_runtime.realm_kit import refuse_package
 
     refusal = refuse_package(skill, package_dir)
+    if refusal is not None and refusal.code == "unreadable_file":
+        return refusal  # it may be read the next time
     if len(_ADMISSION_CACHE) >= _ADMISSION_CACHE_MAX:
         _ADMISSION_CACHE.clear()
     _ADMISSION_CACHE[content] = refusal

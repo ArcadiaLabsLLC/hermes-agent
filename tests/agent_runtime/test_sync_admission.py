@@ -13,8 +13,15 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
+
 from agent_runtime.realm_kit.sync_admission import PROSE_KEYS, prune_prose
-from agent_runtime.realm_kit import content_refusal, path_refusal, payload_refusal, refuse_entity, refuse_package
+from agent_runtime import realm_kit
+from agent_runtime.realm_kit import (
+    content_refusal, file_contains_secret_assignment, path_refusal, payload_refusal, refuse_entity, refuse_package,
+    sync_admission)
+from agent_runtime.realm_publishing import push
+from agent_runtime.realm_sync import _assert_no_secret_artifacts
 
 
 # ── posture ────────────────────────────────────────────────────────────────
@@ -96,6 +103,74 @@ def test_refuse_package_scans_every_file_and_never_portability(tmp_path):
     (pkg / "references" / "notes.md").write_text('token: "abcdefghijklmnopqrstuvwxyz"\n', encoding="utf-8")
     refusal = refuse_package("demo", pkg)
     assert refusal is not None and refusal.code == "secret_shaped_value"
+
+
+_LEAK = 'const api_key = "sk_live_0123456789abcdefXYZ";\n'
+
+
+@pytest.mark.parametrize("text, leaks", [
+    ("x" * 300 + " " + _LEAK, True),
+    ("a: 1\ntoken" + " " * 700 + ":" + "\n" * 700 + "abcdefghijklmnopqrst", True),
+    ("é" * 40 + "\npassword='abcdefghijklmnop'", True),
+    ("mytoken" + "=" + "a" * 600, False),
+    ("token: " + "short " * 100, False),
+], ids=["line", "stretched", "accents", "longer word", "short values"])
+def test_a_secret_across_two_pieces_is_found(tmp_path, monkeypatch, text, leaks):
+    """Wherever the file is cut, the answer is the one for the whole text."""
+
+    (file := tmp_path / "f").write_text(text, encoding="utf-8")
+    for size in (1, 2, 3, 7, 16, 61, 257, 4096):
+        monkeypatch.setattr(sync_admission, "_PIECE_BYTES", size)
+        assert file_contains_secret_assignment(file) is leaks, size
+
+
+def _synced(folder):
+    files = [realm_kit.RealmSyncArtifact(kind="skill", source=file, relative_path=f"skills/demo/{file.name}",
+                                         destination=file) for file in sorted(folder.iterdir())]
+    with pytest.raises(realm_kit.RealmSyncError) as refused:
+        _assert_no_secret_artifacts(files)
+    return refused.value.code, str(refused.value)
+
+
+def _published(folder):
+    with pytest.raises(realm_kit.RealmSyncError) as refused:
+        push._refuse_secrets(folder, sorted(file.name for file in folder.iterdir()))
+    return refused.value.code, str(refused.value)
+
+
+def _pulled(folder):
+    refused = refuse_package("demo", folder)
+    return refused.code, refused.message
+
+
+@pytest.mark.parametrize("asks, holds, unread", [
+    (_synced, "sync_secret_excluded", "sync_file_unreadable"),
+    (_published, "sync_secret_excluded", "sync_file_unreadable"),
+    (_pulled, "secret_shaped_value", "unreadable_file"),
+])
+def test_a_file_of_any_size_is_checked_and_one_that_cannot_be_read_stops_it_by_name(
+        tmp_path, monkeypatch, asks, holds, unread):
+    (tmp_path / "SKILL.md").write_text("Fine.", encoding="utf-8")
+    (large := tmp_path / "large.js").write_bytes(b"x" * 1_100_000 + b"\n" + _LEAK.encode())
+    code, said = asks(tmp_path)
+    assert code == holds and "large.js" in said and "SKILL.md" not in said
+
+    large.write_text("harmless", encoding="utf-8")
+    read = sync_admission.file_pieces
+
+    def held(path):
+        if path == large:
+            raise PermissionError(13, "in use by another process")
+        return read(path)
+
+    monkeypatch.setattr(sync_admission, "file_pieces", held)
+    code, said = asks(tmp_path)
+    assert code == unread and "large.js" in said and "SKILL.md" not in said
+
+
+def test_a_private_key_in_a_large_file_is_not_published(tmp_path):
+    (tmp_path / "bundle.txt").write_bytes(b"x" * 1_048_560 + b"\n-----BEGIN OPENSSH PRIVATE KEY-----\nabc\n")
+    assert _published(tmp_path)[0] == "sync_secret_excluded"
 
 
 # ── the appliers actually run it ───────────────────────────────────────────

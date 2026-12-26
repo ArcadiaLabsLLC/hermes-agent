@@ -26,7 +26,7 @@ by :func:`site_paths` and used for the dry run's ``paths``, the count and the co
 * what is still left and looks like a secret refuses the whole publish with ``sync_secret_excluded``, naming
   the files in ``safe_details.paths``, before the clone is touched (dry run included): realm sync's own
   predicates (``realm_kit.families.is_secretish_path`` — ``SECRET_PATH_MARKERS`` — and
-  ``realm_sync.secret_scan.file_contains_secret_assignment``, the token-shaped text) plus the publishing name
+  ``realm_kit.file_contains_secret_assignment``, the token-shaped text) plus the publishing name
   patterns :data:`SECRET_NAME_PATTERNS` and a private-key block (:data:`_PRIVATE_KEY_BLOCK`).
 
 A push (not a dry run) goes up only as the list the player confirmed (RT-REALM-PUBLISHING-PUSH-SENDS-ONLY-THE-
@@ -53,11 +53,10 @@ from agent_runtime.realm_kit import realm_publishing_clone_dir
 from agent_runtime.vocabulary import object_envelope
 from agent_runtime.vocabulary import run_git
 from agent_runtime.realm_membership import CredentialSubject, RealmSyncCredential, ask_backend_permission
-from agent_runtime.realm_kit import is_secretish_path
+from agent_runtime.realm_kit import file_contains, file_contains_secret_assignment, is_secretish_path
 from agent_runtime.realm_git import _sync_git_stdout, _push_was_rejected, run_sync_git
 from agent_runtime.realm_git import _redact_text, scrub_config_values
 from agent_runtime.realm_kit import RealmSyncError
-from agent_runtime.realm_sync import file_contains_secret_assignment
 from agent_runtime.realm_sync import PUBLISHER_TRAILER
 
 __layer__ = "lanes"
@@ -108,8 +107,6 @@ SECRET_NAME_PATTERNS = (
 )
 #: A private key's armour, whatever the file is called.
 _PRIVATE_KEY_BLOCK = re.compile(rb"-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY-----")
-#: Files larger than this are not read for secrets (realm sync's own bound in ``file_contains_secret_assignment``).
-_SCAN_LIMIT = 1_000_000
 #: The robot every publishing commit is authored by; who published is the ``Eternia-Member`` trailer
 #: (owner RULED 2026-11-14 on RT-REALM-SYNC-COMMITS-NAME-NOBODY: never an email or a real name).
 #: ``core.autocrlf=false``: the bytes go up as they are on every OS.
@@ -316,7 +313,13 @@ def _refuse_secrets(source: Path, files: list[str]) -> None:
     """Refuse the whole publish, naming every file that still looks like a secret (``sync_secret_excluded``)."""
 
     # MUTATION: return here and test_a_secret_left_in_the_folder_refuses_the_publish_naming_it reddens.
-    found = [rel for rel in files if _looks_secret(source, rel)]
+    found, unread = [], []
+    for rel in files:
+        try:
+            if _looks_secret(source, rel):
+                found.append(rel)
+        except OSError:
+            unread.append(rel)
     if found:
         shown = ", ".join(found[:10]) + (f" and {len(found) - 10} more" if len(found) > 10 else "")
         raise RealmSyncError(
@@ -324,6 +327,14 @@ def _refuse_secrets(source: Path, files: list[str]) -> None:
             f"These files look like secrets and a published site is public: {shown}. Move them out of the "
             f"folder or list them in {IGNORE_FILE}, then publish again.",
             safe_details={"paths": found},
+        )
+    if unread:
+        shown = ", ".join(unread[:10]) + (f" and {len(unread) - 10} more" if len(unread) > 10 else "")
+        raise RealmSyncError(
+            "sync_file_unreadable",
+            f"These files could not be read, so they were not checked for secrets, and a published site is public: "
+            f"{shown}. Close what holds them or list them in {IGNORE_FILE}, then publish again.",
+            retryable=True, safe_details={"paths": unread},
         )
 
 
@@ -333,22 +344,13 @@ def _looks_secret(source: Path, rel: str) -> bool:
     path = source / rel
     if path.is_symlink():
         return False  # git carries the link's target text, not the file it points at
-    return file_contains_secret_assignment(path) or _holds_private_key(path)
+    return file_contains_secret_assignment(path) or file_contains(path, _PRIVATE_KEY_BLOCK)
 
 
 def _secret_name(rel: str) -> bool:
     # MUTATION: return False here and test_publishing_adds_its_own_secret_names reddens.
     return any(fnmatch.fnmatchcase(part.lower(), pattern) for part in PurePosixPath(rel).parts
                for pattern in SECRET_NAME_PATTERNS)
-
-
-def _holds_private_key(path: Path) -> bool:
-    try:
-        if path.stat().st_size > _SCAN_LIMIT:
-            return False
-        return bool(_PRIVATE_KEY_BLOCK.search(path.read_bytes()))
-    except OSError:
-        return False
 
 
 # ── the publishing clone ─────────────────────────────────────────────────────

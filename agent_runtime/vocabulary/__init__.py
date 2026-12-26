@@ -206,6 +206,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "git_starts": "agent_runtime.vocabulary.host_tools",
     "HarnessLockReentered": "agent_runtime.vocabulary.file_locks",
     "HarnessLockUnavailable": "agent_runtime.vocabulary.file_locks",
+    "has_secret_assignment": "agent_runtime.vocabulary.redaction",
     "has_secret_value": "agent_runtime.vocabulary.redaction",
     "has_text_secret_assignment": "agent_runtime.vocabulary.redaction",
     "HEX_DIGITS": "agent_runtime.vocabulary.serde",

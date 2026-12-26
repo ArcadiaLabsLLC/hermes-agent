@@ -118,7 +118,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "DRIFT_KIND_CHANGED": "agent_runtime.realm_sync.drift_items",
     "DRIFT_KIND_REMOVED": "agent_runtime.realm_sync.drift_items",
     "DRIFT_WALKS": "agent_runtime.realm_sync.drift",
-    "file_contains_secret_assignment": "agent_runtime.realm_sync.secret_scan",
     "invalid": "agent_runtime.realm_sync.realm_scope",
     "last_pull": "agent_runtime.realm_sync.pull_receipt",
     "lens_recipe_content_hash": "agent_runtime.realm_sync.lens_recipe_drift",

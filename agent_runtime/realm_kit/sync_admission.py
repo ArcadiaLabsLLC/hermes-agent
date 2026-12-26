@@ -33,13 +33,15 @@ Two deliberate posture rules, both learned the hard way in this subsystem:
 
 from __future__ import annotations
 
+import codecs
 import json
 import re
+from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from agent_runtime.vocabulary import SECRET_ASSIGNMENT_RE
+from agent_runtime.vocabulary import SECRET_ASSIGNMENT_RE, has_secret_assignment
 
 __layer__ = "policy"
 
@@ -204,6 +206,57 @@ def content_refusal(data: bytes) -> tuple[str, str] | None:
     return None
 
 
+#: How much of a file is held at a time while it is checked.
+_PIECE_BYTES = 1 << 20
+#: How much of a piece's end is read again with the next one: far more than a private key's first line, or a key word
+#: and the beginning of its value.
+_SEAM = 256
+
+
+def file_pieces(path: Path) -> Iterator[bytes]:
+    """The file's bytes, a piece at a time. Raises ``OSError`` when it cannot be read to its end."""
+
+    with path.open("rb") as file:
+        while piece := file.read(_PIECE_BYTES):
+            yield piece
+
+
+def file_contains_secret_assignment(path: Path) -> bool:
+    """Whether the file, of any size, holds a secret-shaped assignment: THE file test of realm sync, realm publishing
+    and a pulled package. Raises ``OSError`` when it cannot be read; the caller says which file stopped it."""
+
+    decoder, seam = codecs.getincrementaldecoder("utf-8")("ignore"), ""
+    for piece in file_pieces(path):
+        text = seam + decoder.decode(piece)
+        # The seam's first character was judged with the piece before; it is there to tell where a word begins.
+        if has_secret_assignment(text, 1 if seam else 0):
+            return True
+        # MUTATION: begin each piece with an empty seam and test_a_secret_across_two_pieces_is_found reddens.
+        seam = _seam_of(text)
+    return False
+
+
+def file_contains(path: Path, pattern: re.Pattern[bytes]) -> bool:
+    """Whether the file, of any size, holds *pattern*, which matches less than ``_SEAM`` bytes. Raises ``OSError``."""
+
+    seam = b""
+    for piece in file_pieces(path):
+        data = seam + piece
+        if pattern.search(data):
+            return True
+        seam = data[-_SEAM:]
+    return False
+
+
+def _seam_of(text: str) -> str:
+    """The end of *text* with each run of spaces as one: the pattern allows any number of them beside the ``:`` or
+    ``=``, so an assignment may stretch over whole pieces of nothing else."""
+
+    # A key, its sign and the beginning of the value are three words at most.
+    words = " " + " ".join(text.rsplit(None, 3)[-3:])
+    return (words + " " if text[-1:].isspace() else words)[-_SEAM:]
+
+
 def prune_prose(value: Any, prose_keys: frozenset[str] = PROSE_KEYS) -> Any:
     """Drop every ``prose_keys`` branch so the portability walk only ever sees
     wiring. Recursive; containers are rebuilt, scalars pass through. Pass an
@@ -329,12 +382,8 @@ def refuse_package(key: str, root: Path) -> Refusal | None:
         if found is not None:
             return Refusal(key, found[0], found[1])
         try:
-            data = path.read_bytes()
-        except OSError:
-            continue
-        if len(data) > 1_000_000:
-            continue  # matches ``file_contains_secret_assignment``'s size bound
-        found = content_refusal(data)
-        if found is not None:
-            return Refusal(key, found[0], f"{found[1]} ({rel})")
+            if file_contains_secret_assignment(path):
+                return Refusal(key, "secret_shaped_value", f"file content carries a secret-shaped assignment ({rel})")
+        except OSError as exc:
+            return Refusal(key, "unreadable_file", f"{rel} could not be read, so it was not checked: {exc.strerror}")
     return None
