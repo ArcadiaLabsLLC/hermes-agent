@@ -60,6 +60,7 @@ class DeviceGate:
         self._asked: dict[Any, tuple[str, Path, str | None]] = {}
         #: The chats this link opened, whose events it hears; the ones it made, not yet stamped among them.
         self._open: set[str] = set()
+        self._lies: dict[str, set[str]] = {}  # where the attachments of each chat it opened lie
         self._made: set[str] = set()
         #: The profiles this link found no old chat left in.
         self._settled_homes: set[Path] = set()
@@ -367,7 +368,8 @@ class DeviceGate:
             params = frame.get("params")
             chat = params.get("session_id") if isinstance(params, Mapping) else None
             # MUTATION: skip the open set and an event of a chat this link never opened is told.
-            shown = device_event(params, partial(_files_of, chat)) if chat in self._open else None
+            shown = device_event(params, partial(_files_of, chat),
+                                 self._lies.setdefault(chat, set())) if chat in self._open else None
             return None if shown is None else {"jsonrpc": "2.0", "method": "event", "params": self._told(shown)}
         if "method" in frame:
             return None  # the owner asks this computer (a password, a connection), never a device
@@ -385,8 +387,9 @@ class DeviceGate:
 
     def _answer(self, verb: str, home: Path, chat: str | None, result: Any) -> dict[str, Any]:
         result, settle = result if isinstance(result, Mapping) else {}, _SETTLES.get(verb)
+        opened = str(result.get("session_id") or chat)
         shown = device_result(verb, result if settle is None else settle(self, home, chat, result),
-                              partial(_files_of, result.get("session_id") or chat))
+                              partial(_files_of, opened), self._lies.setdefault(opened, set()))
         if isinstance(shown.get("events"), list):  # the chat's replayed ones
             shown["events"] = [self._told(event) for event in shown["events"]]
         return shown

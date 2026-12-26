@@ -15,7 +15,7 @@ like a mark but does not read loses its path. Words that only look like one stay
 from __future__ import annotations
 
 import re
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from typing import Any, NamedTuple
 
 from .grammar import ABSOLUTE_PATH_RE, MEDIA_DECLARATION_PREFIX
@@ -23,8 +23,8 @@ from .typed_remotely import unmarked
 
 __layer__ = "models"
 
-__all__ = ["StoredAttachment", "by_name", "notice_line", "outward_answer", "outward_notice", "outward_preview",
-           "outward_text", "shown_message", "split_attached_block", "typed_and_attached", "with_shown_text"]
+__all__ = ["StoredAttachment", "attached_paths", "by_name", "notice_line", "outward_answer", "outward_notice", "outward_preview",
+           "outward_reply", "outward_text", "shown_message", "split_attached_block", "typed_and_attached", "with_shown_text"]
 
 
 class StoredAttachment(NamedTuple):
@@ -74,6 +74,9 @@ _NOTES = re.compile("^(?:" + "|".join((
     rf"\[(?:The user attached (?:an audio file|a video) at|User (?:sent (?:an image|audio|a video|a file)|attached file)): ({_AT}[^\n]*)\]",
     rf"\[The user attached an image with this message\. [^\n]*? image_url: ({_AT}[^\n]*) instead of asking [^\n]*\]",
 )) + r")[ \t]*(?:\n+|\Z)", re.MULTILINE)
+#: The path in such a note.
+_TOLD = re.compile(rf"(?:^(?:MEDIA|FILE):|: )({_AT}[^\n]*?)(?=\. Its content|\]| \(duration: | instead of asking |$)",
+                   re.MULTILINE)
 #: Any other such line, also at the start of a reply's quote: it is nobody's words, so it goes whole.
 _OTHER_NOTE = re.compile(rf"^(\[Replying to[^\n\"]*: \"|){_OPENS}(?>[^\n]*?{_PATH})[^\n]*?\](?=[ \t]*(?:\"\]|\n|\Z))", re.MULTILINE)
 #: Where the model took a clip itself (``agent.media_input``), the lines beside its hint are for the model alone.
@@ -204,6 +207,42 @@ def by_name(text: str) -> str:
     if named and words in _CAPTIONS:
         words = ""
     return "\n".join(filter(None, (words, *(f"[Attached: {name}]" for name in named)))) if named or words != text.strip() else text
+
+
+def attached_paths(content: Any) -> set[str]:
+    """Where the attachments of one stored message of a person lie, as the agent was told it."""
+
+    notes = "\n".join(note[0] for note in _NOTES.finditer(_flat(content)[0]))
+    return {item.path for item in typed_and_attached(content)[1]} | {told[1] for told in _TOLD.finditer(notes)}
+
+
+def outward_reply(value: Any, paths: Iterable[str]) -> Any:
+    """What an agent said or did, a text or a tree of them, with each of *paths* (:func:`attached_paths` of this chat)
+    that it repeats whole as the file's name. Every other word stays, other paths too."""
+
+    named = [(name, _repeated(path)) for path in sorted(paths, key=len, reverse=True) if (name := _name(path))]
+
+    def told(item: Any) -> Any:
+        if isinstance(item, Mapping):
+            return {key: told(one) for key, one in item.items()}
+        if isinstance(item, list):
+            return [told(one) for one in item]
+        for name, repeated in named if isinstance(item, str) else ():
+            if name in item:
+                item = repeated.sub(lambda _found, name=name: unmarked(name), item)
+        return item
+
+    return told(value) if named else value
+
+
+def _repeated(path: str) -> re.Pattern[str]:
+    """*path* where it stands whole: no longer path and no longer name. One told from the chat's own folder is found
+    behind any folder too, since an agent also names it in full."""
+
+    # MUTATION: find a relative one as it is stored alone and the folders before it stay in the shared copy.
+    before = r"(?<![\w/\\.~-])" if _is_local(path) else r"(?<![\w/\\.~-])(?:[^\s`\"'<>|*?()\[\]]*[\\/])?"
+    # MUTATION: drop the end and a longer path that begins with this one is cut in two.
+    return re.compile(before + r"[\\/]+".join(map(re.escape, re.split(r"[\\/]+", path))) + r"(?![\w\\/-]|\.\w)")
 
 
 def outward_text(content: Any) -> str:

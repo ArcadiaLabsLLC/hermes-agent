@@ -232,6 +232,26 @@ def test_a_teammate_reads_an_older_messages_files_by_name(team, chat):
                                                        "it lies in /etc/hosts"]
 
 
+def test_a_reply_that_repeats_where_a_file_lies_names_the_file(chat):
+    """Every way an agent writes it, from a message sent before the cursor too; its other words and paths stay."""
+    lies = "app/profiles/base/attachments/my n.txt"
+    chat.messages.append("chat_1", NewMessage(role="user", content=f"see @file:`{lies}` @file:/secret/b.txt"))
+    chat.messages.append("chat_1", NewMessage(role="user", content=(
+        "[The user sent an audio file attachment: 's.mp3'. It is saved at: /secret/s.mp3. Its content is not inlined.]")))
+    sent = export.pending_lines(chat, "chat_1", {})[1]
+    kept = "Not /secret/b.txt.bak, /secret/b.txt/x, /etc/b.txt or b.txt"
+    said = {f"I read `/home/me/{lies}`, {lies} and file:///secret/b.txt:12.": "I read `my n.txt`, my n.txt and file:b.txt:12.",
+            "It sounds good (/secret/s.mp3)": "It sounds good (s.mp3)", kept: kept}
+    for words in said:
+        chat.messages.append("chat_1", NewMessage(role="assistant", content=words, tool_calls=[
+            {"id": "c", "type": "function", "function": {"name": "read_file", "arguments": '{"path": "/secret/b.txt"}'}}]))
+    lines = export.pending_lines(chat, "chat_1", sent)[0]
+    assert [line["content"] for line in lines] == list(said.values())
+    assert lines[0]["tool_calls"][0]["function"]["arguments"] == {"path": "b.txt"}
+    # This computer's own chat keeps the agent's words.
+    assert transcript_rows(chat, "chat_1")[3]["content"] == next(iter(said))
+
+
 def test_no_line_about_a_file_carries_a_folder_outward():
     """To another device, into a shared chat and into a chat list: every line the runtime itself writes about a file."""
     from agent_runtime.chat_media import outward_preview, outward_text

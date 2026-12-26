@@ -804,6 +804,21 @@ def test_a_device_reads_a_failed_helpers_report_by_its_line_alone():
     assert live[1]["payload"] == {"subagent_id": "sa-1", "status": "error"}
 
 
+def test_a_device_reads_a_reply_that_repeats_where_a_file_lies_by_the_files_name():
+    from agent_runtime.serve_process.gateway_view import device_event, device_result
+
+    asked, said = "see @file:/secret/b.txt", "It is in /secret/b.txt, not in /etc/hosts"
+    rows = [{"role": "user", "content": asked}, {"role": "assistant", "content": said}]
+    paths: set[str] = set()
+    # Reopened; then a page of rows without the message itself, and the live reply.
+    opened = device_result("session.resume", {"messages": rows}, paths=paths)["messages"][1]
+    page = device_result("session.transcript", {"rows": rows[1:]}, paths=paths)["rows"][0]
+    live: set[str] = set()
+    device_event({"type": "message.start", "payload": {"text": asked}}, paths=live)
+    ended = device_event({"type": "message.complete", "payload": {"text": said}}, paths=live)["payload"]
+    assert {opened["content"], page["content"], ended["text"]} == {"It is in b.txt, not in /etc/hosts"}
+
+
 @pytest.mark.timeout(90)  # a real gateway start and four turns
 def test_a_removed_devices_goal_ends_with_its_round(persona_turns, seat):  # noqa: F811
     from agent_runtime.chat_settings import chat_goal

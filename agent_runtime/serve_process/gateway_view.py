@@ -90,8 +90,9 @@ def _no_files(_name: str, _args: Any, _result: Any) -> Mapping[str, Any]:
     return {}
 
 
-def device_event(params: Any, files_of: FilesOf = _no_files) -> dict[str, Any] | None:
-    """The event as a device may see it, or None for one it may not."""
+def device_event(params: Any, files_of: FilesOf = _no_files, paths: set[str] | None = None) -> dict[str, Any] | None:
+    """The event as a device may see it, or None for one it may not. ``paths`` are where the chat's attachments lie as
+    far as this link has been told: a person's message adds its own, a whole reply is shown without them."""
 
     kind = params.get("type") if isinstance(params, Mapping) else None
     if kind not in DEVICE_EVENTS:
@@ -101,6 +102,8 @@ def device_event(params: Any, files_of: FilesOf = _no_files) -> dict[str, Any] |
         return {key: value for key, value in params.items() if key != "payload"}
     # MUTATION: show the payload as it came and test_a_device_chats_and_reads_no_more_than_today sees the key.
     raw, payload = payload, _SHOWN.get(kind, dict)(payload)
+    if paths is not None:
+        payload = _named(raw if kind == "message.start" else None, payload, paths)
     if kind == "tool.complete" and raw.get("result") is not None:
         payload |= _call_end(str(raw.get("name") or ""), raw.get("args"), raw["result"], files_of)
     payload = {key: value for key, value in payload.items() if key not in _NEVER}
@@ -111,9 +114,23 @@ def device_event(params: Any, files_of: FilesOf = _no_files) -> dict[str, Any] |
     return {**params, "payload": payload}
 
 
-def device_result(verb: str, result: Any, files_of: FilesOf = _no_files) -> dict[str, Any]:
-    """A reply as a device may see it: a chat's messages and replayed events under the same rules."""
+def _named(said: Mapping[str, Any] | None, shown: dict[str, Any], paths: set[str]) -> dict[str, Any]:
+    """*shown* without the *paths*, or a person's own message as it is, which adds its own to them."""
 
+    from agent_runtime.chat_media import attached_paths, outward_reply
+
+    if said is None:
+        return outward_reply(shown, paths)
+    for key in ("content", "text"):
+        paths |= attached_paths(said.get(key))
+    return shown
+
+
+def device_result(verb: str, result: Any, files_of: FilesOf = _no_files, paths: set[str] | None = None) -> dict[str, Any]:
+    """A reply as a device may see it: a chat's messages and replayed events under the same rules, and ``paths`` as
+    for :func:`device_event`."""
+
+    paths = set() if paths is None else paths
     shown = _only(result, _REPLY) if isinstance(result, Mapping) else {}
     if verb == "session.mutate":
         shown |= _asked_first(result)
@@ -121,9 +138,10 @@ def device_result(verb: str, result: Any, files_of: FilesOf = _no_files) -> dict
         shown["path"] = result.get("path")  # the gate's name for it, never the staging path
     if isinstance(shown.get("info"), Mapping):
         shown["info"] = _only(shown["info"], _INFO)
-    message = partial(_message, calls=_calls(shown.get("messages")) | _calls(shown.get("rows")), files_of=files_of)
+    message = partial(_message, calls=_calls(shown.get("messages")) | _calls(shown.get("rows")), files_of=files_of,
+                      paths=paths)
     for key, one in (("messages", message), ("rows", message), ("waited", _said), ("prompts", _prompt),
-                     ("events", partial(device_event, files_of=files_of)),
+                     ("events", partial(device_event, files_of=files_of, paths=paths)),
                      ("subagents", _helper), ("providers", _provider)):
         if isinstance(shown.get(key), list):
             # The replay's sequence stays the owner's: a client accepts a gap in ``seq``.
@@ -267,7 +285,7 @@ def _stored_end(row: Mapping[str, Any], calls: Mapping[str, Any], files_of: File
             **_call_end(name, calls.get(str(row.get("tool_call_id"))), raw, files_of)}
 
 
-def _message(row: Any, calls: Mapping[str, Any], files_of: FilesOf) -> dict[str, Any] | None:
+def _message(row: Any, calls: Mapping[str, Any], files_of: FilesOf, paths: set[str]) -> dict[str, Any] | None:
     if not isinstance(row, Mapping):
         return None
     shown, metadata = _only(row, _ROW), row.get("display_metadata")
@@ -286,14 +304,15 @@ def _message(row: Any, calls: Mapping[str, Any], files_of: FilesOf) -> dict[str,
         shown = _noticed(shown, line) if line else _said(shown)
         if isinstance(metadata, Mapping):
             shown["display_metadata"] = _said(_only(metadata, _SAID))
-        return shown
+        return _named(row, shown, paths)
     shown = _masked(shown)
     if row.get("role") == "tool" and "content" in row:
         shown["content"] = _output(row.get("tool_name") or row.get("name"), row.get("content"))
         shown |= _stored_end(row, calls, files_of)
     if isinstance(row.get("tool_calls"), list):
         shown["tool_calls"] = [_call(call) for call in row["tool_calls"] if isinstance(call, Mapping)]
-    return shown
+    # MUTATION: return it as it is and test_a_device_reads_a_reply_that_repeats_where_a_file_lies reads the folder.
+    return _named(None, shown, paths)
 
 
 def _call(call: Mapping[str, Any]) -> dict[str, Any]:

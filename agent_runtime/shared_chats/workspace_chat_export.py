@@ -330,7 +330,7 @@ def pending_lines(session_db: Any, session_id: str, cursor: dict[str, Any], *,
                   persona_instance_id: str | None = None) -> tuple[list[dict[str, Any]], dict[str, Any]]:
     """``(lines, next cursor)``: every active message after the cursor, as turn-log lines."""
 
-    from agent_runtime.chat_media import notice_line, outward_notice, with_shown_text
+    from agent_runtime.chat_media import attached_paths, notice_line, outward_notice, outward_reply, with_shown_text
     from agent_runtime.vocabulary import scrub_secret_value_tree, scrub_secret_values
     from session_rules.turns import project_compaction_message_for_display
 
@@ -341,7 +341,12 @@ def pending_lines(session_db: Any, session_id: str, cursor: dict[str, Any], *,
     address = _address(author, session_id)
     seq, parent = int(cursor.get("seq") or 0), cursor.get("last_uid")
     lines = []
+    folder = str((session_record_row(session_db, session_id) or {}).get("cwd") or "").rstrip("\\/")
+    paths: set[str] = set()
     for message in messages:
+        if said := message.get("role") == "user":  # one sent before the cursor too: a later reply may name its file
+            attached = attached_paths(message.get("content"))
+            paths |= attached | ({f"{folder}/{path}" for path in attached} if folder else set())
         uid = message.get("message_uid")
         if not uid or int(message.get("id") or 0) <= last_id or uid in seen:
             continue
@@ -353,7 +358,9 @@ def pending_lines(session_db: Any, session_id: str, cursor: dict[str, Any], *,
         if line := notice_line(message):
             message = {**message, "content": outward_notice(message.get("content"), line)}
         seq += 1
-        content, attachments = shared_attachments(message.get("content") or "", typed=message.get("role") == "user")
+        content, attachments = shared_attachments(message.get("content") or "", typed=said)
+        # MUTATION: share the reply as it is and test_a_reply_that_repeats_where_a_file_lies_names_the_file reads the folder.
+        content = content if said else outward_reply(content, paths)
         line = {"turn_uid": uid, "seq": seq, "role": message.get("role"), "ts": message.get("timestamp"),
                 "content": scrub_secret_values(content), "parent_turn_uid": parent,
                 "author": author, "address": address}
@@ -362,7 +369,7 @@ def pending_lines(session_db: Any, session_id: str, cursor: dict[str, Any], *,
         if message.get("tool_name"):
             line["tool_name"] = message["tool_name"]
         if message.get("tool_calls"):
-            line["tool_calls"] = scrub_secret_value_tree(message["tool_calls"])
+            line["tool_calls"] = outward_reply(scrub_secret_value_tree(message["tool_calls"]), paths)
         lines.append(line)
         parent = uid
         last_id = max(last_id, int(message.get("id") or 0))
