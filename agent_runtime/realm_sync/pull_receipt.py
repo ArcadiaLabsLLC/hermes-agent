@@ -105,7 +105,8 @@ def finish(run, operation, head, result, families):
     receipt = dict(state="taken", operation_id=operation, sequence=sequence, install_id=installation,
                    realm_id=realm.id, binding_revision=revision, at=datetime.now(timezone.utc).isoformat(),
                    head=head, outcomes=_public(families), graph_scopes=run.flow_graph.graph_scopes,
-                   **{k: result[k] for k in ("changed", "records_held", "artifacts_updated", "dropped_local_changes")})
+                   **{k: result[k] for k in (
+                       "changed", "records_held", "artifacts_updated", "dropped_local_changes", "files_with_keys")})
     try:
         _store_pull_receipt(realm, sequence, receipt)
     except (OSError, ValueError, TypeError) as exc:

@@ -36,7 +36,7 @@ from __future__ import annotations
 import codecs
 import json
 import re
-from collections.abc import Iterable, Iterator
+from collections.abc import Callable, Iterable, Iterator
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -405,24 +405,30 @@ def refuse_entity(
     return None
 
 
-def refuse_package(key: str, root: Path) -> Refusal | None:
+def refuse_package(key: str, root: Path, vouched: Callable[[bytes], bool] | None = None) -> Refusal | None:
     """Admission decision for a whole multi-file package (a pulled skill).
 
     Every file's relative path and body is scanned; portability is NOT — a
-    skill's documentation legitimately names absolute paths. ``root`` missing is
-    admissible (nothing to admit).
+    skill's documentation legitimately names absolute paths. Every name is asked before any content, and a file that
+    cannot be read before one with a key: what a person may vouch for is answered last. ``root`` missing is
+    admissible (nothing to admit). ``vouched`` says of a file's bytes whether a member said they hold no password or key.
     """
 
     if not root.is_dir():
         return None
-    for path in sorted(p for p in root.rglob("*") if p.is_file()):
-        rel = path.relative_to(root).as_posix()
+    files = {path.relative_to(root).as_posix(): path for path in sorted(root.rglob("*")) if path.is_file()}
+    # MUTATION: ask a file's name only when its turn comes and
+    # test_a_name_no_realm_takes_is_answered_before_any_content reddens.
+    for rel in files:
         found = path_refusal(f"{key}/{rel}")
         if found is not None:
             return Refusal(key, found[0], found[1])
+    keyed: Refusal | None = None
+    for rel, path in files.items():
         try:
-            if file_contains_secret_assignment(path):
-                return Refusal(key, "secret_shaped_value", f"file content carries a secret-shaped assignment ({rel})")
+            if file_contains_secret_assignment(path) and not (vouched and vouched(path.read_bytes())):
+                keyed = keyed or Refusal(
+                    key, "secret_shaped_value", f"file content carries a secret-shaped assignment ({rel})")
         except OSError as exc:
             return Refusal(key, "unreadable_file", f"{rel} could not be read, so it was not checked: {exc.strerror}")
-    return None
+    return keyed

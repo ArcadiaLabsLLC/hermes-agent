@@ -16,7 +16,7 @@ from __future__ import annotations
 import contextvars
 import logging
 import threading
-from collections.abc import Iterable, Iterator
+from collections.abc import Callable, Iterable, Iterator
 from contextlib import contextmanager
 from contextvars import ContextVar
 from pathlib import Path
@@ -36,19 +36,19 @@ __layer__ = "stores"
 
 logger = logging.getLogger(__name__)
 
-#: skill package content hash -> the admission scan's refusal of it, or None. One per process on purpose: the
+#: The realm and content hash of each skill package the admission scan let pass. One per process on purpose: the
 #: scan reads every file of the package, and a pointer resolves on every turn that loads it (and the skills
 #: inventory checks every shared package Share could move); the key is the package's content, so an edit or a
 #: pull that changes it misses and is scanned again. (The content hash leaves out dot-prefixed and excluded
 #: files, which no agent loads and a publish never commits.) Cleared whole when it reaches
 #: ``_ADMISSION_CACHE_MAX``.
-_ADMISSION_CACHE: dict[str, "Refusal | None"] = {}
+_ADMISSION_CACHE: set[str] = set()
 
 _ADMISSION_CACHE_MAX = 1024
 
 
 def clear_admission_cache() -> None:
-    """Drop every memoized admission decision; the next resolution scans again."""
+    """Forget every package let pass; the next resolution scans again."""
     _ADMISSION_CACHE.clear()
 
 
@@ -72,21 +72,34 @@ def skill_pointer_folder(pointer: SkillPointer) -> Path | None:
     return realm_skills_dir(realm)
 
 
-def package_admission_refusal(skill: str, package_dir: Path) -> "Refusal | None":
+def package_admission_refusal(skill: str, package_dir: Path, realm_id: str | None = None) -> "Refusal | None":
     """The realm-sync admission scan's refusal of the skill package ``package_dir`` (a secret or a forbidden path
-    among its files), or None; memoized by the package's content hash."""
-    content = skill_package_content_hash(package_dir, package_dir / "SKILL.md")
+    among its files), or None; only that None is remembered, by the package's content hash. In the realm ``realm_id`` a file a member looked at
+    and said holds no secret is none."""
+    content = f"{realm_id or ''}/{skill_package_content_hash(package_dir, package_dir / 'SKILL.md')}"
     if content in _ADMISSION_CACHE:
-        return _ADMISSION_CACHE[content]
+        return None
     from agent_runtime.realm_kit import refuse_package
 
-    refusal = refuse_package(skill, package_dir)
-    if refusal is not None and refusal.code == "unreadable_file":
-        return refusal  # it may be read the next time
+    refusal = refuse_package(skill, package_dir, _looked_at(realm_id) if realm_id else None)
+    if refusal is not None:
+        # MUTATION: remember it and test_a_name_no_realm_takes_is_answered_before_any_content reddens.
+        return refusal  # the person may take the file out, or look at it, and share at once
     if len(_ADMISSION_CACHE) >= _ADMISSION_CACHE_MAX:
         _ADMISSION_CACHE.clear()
-    _ADMISSION_CACHE[content] = refusal
-    return refusal
+    _ADMISSION_CACHE.add(content)
+    return None
+
+
+def _looked_at(realm_id: str) -> Callable[[bytes], bool]:
+    """Whether a member said a file with these bytes holds no secret, asked only about a file that looks like it does."""
+    from agent_runtime.realm_git import LookedFiles, realm_skills_dir
+    from agent_runtime.store import RealmStore
+
+    def looked(data: bytes) -> bool:
+        return LookedFiles(realm_id, subtree=realm_skills_dir(RealmStore().get(realm_id)).parent).lets(data, leaving=False)
+
+    return looked
 
 
 def _where_last_found(pointer: SkillPointer, folder: Path) -> SkillResolution | None:
@@ -139,7 +152,7 @@ def resolve_skill_pointer(
         if candidate.skill_dir is None:
             return SkillResolution(str(pointer), "refused", ())
         # MUTATION: drop this gate and test_a_realm_pointer_to_a_package_holding_a_secret_does_not_resolve reddens.
-        refusal = package_admission_refusal(pointer.skill, candidate.skill_dir)
+        refusal = package_admission_refusal(pointer.skill, candidate.skill_dir, pointer.realm_id)
         if refusal is not None:
             logger.warning("realm skill package refused at resolution: %s (%s)", pointer.skill, refusal.code)
             return SkillResolution(str(pointer), "refused", ())

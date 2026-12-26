@@ -22,7 +22,7 @@ loadable but cannot travel as it stands, and its row says so with a typed reason
 
 :func:`share_refusal` is the one check Share runs and every row reports. A local package stays on this machine
 when it is a skill shipped with hermes (the installer keeps it in the shared folder and would put it back) or
-when the realm admission scan refuses it (a secret or a forbidden path among its files: no member could load it).
+when the realm admission scan refuses it (a forbidden path among its files: no member could load it).
 
 Outside the shared folder a row's block is ``not_local``, or its installer-ownership class when the **bundled
 hermes catalog** tracks it. ``profile_local`` on this machine is overwhelmingly that catalog (``apple``,
@@ -392,7 +392,8 @@ _INSTALLER_REFUSAL_TEXT: dict[str, Callable[[str, str, str], str]] = {
 def share_refusal(skill: str, package_dir: Path) -> ShareRefusal | None:
     """Why the package ``package_dir`` in this machine's shared skills folder may not leave it for a realm, or
     None when Share may move it: a skill shipped with hermes stays (the installer keeps it here and would put it
-    back), and so does a package the realm admission scan refuses (no member could load it)."""
+    back), and so does a package with a file no realm takes for its name. A file that looks like it holds a key is not
+    asked about here: Share names it with its line, and the person may say it holds none (``skill_share.refuse_keys``)."""
 
     from agent_runtime.skills.install import HARNESS_SKILLS
 
@@ -405,7 +406,7 @@ def share_refusal(skill: str, package_dir: Path) -> ShareRefusal | None:
     from agent_runtime.skills.pointers import package_admission_refusal
 
     refused = package_admission_refusal(skill, Path(package_dir))
-    if refused is not None:
+    if refused is not None and refused.code != "secret_shaped_value":
         return ShareRefusal(
             code=SHARE_BLOCK_REFUSED,
             message=f"{skill!r} cannot go to a realm: {refused.message} ({refused.code}).",

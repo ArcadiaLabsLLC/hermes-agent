@@ -22,12 +22,15 @@ from agent_runtime.skills import resolve_skill_pointer, skill_pointer_folder
 from agent_runtime.skills import share_refusal
 from agent_runtime.skills import SkillGrantReason, SkillGrantRefused
 from agent_runtime.skills import iter_skill_packages
-from agent_runtime.realm_git import skill_folder_content
+from agent_runtime.realm_git import LookedFiles, file_mark, skill_folder_content
 from agent_runtime.realm_kit import note_person_saved, note_skill_origin, person_saved
 from agent_runtime.store import RealmStore
 from agent_runtime.vocabulary import NotFound, Realm, SkillPointer, SkillPointerError, skill_pointer_row
 
 __layer__ = "stores"
+
+#: How many files a refusal names.
+_SHOWN = 20
 
 
 def repointed_skill_list(entries: Iterable[str], old: SkillPointer, new: SkillPointer) -> list[str] | None:
@@ -90,15 +93,38 @@ def package_to_share(pointer: SkillPointer) -> Path:
     return candidate.skill_dir
 
 
-def package_key_place(package: Path) -> tuple[str, int] | None:
-    """The first file of the package that holds a key, and its line."""
-    from agent_runtime.realm_kit import file_key_line
+def refuse_keys(skill: str, package: Path, realm_id: str) -> None:
+    """Refuse (``skill_stays_local``) a package whose files look like they hold a password or a key, naming each with its
+    line, but for those the person looked at for this realm. ``contents`` marks each file as it is now, but none that is
+    refused for its name."""
+    from agent_runtime.realm_kit import file_contains_secret_assignment, file_key_line, path_refusal
 
+    looked, found, lines, contents = LookedFiles(realm_id), [], {}, {}
     for path in sorted(item for item in package.rglob("*") if item.is_file()):
+        rel = path.relative_to(package).as_posix()
+        if path_refusal(f"{skill}/{rel}") is not None:
+            found.append(rel)
+            continue
         line = file_key_line(path)
+        # A publish and a member's pull ask this too, so it is asked here first.
+        if line is None and not file_contains_secret_assignment(path):
+            continue
+        if looked.lets(data := path.read_bytes(), leaving=True):
+            continue
+        found.append(rel)
+        contents[rel] = file_mark(data)
         if line is not None:
-            return path.relative_to(package).as_posix(), line
-    return None
+            lines[rel] = line
+    if not found:
+        return
+    shown = found[:_SHOWN]
+    named = ", ".join(f"{rel} (line {lines[rel]})" if rel in lines else rel for rel in shown)
+    raise SkillGrantRefused(
+        SkillGrantReason.SKILL_STAYS_LOCAL,
+        f"{skill!r} cannot go to a realm: {named} {'looks like it holds' if len(found) == 1 else 'look like they hold'} a "
+        "password or a key.", detail="package_refused",
+        safe_details={"paths": shown, "lines": {rel: lines[rel] for rel in shown if rel in lines},
+                      "contents": {rel: contents[rel] for rel in shown if rel in contents}})
 
 
 def skill_share_plan(pointer: SkillPointer, realm_id: str):
@@ -120,12 +146,7 @@ def skill_share_plan(pointer: SkillPointer, realm_id: str):
     if refusal is not None:
         raise SkillGrantRefused(SkillGrantReason.SKILL_STAYS_LOCAL, refusal.message, detail=refusal.code)
     # MUTATION: skip this and test_a_package_with_a_key_is_not_shared_and_names_the_line reddens.
-    holds_key = package_key_place(source)
-    if holds_key is not None:
-        raise SkillGrantRefused(SkillGrantReason.SKILL_STAYS_LOCAL,
-                                f"{pointer.skill!r} cannot go to a realm: {holds_key[0]} looks like it holds a password "
-                                f"or a key (line {holds_key[1]}).", detail="package_refused",
-                                safe_details={"paths": [holds_key[0]], "lines": dict([holds_key])})
+    refuse_keys(pointer.skill, source, realm.id)
     new = SkillPointer(pointer.skill, realm.id)
     folder = skill_pointer_folder(new)
     destination = folder / pointer.skill
@@ -198,4 +219,4 @@ def share_skill_into_realm(pointer: SkillPointer, realm_id: str, *, repoint: Cal
     return new
 
 
-__all__ = ["as_published", "holds_the_persons_text", "package_to_share", "realm_folder_skills", "repointed_skill_list", "share_skill_into_realm", "skill_share_plan", "staged_package"]
+__all__ = ["as_published", "holds_the_persons_text", "package_to_share", "realm_folder_skills", "refuse_keys", "repointed_skill_list", "share_skill_into_realm", "skill_share_plan", "staged_package"]

@@ -14,7 +14,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
 
-from agent_runtime.realm_git import sync_git
+from agent_runtime.realm_git import LookedFiles, sync_git
 from agent_runtime.realm_kit import RealmSyncError, file_key_line
 
 __layer__ = "stores"
@@ -67,7 +67,12 @@ def _hold_a_key(git, commits: tuple[str, ...], tip: str | None) -> bool:
                 if not path.startswith(f"{_REALMS}/") or file.is_symlink() or not file.is_file():
                     continue
                 seen = (path, hashlib.sha256(file.read_bytes()).digest())
-                if seen not in asked and file_key_line(file) is not None:
+                if seen not in asked and file_key_line(file) is not None and not _looked_at(path, file):
                     return True
                 asked.add(seen)
     return False
+
+
+def _looked_at(path: str, file: Path) -> bool:
+    """Whether the person said this file, as the commit holds it, has no key. ``path`` is ``realms/<realm>/…``."""
+    return LookedFiles(path.split("/")[1]).lets(file.read_bytes(), leaving=True)

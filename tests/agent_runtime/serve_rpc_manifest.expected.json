@@ -325,6 +325,7 @@
     "runtime.realm.agents.show",
     "runtime.realm.archive",
     "runtime.realm.create",
+    "runtime.realm.files.looked",
     "runtime.realm.get",
     "runtime.realm.list",
     "runtime.realm.publishing.push",
@@ -1135,6 +1136,11 @@
       "install_id",
       "realm_id",
       "workspace_id"
+    ],
+    "runtime.realm.files.looked": [
+      "files",
+      "place",
+      "realm_id"
     ],
     "runtime.realm.get": [
       "install_id",

@@ -59,6 +59,8 @@ RETIRED = ".retired-independent-agents"
 #: How long a content stays that no file names: its file may be away for a moment, or in a place not looked at.
 UNUSED_FOR_S = 30 * 86400.0
 _READ_MAX = 64
+#: What a backup that holds such files says (:func:`holds_keys`).
+KEYS_INSIDE_LINE = "This backup holds your API keys and sign-ins. Keep it where only you can open it."
 
 _REF = rb"([0-9a-f]{32})"
 _JSON_NOTE = re.compile(rb'\{"kept_in_the_system_store": "' + _REF + rb'"\}\n?')
@@ -91,6 +93,25 @@ def holds_nothing(path: Path, raw: bytes) -> bool:
 
 
 _told: dict[str, Any] = {}
+
+
+def holds_keys(files: Iterable[tuple[Path, Path]]) -> bool:
+    """Whether one of ``files`` (``(path, path in the home)``), a backup's, is a key file with something in it. A note
+    that names its content in the system store holds none."""
+    from hermes_cli.profiles import profile_path_is_private
+
+    for path, rel in files:
+        parts = rel.parts[2:] if len(rel.parts) >= 3 and rel.parts[0] == "profiles" else rel.parts
+        if not profile_path_is_private(parts):
+            continue
+        try:
+            raw = path.read_bytes()
+        except OSError:
+            continue  # the backup names what it could not read
+        ref, added = parse(path, raw)
+        if not holds_nothing(path, raw if ref is None else added):
+            return True
+    return False
 
 
 def tell(place: str, reason: Optional[str] = None, set_aside: Iterable[str] = ()) -> None:
