@@ -10,7 +10,9 @@ from typing import Any
 from agent_runtime.vocabulary import ERR_HANDLER_FAILED, REDACTED_VALUE, Refusal, is_secret_field_name, key_line, scrub_secret_values
 
 __layer__ = "models"
-__all__ = ["LeftOut", "Packed", "PackedFile", "PhoneCopyRefused", "TakenBack", "blanked"]
+#: A provider checks these fields of a message against its own signature: each is kept as it is, or dropped whole.
+SIGNED_FIELDS = ("reasoning", "reasoning_content", "reasoning_details", "codex_reasoning_items", "codex_message_items")
+__all__ = ["SIGNED_FIELDS", "LeftOut", "Packed", "PackedFile", "PhoneCopyRefused", "TakenBack", "blanked"]
 
 
 @dataclass(frozen=True, slots=True)
@@ -28,7 +30,8 @@ class PackedFile:
 @dataclass(frozen=True, slots=True)
 class LeftOut:
     """Something of the person's that is not, or not whole, in the copy: ``key_blanked`` (a key in it was blanked),
-    ``secret_file``, ``unreadable`` or ``withheld``."""
+    ``secret_file``, ``unreadable``, ``withheld``, ``files_gone`` (*part* files a chat names were deleted here before a copy
+    was made) or ``no_room``."""
 
     title: str
     part: str
@@ -44,7 +47,8 @@ class Packed:
 @dataclass(frozen=True, slots=True)
 class TakenBack:
     """*outcome*: ``restored``, ``already_here``, ``differs_here`` (the one here stays; it can be asked for beside
-    it), ``beside``, ``deleted_here``, ``other_account``, ``no_agent``, ``too_big`` or ``damaged``."""
+    it), ``beside``, ``deleted_here``, ``other_account``, ``no_agent``, ``too_big``, ``damaged`` or ``no_place`` (a chat
+    that is here looks for the file in a folder that a copy does not write to)."""
 
     key: str
     title: str

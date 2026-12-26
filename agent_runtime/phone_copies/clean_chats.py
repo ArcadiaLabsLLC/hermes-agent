@@ -14,7 +14,7 @@ from hashlib import sha256
 from importlib.util import find_spec
 
 __layer__ = "stores"
-__all__ = ["CleanChats"]
+__all__ = ["CleanChats", "holds_a_stored_secret"]
 
 
 def _check_version() -> bytes:
@@ -38,7 +38,7 @@ def _check_version() -> bytes:
     return version.digest()
 
 
-def _holds_a_stored_secret(text: str) -> bool:
+def holds_a_stored_secret(text: str) -> bool:
     """Whether a password or key this device has in use stands in *text*: those come and go without the rules changing."""
 
     from agent.redact import redact_registered_vault_values
@@ -67,7 +67,7 @@ class CleanChats:
         """Whether exactly *data* was found clean, by the check as it is now."""
 
         # MUTATION: answer True and test_an_unchanged_clean_chat_is_not_checked_again finds the edited chat's key in the copy.
-        if (name := self._hash(data)) not in self._before or _holds_a_stored_secret(data.decode("utf-8", "replace")):
+        if (name := self._hash(data)) not in self._before or holds_a_stored_secret(data.decode("utf-8", "replace")):
             return False
         self._found.add(name)
         return True

@@ -17,7 +17,7 @@ command for any of them, so an agent's shell has none.
 The phone's own Eternia alone asks its engine for the phone's half (``phone_copies``): it moves the pieces between this
 engine and the computer's.
 
-* ``pack {previous?}`` → ``{list, bytes, agents, chats, removed, too_big, left_out: [{title, part, why}]}``; *previous*
+* ``pack {previous?}`` → ``{list, bytes, agents, chats, media, removed, too_big, left_out: [{title, part, why}]}``; *previous*
   is the computer's last list, given with ``take`` before
 * ``give {sha256, offset?}`` → ``{data, size}``: a packed file, to send on
 * ``take {sha256, size, offset, data}`` → ``{have}``: a piece the computer handed back, checked against its hash

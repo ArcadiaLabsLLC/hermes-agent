@@ -12,8 +12,9 @@ from collections.abc import Collection, Mapping
 from itertools import pairwise
 from typing import Any
 
+from agent_runtime.phone_copies.chat_files import ChatFiles, FilesBack, named_files, with_new_places
 from agent_runtime.phone_copies.clean_chats import CleanChats
-from agent_runtime.phone_copies.pieces import LeftOut, Packed, PackedFile, PhoneCopyRefused, TakenBack, blanked
+from agent_runtime.phone_copies.pieces import SIGNED_FIELDS, LeftOut, Packed, PackedFile, PhoneCopyRefused, TakenBack, blanked
 
 __layer__ = "lanes"
 __all__ = ["deleted_chats", "pack_chats", "take_back_chats"]
@@ -28,8 +29,6 @@ _ROW = ("id", "source", "user_id", "model", "model_config", "system_prompt", "pa
 #: Of a row: what somebody wrote or chose.
 _TOLD = ("title", "system_prompt", "model_config")
 _SAID = ("content", "tool_calls")
-#: A provider checks these against its own signature, so one that holds a key is dropped whole.
-_THOUGHT = ("reasoning", "reasoning_content", "reasoning_details", "codex_reasoning_items", "codex_message_items")
 
 
 def _key(root_id: str) -> str:
@@ -42,13 +41,14 @@ def _stores_or_damaged(stores: list) -> list:
     return stores
 
 
-def pack_chats(client_scope: str | None, clean: CleanChats) -> Packed:
-    """Every chat of this phone's agents that is *client_scope*'s or names no account. A chat *clean* knows is not looked through for keys again."""
+def pack_chats(client_scope: str | None, clean: CleanChats) -> tuple[Packed, list[ChatFiles]]:
+    """Every chat of this phone's agents that is *client_scope*'s or names no account, and what each names. A chat
+    *clean* knows is not looked through for keys again."""
 
     from agent_runtime.chats import agent_chat_sql, chat_in, open_chat_stores
     from agent_runtime.upstream_doors import session_db_read_all
 
-    packed = Packed()
+    packed, files = Packed(), []
     with open_chat_stores() as stores:
         for scope, db in _stores_or_damaged(stores):
             try:
@@ -57,25 +57,30 @@ def pack_chats(client_scope: str | None, clean: CleanChats) -> Packed:
                 raise PhoneCopyRefused("store_damaged", "chats") from exc
             for session_id, title in rows:
                 try:
-                    _pack_chat(packed, db, chat_in(db, session_id, scope), client_scope, clean)
+                    _pack_chat(packed, files, db, chat_in(db, session_id, scope), client_scope, clean)
                 except Exception as exc:  # one chat that does not read is named; the others are packed
                     packed.left_out.append(LeftOut(title or session_id, type(exc).__name__, "unreadable"))
-    return packed
+    return packed, files
 
 
-def _pack_chat(packed: Packed, db: Any, chat: Any, client_scope: str | None, clean: CleanChats) -> None:
+def _pack_chat(packed: Packed, files: list[ChatFiles], db: Any, chat: Any, client_scope: str | None, clean: CleanChats) -> None:
     from agent_runtime.chats import recorded_client_scope
 
     if chat is None or not chat.is_root or recorded_client_scope(chat.root) not in (None, client_scope):
         return
     root_id = chat.root["id"]
-    data, hidden, title = _whole_chat(db, root_id, clean)
+    data, hidden, parts = _whole_chat(db, root_id, clean)
+    title = next((part["title"] for part in reversed(parts) if part.get("title")), "")
     if hidden:
         packed.left_out.append(LeftOut(title or root_id, f"{hidden}", "key_blanked"))
     packed.files.append(PackedFile(_key(root_id), "chat", (title or "")[:300], data, _too_big(data)))
+    files.append(ChatFiles(root_id, title, tuple({part["cwd"] for part in parts if part.get("cwd")}), named_files(parts),
+                           parts[-1].get("started_at") or 0.0))
 
 
-def _whole_chat(db: Any, root_id: str, clean: CleanChats) -> tuple[bytes, int, str]:
+def _whole_chat(db: Any, root_id: str, clean: CleanChats) -> tuple[bytes, int, list[dict[str, Any]]]:
+    """``(its file, how much in it was blanked, its parts as they are in the file)``."""
+
     lineage = db.maintenance.export_session_lineage(root_id, include_compacted=True, include_inactive=True)
     if lineage is None:
         raise LookupError(root_id)
@@ -91,12 +96,12 @@ def _whole_chat(db: Any, root_id: str, clean: CleanChats) -> tuple[bytes, int, s
         parts.append({**{key: row[key] for key in _ROW if row.get(key) is not None}, "messages": messages})
     hidden, data = 0, _chat_bytes(parts)
     if not clean.knows(data):
-        hidden = sum(_blank(part, _TOLD) + sum(_blank(message, (*_SAID, *_THOUGHT)) for message in part["messages"])
+        hidden = sum(_blank(part, _TOLD) + sum(_blank(message, (*_SAID, *SIGNED_FIELDS)) for message in part["messages"])
                      for part in parts)
         if not hidden:
             clean.add(data)
         data = _chat_bytes(parts)
-    return data, hidden, next((part["title"] for part in reversed(parts) if part.get("title")), "")
+    return data, hidden, parts
 
 
 def _chat_bytes(parts: list[dict[str, Any]]) -> bytes:
@@ -111,7 +116,7 @@ def _blank(record: dict[str, Any], fields: tuple[str, ...]) -> int:
     for key in fields:
         if key in record and (clean := _clean_config(record[key]) if key == "model_config" else blanked(record[key])) != record[key]:
             changed += 1
-            if key in _THOUGHT:
+            if key in SIGNED_FIELDS:
                 del record[key]
             else:
                 record[key] = clean
@@ -169,39 +174,53 @@ def deleted_chats(*, swept: bool = False) -> set[str]:
 
 
 def take_back_chats(files: Mapping[str, bytes], client_scope: str | None, *,
-                    default_chats: Mapping[str, str] | None = None) -> list[TakenBack]:
-    """Imports each packed chat into its agent's own store. One that is here stays as it is, one deleted here stays
-    deleted, and one whose agent did not come back is ``no_agent``: asked again once the agent is here. A chat comes back
-    whole or not at all. Then an agent with no chat of its own gets the one it had (*default_chats*)."""
+                    default_chats: Mapping[str, str] | None = None, files_back: FilesBack | None = None) -> list[TakenBack]:
+    """Imports each packed chat into its agent's own store, and puts the pictures and files it names where it looks for
+    them. One that is here stays as it is, one deleted here stays deleted, and one whose agent did not come back is
+    ``no_agent``: asked again once the agent is here. A chat comes back whole or not at all. Then an agent with no chat of its own gets the one it had (*default_chats*)."""
 
     # The store takes no id back that it holds a mark of, a sweep's included.
     gone = deleted_chats(swept=True)
-    return [_take_back(key, data, client_scope, gone, dict(default_chats or {})) for key, data in files.items()]
+    files_back = files_back or FilesBack({}, lambda _key: None)
+    return [row for key, data in files.items()
+            for row in _take_back(key, data, client_scope, gone, dict(default_chats or {}), files_back)]
 
 
 def _take_back(key: str, data: bytes, client_scope: str | None, gone: Collection[str],
-               default_chats: Mapping[str, str]) -> TakenBack:
-    from agent_runtime.chats import ChatNotFound, open_chat
+               default_chats: Mapping[str, str], files_back: FilesBack) -> list[TakenBack]:
+    from agent_runtime.chats import ChatNotFound, chat_holder, open_chat
 
     parts = _read_chat(key, data)
     if parts is None:
-        return TakenBack(key, "", "damaged")
+        return [TakenBack(key, "", "damaged")]
     root_id, title = parts[0]["id"], str(parts[-1].get("title") or "")
     if any(_key(part["id"]) in gone for part in parts):
-        return TakenBack(key, title, "deleted_here")
+        return [TakenBack(key, title, "deleted_here")]
+    if refused := _refused_owner(parts, client_scope):
+        return [TakenBack(key, title, refused)]
     try:
-        with open_chat(root_id):
-            here = True
+        with open_chat(root_id) as (_chat, db):
+            here = _parts_here(db, root_id)
     except ChatNotFound as exc:
         if exc.reason != "session_not_found":
             raise PhoneCopyRefused("store_damaged", "chats") from exc
-        here = False
-    if here:
-        outcome = "already_here"
-    elif (outcome := _import(parts, client_scope)) != "restored":
-        return TakenBack(key, title, outcome)
+        here = None
+    scope = _agents_store(chat_holder(parts[0]))
+    places = files_back.places(root_id, parts, scope.head_home) if scope else []
+    outcome = "already_here"
+    if here is None:
+        here = with_new_places(parts, places)
+        if (outcome := _import(here, scope)) != "restored":
+            return [TakenBack(key, title, outcome)]
     _set_default(root_id, default_chats)
-    return TakenBack(key, title, outcome)
+    # After the chat: a stop between the two leaves a chat that looks for its files, and the next run puts them there.
+    return [TakenBack(key, title, outcome), *files_back.put(places, here)]
+
+
+def _parts_here(db: Any, root_id: str) -> list[dict[str, Any]]:
+    lineage = db.maintenance.export_session_lineage(root_id, include_compacted=True, include_inactive=True)
+    return [{"cwd": part.session.as_dict().get("cwd"), "messages": [message.as_wire_row() for message in part.messages]}
+            for part in (lineage.segments if lineage else ())]
 
 
 def _read_chat(key: str, data: bytes) -> list[dict[str, Any]] | None:
@@ -217,9 +236,8 @@ def _read_chat(key: str, data: bytes) -> list[dict[str, Any]] | None:
         return None
 
 
-def _import(parts: list[dict[str, Any]], client_scope: str | None) -> str:
-    from agent_runtime.chats import (
-        ConversationOwnerError, SessionDbAccess, chat_holder, open_chat_session_db, recorded_client_scope)
+def _refused_owner(parts: list[dict[str, Any]], client_scope: str | None) -> str:
+    from agent_runtime.chats import ConversationOwnerError, recorded_client_scope
 
     try:
         # MUTATION: drop this and test_a_chat_of_another_account_does_not_come_back finds it here.
@@ -227,7 +245,12 @@ def _import(parts: list[dict[str, Any]], client_scope: str | None) -> str:
             return "other_account"
     except ConversationOwnerError:
         return "damaged"
-    scope = _agents_store(chat_holder(parts[0]))
+    return ""
+
+
+def _import(parts: list[dict[str, Any]], scope: Any | None) -> str:
+    from agent_runtime.chats import SessionDbAccess, open_chat_session_db
+
     if scope is None:
         return "no_agent"
     db = open_chat_session_db(scope, access=SessionDbAccess.WRITE)
