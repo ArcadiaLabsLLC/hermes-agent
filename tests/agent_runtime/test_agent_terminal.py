@@ -10,6 +10,7 @@ import pytest
 
 from agent_runtime.chat_turn import TURN_AUTHORITY_ENV
 from agent_runtime.serve import turn_chat
+from agent_runtime.vocabulary import AutonomyLevel
 from tests._downstream.load_wait import wait_for
 from tests.agent_runtime.event_rows import newest_events
 from tests.agent_runtime.test_serve_rpc_agent_create import WORKSPACE, dev_persona, qa_persona
@@ -23,6 +24,18 @@ PERSONS = {
         "--reason", "r"],
     "realm_commands._cmd_realm_sync_publish": ["realm", "sync", "publish", "realm_x", "--yes"],
     "workspace_commands._cmd_workspace_delete": ["workspace", "delete", WORKSPACE, "--yes"],
+    "workspace_commands._cmd_workspace_archive": ["workspace", "archive", WORKSPACE, "--yes"],
+    "workspace_commands._cmd_workspace_unarchive": ["workspace", "unarchive", WORKSPACE],
+    "workspace_commands._cmd_workspace_move_realm": ["workspace", "move-realm", WORKSPACE, "realm_x"],
+    "realm_commands._cmd_realm_archive": ["realm", "archive", "realm_x"],
+    "realm_commands._cmd_realm_adopt": ["realm", "adopt"],
+    "office._cmd_office_resolve_conflict": [
+        "office", "resolve-conflict", "--actor", "a", "--review-version", "1", "--take", "local"],
+    "agent_commands._cmd_agent_set_profile": ["agent", "set-profile", "dev", "--profile", "p"],
+    "skills_commands._cmd_skills_delete": ["skills", "delete", "s"],
+    "skills_commands._cmd_skills_link_external": ["skills", "link-external"],
+    "roots_commands._cmd_roots_set": ["roots", "set", "r", "/tmp"],
+    "roots_commands._cmd_roots_unset": ["roots", "unset", "r"],
 }
 
 
@@ -154,6 +167,36 @@ def test_what_an_agents_terminal_changes_names_that_agent(seat, capsys, monkeypa
     assert _changes() == []
     assert _run([*rename, "Theirs"], capsys)[0] == 0
     assert _changes() == [{"actor": lead, "command": "workspace rename"}]
+
+
+@pytest.mark.parametrize("autonomy", [AutonomyLevel.PROPOSE_ONLY, AutonomyLevel.AUTONOMOUS])
+def test_an_agent_adds_and_removes_agents_as_its_autonomy_says(autonomy, seat, dev_persona, capsys, monkeypatch):
+    """One that only proposes asks; one with a budget adds, and still asks before it takes out whom you placed."""
+    from agent_runtime.agents import AgentStore
+    from agent_runtime.office import OfficeStore
+    from agent_runtime.store import WorkspaceStore
+
+    lead, theirs = seat
+    dev_persona.autonomy = autonomy
+    AgentStore().save(dev_persona)
+    may = autonomy is AutonomyLevel.AUTONOMOUS
+    monkeypatch.delenv("HERMES_SESSION_ID", raising=False)
+    assert _run(["workspace", "add-agent", WORKSPACE, "qa"], capsys)[0] == 0
+    remove = ["workspace", "remove-agent", WORKSPACE, "qa", "--yes"]
+    with monkeypatch.context() as terminal:
+        terminal.setenv("HERMES_SESSION_ID", _chat(agent=lead))
+        code, refused = _run(remove, capsys)
+        assert (code != 0, refused["error"]["code"]) == (True, "needs_operator_confirm")
+        assert "qa" in WorkspaceStore().get(WORKSPACE).agent_ids
+    assert _run(remove, capsys)[0] == 0  # you take it out yourself
+    OfficeStore().remove_actor(WORKSPACE, theirs["actor_key"])
+    monkeypatch.setenv("HERMES_SESSION_ID", _chat(agent=lead, session_id="local-0123456789abcdef0123456789abcde0"))
+    for argv in (["workspace", "add-agent", WORKSPACE, "qa"],
+                 ["office", "actor-restore", "--workspace", WORKSPACE, "--actor", theirs["actor_key"]]):
+        code, answer = _run(argv, capsys)
+        assert code == 0 if may else answer["error"]["code"] == "needs_operator_confirm", (argv, answer)
+    assert ("qa" in WorkspaceStore().get(WORKSPACE).agent_ids) is may
+    assert [change["command"] for change in _changes()] == ["workspace add agent", "office actor restore"] * may
 
 
 def test_a_move_from_an_agents_terminal_names_that_agent(seat, capsys, monkeypatch):
