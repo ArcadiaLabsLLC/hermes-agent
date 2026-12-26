@@ -55,14 +55,14 @@ def guests_words_found(tool_name: Any = None, result: Any = None, **_: Any) -> s
         return None
     if not isinstance(found, dict):
         return None
-    said, results = _whose(found), found.get("results")
-    marked = [{**_whose(one), **one} if isinstance(one, dict) else one for one in results] if isinstance(results, list) else results
+    said, results = _said_by_a_guest(found), found.get("results")
+    marked = [{**_said_by_a_guest(one), **one} if isinstance(one, dict) else one for one in results] if isinstance(results, list) else results
     if not said and marked == results:
         return None
     return json.dumps({**said, **found, **({"results": marked} if marked else {})}, ensure_ascii=False)
 
 
-def _whose(found: Mapping[str, Any]) -> dict[str, str]:
+def _said_by_a_guest(found: Mapping[str, Any]) -> dict[str, str]:
     from agent_runtime.chats import ChatNotFound, open_chat, row_metadata
 
     source = found.get("source") or (found.get("session_meta") or {}).get("source")
