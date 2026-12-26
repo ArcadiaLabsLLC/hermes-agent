@@ -377,6 +377,36 @@ def test_a_look_that_fails_deletes_nothing(root, monkeypatch):
     assert read(root) == files()
 
 
+def test_what_a_removal_replaces_goes_at_once(root, monkeypatch):
+    """A key taken out, or a sign-in; an ordinary write's old version waits. MUTATION: a removal called an ordinary write."""
+    from hermes_cli import auth, config
+
+    start()
+    base = root / "profiles/base"
+    for name, person in ((".env", lambda: config.remove_env_value("OPENROUTER_API_KEY")),
+                         ("auth.json", lambda: auth.clear_provider_auth("nous"))):
+        was, before = (base / name).read_bytes(), contents(root)
+        assert person()
+        gone = opened(root).contents.blob_path(kept_files.parse(base / name, was)[0]).name
+        assert before - contents(root) == {gone}, name
+
+    before = contents(root)
+    auth._save_active_provider_state("nous", {"access_token": WORD + "again"})  # a renewal, or any other write
+    config.save_env_value("OPENROUTER_API_KEY", WORD + "again")
+    assert before < contents(root)
+
+    copy, before = root / "profiles/neko/auth.json", contents(root)
+    copy.write_bytes((base / "auth.json").read_bytes())  # another file names it
+    assert auth.clear_provider_auth("nous") and before < contents(root)
+    assert WORD + "again" in secret_files.view(copy).read_text()
+
+    before = contents(root)
+    with monkeypatch.context() as held:
+        held.setattr(os, "scandir", lambda _folder: (_ for _ in ()).throw(PermissionError("held")))
+        assert config.remove_env_value("OPENROUTER_API_KEY") and "OPENROUTER_API_KEY" not in config.load_env()
+    assert before < contents(root)  # a look that failed deletes nothing
+
+
 def test_a_failed_clean_up_fails_neither_a_write_nor_the_start(root, monkeypatch, caplog):
     start()
     monkeypatch.setattr(kept_files.KeptFiles, "used", lambda *_args: (_ for _ in ()).throw(PermissionError(WORD)))

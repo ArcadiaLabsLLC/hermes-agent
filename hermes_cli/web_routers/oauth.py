@@ -718,7 +718,9 @@ def _clear_anthropic_auth() -> bool:
         kept = [row for row in rows if not (isinstance(row, dict) and str(row.get("id")) in minted)]
         if kept:
             if minted:
-                write_credential_pool("anthropic", kept, removed_ids=minted)
+                from agent_runtime.secret_files import secret_files as _host_secrets  # fork seam: the version a removal replaces goes at once
+                with _host_secrets.removal():
+                    write_credential_pool("anthropic", kept, removed_ids=minted)
                 cleared = True
         else:
             cleared = clear_provider_auth("anthropic") or cleared

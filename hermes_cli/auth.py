@@ -1372,7 +1372,8 @@ def is_provider_explicitly_configured(provider_id: str) -> bool:
 def clear_provider_auth(provider_id: Optional[str] = None) -> bool:
     """Clear auth state for a provider (the active one when *provider_id* is None). Used by
     ``hermes logout``. Returns True if something was cleared."""
-    with _auth_store_lock():
+    from agent_runtime.secret_files import secret_files as _host_secrets  # fork seam: the version a removal replaces goes at once
+    with _host_secrets.removal(), _auth_store_lock():
         auth_store = _load_auth_store()
         target = provider_id or auth_store.get("active_provider")
         if not target:

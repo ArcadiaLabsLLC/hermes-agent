@@ -216,8 +216,9 @@ def _remove_auth_store_oauth(provider: str, removed) -> RemovalResult:
     """
     from hermes_cli.auth import _auth_store_lock, _load_auth_store, _save_auth_store
 
+    from agent_runtime.secret_files import secret_files as _host_secrets  # fork seam: the version a removal replaces goes at once
     result = RemovalResult()
-    with _auth_store_lock():
+    with _host_secrets.removal(), _auth_store_lock():
         auth_store = _load_auth_store()
         providers_dict = auth_store.get("providers")
         if isinstance(providers_dict, dict) and provider in providers_dict:

@@ -270,7 +270,8 @@ def forget_plugin_grants(plugin: str) -> None:
     """Drop every grant of plugin key *plugin* from the active profile (``hermes plugins remove``)."""
     from hermes_cli.auth import _auth_store_lock, _load_auth_store, _save_auth_store
 
-    with _auth_store_lock():
+    from agent_runtime.secret_files import secret_files as _host_secrets  # fork seam: the version a removal replaces goes at once
+    with _host_secrets.removal(), _auth_store_lock():
         store = _load_auth_store()
         section = store.get(_SECTION)
         stale = [k for k in section if k.rsplit(":", 1)[0] == plugin] if isinstance(section, dict) else []
@@ -284,7 +285,8 @@ def _write_grant(key: str, row: Optional[dict]) -> None:
     """Replace one grant (``None`` removes it) under the auth-store lock; other sections stay as they are."""
     from hermes_cli.auth import _auth_store_lock, _load_auth_store, _save_auth_store, _store_section
 
-    with _auth_store_lock():
+    from agent_runtime.secret_files import secret_files as _host_secrets  # fork seam: the version a removal replaces goes at once
+    with _host_secrets.removal(row is None), _auth_store_lock():
         store = _load_auth_store()
         section = _store_section(store, _SECTION)
         if row is None:

@@ -12,7 +12,7 @@ up where one is known tells no time of its own, so the store's value stays the a
 :meth:`settle` puts the file's content under ``set-aside``. One that is not known was never kept: it counts until the
 agent service takes it in. Lines added below the note of an ``.env`` are newer than the note by their place, and count.
 
-A content no file names is deleted at once only where the person removed it here (:meth:`delete`, :meth:`removing`).
+A content no file names is deleted at once only where the person removed it here (:meth:`delete`, :meth:`removing`, a write that takes a key out).
 Every other one waits: :meth:`drop_unused` writes down when it first saw it unused and deletes it at a later start of the
 agent service, 30 days after that. A look that could not see everything deletes nothing.
 """
@@ -147,8 +147,9 @@ class KeptFiles:
             self._read[ref] = held
         return held
 
-    def write(self, path: Path, data: bytes) -> str:
+    def write(self, path: Path, data: bytes, *, replaced_goes: bool = False) -> str:
         path = canonical_path(path)
+        replaced = self._refs_at(path) if replaced_goes else set()
         ref = self.keep_content(data)
         path.parent.mkdir(parents=True, exist_ok=True)
         _put_in_place(path, note(path, ref))
@@ -156,6 +157,8 @@ class KeptFiles:
             self._remember(path, ref)
         except (HostStoreError, OSError) as exc:  # the note counts already; ``settle`` remembers it
             logger.warning("key files: %s was written and not remembered (%s)", path.name, type(exc).__name__)
+        # MUTATION: leave this out and test_what_a_removal_replaces_goes_at_once reddens.
+        self._let_go(replaced - {ref})
         return ref
 
     def keep_content(self, data: bytes) -> str:
@@ -171,13 +174,16 @@ class KeptFiles:
 
     def delete(self, path: Path) -> bool:
         path = canonical_path(path)
-        raw, present = _bytes(path), self.read(path) is not None
-        known = self.known(path)
-        if path.parent.is_dir() and (raw is not None or known is not None):
+        present, refs = self.read(path) is not None, self._refs_at(path)
+        if path.parent.is_dir() and (_bytes(path) is not None or self.known(path) is not None):
             self._remember(path, None)
         path.unlink(missing_ok=True)
-        self._let_go({ref for ref in ((parse(path, raw)[0] if raw is not None else None), known and known.ref) if ref})
+        self._let_go(refs)
         return present
+
+    def _refs_at(self, path: Path) -> set[str]:
+        raw, known = _bytes(path), self.known(path)
+        return {ref for ref in ((parse(path, raw)[0] if raw is not None else None), known and known.ref) if ref}
 
     def _let_go(self, refs: set[str]) -> None:
         """Delete what the person removed, but for what another file names. The file itself is gone already, so a look

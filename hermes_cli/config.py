@@ -2458,7 +2458,7 @@ def remove_env_value(key: str) -> bool:
         return False
 
     from hermes_cli.env_loader import remove_whole_dotenv_assignments
-    with _env_write_lock(env_path):  # a quoted value over several lines: whole assignments, as dotenv reads them
+    with _host_secrets.removal(), _env_write_lock(env_path):  # a quoted value over several lines: whole assignments, as dotenv reads them
         found = remove_whole_dotenv_assignments(env_path, key, _write_env_lines)
         if found is None:
             lines = _read_env_lines(env_path)

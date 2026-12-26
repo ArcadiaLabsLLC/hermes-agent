@@ -17,6 +17,7 @@ unlinks a plaintext file left at the disk path, so a bound store never leaves on
 from __future__ import annotations
 
 import contextlib
+import contextvars
 import json
 import logging
 import os
@@ -66,11 +67,25 @@ def exists(path: PathLike) -> bool:
     return read_bytes(path) is not None
 
 
+_removal: contextvars.ContextVar[bool] = contextvars.ContextVar("secret_files_removal", default=False)
+
+
+@contextlib.contextmanager
+def removal(it_is: bool = True) -> Any:
+    """Around a write by which the person takes a key or a sign-in out of a file: the version it replaces goes at once.
+    After an ordinary write that version waits its month (``kept_files``)."""
+    token = _removal.set(it_is)
+    try:
+        yield
+    finally:
+        _removal.reset(token)
+
+
 def write_bytes(path: PathLike, data: bytes) -> None:
     current = _binding.require()
     slot = current.slot(path)  # raises OutsideStoreRoot: never a write outside the root
     if current.files is not None:
-        current.files().write(Path(os.fspath(path)), bytes(data))
+        current.files().write(Path(os.fspath(path)), bytes(data), replaced_goes=_removal.get())
         return
     current.callbacks.write(slot, bytes(data))
     _sweep_plaintext(path)

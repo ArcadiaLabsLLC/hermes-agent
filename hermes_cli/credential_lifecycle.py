@@ -57,8 +57,9 @@ def _prune_env_pool_entries(env_var: str) -> list[str]:
     from hermes_cli.auth import _auth_store_lock, _load_auth_store, _save_auth_store
 
     source = f"env:{env_var}"
+    from agent_runtime.secret_files import secret_files as _host_secrets  # fork seam: the version a removal replaces goes at once
     pruned: list[str] = []
-    with _auth_store_lock():
+    with _host_secrets.removal(), _auth_store_lock():
         auth_store = _load_auth_store()
         pool = auth_store.get("credential_pool")
         if not isinstance(pool, dict):
