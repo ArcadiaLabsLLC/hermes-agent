@@ -213,6 +213,8 @@ LOCAL_CONSOLE_METHODS: frozenset[str] = frozenset(
         # They write, or settle a difference of, the skills of whoever sits at this machine.
         "runtime.realm.skills.settle",
         "runtime.realm.skills.put_back",
+        # "I looked, this is no password or key", said of a file on this machine that is about to leave it.
+        "runtime.realm.files.looked",
         "runtime.flow.apply",
         # The offers, accepts and grants between a phone and a computer: only this install's owner reads them.
         "runtime.gateway.reverse.lanes",

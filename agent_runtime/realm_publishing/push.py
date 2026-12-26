@@ -27,7 +27,8 @@ by :func:`site_paths` and used for the dry run's ``paths``, the count and the co
   the files in ``safe_details.paths``, before the clone is touched (dry run included): realm sync's own
   predicates (``realm_kit.families.is_secretish_path`` — ``SECRET_PATH_MARKERS`` — and
   ``realm_kit.file_contains_secret_assignment``, the token-shaped text) plus the publishing name
-  patterns :data:`SECRET_NAME_PATTERNS` and a private-key block (:data:`_PRIVATE_KEY_BLOCK`).
+  patterns :data:`SECRET_NAME_PATTERNS` and a private-key block (:data:`_PRIVATE_KEY_BLOCK`). A file whose content
+  the person looked at and said holds none goes up (``realm_git.looked_files``, place ``website``).
 
 A push (not a dry run) goes up only as the list the player confirmed (RT-REALM-PUBLISHING-PUSH-SENDS-ONLY-THE-
 CONFIRMED-LIST; owner layer 1 of the secret guard): the caller hands back the dry run's ``paths`` as
@@ -55,7 +56,7 @@ from agent_runtime.vocabulary import run_git
 from agent_runtime.realm_membership import CredentialSubject, RealmSyncCredential, ask_backend_permission
 from agent_runtime.realm_kit import file_contains, file_contains_secret_assignment, file_key_line, is_secretish_path
 from agent_runtime.realm_git import _sync_git_stdout, _push_was_rejected, run_sync_git
-from agent_runtime.realm_git import _redact_text, scrub_config_values
+from agent_runtime.realm_git import WEBSITE, LookedFiles, _redact_text, file_mark, scrub_config_values
 from agent_runtime.realm_kit import RealmSyncError
 from agent_runtime.realm_sync import PUBLISHER_TRAILER
 
@@ -137,7 +138,7 @@ def publish_folder(
     _require_connected(realm_id, credential)
     _require_permission(credential)
     files = site_paths(source)
-    _refuse_secrets(source, files)
+    _refuse_secrets(source, files, realm_id)
     if dry_run:
         return _envelope(realm_id, credential, branch, files=files, changed=False, commit=None, dry_run=True)
     _require_confirmed_list(files, confirmed_paths)
@@ -309,17 +310,30 @@ def _ignored(rel: PurePosixPath, ignore: list[tuple[str, bool]], *, is_dir: bool
     return False
 
 
-def _refuse_secrets(source: Path, files: list[str]) -> None:
-    """Refuse the whole publish, naming every file that still looks like a secret (``sync_secret_excluded``)."""
+def _refuse_secrets(source: Path, files: list[str], realm_id: str) -> None:
+    """Refuse the whole publish, naming every file that still looks like a secret (``sync_secret_excluded``), but for the
+    content of a file the person looked at for this realm's website. ``contents`` marks each file such a word may be
+    given for, as it is now; one that is refused for its name has none."""
 
     # MUTATION: return here and test_a_secret_left_in_the_folder_refuses_the_publish_naming_it reddens.
-    found, unread, lines = [], [], {}
+    looked = LookedFiles(realm_id, WEBSITE)
+    found, unread, lines, contents = [], [], {}, {}
     for rel in files:
+        path = source / rel
         try:
-            line = None if (source / rel).is_symlink() else file_key_line(source / rel)
-            # MUTATION: leave the line out of the question and test_no_key_goes_up_with_a_site reddens.
-            if line is not None or _looks_secret(source, rel):
+            if is_secretish_path(rel) or _secret_name(rel):
                 found.append(rel)
+                continue
+            if path.is_symlink():
+                continue  # git carries the link's target text, not the file it points at
+            # MUTATION: leave the line out of the question and test_no_key_goes_up_with_a_site reddens.
+            line = file_key_line(path)
+            if line is None and not (file_contains_secret_assignment(path) or file_contains(path, _PRIVATE_KEY_BLOCK)):
+                continue
+            if looked.lets(data := path.read_bytes(), leaving=True):
+                continue
+            found.append(rel)
+            contents[rel] = file_mark(data)
             if line is not None:
                 lines[rel] = line
         except OSError:
@@ -331,7 +345,7 @@ def _refuse_secrets(source: Path, files: list[str]) -> None:
             "sync_secret_excluded",
             f"These files look like secrets and a published site is public: {shown}. Move them out of the "
             f"folder or list them in {IGNORE_FILE}, then publish again.",
-            safe_details={"paths": found, "lines": lines},
+            safe_details={"paths": found, "lines": lines, "contents": contents},
         )
     if unread:
         shown = ", ".join(unread[:10]) + (f" and {len(unread) - 10} more" if len(unread) > 10 else "")
@@ -341,15 +355,6 @@ def _refuse_secrets(source: Path, files: list[str]) -> None:
             f"{shown}. Close what holds them or list them in {IGNORE_FILE}, then publish again.",
             retryable=True, safe_details={"paths": unread},
         )
-
-
-def _looks_secret(source: Path, rel: str) -> bool:
-    if is_secretish_path(rel) or _secret_name(rel):
-        return True
-    path = source / rel
-    if path.is_symlink():
-        return False  # git carries the link's target text, not the file it points at
-    return file_contains_secret_assignment(path) or file_contains(path, _PRIVATE_KEY_BLOCK)
 
 
 def _secret_name(rel: str) -> bool:

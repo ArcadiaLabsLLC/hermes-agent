@@ -20,7 +20,7 @@ from typing import Any
 
 from agent_runtime.realm_git import changed_files, realm_skills_dir, shown_diff, skill_folder_content
 from agent_runtime.realm_kit import copied_skills, note_person_saved, note_skill_origin, person_saved
-from agent_runtime.realms.membership.skill_share import holds_the_persons_text, package_to_share
+from agent_runtime.realms.membership.skill_share import holds_the_persons_text, package_to_share, refuse_keys
 from agent_runtime.skills import (
     SkillGrantReason, SkillGrantRefused, resolve_skill_pointer, share_refusal, skill_pointer_folder,
 )
@@ -163,6 +163,7 @@ def link_sides(pointer: SkillPointer, realm_id: str) -> LinkSides:
     refusal = share_refusal(pointer.skill, source)
     if refusal is not None:
         raise SkillGrantRefused(SkillGrantReason.SKILL_STAYS_LOCAL, refusal.message, detail=refusal.code)
+    refuse_keys(pointer.skill, source, realm_id)
     return LinkSides(pointer, source, held, target, copy, origin)
 
 

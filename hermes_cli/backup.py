@@ -529,6 +529,7 @@ def run_backup(args) -> bool:
 
 def _run_backup_locked(args, hermes_root: Path) -> bool:
     """Write a full backup while the cross-process backup slot is held."""
+    from agent_runtime.secret_files import kept_files
     from hermes_cli.backup_keep_host import ROUTINES_PAUSED_LINE, routine_stores, write_paused_routines
     out_path = _resolve_backup_output_path(args.output)
     scan_started = time.monotonic()
@@ -579,6 +580,8 @@ def _run_backup_locked(args, hermes_root: Path) -> bool:
           f"  Original:    {_format_size(total_bytes)}\n"
           f"  Compressed:  {_format_size(zip_size)}\n"
           f"  Time:        {elapsed:.1f}s")
+    if kept_files.holds_keys(files_to_add):
+        print(f"\n  {kept_files.KEYS_INSIDE_LINE}")
     if external_to_add:
         print(f"\n  Included {len(external_to_add)} memory-provider file(s) stored outside {display_hermes_home()}.")
     if skipped_external:

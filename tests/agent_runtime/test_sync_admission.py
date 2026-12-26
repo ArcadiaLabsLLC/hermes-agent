@@ -134,7 +134,7 @@ def _synced(folder):
 
 def _published(folder):
     with pytest.raises(realm_kit.RealmSyncError) as refused:
-        push._refuse_secrets(folder, sorted(file.name for file in folder.iterdir()))
+        push._refuse_secrets(folder, sorted(file.name for file in folder.iterdir()), "realm-1")
     return refused.value.code, str(refused.value)
 
 

@@ -76,7 +76,7 @@ reader, owner ruling); its publisher republishes in the current layout.
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Collection
 from dataclasses import dataclass, field
 from enum import Enum
 from pathlib import Path
@@ -84,6 +84,7 @@ from typing import Any
 
 from agent_runtime.realm_kit import profile_artifact_baseline_path
 from agent_runtime.agents import shipped_profile_tokens
+from agent_runtime.realm_git import team_marks
 from agent_runtime.realm_kit import PROFILE_FILES_ROOT, classify_destination, content_hash, entity_key, split_entity_key
 from agent_runtime.store import read_sync_baseline, write_sync_baseline
 from agent_runtime.vocabulary import REASON_CONVERGED, PullAction, classify_three_way_pull
@@ -125,7 +126,9 @@ class RemoteProfileFile:
         return content_hash(self.data)
 
 
-def _profile_file_content_refusal(kind: str, dest: str, data: bytes) -> tuple[str, str] | None:
+def _profile_file_content_refusal(
+    kind: str, dest: str, data: bytes, vouched: Collection[str],
+) -> tuple[str, str] | None:
     """Admit shared profile content, including immutable agent portrait bytes."""
     import base64
 
@@ -133,7 +136,7 @@ def _profile_file_content_refusal(kind: str, dest: str, data: bytes) -> tuple[st
     from agent_runtime.agents import ProfileAvatarRefused, portrait_png
     from agent_runtime.realm_kit import content_refusal
 
-    found = content_refusal(data)
+    found = None if content_hash(data) in vouched else content_refusal(data)
     if found is not None or kind != "profile_portrait":
         return found
     try:
@@ -145,7 +148,7 @@ def _profile_file_content_refusal(kind: str, dest: str, data: bytes) -> tuple[st
     return "invalid_portrait", "Portrait bytes must match their bounded PNG content identity."
 
 
-def _admit_remote_file(profile: str, dest: str, source_path: Path):
+def _admit_remote_file(profile: str, dest: str, source_path: Path, vouched: Collection[str]):
     """One published file through the guarded door: a :class:`RemoteProfileFile`, or the ``Refusal`` that stops it."""
 
     from agent_runtime.realm_kit import Refusal, path_refusal
@@ -161,7 +164,7 @@ def _admit_remote_file(profile: str, dest: str, source_path: Path):
         data = source_path.read_bytes()
     except OSError as exc:
         return Refusal(key, "unreadable_artifact", f"could not read published file: {exc}")
-    found = _profile_file_content_refusal(kind, dest, data)
+    found = _profile_file_content_refusal(kind, dest, data, vouched)
     if found is not None:
         return Refusal(key, *found)
     return RemoteProfileFile(key=key, profile=profile, destination=dest, kind=kind, data=data)
@@ -191,9 +194,10 @@ def read_remote_profile_files(
     entries: dict[str, RemoteProfileFile] = {}
     refusals: list[Refusal] = []
     collisions: set[str] = set()
+    vouched = team_marks(Path(subtree))
     for profile_dir in profile_dirs:
         for source in sorted(p for p in profile_dir.rglob("*") if p.is_file()):
-            admitted = _admit_remote_file(profile_dir.name, source.relative_to(profile_dir).as_posix(), source)
+            admitted = _admit_remote_file(profile_dir.name, source.relative_to(profile_dir).as_posix(), source, vouched)
             if isinstance(admitted, Refusal):
                 refusals.append(admitted)
             elif admitted.key not in entries:

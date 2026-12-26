@@ -860,6 +860,16 @@ left out. Anything that looks like a secret refuses the whole push, `sync_secret
 Every file is checked whatever its size, and one that cannot be read refuses it too, `sync_file_unreadable`;
 both name the files in `paths`.
 
+**A refusal over what is in a file** (`sync_secret_excluded` of a publish, a pull or a website, `skill_stays_local` of a
+shared skill) marks each file as it is now in `contents` (`{path: mark}`); a file refused for its name has no mark. When
+the person looked at it and says it holds no password or key,
+`runtime.realm.files.looked {realm_id, place: "realm" | "website", files: {path: mark}}` lets it pass for that realm and
+place until it changes (`realm_git/looked_files.py`). Only this computer's own Eternia may say so; there is no command
+for it. The publish lists such files in the realm's `manifest.json` (`looked_at`), so the team's computers take them.
+
+A pull does not stop over a key in a file the team has already: its answer lists them in `files_with_keys`
+(`[{path, line, content}]`), without what is in them.
+
 ### Moving and putting away
 
 - **`runtime.workspace.use`, `runtime.realm.use`** move this machine's active pointers. A newer choice that

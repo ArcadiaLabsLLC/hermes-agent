@@ -17,6 +17,8 @@ Modules, lowest first:
   the merge of the remote, the clone's state, revert's reset and folder restore.
 - ``guards``: install-local HMAC review stamps over realm state, so an operation refuses when what was reviewed
   changed.
+- ``looked_files``: the files a person said hold no password or key, for one realm and as they were then, and the
+  realm's own list of them.
 - ``git_binary``: the git program's answers to the git port: runs each step's argv and parses git's text.
 - ``git_redaction``: makes a git step's error text safe: scrubs config values, secrets and home paths.
 - ``git_dulwich``: the pure-Python git's answers to the git port for a device with no git program, starting no
@@ -47,9 +49,15 @@ __layer__ = "stores"
 
 _LAZY_EXPORTS: dict[str, str] = {
     "AdoptRefused": "agent_runtime.realm_git.git_remote_adopt",
+    "LookedFiles": "agent_runtime.realm_git.looked_files",
     "PushOutcome": "agent_runtime.realm_git.git_port",
     "SHOWN_FILES": "agent_runtime.realm_git.path_diff",
     "SyncGitBackend": "agent_runtime.realm_git.git_plumbing",
+    "file_mark": "agent_runtime.realm_git.looked_files",
+    "note_looked": "agent_runtime.realm_git.looked_files",
+    "team_marks": "agent_runtime.realm_git.looked_files",
+    "tell_the_team": "agent_runtime.realm_git.looked_files",
+    "WEBSITE": "agent_runtime.realm_git.looked_files",
     "_credential_git_config": "agent_runtime.realm_git.git_program",
     "_git_state": "agent_runtime.realm_git.git_plumbing",
     "_has_remote": "agent_runtime.realm_git.git_plumbing",

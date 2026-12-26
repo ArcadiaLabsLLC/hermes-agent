@@ -26,20 +26,21 @@ from agent_runtime.realm_membership import _authorize
 from agent_runtime.realm_git import _git_state, _has_remote, sync_git
 from agent_runtime.realm_sync.sync_repo import _ensure_sync_repo
 from agent_runtime.realm_sync.first_pull import pull_team_copy
-from agent_runtime.realm_git import _realm_subtree
+from agent_runtime.realm_git import LookedFiles, _realm_subtree
 from agent_runtime.realm_sync.persona_artifacts import _artifacts_from_subtree
 from agent_runtime.realm_sync.artifacts import skill_folder_artifacts
 from agent_runtime.realm_sync.sidecar import _append_realm_sync_event, _sync_result, _timestamp_file, _write_sync_sidecar
 from agent_runtime.realm_sync.own_skills import kept_skills
 from agent_runtime.realm_sync.record_merge import held_record_keys
 from agent_runtime.realm_sync.pull_overwrite import _overwrite_generic_families
-from agent_runtime.realm_sync.secret_scan import _assert_no_secret_artifacts
+from agent_runtime.realm_sync.secret_scan import _assert_no_secret_artifacts, files_with_keys
 from agent_runtime.realm_sync.pull_accounting import _apply_workspace_tombstones, _pull_accounting
 
 __layer__ = "lanes"
 __all__ = [
     "ARTIFACTS_UPDATED_KEY",
     "DROPPED_LOCAL_CHANGES_KEY",
+    "FILES_WITH_KEYS_KEY",
     "PULL_APPLIERS",
     "PullApplier",
     "_PullRun",
@@ -68,6 +69,10 @@ ARTIFACTS_UPDATED_KEY = "artifacts_updated"
 #: as any other pull's is (an edit meeting a delete is a HOLD), so this says what the clone gave up, never
 #: that the store did.
 DROPPED_LOCAL_CHANGES_KEY = "dropped_local_changes"
+
+#: The pull envelope's list of the files the team holds that look like they hold a password or a key
+#: (``secret_scan.files_with_keys``): a pull does not stop over them, so it says so.
+FILES_WITH_KEYS_KEY = "files_with_keys"
 
 
 @realm_write_lock()
@@ -111,7 +116,8 @@ def _pull_realm_sync(realm, repo: Path, *, dry_run: bool, credential, operation=
     artifacts = _artifacts_from_subtree(subtree)
     # The skills folder has no destination (the folder is their home), so its files are scanned beside the
     # artifacts: a pulled skill holding a secret refuses the pull as any pulled artifact does.
-    _assert_no_secret_artifacts([*artifacts, *skill_folder_artifacts(subtree)])
+    looked = LookedFiles(realm.id, subtree=subtree)
+    _assert_no_secret_artifacts([*artifacts, *skill_folder_artifacts(subtree)], looked=looked)
     if dry_run:
         from .pull_receipt import last_pull
         from agent_runtime.realm_git import sync_repo_path
@@ -147,6 +153,7 @@ def _pull_realm_sync(realm, repo: Path, *, dry_run: bool, credential, operation=
     # MUTATION: answer [] and test_a_committed_edit_meeting_a_teammates_delete_takes_the_team_copy reddens.
     result[DROPPED_LOCAL_CHANGES_KEY] = _subtree_relative(dropped, repo=repo, subtree=subtree)
     result["kept_skills"] = kept_skills(realm.id)
+    result[FILES_WITH_KEYS_KEY] = files_with_keys(subtree, looked)
     # The workspace and realm records a pull held: changed here and by the team (``record_merge``).
     result["records_held"] = held_record_keys(run.realm.id)
     from .pull_receipt import finish

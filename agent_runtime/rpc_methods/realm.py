@@ -92,6 +92,25 @@ def _publishing_push(p: dict) -> dict:
                                  dry_run=_param_flag(p, "dry_run"), confirmed_paths=confirmed_paths)
 
 
+def _files_looked(p: dict) -> dict:
+    """The person looked at ``files`` (``{path: content}``, as a refusal's ``contents`` or a pull's ``files_with_keys``
+    named them) and says they hold no password or key: what leaves for ``place`` (``realm`` | ``website``) of
+    ``realm_id`` no longer stops over them, as they are now. This computer's console alone
+    (``LOCAL_CONSOLE_METHODS``), and no command has it."""
+    from agent_runtime.realm_git import note_looked
+    from agent_runtime.store import RealmStore
+
+    realm, files = RealmStore().get(_realm(p)), p.get("files")
+    if set(p) - _FILES_LOOKED_PARAMS or not isinstance(files, dict) or any(
+            not isinstance(text, str) for pair in files.items() for text in pair):
+        raise _Refused("invalid_request", "files must map each path to its content mark.")
+    note_looked(realm.id, _param_text(p, "place", required=True), files)
+    return {"realm_id": realm.id, "looked_at": len(files)}
+
+
+_FILES_LOOKED_PARAMS = {"realm_id", "place", "files", "client_scope"}
+
+
 def _occurred_at(p: dict):
     """``occurred_at`` as an aware datetime (a naive one is read as UTC), or None when absent."""
     from datetime import datetime
@@ -129,6 +148,7 @@ REALM_LANE_ONLY_METHODS: dict[str, Callable[[dict], dict]] = {
     "runtime.realm.revoked": partial(_request, "revoked"),
     # RT-REALM-PUBLISHING-PUSHES-A-FOLDER: a method only (every new write verb is one; no argv twin).
     "runtime.realm.publishing.push": _publishing_push,
+    "runtime.realm.files.looked": _files_looked,
 }
 
 
@@ -289,7 +309,7 @@ def _register(name: str, body: Callable[[dict], dict]) -> None:
     def _handler(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
         def _answer() -> dict:
             with _REALM_VERB_LOCK:
-                call = partial(body, context=context) if body is not _publishing_push else body
+                call = partial(body, context=context) if body not in (_publishing_push, _files_looked) else body
                 return ok(rid, call(_params(params)))
 
         return defer_or_inline(rid, name, context, _answer)

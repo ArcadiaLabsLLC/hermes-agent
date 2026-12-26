@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 import logging
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Collection, Mapping
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Final
 
@@ -22,7 +22,7 @@ from agent_runtime.realm_membership import host_refusal_reported
 from agent_runtime.realm_membership import _authorize
 from agent_runtime.realm_git import _git_state, _has_remote, _refresh_remote_tracking, sync_git
 from agent_runtime.realm_sync.sync_repo import _ensure_sync_repo
-from agent_runtime.realm_git import _realm_subtree
+from agent_runtime.realm_git import LookedFiles, _realm_subtree, team_marks, tell_the_team
 from agent_runtime.realm_git import PushOutcome
 from agent_runtime.realm_sync.persona_artifacts import (
     _assert_no_raw_profile_config,
@@ -155,7 +155,8 @@ def _checked_publish(realm, repo: Path, git: dict[str, Any], *, dry_run: bool, c
     # Asked of what git has not committed, not only of what differs from the folder: a publish that broke off wrote there.
     uncommitted = _uncommitted_files(repo, subtree.relative_to(repo).as_posix())
     # MUTATION: leave ``uncommitted`` out and test_a_key_a_broken_off_publish_left_in_the_folder_stays_here reddens.
-    _assert_no_secret_artifacts(artifacts, leaving=new_to_the_team(artifacts, subtree) | uncommitted)
+    looked = LookedFiles(realm.id, subtree=subtree)
+    _assert_no_secret_artifacts(artifacts, leaving=new_to_the_team(artifacts, subtree) | uncommitted, looked=looked)
     _assert_no_raw_profile_config(artifacts)
     _assert_portable_artifacts(artifacts)
     # The realm's skills are not artifacts: they live in its skills folder and are committed in place
@@ -163,7 +164,7 @@ def _checked_publish(realm, repo: Path, git: dict[str, Any], *, dry_run: bool, c
     # them, so a skill file holding a secret refuses the publish before anything is committed.
     # MUTATION: drop this scan and test_publish_secret_candidate_hard_fails reddens.
     # MUTATION: ask for every file and test_a_file_the_team_already_has_stops_nobody reddens.
-    _assert_no_secret_artifacts(skill_folder_artifacts(subtree), leaving=uncommitted)
+    _assert_no_secret_artifacts(skill_folder_artifacts(subtree), leaving=uncommitted, looked=looked)
     # MUTATION: answer [] here and test_a_change_nobody_is_known_for_waits reddens.
     held = skills_to_ask_about(realm.id, contents, agent_skills or {})
     if dry_run:
@@ -185,7 +186,7 @@ def _checked_publish(realm, repo: Path, git: dict[str, Any], *, dry_run: bool, c
     written = keep_team_fields(realm.id, written)
     changed, changed_paths = _stage_commit_and_push(
         realm, repo=repo, subtree=subtree, artifacts=written, credential=credential,
-        held=held, contents=contents,
+        held=held, contents=contents, looked=looked.used,
     )
     # A commit with no remote is no publish to tell of; a pull still asks for it (``published_before``).
     _write_timestamp(repo, "last_publish.txt" if _has_remote(repo) else "last_local_publish.txt")
@@ -232,6 +233,7 @@ def _stage_commit_and_push(
     credential: RealmSyncCredential | None,
     held: list[str],
     contents: Mapping[str, str | None],
+    looked: Collection[str] = (),
 ) -> tuple[bool, list[str]]:
     """Rewrite the realm subtree when its canonical bytes changed, then commit and
     push. Returns whether a commit was made, and the subtree-relative paths whose
@@ -240,7 +242,8 @@ def _stage_commit_and_push(
     The skills folder (``<subtree>/skills``) is never rewritten: it is where the realm's skills live, edited
     in place, so what changed there is git's own answer (:func:`_skill_folder_changes`) and the commit
     carries it, a deleted skill folder included (RT-PKG-AN-AGENTS-SKILLS-POINT-AT-WHERE-EACH-SKILL-LIVES). The
-    skills in ``held`` are left as they are: the commit names every other changed place of the subtree."""
+    skills in ``held`` are left as they are: the commit names every other changed place of the subtree. ``looked``: the
+    marks of the files sent on a member's word, added to the realm's own list."""
 
     subtree_rel = f"realms/{roots.safe_path_token(realm.id)}"
     desired = _desired_bytes(artifacts)
@@ -267,6 +270,7 @@ def _stage_commit_and_push(
         add_paths.append(".gitattributes")
     git = sync_git(repo)
     gitattributes_pending = ".gitattributes" in add_paths and bool(git.changed([".gitattributes"]))
+    listed = team_marks(subtree).union(looked)
     if content_changed:
         clear_subtree_but_skills(subtree)
         for artifact in artifacts:
@@ -274,7 +278,8 @@ def _stage_commit_and_push(
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_bytes(desired[artifact.relative_path.replace("\\", "/")])
         _write_sync_metadata(subtree, realm=realm, artifacts=artifacts)
-    if not (content_changed or skill_changes or gitattributes_pending):
+    told = tell_the_team(subtree, listed)
+    if not (content_changed or skill_changes or gitattributes_pending or told):
         # Nothing new to commit is not "nothing to push": the loser of a publish race keeps its
         # own commit, and its pull merges it (RT-REALM-PUBLISH-RACE-SAYS-UNREACHABLE) — the store
         # then matches the subtree, so the next publish has no new bytes, and before this push it

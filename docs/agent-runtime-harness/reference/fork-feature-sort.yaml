@@ -172,6 +172,7 @@ sorts:
       - agent_runtime/realms/membership/realm_sharing.py
       - agent_runtime/realms/membership/requests.py
       - agent_runtime/realm_git/guards.py
+      - agent_runtime/realm_git/looked_files.py
       - agent_runtime/realm_sync/holds.py
       - agent_runtime/realm_sync/journal.py
       - agent_runtime/realm_sync/preview.py

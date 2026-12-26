@@ -112,7 +112,7 @@ def test_no_key_leaves_with_a_publish(tmp_path):
 
     path = "store/profile_files/qa/SOUL.md"
     assert refused.value.code == "sync_secret_excluded" and f"{path} (line 2)" in str(refused.value)
-    assert refused.value.safe_details == {"paths": [path], "lines": {path: 2}}
+    assert (refused.value.safe_details["paths"], refused.value.safe_details["lines"]) == ([path], {path: 2})
     assert MADE not in str(refused.value) + _pushed(tmp_path)
 
     (home / "SOUL.md").write_text("You are kind.\n", encoding="utf-8")
@@ -228,7 +228,7 @@ def test_a_new_empty_repository_gets_no_old_key(tmp_path):
 
 
 def test_a_package_with_a_key_is_not_shared_and_names_the_line(tmp_path):
-    """KILLING MUTATION: skip ``package_key_place`` in ``skill_share_plan`` -> the share answers a result, red."""
+    """KILLING MUTATION: skip ``refuse_keys`` in ``skill_share_plan`` -> the share answers a result, red."""
     realm, repo = _realm_with_remote(tmp_path)
     (_skill(get_shared_skills_dir(), "review", "mine").parent / "notes.md").write_text(
         "one\n" + KEYS["after export"] + "\n", encoding="utf-8")
@@ -247,5 +247,5 @@ def test_no_key_goes_up_with_a_site(tmp_path, remote, asks):
     with pytest.raises(RealmSyncError) as refused:
         publish_folder(REALM, str(folder), credential=RealmSyncCredential.parse(_payload(remote)),
                        confirmed_paths=["app.js", "index.html"])
-    assert refused.value.safe_details == {"paths": ["app.js"], "lines": {"app.js": 2}}
+    assert (refused.value.safe_details["paths"], refused.value.safe_details["lines"]) == (["app.js"], {"app.js": 2})
     assert MADE not in str(refused.value) and not _git_in(remote, "for-each-ref").stdout
