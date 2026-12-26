@@ -444,6 +444,14 @@ def test_no_bot_without_its_guard(desk, monkeypatch):
     assert not desk.connected() and desk.app.methods().count("getMe") == polls
 
 
+def test_the_default_home_has_no_bot():
+    """Its folder is ``.hermes``, no profile's name; every home of a gateway is asked before its profiles are served."""
+    from agent_runtime.messaging.platforms import bots
+    from gateway.config import Platform
+
+    assert bots.read_bot(".hermes", Platform.TELEGRAM) is None and not bots.admits("../neko", Platform.TELEGRAM, OWNER, "dm")
+
+
 def test_an_owner_whose_guard_does_not_fit_connects_nothing_and_says_so(monkeypatch):
     from agent_runtime.messaging.platforms import guard
     from gateway import run_sessions_only

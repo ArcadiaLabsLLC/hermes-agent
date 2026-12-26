@@ -31,14 +31,22 @@ _NEW = {"people": {}, "refused": {}}
 _SWITCHES = ("on", "keep_answering")
 
 
+def _is_a_name(profile: str) -> bool:
+    return bool(profile) and roots.safe_path_token(profile) == profile
+
+
 def _path(profile: str, platform: Platform) -> Path:
-    if not profile or roots.safe_path_token(profile) != profile:
+    if not _is_a_name(profile):
         raise MessagingRefused(Reason.INVALID, "profile")
     return messaging_bots_dir() / f"{profile}.{platform.value}.json"
 
 
 def read_bot(profile: str, platform: Platform) -> dict[str, Any] | None:
-    """The bot's record; None when there is none, or it does not read."""
+    """The bot's record; None when there is none, or it does not read. A folder whose name is no profile's, as the
+    default home ``.hermes``, has none."""
+    # MUTATION: let it raise and test_the_default_home_has_no_bot reddens; a gateway of several profiles starts none.
+    if not _is_a_name(profile):
+        return None
     bot = read_json_dict(_path(profile, platform))
     whole = bot is not None and all(isinstance(bot.get(key), type(new)) for key, new in _NEW.items()) and "client_scope" in bot
     return bot if whole else None
