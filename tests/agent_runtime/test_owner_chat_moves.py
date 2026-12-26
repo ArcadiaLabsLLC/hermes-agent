@@ -141,6 +141,11 @@ def test_a_deleted_chats_own_folder_goes_when_the_client_says_so(persona_turns, 
     # The agent of the chat is gone: its chat is still the person's to delete.
     PersonaInstanceStore().retire(chat["persona_instance_id"], reason="removed")
     assert chat["persona_instance_id"] not in {copy.id for copy in PersonaInstanceStore().scan_all().instances}
+    async def readable():
+        rpc, _ = await authority.client()
+        return await rpc("plugin.eternia-harness.chat_owner.readable", session_ids=[asked], client_scope=MINE)
+
+    assert authority.run(readable())["session_ids"] == [asked]  # what Eternia asks before it deletes
     assert authority.run(delete(asked, {"chat_files": "delete"}))["chat_files"] == "deleted"
     assert not folder.exists() and not before_the_short_names.exists()
     assert (another / "notes" / "draft.md").is_file()
