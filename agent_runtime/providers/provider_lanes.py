@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import Optional
 
+from .login_catalog import NOT_OFFERED
 from .provider_access import (
     HIDDEN_LANES,
     READINESS_AUTH_FAILED,
@@ -122,12 +123,13 @@ def provider_lanes(payload: dict, active_id: Optional[str]) -> list[dict]:
         seen.add(lane_id)
         descriptor = catalog.get(lane_id, {})
         methods = descriptor.get("browser_login_methods", [])
-        accepts_key = bool(descriptor.get("key_var")) or lane_id.startswith("custom:")
+        offered = lane_id not in NOT_OFFERED
+        accepts_key = offered and bool(descriptor.get("key_var")) or lane_id.startswith("custom:")
         logged_in = bool(logins.get(lane_id, {}).get("logged_in"))
         pool = pools.get(lane_id, {})
         credentials = pool.get("credentials", [])
         account = any(c["kind"] == "account" for c in credentials)
-        kind = ("account" if methods or account or logged_in else "api_key" if accepts_key else "external")
+        kind = ("account" if methods or account or logged_in else "api_key" if accepts_key or not offered else "external")
         lanes.append({
             "id": lane_id,
             "name": descriptor.get("name") or name or lane_id,
@@ -135,10 +137,9 @@ def provider_lanes(payload: dict, active_id: Optional[str]) -> list[dict]:
             "kind": kind,
             "sign_in_methods": methods,
             "accepts_key": accepts_key,
-            "key_modes": descriptor.get("auth_modes", []),
             "can_sign_out": account or logged_in,
             "account_available": logins.get(lane_id, {}).get("logged_in"),
-            "add_on": add_ons.get(lane_id),
+            "add_on": add_ons.get(lane_id) if offered else None,
             "spends": _spends(pool.get("credential_source")),
             "origin": origin,
             "readiness": readiness,
@@ -154,5 +155,8 @@ def provider_lanes(payload: dict, active_id: Optional[str]) -> list[dict]:
         picker = (catalog.get(login["id"]) or {}).get("model_picker")
         _add(login["id"], "login", login_readiness(login["logged_in"], picker), None, login.get("name"))
     for row in catalog.values():
+        # MUTATION: drop this and test_azure_is_not_offered lists it with nothing saved.
+        if row["id"] in NOT_OFFERED and row["id"] != active_id:
+            continue
         _add(row["id"], "catalog", READINESS_NOT_CONNECTED, None, row.get("name"))
     return lanes

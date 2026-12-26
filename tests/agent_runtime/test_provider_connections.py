@@ -49,27 +49,35 @@ def spent(monkeypatch, tmp_path):
 
 
 def test_catalogue_offers_and_console_methods(sdks):
-    """Kill a read-tier write, lost method, default kind, missing key mode or dropped SDK condition."""
+    """Kill a read-tier write, lost method or default kind."""
     for verb in ("reset", "credential.remove"):
         assert method_tier("runtime.provider." + verb) == "console"
     sdks({("azure-foundry", "entra_id"): ["azure-identity"]})
     result = _call("list")["result"]
     lanes = {row["id"]: row for row in result["lanes"]}
-    assert set(lanes) == {row["id"] for row in result["catalog"]} - {"claude-code", "commandcode-anthropic"}
+    assert set(lanes) == {row["id"] for row in result["catalog"]} - {"claude-code", "commandcode-anthropic", "azure-foundry"}
     for lane in lanes.values():
-        assert {"status", "kind", "sign_in_methods", "accepts_key", "key_modes", "add_on", "spends"} <= lane.keys()
+        assert {"status", "kind", "sign_in_methods", "accepts_key", "add_on", "spends"} <= lane.keys()
     assert lanes["openai-codex"]["sign_in_methods"] == ["browser", "device_code"]
     assert lanes["anthropic"]["sign_in_methods"] == ["paste_code"]
     assert lanes["anthropic"]["kind"] == "account" and lanes["anthropic"]["accepts_key"]
     assert lanes["bedrock"]["kind"] == "external"
-    azure = lanes["azure-foundry"]
-    assert azure["kind"] == "api_key" and azure["status"] == "not_connected"
-    assert [(mode["id"], mode["needs_key"]) for mode in azure["key_modes"]] == [
-        ("api_key", True), ("entra_id", False)]
-    assert azure["add_on"] == {"kind": "sdk", "extra": "azure-identity", "missing": ["azure-identity"],
-                               "needed_when": {"auth_mode": "entra_id"}, "phase": "needed",
-                               "installable": True, "pack": None, "size_bytes": None}
-    assert azure["spends"] is None
+
+
+def test_azure_is_not_offered_and_a_saved_key_can_only_be_removed(sdks):
+    """MUTATION: list it from the catalog, or let its lane take a key, and this reddens."""
+    sdks({("azure-foundry", "entra_id"): ["azure-identity"]})
+    assert "azure-foundry" not in {row["id"] for row in _call("list")["result"]["lanes"]}
+    (get_hermes_home() / "auth.json").write_text(json.dumps({"version": 1, "providers": {}, "credential_pool": {
+        "azure-foundry": [{"id": "saved", "source": "manual", "label": "mine", "priority": 0, "auth_type": "api_key",
+                           "access_token": SECRET}]}}), encoding="utf-8")
+    result = _call("list")["result"]
+    lane = next(row for row in result["lanes"] if row["id"] == "azure-foundry")
+    assert (lane["kind"], lane["accepts_key"], lane["add_on"], lane["sign_in_methods"]) == ("api_key", False, None, [])
+    pool = next(row for row in result["providers"] if row["id"] == "azure-foundry")
+    assert [row["removable"] for row in pool["credentials"]] == [True]
+    assert _call("credential.remove", provider="azure-foundry", credential="saved")["result"]["removed"]
+    assert "azure-foundry" not in {row["id"] for row in _call("list")["result"]["lanes"]}
 
 
 def test_only_the_matching_pack_reports_download_bytes(bundled, sdks):
