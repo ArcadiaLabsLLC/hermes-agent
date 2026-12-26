@@ -4437,7 +4437,8 @@ def run_gateway(verbose: int = 0, quiet: bool = False, replace: bool = False, fo
         breakaway=_breakaway, absorb_windows_console_controls=_absorb,
     )
     try:
-        _emit_gateway_home_receipt(_exit_diag)
+        from agent_runtime.secret_files import secret_files as _host_secrets  # fork seam: the key file may be kept in the system store
+        _emit_gateway_home_receipt(_exit_diag, _host_secrets.view)
     except Exception:
         pass
     _atexit.register(lambda: _exit_diag("atexit.hook", sys_exc=repr(sys.exc_info())))

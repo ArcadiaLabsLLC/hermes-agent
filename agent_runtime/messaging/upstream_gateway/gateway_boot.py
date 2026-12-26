@@ -85,8 +85,9 @@ def posix_uid_or_zero() -> int:
     return int(getuid()) if callable(getuid) else 0
 
 
-def emit_gateway_home_receipt(emit_diag) -> dict:
-    """Build and emit this boot's home-resolution receipt. Returns the receipt.
+def emit_gateway_home_receipt(emit_diag, key_file=lambda path: path) -> dict:
+    """Build and emit this boot's home-resolution receipt. Returns the receipt. *key_file* reads the ``.env`` where the
+    system store keeps it (``secret_files.view``).
 
     Split out of :func:`run_gateway` so it is testable without booting a
     gateway — ``run_gateway`` guards a live process and cannot be called in a
@@ -98,7 +99,7 @@ def emit_gateway_home_receipt(emit_diag) -> dict:
     receipt = build_gateway_home_receipt(
         hermes_home=home,
         resolution=os.environ.get(RESOLUTION_ENV_VAR) or RESOLUTION_DEFAULT,
-        env_keys=env_key_names(home / ".env"),
+        env_keys=env_key_names(key_file(home / ".env")),
     )
     emit_diag("gateway.home_resolution", **receipt)
     _gw().logger.info("Gateway home resolution: %s", receipt["summary"])

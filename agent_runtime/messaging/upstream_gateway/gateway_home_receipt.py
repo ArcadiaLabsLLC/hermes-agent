@@ -92,10 +92,8 @@ def env_key_names(env_path: Path) -> list[str]:
     lines yield nothing. A missing or unreadable file yields ``[]`` — a receipt
     that cannot be produced must not take the gateway down with it.
     """
-    from agent_runtime.secret_files import secret_files
-
     try:
-        text = secret_files.view(env_path).read_text(encoding="utf-8-sig", errors="replace")
+        text = env_path.read_text(encoding="utf-8-sig", errors="replace")
     except OSError:
         return []
     names: list[str] = []

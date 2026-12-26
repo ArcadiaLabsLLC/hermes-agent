@@ -9,7 +9,7 @@ Gives an agent its own bot on a chat app such as Telegram, and keeps the fork's 
 - **platforms** (An agent's own bot): Keeps whose a bot is and who may write to it, stands guard in front of upstream's gateway that connects it, and answers the runtime.messaging calls.
 - **upstream_gateway** (Upstream's messaging gateway, fork side): What an external gateway's channel credential may reach and when, which home a gateway booted under, and the hermes gateway command's fork half.
 
-Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 13 / 1,615; not sorted yet 2 / 171.
+Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 13 / 1,614; not sorted yet 2 / 171.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.messaging.bot.add`: hermes-connection
@@ -25,9 +25,9 @@ Calls it serves, with the Eternia entries that make each (`eternia-callers.json`
 
 Extraction: done (`RT-PKG-MESSAGING-PLATFORMS-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 22 of the [extraction order](../fork-feature-map.md#extraction-order).
 
-- Waits on: agents, chat-binding, chat-turn, chats, install-roots, observability, secret-files, store, turn-requests, turn-run, upstream-doors, vocabulary, work.
+- Waits on: agents, chat-binding, chat-turn, chats, install-roots, observability, store, turn-requests, turn-run, upstream-doors, vocabulary, work.
 - Waited on by: harness-cli, hermes-install, peer-calls, rpc-methods, serve, serve-methods.
-- Uses (links): vocabulary (15), install-roots (7), chats (5), agents (3), turn-requests (3), work (3), chat-binding (1), chat-turn (1), observability (1), secret-files (1), store (1), turn-run (1), upstream-doors (1).
+- Uses (links): vocabulary (15), install-roots (7), chats (5), agents (3), turn-requests (3), work (3), chat-binding (1), chat-turn (1), observability (1), store (1), turn-run (1), upstream-doors (1).
 - Used by (links): rpc-methods (6), hermes-install (3), harness-cli (2), serve (2), peer-calls (1), serve-methods (1).
 
 ### Upward edges it owns
@@ -52,6 +52,6 @@ Each file's job is its line in its package's docstring (`scripts/fork_feature_jo
 | `agent_runtime/messaging/platforms/verbs.py` | the messaging verbs the serve's ``runtime.messaging.*`` methods run, with each verb's tier. | platforms | 210 | good | move whole | The messaging verbs table, refusing with typed reasons; the runtime.messaging.* methods over it live in rpc_methods/messaging.py. |  |  |
 | `agent_runtime/messaging/upstream_gateway/__init__.py` |  | upstream_gateway | 12 | good | move whole | An agent's own bot (its record, the guard and gate in front of upstream's gateway, its chats) and the gateway channel/home-receipt code with live callers; one job each. |  |  |
 | `agent_runtime/messaging/upstream_gateway/channel_turns.py` | an external gateway's message as one turn on the session owner, and what it hears of it. | upstream_gateway | 138 | not sorted yet |  |  |  |  |
-| `agent_runtime/messaging/upstream_gateway/gateway_boot.py` | the ``hermes gateway`` command's fork half: the interpreter a persisted launcher names, the uid guard, the boot's home receipt and the profile argument a gateway child carries. | upstream_gateway | 140 | good | move whole | The hermes gateway command's fork half (the launcher's interpreter, the uid guard, the boot receipt, a child's profile argument); its venv lookup is upstream's project_venv_dir (folded from the recorded parallel of _pm_runtime_venv_dir), keeping only the refuse-rather-than-guess rule. |  |  |
+| `agent_runtime/messaging/upstream_gateway/gateway_boot.py` | the ``hermes gateway`` command's fork half: the interpreter a persisted launcher names, the uid guard, the boot's home receipt and the profile argument a gateway child carries. | upstream_gateway | 141 | good | move whole | The hermes gateway command's fork half (the launcher's interpreter, the uid guard, the boot receipt, a child's profile argument); its venv lookup is upstream's project_venv_dir (folded from the recorded parallel of _pm_runtime_venv_dir), keeping only the refuse-rather-than-guess rule. |  |  |
 | `agent_runtime/messaging/upstream_gateway/gateway_channel.py` | what an external gateway's ``channel`` credential may reach, and when. | upstream_gateway | 123 | good | move whole | An agent's own bot (its record, the guard and gate in front of upstream's gateway, its chats) and the gateway channel/home-receipt code with live callers; one job each. |  |  |
-| `agent_runtime/messaging/upstream_gateway/gateway_home_receipt.py` | the typed receipt of which HERMES_HOME a gateway booted under, and why. | upstream_gateway | 233 | good | move whole | An agent's own bot (its record, the guard and gate in front of upstream's gateway, its chats) and the gateway channel/home-receipt code with live callers; one job each. |  |  |
+| `agent_runtime/messaging/upstream_gateway/gateway_home_receipt.py` | the typed receipt of which HERMES_HOME a gateway booted under, and why. | upstream_gateway | 231 | good | move whole | An agent's own bot (its record, the guard and gate in front of upstream's gateway, its chats) and the gateway channel/home-receipt code with live callers; one job each. |  |  |
