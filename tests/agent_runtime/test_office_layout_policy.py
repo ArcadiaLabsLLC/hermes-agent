@@ -115,7 +115,7 @@ def test_the_case_list_is_not_empty_and_names_the_shapes_S1_requires():
         "desk_lane_offset",
         "off_lattice_item_blocks_its_nearest_slot",
         "boundary_item_at_exact_radius",
-        "pigeonhole_200_occupied",
+        "a_full_right_half_goes_on_to_the_left",
         "blank_folder_falls_back_to_kind",
     } <= set(names), names
 
@@ -199,17 +199,13 @@ def test_moving_a_constant_moves_at_least_one_case(constant, monkeypatch):
     sweep that moved nothing because the harness itself was broken reds as a
     broken harness rather than as a satisfied gate.
 
-    ``ROWS_PER_COLUMN`` is perturbed by a whole row and the rest by a distance
+    ``ROWS_PER_COLUMN`` is perturbed by a whole row less (a sixth would stand off the floor and is never taken) and the rest by a distance
     well above the fixture's ``1e-4`` tolerance: a perturbation smaller than the
     tolerance would be invisible by construction and would make this test
     vacuous for the constant it is least able to check.
 
     KILLING MUTATION: delete ``boundary_item_at_exact_radius`` from the case
-    file and the ``occupancy_radius`` parametrization reds — measured, that case
-    is the ONLY one of the thirteen whose slot moves when the radius does. The
-    margins vary widely and were measured rather than assumed: origin_x /
-    origin_y move 13 cases, row_spacing 9, desk_lane_offset 3, column_spacing
-    and rows_per_column 2 each, occupancy_radius 1.
+    file and the ``occupancy_radius`` parametrization reds.
     """
 
     cases = _fixture()["cases"]
@@ -228,7 +224,7 @@ def test_moving_a_constant_moves_at_least_one_case(constant, monkeypatch):
     # are far outside the fixture's tolerance, which is what makes "nothing
     # moved" a statement about the CASES rather than about the nudge.
     monkeypatch.setattr(
-        policy, name, current + 1 if isinstance(current, int) else current + 0.5
+        policy, name, current - 1 if isinstance(current, int) else current + 0.5
     )
 
     moved = [
@@ -333,11 +329,11 @@ LONG_NAME = 4.2
 
 def test_a_room_filled_by_pressing_place_shows_every_name_and_stays_on_the_floor():
     """KILLING MUTATIONS: the row step back to 1.6 and a name lies over a figure; the column back to 1.4 and two names
-    run together; eight rows and the column leaves the floor."""
+    run together; eight rows and the column leaves the floor; no columns to the left and the 26th is squeezed in."""
 
     needed = policy._FIGURE_HEIGHT + policy._NAME_GAP + policy._NAME_LINE
     placed: list[policy.Point] = []
-    for _ in range(25):
+    for _ in range(45):
         placed.append(policy.next_free_slot(placed))
     for i, (x, y) in enumerate(placed):
         assert abs(x) <= FLOOR[0] and abs(y) <= FLOOR[1]
@@ -346,7 +342,7 @@ def test_a_room_filled_by_pressing_place_shows_every_name_and_stays_on_the_floor
 
 
 def test_a_large_team_stands_closer_on_the_floor_before_anybody_leaves_it():
-    """KILLING MUTATION: skip the second look and the 26th stands beyond the floor's edge."""
+    """KILLING MUTATION: skip the second look and the 46th stands beyond the floor's edge."""
 
     def on_floor(slot):
         return abs(slot[0]) <= FLOOR[0] and abs(slot[1]) <= FLOOR[1]
@@ -356,8 +352,8 @@ def test_a_large_team_stands_closer_on_the_floor_before_anybody_leaves_it():
         assert all(math.dist(slot, other) >= 0.7 for other in placed)
         placed.append(slot)
         assert len(placed) < 1000
-    # 104 stood there at the earlier spacing. The first one beyond the edge is clear of everybody.
-    assert len(placed) >= 104
+    # The first one beyond the edge is clear of everybody.
+    assert len(placed) == 250
     assert all(math.dist(slot, other) >= policy.OCCUPANCY_RADIUS for other in placed)
 
 

@@ -63,7 +63,7 @@ OCCUPANCY_RADIUS = 2.75
 # The map's floor (Eternia's ``BuiltInMaps.floor``): this far to each side of the origin, and up and down.
 _FLOOR = (18.0, 14.0)
 # The closer look once no place on the floor has the full clearance: a step that halves a row and thirds a column, and
-# the clearance used before. Names may touch there; figures do not. 130 places, where the full clearance has 25.
+# the clearance used before. Names may touch there; figures do not. 250 places, where the full clearance has 45.
 _CROWDED_STEP = 1.5
 _CROWDED_RADIUS = 0.7
 
@@ -194,42 +194,40 @@ def next_free_slot(
 ) -> Point:
     """The first free slot on the lattice shifted by ``lane_offset``.
 
-    Deterministic — the same occupancy always yields the same slot, so the same
-    operator gesture is reproducible and testable. Guaranteed to terminate and
-    to return a genuinely free slot: the scan covers ``(occupied + 1) *
-    ROWS_PER_COLUMN`` candidates and one item blocks at most four (two rows of
-    two columns), so by pigeonhole a free one always exists inside the scan.
+    Deterministic: the same occupancy always yields the same slot, and nobody already placed is moved.
+
+    The floor is looked over with the full clearance first: the origin's column, the columns to its right, then those
+    to its left. Only when no such place is left does a new one stand closer, at :data:`_CROWDED_STEP`, and only a floor
+    full of those too sends it beyond the right edge.
 
     ``lane_offset`` is applied INSIDE the scan, never to the result: shifting
     the winning slot afterwards would test occupancy at a point the placement
     never lands on, and could drop the item straight onto a neighbour.
-
-    A large team stays on the floor: when the first slot with the full
-    clearance is beyond its edge, the floor is looked over once more at
-    :data:`_CROWDED_STEP`, and only a floor full of those too sends it out.
     """
 
     lane = _lane(lane_offset)
     taken = list(occupied or ())
-    # COLUMN-MAJOR: the scan climbs a column before it steps sideways. That is
-    # the whole of the 2026-08-27 ruling: a blocked origin sends the next
-    # placement UP one full grid step, not across one.
-    roomy = next(
+    for across, up, rows, clearance in (
+        (COLUMN_SPACING, ROW_SPACING, ROWS_PER_COLUMN, OCCUPANCY_RADIUS),
+        (_CROWDED_STEP, _CROWDED_STEP, int(_FLOOR[1] / _CROWDED_STEP) + 1, _CROWDED_RADIUS),
+    ):
+        reach = int(_FLOOR[0] / across)
+        # MUTATION: leave the columns to the left out and the 26th agent of
+        # test_a_room_filled_by_pressing_place_shows_every_name stands between two others.
+        for column in (*range(reach + 1), *range(-1, -reach - 1, -1)):
+            # COLUMN-MAJOR: the scan climbs a column before it steps sideways. That is the whole of the 2026-08-27
+            # ruling: a blocked origin sends the next placement UP one full grid step, not across one.
+            for row in range(rows):
+                slot = (ORIGIN_X + column * across + lane[0], ORIGIN_Y - row * up + lane[1])
+                if _on_floor(slot) and not _is_blocked(slot, taken, clearance):
+                    return slot
+    # Always found: one item blocks at most four slots (two rows of two columns).
+    return next(
         slot
         for column in range(len(taken) + 1)
         for row in range(ROWS_PER_COLUMN)
         if not _is_blocked(slot := slot_at(row, column, lane_offset=lane), taken, OCCUPANCY_RADIUS)
     )
-    # MUTATION: return *roomy* always and test_a_large_team's 26th agent stands off the floor.
-    if _on_floor(roomy):
-        return roomy
-    columns, rows = (int(extent / _CROWDED_STEP) + 1 for extent in _FLOOR)
-    for column in range(columns):
-        for row in range(rows):
-            slot = (ORIGIN_X + column * _CROWDED_STEP + lane[0], ORIGIN_Y - row * _CROWDED_STEP + lane[1])
-            if _on_floor(slot) and not _is_blocked(slot, taken, _CROWDED_RADIUS):
-                return slot
-    return roomy
 
 
 # ── internals ────────────────────────────────────────────────────────────────

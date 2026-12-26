@@ -133,10 +133,10 @@ the office refuses makes no agent; the order and what a retry does are
 
 **`position` absent or `null` means "I did not aim"**, and `office/layout_policy.py` answers: the first free
 slot in the request's folder, from the world origin `(0, 0)` upward one row (`ROW_SPACING`) at a time, and
-to the next column after `ROWS_PER_COLUMN` (5). A row is as high as a figure with its name, a column as wide as a
-long name. When the floor has no such place left (25 agents), the next ones stand closer on it, where names may
-touch, and only a full floor (130) sends one beyond its edge. Agents placed at an earlier step stay, and a new one
-keeps clear of them. An aim is written as sent; a malformed one refuses `position_invalid`. The cases are
+to the next column after `ROWS_PER_COLUMN` (5): to the right first, then on the left half. A row is as high as a
+figure with its name, a column as wide as a long name. When the floor has no such place left (45 agents), the next
+ones stand closer on it, where names may touch, and only a full floor (250) sends one beyond its edge. Agents placed
+at an earlier step stay, and a new one keeps clear of them. An aim is written as sent; a malformed one refuses `position_invalid`. The cases are
 `tests/fixtures/office_layout/cases.json`; read that folder's README before you change a constant.
 
 **The slot is chosen inside the lock that writes it.** The store hands the policy the live actors
