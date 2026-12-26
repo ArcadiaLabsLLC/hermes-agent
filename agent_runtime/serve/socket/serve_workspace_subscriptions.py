@@ -33,7 +33,11 @@ The feeds:
 * :data:`OFFICE_SUBSCRIPTIONS` — ``runtime.office.patch`` ``{workspace_id}`` (row
   RT-PKG-HERMES-STOPS-SENDING-THE-WHOLE-FRAME-ONCE-ETERNIA-READS-EVERYTHING-BY-CALL), published by
   :func:`publish_office_change`, the office's change listener (``office.changes``): a subscribed Eternia re-reads
-  ``runtime.office.get`` for that workspace.
+  ``runtime.office.get`` for that workspace. :data:`OFFICES_TO_COME` holds the watches whose subscribe was answered
+  "unknown workspace" because the workspace was not there yet, so its first agent is heard; at most
+  :data:`MOST_OFFICES_TO_COME` a connection.
+
+An office watch asks the account rule again at each notice (:class:`OfficeWatch`), as ``runtime.lists.subscribe`` does.
 
 WHO hears a notice (row RT-PKG-A-SUBSCRIBED-CONNECTION-HEARS-ONLY-OF-WHAT-ITS-ACCOUNT-MAY-READ): a notice that
 names an account-owned thing (a chat, a Lens monitor) carries its recorded owner in the publish's ``facts``
@@ -46,6 +50,10 @@ notice with no owner fact names nothing account-owned and reaches every subscrib
 
 from __future__ import annotations
 
+import contextvars
+import logging
+import threading
+from collections.abc import Mapping
 from typing import Any, Callable
 
 from agent_runtime.chats import ConversationOwnerError, owner_admits
@@ -63,8 +71,11 @@ __all__ = [
     "LISTS_CHANGED_METHOD",
     "LIST_SUBSCRIPTIONS",
     "LIST_WATCH_KEY",
+    "MOST_OFFICES_TO_COME",
+    "OFFICES_TO_COME",
     "OFFICE_PATCH_METHOD",
     "OFFICE_SUBSCRIPTIONS",
+    "OfficeWatch",
     "OWNER_FACT",
     "PERSONA_INSTANCE_CHANGED_METHOD",
     "PERSONA_INSTANCE_SUBSCRIPTIONS",
@@ -89,8 +100,12 @@ PERSONA_INSTANCE_SUBSCRIPTIONS = WorkspaceSubscriptions(PERSONA_INSTANCE_CHANGED
 LENS_SUBSCRIPTIONS = WorkspaceSubscriptions(LENS_CHANGED_METHOD)
 LIST_SUBSCRIPTIONS = WorkspaceSubscriptions(LISTS_CHANGED_METHOD)
 OFFICE_SUBSCRIPTIONS = WorkspaceSubscriptions(OFFICE_PATCH_METHOD)
+OFFICES_TO_COME = WorkspaceSubscriptions(OFFICE_PATCH_METHOD)
+#: Anyone may name a workspace that never comes to be: how many such watches one connection keeps.
+MOST_OFFICES_TO_COME = 32
+_OFFICE_FEEDS = (OFFICE_SUBSCRIPTIONS, OFFICES_TO_COME)
 _ALL = (DISCUSSION_SUBSCRIPTIONS, PERSONA_INSTANCE_SUBSCRIPTIONS, CHAT_APPROVAL_SUBSCRIPTIONS, LENS_SUBSCRIPTIONS,
-        LIST_SUBSCRIPTIONS, OFFICE_SUBSCRIPTIONS)
+        LIST_SUBSCRIPTIONS, *_OFFICE_FEEDS)
 
 
 def release_all(key: Any) -> None:
@@ -122,9 +137,79 @@ def publish_office_change(workspace_id: str) -> int:
     with nobody watching it nothing is built. The office's change listener: the serve registers it on the office's
     listener list (``runtime.office.subscribe``), so the office imports nothing above it."""
 
-    if not OFFICE_SUBSCRIPTIONS.watching(workspace_id):
-        return 0
-    return OFFICE_SUBSCRIPTIONS.publish(workspace_id, {"workspace_id": workspace_id})
+    asked_later: list[OfficeWatch] = []
+    told = _tell_office(workspace_id, {_LATER: asked_later})
+    if asked_later:
+        _ask_soon(workspace_id)
+    return told
+
+
+#: The publish ``facts`` key of the first pass, on the writer's thread: the watches to ask about in a second one.
+_LATER = "asked_later"
+
+logger = logging.getLogger(__name__)
+
+
+def _tell_office(workspace_id: str, facts: Mapping[str, Any]) -> int:
+    return sum(feed.publish(workspace_id, {"workspace_id": workspace_id}, facts)
+               for feed in _OFFICE_FEEDS if feed.watching(workspace_id))
+
+
+class OfficeWatch:
+    """One connection's watch of one office, asking at each notice whether its account may read the workspace now.
+
+    *may_read*: ``True``, ``False`` (the watch ends) or ``None`` (cannot be told now: this notice is not sent).
+    ``None`` for *may_read* itself is this computer's own console, which reads every workspace and hears at once.
+    A notice is published on the writer's thread, holding the office's lock, and the rule may ask the backend: so
+    the asking is done by :func:`_ask_offices` on its own thread."""
+
+    def __init__(self, key: Any, workspace_id: str, may_read: Callable[[], bool | None] | None) -> None:
+        self.key, self.workspace_id, self.may_read = key, workspace_id, may_read
+
+    def __call__(self, facts: Mapping[str, Any]) -> bool:
+        later = facts.get(_LATER)
+        if self.may_read is None:
+            return later is not None
+        if later is not None:
+            later.append(self)
+            return False
+        # MUTATION: answer True here and test_office_watch_before_the_office's stranger hears another account's office.
+        answer = self.may_read()
+        if answer is False:
+            for feed in _OFFICE_FEEDS:
+                feed.unwatch(self.key, self.workspace_id, expected=self)
+        return answer is True
+
+
+_ASK_LOCK = threading.Lock()
+#: Offices that changed and whose asked watches were not told yet: two changes before the telling are one notice.
+_to_ask: dict[str, contextvars.Context] = {}
+_asking = False
+
+
+def _ask_soon(workspace_id: str) -> None:
+    global _asking
+    with _ASK_LOCK:
+        _to_ask[workspace_id] = contextvars.copy_context()
+        if _asking:
+            return
+        _asking = True
+    threading.Thread(target=_ask_offices, name="office-watch-ask", daemon=True).start()
+
+
+def _ask_offices() -> None:
+    global _asking
+    while True:
+        with _ASK_LOCK:
+            if not _to_ask:
+                _asking = False
+                return
+            workspace_id = next(iter(_to_ask))
+            context = _to_ask.pop(workspace_id)
+        try:
+            context.run(_tell_office, workspace_id, {})
+        except Exception:  # health: allow BLE001 -- one office's notice must not end the others'
+            logger.warning("office notice failed for %s", workspace_id, exc_info=True)
 
 
 def watch_as_account(subscriptions: WorkspaceSubscriptions, key: Any, emit: Callable[[dict], None] | None,

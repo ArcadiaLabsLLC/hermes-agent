@@ -33,14 +33,19 @@ class WorkspaceSubscriptions:
         self._subs: dict[str, tuple[Callable[[dict], None], dict[str, Accepts | None]]] = {}
 
     def register(self, key: Any, emit: Callable[[dict], None] | None, workspace_id: str,
-                 accepts: Accepts | None = None) -> bool:
-        """Watch one more workspace on this connection. ``False`` when it has no push channel."""
+                 accepts: Accepts | None = None, *, most: int | None = None) -> bool:
+        """Watch one more workspace on this connection. ``False`` when it has no push channel. A connection keeps
+        its *most* latest watches (``None``: all); the one watched longest ago goes first."""
 
         if emit is None or key is None:
             return False
         with self._lock:
             _sink, watched = self._subs.get(str(key), (emit, {}))
+            watched.pop(workspace_id, None)
             watched[workspace_id] = accepts
+            # MUTATION: drop this loop and test_office_watch_before_the_office's made-up ids are all kept.
+            while most is not None and len(watched) > most:
+                watched.pop(next(iter(watched)))
             self._subs[str(key)] = (emit, watched)
         return True
 

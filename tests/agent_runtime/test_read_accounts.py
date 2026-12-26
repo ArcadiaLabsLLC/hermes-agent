@@ -25,6 +25,7 @@ from tests.agent_runtime.realm_reviews import reviewed
 from tests.agent_runtime.test_persona_instance_identity import _seed_row
 from tests.agent_runtime.test_serve_rpc_agent_create import WORKSPACE, _seed_workspace
 from agent_runtime.serve_methods.serve_rpc import method_names, method_tier
+from tests.waiting import wait_until
 from tests.agent_runtime.test_serve_rpc_agent_create import dev_persona, qa_persona  # noqa: F401 - fixtures
 
 MEMBER, STRANGER = "a" * 64, "b" * 64
@@ -426,6 +427,7 @@ def test_a_stranger_cannot_watch_another_accounts_office(world):
                for account, sink in heard.items()}
     try:
         publish_office_change(TEAM)
+        wait_until(lambda: heard[MEMBER], timeout=5)
     finally:
         for account in heard:
             release_all(account)

@@ -108,7 +108,7 @@ READ_ACCOUNTS: dict[str, tuple[Answers, str]] = {
     "runtime.local_llama.status": (_I, "this machine's local model runtime"),
     "runtime.local_models.readiness": (_I, "whether this machine could run a local model"),
     "runtime.office.get": (_W, "fenced: the workspace's office"),
-    "runtime.office.subscribe": (_W, "fenced: the workspace's office, at subscribe"),
+    "runtime.office.subscribe": (_W, "fenced: the workspace's office, at subscribe and at each push"),
     "runtime.persona.chat.get": (_C, "chat_history.read_persona_chat(client_scope): the chat's owner rule"),
     "runtime.persona.get": (_W, "the install's template; its placements fenced to the readable workspaces"),
     "runtime.persona.instance.detail": (_W, "fenced: the agent's workspace (a persona id answers its template)"),
