@@ -32,7 +32,7 @@ _AN_ADDRESS = re.compile(r"(^|_)(url|endpoint|api)$|baseUrl$")
 # homes (``credentials.provider_secret``). The portal is also where Nous renews a sign-in.
 _OWN_ENV = {"HERMES_CODEX_BASE_URL": ("openai-codex",), "NOUS_INFERENCE_BASE_URL": ("nous",), "NOUS_PORTAL_BASE_URL": ("nous",),
             "HERMES_PORTAL_BASE_URL": ("nous",), "OPENAI_BASE_URL": ("openai-api",), "HERMES_XAI_BASE_URL": ("xai", "xai-oauth"),
-            "XAI_BASE_URL": ("xai", "xai-oauth"), "XAI_STT_BASE_URL": ("xai", "xai-oauth"), "GEMINI_BASE_URL": ("gemini",), "AZURE_FOUNDRY_BASE_URL": ("azure-foundry",)}
+            "XAI_BASE_URL": ("xai", "xai-oauth"), "XAI_STT_BASE_URL": ("xai", "xai-oauth"), "GEMINI_BASE_URL": ("gemini",)}
 _A_VARIABLE = re.compile(r"\$\{?(\w+)")
 # One host, whoever reads it: with a backslash or a blank in it, one library asks another host than the next.
 _PLAIN = re.compile(r"(?:[a-z][a-z0-9+.-]*://)?(?:[^/?#@\\\s]*@)?(?:[\w.-]+|\[[0-9a-f:.]+\])(?::\d*)?(?:[/?#][^\\\s]*)?", re.I)
