@@ -5,7 +5,6 @@ every office write emits).
 
 from __future__ import annotations
 
-from collections.abc import Callable
 from typing import TYPE_CHECKING, Any
 
 from agent_runtime.store import office_lock
@@ -16,7 +15,7 @@ from agent_runtime.serve_methods import method
 from agent_runtime.serve_methods import workspace_id_required, unknown_workspace, _workspace_id_param
 
 if TYPE_CHECKING:
-    from agent_runtime.serve import OfficeWatch
+    from agent_runtime.serve import AskedWatch
 
 __layer__ = "lanes"
 
@@ -170,7 +169,7 @@ def _runtime_office_subscribe(
     A workspace that is not there yet, or has no office yet, is answered
     "unknown workspace" and watched all the same: its first office write is
     pushed. The answer is the one a workspace the caller may not read gets.
-    Each push asks the caller's account again (``serve.OfficeWatch``).
+    Each push asks the caller's account again (``serve.AskedWatch``).
     """
 
     from agent_runtime.office import add_office_change_listener
@@ -192,50 +191,26 @@ def _runtime_office_subscribe(
             {"reason": "push_channel_unavailable", "transport": context.transport},
         )
 
-    from agent_runtime.serve import MOST_OFFICES_TO_COME, OFFICES_TO_COME, OfficeWatch
+    from agent_runtime.serve import MOST_OFFICES_TO_COME, OFFICES_TO_COME
+    from agent_runtime.rpc_methods.account_fence import push_watch
     from agent_runtime.vocabulary import safe_id
 
-    watch = OfficeWatch(context.connection_key, workspace_id, _may_read_now(params, context, workspace_id))
+    watch = push_watch(params, context, workspace_id)
     if safe_id(workspace_id) == workspace_id:
         # Here, on the connection's own reader, so its end releases the watch; a deferred read may outlive it.
-        OFFICES_TO_COME.register(watch.key, context.emit, workspace_id, watch, most=MOST_OFFICES_TO_COME)
+        OFFICES_TO_COME.register(context.connection_key, context.emit, workspace_id, watch, most=MOST_OFFICES_TO_COME)
     return defer_read(rid, "runtime.office.subscribe", context,
                       lambda: _office_watch(rid, params, context, workspace_id, fold_entities, watch))
 
 
-def _may_read_now(params: dict, context: RpcContext, workspace_id: str) -> Callable[[], bool | None] | None:
-    """Whether the caller's account may read the workspace, asked afresh at each call (``None`` from it: not told, or
-    no such workspace now); ``None`` for this computer's own console naming no account."""
-
-    from agent_runtime.chats import ConversationOwnerError
-    from agent_runtime.rpc_methods.account_fence import access_check
-    from agent_runtime.serve_methods import is_machine_owner
-    from agent_runtime.workspace_access import Access
-
-    if is_machine_owner(context.caller) and not params.get("client_scope"):
-        return None
-
-    def may_read() -> bool | None:
-        try:
-            answer = access_check(params, context).workspace(workspace_id)
-        except ConversationOwnerError:
-            return False
-        except Exception:  # health: allow BLE001 -- not told is not sent; raising would end the connection's watches
-            logger.warning("office watch could not ask who may read", exc_info=True)
-            return None
-        return None if answer in (Access.UNKNOWN, Access.MISSING) else answer is Access.ALLOWED
-
-    return may_read
-
-
 def _office_watch(rid: Any, params: dict, context: RpcContext, workspace_id: str, fold_entities: list[str],
-                  watch: OfficeWatch) -> dict:
+                  watch: AskedWatch | None) -> dict:
     from agent_runtime.store import events_watermark
     from agent_runtime.rpc_methods.account_fence import access_check, refusal
     from agent_runtime.serve import OFFICE_SUBSCRIPTIONS, OFFICES_TO_COME
     from agent_runtime.workspace_access import Access
 
-    key = watch.key
+    key = context.connection_key
     answer = access_check(params, context).workspace(workspace_id)
     if answer is not Access.ALLOWED:
         if answer is not Access.MISSING:

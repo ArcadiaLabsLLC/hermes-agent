@@ -8,7 +8,7 @@ from agent_runtime.vocabulary import TIER_READ
 from agent_runtime.serve_methods import ERR_HANDLER_FAILED, ERR_INVALID_PARAMS, RpcContext, defer_read, err, ok
 from agent_runtime.serve_methods import method
 from agent_runtime.rpc_methods.account_fence import (
-    InstancePlaces, access_check, readable_placements, refusal,
+    InstancePlaces, access_check, push_watch, readable_placements, refusal,
 )
 from agent_runtime.rpc_methods.read_frames import (
     ID_LIMIT, Refused, bad_param, client_scope_param, fence, id_param, list_read, one_item, params_refused,
@@ -90,8 +90,8 @@ def _runtime_persona_instance_subscribe(rid: Any, params: dict, context: RpcCont
         return bad_param(rid, "client_scope")
     from agent_runtime.serve import PERSONA_INSTANCE_SUBSCRIPTIONS, hear_instance_changes, list_changes
 
-    if context is None or not PERSONA_INSTANCE_SUBSCRIPTIONS.register(context.connection_key, context.emit,
-                                                                      workspace_id):
+    if context is None or not PERSONA_INSTANCE_SUBSCRIPTIONS.register(
+            context.connection_key, context.emit, workspace_id, push_watch(params, context, workspace_id)):
         return err(rid, ERR_HANDLER_FAILED, f"{method_name} needs a connection that can be pushed to; read "
                    "runtime.persona.instance.list instead.", {"reason": "no_push_channel"})
     # MUTATION: drop this call and test_a_subscriber_hears_each_turn_start_and_end_once hears nothing.

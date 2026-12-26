@@ -60,6 +60,7 @@ from __future__ import annotations
 __layer__ = "stores"
 
 import logging
+from collections.abc import Callable
 from dataclasses import dataclass
 from enum import StrEnum
 from functools import cache
@@ -78,6 +79,7 @@ __all__ = [
     "WorkspaceAccessUnknown",
     "account_workspace_list",
     "account_workspaces",
+    "add_answer_listener",
 ]
 
 logger = logging.getLogger(__name__)
@@ -180,6 +182,13 @@ class AccessCheck:
         self._membership: dict[tuple[str, bool], Access] = {}
         self._realms: dict[str, Any] = {}
         self._readable: Readable | None = None
+
+    def again(self) -> AccessCheck:
+        """A check that asks everything anew but the memberships that could not be asked."""
+
+        check = AccessCheck(self.reader, intent=self.intent)
+        check._membership.update({key: answer for key, answer in self._membership.items() if answer.unasked})
+        return check
 
     def workspace(self, workspace: Any) -> Access:
         """The rule for one workspace, given by id or as the stored workspace."""
@@ -391,12 +400,26 @@ def _membership(realm: Any, scope: str, *, write: bool, own: bool = False) -> Ac
         decision = provider.authorize(realm, "publish" if write else "pull")
     except Exception:
         return Access.UNKNOWN
-    if decision.allowed:
-        return Access.ALLOWED
     # MUTATION: answer DENIED here and test_workspace_access_rule's unreachable backend reads as denied.
     # ``sync_auth_failed``: the credential is another realm's or expired, so the backend was not asked.
-    return {"sync_remote_unreachable": Access.UNKNOWN, "sync_auth_failed": Access.UNPROVEN}.get(
+    answer = Access.ALLOWED if decision.allowed else {
+        "sync_remote_unreachable": Access.UNKNOWN, "sync_auth_failed": Access.UNPROVEN}.get(
         getattr(decision, "code", None), Access.DENIED)
+    if not answer.unasked:
+        for listener in tuple(_ANSWER_LISTENERS):
+            listener()
+    return answer
+
+
+#: Told each time the backend answered a membership ask: what waited for an answer may be asked about again.
+_ANSWER_LISTENERS: list[Callable[[], None]] = []
+
+
+def add_answer_listener(listener: Callable[[], None]) -> None:
+    """Adding the same listener twice keeps one. It runs on the asker's thread, so it only notes or hands on."""
+
+    if listener not in _ANSWER_LISTENERS:
+        _ANSWER_LISTENERS.append(listener)
 
 
 @dataclass(frozen=True, slots=True)

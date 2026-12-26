@@ -92,6 +92,28 @@ class WorkspaceSubscriptions:
         with self._lock:
             return any(workspace_id in watched for _sink, watched in self._subs.values())
 
+    def filters(self) -> list[Accepts | None]:
+        """Every subscription's filter, as it stands now."""
+
+        with self._lock:
+            return [accepts for _sink, watched in self._subs.values() for accepts in watched.values()]
+
+    def send(self, key: Any, workspace_id: str, expected: Accepts, params: dict[str, Any]) -> bool:
+        """Write one notification to one connection while *expected* is still its watch of the workspace."""
+
+        with self._lock:
+            sink, watched = self._subs.get(str(key), (None, {}))
+            if sink is None or watched.get(workspace_id) is not expected:
+                return False
+        try:
+            sink({"jsonrpc": "2.0", "method": self.method, "params": params})
+            return True
+        except Exception:  # health: allow BLE001 -- a sink is any transport's writer; a failed one is dropped
+            with self._lock:
+                if (current := self._subs.get(str(key))) and current[0] is sink:
+                    self._subs.pop(str(key), None)
+            return False
+
     def publish(self, workspace_id: str, params: dict[str, Any], facts: Mapping[str, Any] | None = None) -> int:
         """Write one notification to every connection watching ``workspace_id`` whose filter takes ``facts``.
 

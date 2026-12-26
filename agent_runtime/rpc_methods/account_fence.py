@@ -47,6 +47,7 @@ __all__ = [
     "access_check",
     "changes",
     "list_notice_readable",
+    "push_watch",
     "on_this_account",
     "readable_placements",
     "reads",
@@ -117,7 +118,7 @@ READ_ACCOUNTS: dict[str, tuple[Answers, str]] = {
                                               "a device by its account"),
     "runtime.persona.instance.resolve": (_W, "fenced: an id the reader may not read is not resolved"),
     "runtime.persona.instance.steering": (_W, "fenced: the workspace, and each parent's own workspace"),
-    "runtime.persona.instance.subscribe": (_W, "fenced: the workspace, at subscribe"),
+    "runtime.persona.instance.subscribe": (_W, "fenced: the workspace, at subscribe and at each push"),
     "runtime.persona.list": (_W, "the install's templates; their placements fenced to the readable workspaces"),
     "runtime.pets.thumb": (_I, "the install's pet library"),
     "runtime.profile.identity.get": (_I, "an agent profile's identity, an install-wide template"),
@@ -149,6 +150,31 @@ def access_check(params: dict, context: RpcContext | None):
     from agent_runtime.workspace_access import OPERATOR, AccessCheck
 
     return AccessCheck(OPERATOR if context is None else artifact_reader(params, context))
+
+
+def push_watch(params: dict, context: RpcContext, workspace_id: str):
+    """What a subscription to pushes about a workspace is registered with: the watch that asks a paired caller's
+    account again at each push, or ``None`` for this computer's own console, told at once."""
+
+    from agent_runtime.rpc_methods.artifact_readers import artifact_reader
+    from agent_runtime.serve import AskedWatch, hear_answers
+    from agent_runtime.serve_methods import caller_client_scope, is_machine_owner
+    from agent_runtime.vocabulary import CALLER_DEVICE
+
+    if is_machine_owner(context.caller):
+        return None
+    hear_answers()
+
+    def reader():
+        if context.principal is not None:
+            context.principal.require_live()
+        if context.caller.kind == CALLER_DEVICE:
+            # MUTATION: drop this and test_asked_pushes' device paired to another account since is told.
+            caller_client_scope(params, context.caller)
+        return artifact_reader(params, context)
+
+    return AskedWatch(context.connection_key, workspace_id, params.get("client_scope") or str(context.connection_key),
+                      reader)
 
 
 def readable_agents(params: dict, context: RpcContext | None) -> Callable[[Any], bool]:
