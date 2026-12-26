@@ -37,6 +37,7 @@ Modules, lowest layer first:
 - ``writer``: The one checked write into a project folder: ``write`` and ``patch`` under the spec, confinement and
   write guards.
 - ``changes``: Answers git ``status`` and one file's ``diff`` on a project folder that is a git root.
+- ``push_keys``: Names the files of a folder's next push that hold a password or a key, with their lines.
 
 The surface is served lazily (PEP 562, ``lazy_door``): nothing loads until a name is read.
 """
@@ -73,6 +74,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "status": "agent_runtime.project_files.changes",
     "tree_entries": "agent_runtime.project_files.reader",
     "write": "agent_runtime.project_files.writer",
+    "keys_in_push": "agent_runtime.project_files.push_keys",
 }
 
 __all__ = sorted(_LAZY_EXPORTS)

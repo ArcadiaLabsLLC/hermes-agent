@@ -107,7 +107,7 @@ def test_a_paired_device_never_names_this_devices_folder(project):
     )
 
     device = RpcCaller(kind=CALLER_DEVICE, transport=TRANSPORT_GATEWAY, device_id="dev_1", device_tier=TIER_CONSOLE)
-    for name in ("runtime.files.status", "runtime.files.diff"):
+    for name in ("runtime.files.status", "runtime.files.diff", "runtime.files.keys"):
         assert name in LOCAL_CONSOLE_METHODS
         assert method_tier(name) == TIER_CONSOLE
         assert authorize_call(TIER_CONSOLE, device, method=name).ok is False

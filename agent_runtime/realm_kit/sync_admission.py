@@ -36,7 +36,7 @@ from __future__ import annotations
 import codecs
 import json
 import re
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -254,8 +254,14 @@ def file_key_line(path: Path) -> int | None:
     """The first line of the file, of any size, that holds a key (``vocabulary.key_lines``), or None: the test of a
     file that is about to LEAVE this computer. Raises ``OSError`` when it cannot be read."""
 
+    return key_line_of(file_pieces(path))
+
+
+def key_line_of(pieces: Iterable[bytes]) -> int | None:
+    """:func:`file_key_line` of a file's bytes, given a piece at a time."""
+
     decoder, kept, line = None, "", 1
-    for piece in file_pieces(path):
+    for piece in pieces:
         decoder = decoder or codecs.getincrementaldecoder(_written_in(piece))("ignore")
         text = kept + decoder.decode(piece)
         found = key_line(text)

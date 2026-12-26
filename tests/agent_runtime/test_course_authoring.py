@@ -204,6 +204,18 @@ def test_a_commit_lands_on_the_persona_branch_authored_by_the_persona_and_pushed
     assert _git("rev-parse", "main", cwd=remote) != receipt.sha  # the default branch never moves
 
 
+def test_an_agent_sends_no_key_to_a_course(remote):
+    """Killing mutation: ``_refuse_keys`` returning at once -> the commit is pushed, red. The key is made up."""
+    credential, made_up = _credential(_url(remote)), "Zq7madeup0Value1For2Probe3xyz"
+    course_authoring.checkout(credential)
+    with pytest.raises(course_authoring.CourseRefused) as refused:
+        course_authoring.commit(credential, persona_id="tutor", branch="b", message="m",
+                                files={"lessons/02.md": f"two\nOPENAI_API_KEY={made_up}\n"})
+    assert refused.value.reason is course_authoring.CourseRefusal.HOLDS_KEY
+    assert "lessons/02.md (line 2)" in refused.value.detail and made_up not in refused.value.detail
+    assert "agent/" not in _git("for-each-ref", cwd=remote)
+
+
 def test_a_second_commit_continues_the_branch(remote):
     credential = _credential(_url(remote))
     course_authoring.checkout(credential)

@@ -80,6 +80,7 @@ class CourseRefusal(StrEnum):
     WORKTREE_FAILED = "worktree_failed"
     PATH_INVALID = "course_path_invalid"
     NOTHING_TO_COMMIT = "course_nothing_to_commit"
+    HOLDS_KEY = "course_file_holds_key"
     COMMIT_FAILED = "commit_failed"
     PUSH_FAILED = "push_failed"
     HOST_UNSUPPORTED = "git_host_unsupported"
@@ -353,6 +354,18 @@ def _push(git: _Git, worktree: Path, branch: str) -> None:
                             f"git push: {git.scrub(stderr)}")
 
 
+def _refuse_keys(files: Mapping[str, str]) -> None:
+    """An agent sends no password or key to a course: only the person may, from their own Eternia."""
+
+    from agent_runtime.vocabulary import key_line
+
+    # MUTATION: return here and test_an_agent_sends_no_key_to_a_course reddens.
+    held = [f"{path} (line {line})" for path, body in sorted(files.items()) if (line := key_line(str(body)))]
+    if held:
+        raise CourseRefused(CourseRefusal.HOLDS_KEY, "nothing was sent: these files look like they hold a password or a "
+                            f"key: {', '.join(held[:10])}. Take it out, or ask the person to send the file themselves")
+
+
 def commit(credential: RealmSyncCredential, *, persona_id: str, branch: str, message: str,
            files: Mapping[str, str], deletes: Sequence[str] = (), persona_name: str | None = None,
            run: Callable[..., subprocess.CompletedProcess[str]] = run_git) -> CommitReceipt:
@@ -374,6 +387,7 @@ def commit(credential: RealmSyncCredential, *, persona_id: str, branch: str, mes
     deletes = [_contained(path) for path in deletes or ()]
     if not files and not deletes:
         raise CourseRefused(CourseRefusal.INVALID_REQUEST, "files or deletes is required")
+    _refuse_keys(files)
     git = _Git(credential, run)
     repo = course_checkout_dir(course)
     if not (repo / ".git").exists():

@@ -135,6 +135,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "file_contains": "agent_runtime.realm_kit.sync_admission",
     "file_contains_secret_assignment": "agent_runtime.realm_kit.sync_admission",
     "file_key_line": "agent_runtime.realm_kit.sync_admission",
+    "key_line_of": "agent_runtime.realm_kit.sync_admission",
     "find_nonportable_values": "agent_runtime.realm_kit.sync_admission",
     "flow_graph_baseline_path": "agent_runtime.realm_kit.realm_locations",
     "flow_graph_conflict_path": "agent_runtime.realm_kit.realm_locations",

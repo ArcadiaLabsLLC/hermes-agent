@@ -171,6 +171,7 @@ LOCAL_CONSOLE_METHODS: frozenset[str] = frozenset(
         # path on THIS device — the device's own Eternia only; a paired caller never names this disk.
         "runtime.files.status",
         "runtime.files.diff",
+        "runtime.files.keys",
         # a platform bot token is a secret of THIS runtime; a paired device
         # on this account may let people in, never write or clear the token.
         "runtime.messaging.token.set",
