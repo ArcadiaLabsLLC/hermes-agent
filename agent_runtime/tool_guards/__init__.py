@@ -6,6 +6,7 @@ modules read it at their top, so it loads nothing until a name is read. Its modu
 
 - ``bash_resolution_memo``: remembers the resolved bash so a command does not probe for it again.
 - ``config_address``: which ``hermes config`` commands ask the person because they change where a model is asked.
+- ``settings_reading``: how a command changes Hermes' settings, however it is started and whichever path it takes; for ``config_address``.
 - ``execution_scope``: the chat a running turn's tools work for.
 - ``file_version_clocks``: decides whether a file read is still current by comparing each stat clock with
   itself, so Windows ``ctime`` quirks do not break the check.
