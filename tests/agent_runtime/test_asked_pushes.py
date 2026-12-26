@@ -74,9 +74,9 @@ def test_one_agents_pushes_keep_their_order_and_a_slow_backend_holds_up_no_other
         return 200, {"allowed": True}
 
     monkeypatch.setattr(realm_membership, "_request_json", slow)
-    turns = [True, False, True, False]
-    for working in turns:
-        _say(monkeypatch, world["local"], working=working)
+    turns = [1, 2, 3, 4]
+    for turn in turns:
+        _say(monkeypatch, world["local"], working=turn)
     assert _working(heard[None]) == turns
     # The stranger's lane was worked meanwhile, and the member was told nothing yet.
     wait_until(lambda: not PERSONA_INSTANCE_SUBSCRIPTIONS.watches(STRANGER, WORKSPACE), timeout=5)
