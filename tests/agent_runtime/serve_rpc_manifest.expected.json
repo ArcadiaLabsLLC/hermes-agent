@@ -77,6 +77,16 @@
     "runtime.console_suggestions.settings.unsubscribe",
     "runtime.default_model.get",
     "runtime.default_model.set",
+    "runtime.device_copy.bring_back",
+    "runtime.device_copy.clear",
+    "runtime.device_copy.delete",
+    "runtime.device_copy.finish",
+    "runtime.device_copy.give",
+    "runtime.device_copy.list",
+    "runtime.device_copy.pack",
+    "runtime.device_copy.put",
+    "runtime.device_copy.read",
+    "runtime.device_copy.take",
     "runtime.discussion.capabilities",
     "runtime.discussion.preset.delete",
     "runtime.discussion.preset.list",
@@ -572,6 +582,57 @@
       "row",
       "scale",
       "square"
+    ],
+    "runtime.device_copy.bring_back": [
+      "client_scope",
+      "list",
+      "keys",
+      "beside"
+    ],
+    "runtime.device_copy.clear": [
+      "client_scope"
+    ],
+    "runtime.device_copy.delete": [
+      "client_scope",
+      "copy_id",
+      "confirmed"
+    ],
+    "runtime.device_copy.finish": [
+      "client_scope",
+      "list",
+      "confirm_lost"
+    ],
+    "runtime.device_copy.give": [
+      "client_scope",
+      "sha256",
+      "offset"
+    ],
+    "runtime.device_copy.list": [
+      "client_scope"
+    ],
+    "runtime.device_copy.pack": [
+      "client_scope",
+      "previous"
+    ],
+    "runtime.device_copy.put": [
+      "client_scope",
+      "sha256",
+      "size",
+      "offset",
+      "data"
+    ],
+    "runtime.device_copy.read": [
+      "client_scope",
+      "copy_id",
+      "sha256",
+      "offset"
+    ],
+    "runtime.device_copy.take": [
+      "client_scope",
+      "sha256",
+      "size",
+      "offset",
+      "data"
     ],
     "runtime.discussion.capabilities": [
       "client_scope"

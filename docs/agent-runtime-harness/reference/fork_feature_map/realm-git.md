@@ -13,9 +13,9 @@ Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 19 / 2,
 Extraction: done (`RT-END-REALM-KIT-SPLITS-OUT-REALM-GIT-AND-REALM-MEMBERSHIP`); wave 7 of the [extraction order](../fork-feature-map.md#extraction-order).
 
 - Waits on: install-roots, observability, realm-kit, vocabulary.
-- Waited on by: course, project-files, realm-membership, realm-publishing, realm-rekey, realm-revert, realm-sync, realms, skill-review, skills, work, workspaces.
+- Waited on by: course, phone-copies, project-files, realm-membership, realm-publishing, realm-rekey, realm-revert, realm-sync, realms, skill-review, skills, work, workspaces.
 - Uses (links): realm-kit (10), vocabulary (7), install-roots (2), observability (1).
-- Used by (links): realm-sync (80), realms (35), realm-revert (9), work (9), realm-publishing (7), course (4), workspaces (4), realm-rekey (3), skill-review (3), project-files (1), realm-membership (1), skills (1).
+- Used by (links): realm-sync (80), realms (35), realm-revert (9), work (9), realm-publishing (7), course (4), workspaces (4), realm-rekey (3), skill-review (3), phone-copies (1), project-files (1), realm-membership (1), skills (1).
 
 ### Upward edges it owns
 
@@ -27,7 +27,7 @@ Each file's job is its line in its package's docstring (`scripts/fork_feature_jo
 
 | file | job | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---|---:|---|---|---|---|---|
-| `agent_runtime/realm_git/__init__.py` |  |  | 105 | not sorted yet |  |  | course, project-files, realm-membership, realm-publishing, realm-rekey, realm-revert, realm-sync, realms, skill-review, skills, upstream, work, workspaces | hermes_cli/ (1) |
+| `agent_runtime/realm_git/__init__.py` |  |  | 105 | not sorted yet |  |  | course, phone-copies, project-files, realm-membership, realm-publishing, realm-rekey, realm-revert, realm-sync, realms, skill-review, skills, upstream, work, workspaces | hermes_cli/ (1) |
 | `agent_runtime/realm_git/git_binary.py` | the git program's answers to the git port: runs each step's argv and parses git's text. |  | 356 | good | move whole | Reached from the running fork, no other file does the same job, and no design signal shows; each realm-sync family, verb or re-key step is one job behind one door. |  |  |
 | `agent_runtime/realm_git/git_dulwich.py` | the pure-Python git's answers to the git port for a device with no git program, starting no process. |  | 30 | good | move whole | Reached from the running fork, no other file does the same job, and no design signal shows; each realm-sync family, verb or re-key step is one job behind one door. |  |  |
 | `agent_runtime/realm_git/git_dulwich_history.py` | the phone git's history: git's default ``log`` walk over a subtree, lazily, and the newest version of one. |  | 120 | good | move whole | Reached from the running fork, no other file does the same job, and no design signal shows; each realm-sync family, verb or re-key step is one job behind one door. |  |  |

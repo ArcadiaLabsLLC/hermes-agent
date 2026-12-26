@@ -81,6 +81,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "CAPABILITIES": "agent_runtime.install_roots.bundle_profiles.phone_hint",
     "cli_sticky_profile_name": "agent_runtime.install_roots.profile_identity",
     "DESKTOP_PROFILE": "agent_runtime.install_roots.installed_profile",
+    "PHONE_PLATFORMS": "agent_runtime.install_roots.installed_profile",
     "FEATURE": "agent_runtime.install_roots.bundle_profiles.model_downloads",
     "FORCED_TREE_DIR": "agent_runtime.install_roots.bundle_profiles.forced_tree",
     "ISSUE_INVALID_ROOT_TOKEN": "agent_runtime.install_roots.root_issues",

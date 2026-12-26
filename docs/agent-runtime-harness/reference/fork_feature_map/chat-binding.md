@@ -13,9 +13,9 @@ Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 8 / 1,8
 Extraction: done (`RT-END-CHATS-AND-CHARACTERS-MOVE-TO-THEIR-FINAL-FEATURES`); wave 12 of the [extraction order](../fork-feature-map.md#extraction-order).
 
 - Waits on: agents, chat-turn, chats, install-roots, store, upstream-doors, vocabulary.
-- Waited on by: agent-lifecycle, agent-requests, chat-history, chat-settings, chat-verbs, harness-cli, messaging, old-chats, serve, serve-process, turn-run, work.
+- Waited on by: agent-lifecycle, agent-requests, chat-history, chat-settings, chat-verbs, harness-cli, messaging, old-chats, phone-copies, serve, serve-process, turn-run, work.
 - Uses (links): chats (62), vocabulary (27), agents (15), store (8), chat-turn (7), upstream-doors (5), install-roots (2).
-- Used by (links): agent-lifecycle (4), harness-cli (4), turn-run (4), serve (3), chat-history (2), old-chats (2), serve-process (2), agent-requests (1), chat-settings (1), chat-verbs (1), messaging (1), work (1).
+- Used by (links): agent-lifecycle (4), harness-cli (4), turn-run (4), serve (3), chat-history (2), old-chats (2), serve-process (2), agent-requests (1), chat-settings (1), chat-verbs (1), messaging (1), phone-copies (1), work (1).
 
 ### Upward edges it owns
 
@@ -27,7 +27,7 @@ Each file's job is its line in its package's docstring (`scripts/fork_feature_jo
 
 | file | job | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---|---:|---|---|---|---|---|
-| `agent_runtime/chat_binding/__init__.py` |  |  | 75 | good | move whole | New 2026-12-22 (TASK-HERMES-EVERY-FEATURE-DOES-ONE-JOB-BEHIND-ONE-DOOR): the door of putting a chat on an agent, a lazy table and no behaviour. | agent-lifecycle, agent-requests, chat-settings, chat-verbs, harness-cli, messaging, old-chats, plugin-doors, serve, serve-process, turn-run, upstream, work | hermes_cli/ (1) |
+| `agent_runtime/chat_binding/__init__.py` |  |  | 75 | good | move whole | New 2026-12-22 (TASK-HERMES-EVERY-FEATURE-DOES-ONE-JOB-BEHIND-ONE-DOOR): the door of putting a chat on an agent, a lazy table and no behaviour. | agent-lifecycle, agent-requests, chat-settings, chat-verbs, harness-cli, messaging, old-chats, phone-copies, plugin-doors, serve, serve-process, turn-run, upstream, work | hermes_cli/ (1) |
 | `agent_runtime/chat_binding/acting_account.py` | holds a connection of this computer's Eternia to the account it says it acts for: what Eternia sends, on that account's chats. |  | 212 | not sorted yet |  |  |  |  |
 | `agent_runtime/chat_binding/authority_chat_owner.py` | stamps a chat made on the session authority with its agent and account, and answers which of a profile's chats an account may read. |  | 222 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). |  |  |
 | `agent_runtime/chat_binding/chat_bind.py` | binds an instance to a durable chat (``bind_chat``), opens a titled operator chat, adds a placed instance with its chat and persists the chat root they bind. |  | 398 | good | move whole | Moved up from agents' chat_binding and the store per the owner ruling 2026-12-21 (RT-PKG-THE-AGENTS-CUTS-WHOSE-HAND-IN-RUNS-UP-TO-THE-RPC-GET-ONE-CARRIER): the chat bind actions (bind a chat, create an operator chat, add an instance, the durable chat root) live in chats with their callers; agents keeps the unbind and refusal steps its store uses. |  |  |

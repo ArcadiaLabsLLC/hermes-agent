@@ -1029,6 +1029,16 @@
     "peer.ping",
     "peer.roster.list",
     "peer.thread.read",
+    "runtime.device_copy.bring_back",
+    "runtime.device_copy.clear",
+    "runtime.device_copy.delete",
+    "runtime.device_copy.finish",
+    "runtime.device_copy.give",
+    "runtime.device_copy.list",
+    "runtime.device_copy.pack",
+    "runtime.device_copy.put",
+    "runtime.device_copy.read",
+    "runtime.device_copy.take",
     "runtime.gateway.access.set",
     "runtime.gateway.devices.list",
     "runtime.gateway.devices.remove",
@@ -1180,6 +1190,14 @@
     "runtime.gateway.reverse.revoke",
     "runtime.gateway.reverse.withdraw"
    ],
+   "commands": [],
+   "pushes": []
+  },
+  "phone-copies": {
+   "package": "agent_runtime",
+   "module": "agent_runtime.phone_copies",
+   "door": "agent_runtime/phone_copies/__init__.py",
+   "calls": [],
    "commands": [],
    "pushes": []
   },

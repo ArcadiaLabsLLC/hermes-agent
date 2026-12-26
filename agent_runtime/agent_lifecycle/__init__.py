@@ -55,6 +55,8 @@ _LAZY_EXPORTS: dict[str, str] = {
     "agent_duplicate": "agent_runtime.agent_lifecycle.agent_duplicate",
     "AGENT_NAME_LOCK": "agent_runtime.agent_lifecycle.agent_duplicate",
     "AgentDuplicateRefused": "agent_runtime.agent_lifecycle.agent_duplicate",
+    "_carried_model_config": "agent_runtime.agent_lifecycle.independent",
+    "create_agent_profile": "agent_runtime.agent_lifecycle.agent_profile_create",
     "create_independent_agent": "agent_runtime.agent_lifecycle.independent",
     "duplicate_agent": "agent_runtime.agent_lifecycle.agent_duplicate",
     "place": "agent_runtime.agent_lifecycle.finish",

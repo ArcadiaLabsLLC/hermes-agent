@@ -89,6 +89,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "link_shared_skills_into_external_harnesses": "agent_runtime.skills.external_links",
     "LinkReport": "agent_runtime.skills.external_links",
     "MAX_DOCUMENT_BYTES": "agent_runtime.skills.inspection",
+    "_cached_dir_hash": "agent_runtime.skills.publishability",
     "publishability": "agent_runtime.skills.publishability",
     "REASON_EXTERNAL_DIR_ONLY": "agent_runtime.skills.publishability",
     "REASON_PROFILE_LOCAL_ONLY": "agent_runtime.skills.publishability",

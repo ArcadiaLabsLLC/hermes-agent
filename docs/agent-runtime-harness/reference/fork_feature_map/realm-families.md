@@ -13,9 +13,9 @@ Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 16 / 6,
 Extraction: done (`RT-END-THE-LOWER-FEATURES-STOP-REACHING-UP-AND-MOVE-TO-THEIR-FINAL-HOMES`); wave 17 of the [extraction order](../fork-feature-map.md#extraction-order).
 
 - Waits on: agent-lifecycle, agent-readiness, agents, chat-media, flow-charts, install-roots, office, realm-kit, runtime-config, store, vocabulary, workspaces.
-- Waited on by: harness-cli, realm-rekey, realm-revert, realm-sync, rpc-methods.
+- Waited on by: harness-cli, phone-copies, realm-rekey, realm-revert, realm-sync, rpc-methods.
 - Uses (links): realm-kit (106), vocabulary (45), agents (35), workspaces (30), store (15), install-roots (8), office (6), flow-charts (4), agent-lifecycle (1), agent-readiness (1), chat-media (1), runtime-config (1).
-- Used by (links): realm-sync (86), realm-revert (41), rpc-methods (12), harness-cli (4), realm-rekey (4).
+- Used by (links): realm-sync (86), realm-revert (41), rpc-methods (12), phone-copies (11), harness-cli (4), realm-rekey (4).
 
 ### Upward edges it owns
 
@@ -27,7 +27,7 @@ Each file's job is its line in its package's docstring (`scripts/fork_feature_jo
 
 | file | job | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---|---:|---|---|---|---|---|
-| `agent_runtime/realm_families/__init__.py` |  |  | 127 | good | move whole | Each realms part's package: a docstring naming its modules, no behaviour. | harness-cli, realm-rekey, realm-revert, realm-sync, rpc-methods |  |
+| `agent_runtime/realm_families/__init__.py` |  |  | 127 | good | move whole | Each realms part's package: a docstring naming its modules, no behaviour. | harness-cli, phone-copies, realm-rekey, realm-revert, realm-sync, rpc-methods |  |
 | `agent_runtime/realm_families/baseline_holds.py` | the held rule of a sync baseline: a row a pull held keeps the baseline entry it had. |  | 33 | good | move whole | Reached from the running fork, no other file does the same job, and no design signal shows; each realm-sync family, verb or re-key step is one job behind one door. |  |  |
 | `agent_runtime/realm_families/flow_graph_sync.py` | the operator's canvas as a synced projection. |  | 660 | good | move whole | Reached from the running fork, no other file does the same job, and no design signal shows; each realm-sync family, verb or re-key step is one job behind one door. |  |  |
 | `agent_runtime/realm_families/level_sync.py` | a workspace's level as a synced family. |  | 314 | good | move whole | Reached from the running fork, no other file does the same job, and no design signal shows; each realm-sync family, verb or re-key step is one job behind one door. |  |  |

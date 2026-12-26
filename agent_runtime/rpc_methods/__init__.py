@@ -72,6 +72,8 @@ Modules (verb families and their shared helpers):
   folder.
 - ``agent_files``: ``runtime.agent.files.*``: browses, reads, searches and writes an agent's roots as one confined
   file tree.
+- ``device_copies``: ``runtime.device_copy.*``: keeps a copy of a phone's agents and chats on its owner's computer and
+  hands it back.
 - ``peer``: the ``peer.*`` calls one install serves another: ping, agent chat run and cancel, media, announce,
   roster and thread read.
 - ``gateway_peers``: lists and watches paired installs and their rosters, and reads and sets this machine's LAN
@@ -149,6 +151,7 @@ from agent_runtime.rpc_methods import (
     media,
     project_files,
     agent_files,
+    device_copies,
     peer,
     gateway_peers,
     gateway_actions,

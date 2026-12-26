@@ -147,6 +147,7 @@ order:
   - realm-revert
   - realm-publishing
   - realms
+  - phone-copies
   - prompt-observability
   - serve-methods
   - serve
@@ -1694,6 +1695,13 @@ features:
           - agent_runtime/devices/removal.py
           - agent_runtime/devices/standing.py
           - agent_runtime/devices/gateway_verbs/
+      - id: devices.copies
+        name: Copies of your phones
+        does: Keeps a copy of a phone's agents and chats on its owner's computer and hands it back.
+        calls:
+          - runtime.device_copy.*
+        paths:
+          - agent_runtime/devices/device_copies.py
       - id: devices.peers
         name: Paired installs
         does: What a paired install may see here and telling it what changed.
@@ -1862,6 +1870,20 @@ features:
       - runtime.gateway.reverse.*
     paths:
       - agent_runtime/peer_calls/
+
+  - id: phone-copies
+    name: A phone's agents and chats, packed and brought back
+    does: >-
+      Packs a phone's own agents and chats into the copy its owner's computer keeps, and takes them back on a new
+      phone.
+    layer: L3
+    home: agent_runtime/phone_copies/
+    door: agent_runtime/phone_copies/__init__.py
+    truth: hermes
+    extraction: RT-PKG-YOUR-DEVICES-CODE-LIVES-IN-ONE-FOLDER-BEHIND-ONE-DOOR
+    paths:
+      - agent_runtime/phone_copies/
+    rows: [TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES]
 
   - id: serve-methods
     name: The method lane

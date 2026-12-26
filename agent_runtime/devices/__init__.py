@@ -19,6 +19,7 @@ Pairing and access
 - ``gateway_endpoints/``: where another install should dial this one (addresses, candidates, routes).
 - ``hello_address``: which machine and namespace a hello comes from and a ``hello_ok`` answers from.
 - ``own_account``: which account this namespace belongs to, and whether a caller is proven to be on it.
+- ``device_copies``: the copies this computer keeps of the agents and chats on its owner's phones.
 
 Paired installs
 - ``gateway_peers/``: per-peer credentials and their cache (pair, join, verify, revoke); the dial is ``peer_calls``'.
@@ -127,6 +128,20 @@ _LAZY_EXPORTS: dict[str, str] = {
     "note_peer_seen": "agent_runtime.devices.gateway_peers",
     "note_peer_store_read": "agent_runtime.devices.gateway_peers",
     "on_own_account": "agent_runtime.devices.own_account",
+    "COPY_PIECE_BYTES": "agent_runtime.devices.device_copies",
+    "DeviceCopyRefused": "agent_runtime.devices.device_copies",
+    "delete_copy": "agent_runtime.devices.device_copies",
+    "finish_copy": "agent_runtime.devices.device_copies",
+    "list_copies": "agent_runtime.devices.device_copies",
+    "put_piece": "agent_runtime.devices.device_copies",
+    "read_piece": "agent_runtime.devices.device_copies",
+    "OWN_PACK": "agent_runtime.devices.device_copies",
+    "clear_pack": "agent_runtime.devices.device_copies",
+    "pack_items": "agent_runtime.devices.device_copies",
+    "pack_note": "agent_runtime.devices.device_copies",
+    "write_pack_note": "agent_runtime.devices.device_copies",
+    "put_file": "agent_runtime.devices.device_copies",
+    "read_pack_piece": "agent_runtime.devices.device_copies",
     "own_namespace": "agent_runtime.devices.hello_address",
     "pairing_store_path": "agent_runtime.devices.serve_gateway_auth",
     "peer_directory_change": "agent_runtime.devices.serve_gateway_peers_rpc",

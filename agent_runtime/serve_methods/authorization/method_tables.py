@@ -240,6 +240,13 @@ LOCAL_CONSOLE_METHODS: frozenset[str] = frozenset(
         # ETERNIA-IS-IN-FRONT): only the phone's own Eternia opens or closes it, never a device it admits.
         "runtime.gateway.call.listen",
         "runtime.gateway.call.unlisten",
+        # This device's own agents and chats, packed for its owner's computer and taken back: whole chats leave, and
+        # agents are written, so only its own Eternia asks.
+        "runtime.device_copy.pack",
+        "runtime.device_copy.give",
+        "runtime.device_copy.take",
+        "runtime.device_copy.bring_back",
+        "runtime.device_copy.clear",
     }
 )
 

@@ -310,6 +310,16 @@ with no verified account neither grants nor answers: the host app hands `Embedde
 `phone_account_scope`, which must say `None` after a sign-out. The computer chats through the same relay as any paired device
 and is held to the same verbs. A refused dial never ends a grant; only a new pairing does.
 
+### A copy of a phone's agents and chats
+
+A phone's agents and chats may live on the phone alone. `runtime.device_copy.*` keeps a copy of them on its owner's own
+computer, in `<namespace>/backups/devices/<copy id>/`, sent over the one call above; nothing of it reaches a server. The
+phone sends files named by their hash and one list of what they are; a list becomes the copy once every file in it is
+whole, and until then the one before it stands. A key may leave the copy only when the list says it was removed, and a
+list that would take out more than half asks the person first. A phone installed again is a new device: it reads the old
+copy and never writes over it. The computer answers only a device the account introduced (`devices.own_account`). The
+store's rules are `agent_runtime/devices/device_copies.py`'s.
+
 ### The runtime outlives the launcher
 
 Eternia attaches to the runtime that owns the store and starts one only when none is live. With
