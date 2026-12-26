@@ -173,7 +173,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "read_raw_text": "agent_runtime.vocabulary.serde",
     "current_persona_turn_agent": "agent_runtime.vocabulary.turn_binding",
     "current_turn_origin": "agent_runtime.vocabulary.turn_binding",
-    "declared_globals": "agent_runtime.vocabulary.process_state",
     "dedupe_tokens": "agent_runtime.vocabulary.serde",
     "DELIBERATE_PLACEMENT_SUFFIX": "agent_runtime.vocabulary.persona_records",
     "DEVICE_KIND_CHANNEL": "agent_runtime.vocabulary.callers",

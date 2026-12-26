@@ -544,19 +544,6 @@ groups:
       registers no PATH entry while the fork names the missing one; on Windows upstream's _merge_user_path does not
       fold / to \ (C:/x/bin beside C:\x\bin is added twice, the case the fork's test pins) and its registry
       helpers are private with no door. Revisit if upstream exposes a public user-PATH call with that fold.
-  - id: profile-route-gates
-    side: fork
-    sort: overlap
-    job: Refuse dashboard routes a profile switches off.
-    keeps: agent_runtime/install_roots/bundle_profiles/route_gate.py (install_route_gate)
-    goes:
-      - "agent_runtime/install_roots/bundle_profiles/model_downloads.py: gate_model_download_routes' own route check, refusal_body and middleware"
-    rec: >-
-      One gate entry taking paths and a body. Not folded (lane w1220s-hmleftovers): install_route_gate has no
-      production caller (only tests reach it; no shipped profile names refused_routes), while
-      gate_model_download_routes is the live gate and must check its paths against the router, not app.openapi(),
-      because the dashboard app is still being assembled; the two already share ProfileRouteGate and
-      RouteGateError. Whether install_route_gate is dead is a sort question for install-roots.
   - id: account-usage-dispatch
     side: upstream
     sort: overlap

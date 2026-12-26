@@ -1,6 +1,6 @@
 """Ends an admitted scope: ``release_mcp_admission`` (the end of every admitted run: the resident
-scope kept) and ``teardown_mcp_admission`` / ``drop_resident_scopes`` (the scope
-removed, the transport kept warm)."""
+scope kept) and ``teardown_mcp_admission`` (the scope removed, the transport
+kept warm)."""
 
 from __future__ import annotations
 
@@ -14,7 +14,7 @@ from agent_runtime.mcp.vocabulary import MCP_ADMISSION_TEARDOWN_FAILED, logger
 
 __layer__ = "lanes"
 
-__all__ = ["drop_resident_scopes", "release_mcp_admission", "teardown_mcp_admission"]
+__all__ = ["release_mcp_admission", "teardown_mcp_admission"]
 
 
 def release_mcp_admission(
@@ -62,21 +62,6 @@ def release_mcp_admission(
         failures=tuple(failures),
         duration_ms=int((time.perf_counter() - started) * 1000),
     )
-
-
-def drop_resident_scopes(
-    servers: Iterable[str] | None = None,
-    *,
-    lock_timeout_seconds: float = 5.0,
-) -> McpTeardownOutcome:
-    """Retire resident scopes explicitly: ``servers``, or every one in the current home.
-
-    The registry tools go and the memo forgets them; the transport stays (process exit
-    owns connections, ``tools.mcp.runtime.shutdown_mcp_servers``). Never raises.
-    """
-
-    names = RESIDENT_SCOPES.server_names() if servers is None else servers
-    return teardown_mcp_admission(names, lock_timeout_seconds=lock_timeout_seconds)
 
 
 def _in_flight_denial(names: Sequence[str], *, verb: str, consequence: str) -> McpAdmissionDenial:

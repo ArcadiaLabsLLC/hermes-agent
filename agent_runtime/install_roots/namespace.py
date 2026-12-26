@@ -28,7 +28,6 @@ __all__ = [
     "NamespaceIsolationViolation",
     "assert_namespace_isolation",
     "install_stamp",
-    "namespace_named",
     "qa_blocked_push_url",
     "qa_namespace",
     "store_identity",
@@ -70,11 +69,6 @@ def install_stamp(env: Mapping[str, str] | None = None) -> dict[str, str | None]
 def store_identity(env: Mapping[str, str] | None = None) -> dict[str, Any]:
     """What every owner record and registry row names its store and install by."""
     return {"namespace": namespace_stamp(env), "install": install_stamp(env)}
-
-
-def namespace_named(env: Mapping[str, str] | None = None) -> bool:
-    """True while this process runs in a namespace (``HERMES_NAMESPACE`` set and not ``base``)."""
-    return namespace_stamp(env) != ""
 
 
 #: ``QA_PREFIX`` — the Launcher's QA namespaces (``stagec-smoke``, ``stagec-*``): disposable, so never a

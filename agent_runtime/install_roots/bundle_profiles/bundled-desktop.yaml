@@ -9,8 +9,6 @@
 #                         subtraction in model_tools._select_tool_names)
 #   config             -> existing keys of hermes_cli.config_defaults.DEFAULT_CONFIG
 #   environment        -> variables an existing dependency already honours
-#   refused_routes     -> upstream dashboard routes, refused caller-side by
-#                         agent_runtime.install_roots.bundle_profiles.route_gate
 # "Present but off" (shell family) means the code ships and the bundled serve's
 # chat request subtracts `toolsets.disabled` whatever the shared config.yaml says
 # (agent_runtime/chat_tools/bundled_toolsets.py); a single agent opts back in only through the
@@ -92,20 +90,6 @@ environment:
   # through the fork seam in speech/synthesis/local.py): offline, so a missing
   # model is an error, never a download. The Launcher downloads every model file.
   HF_HUB_OFFLINE: "1"
-
-refused_routes:
-  # Upstream's local-model download surface (hermes_cli/web_routers/local_models.py).
-  # The engine install (/runtime/install) and server control stay: Local LLM is On.
-  feature: model_downloads
-  paths:
-    - /api/local-models/catalog
-    - /api/local-models/download
-    - /api/local-models/download/pause
-    - /api/local-models/download/resume
-    - /api/local-models/quickstart
-    - /api/local-models/search
-    - /api/local-models/search/files
-    - /api/local-models/download-browsed
 
 # Matrix rows with NO switch. Reported, not invented. (Stdio MCP, Piper voice
 # download, execution backends, messaging adapters, git build stamp / dirty

@@ -52,8 +52,7 @@ The invariants this module exists to hold
    its admitted config are unchanged (``resident.py``); every admitting run
    reuses it and :func:`release_mcp_admission` keeps it, so
    ``registry.generation`` does not move on a reused actor's turn. A changed filter, a replaced or lost session, a re-listed server or a
-   lost tool re-registers the scope; :func:`drop_resident_scopes` is the
-   explicit removal. Release never fails
+   lost tool re-registers the scope. Release never fails
    a finished turn: every fault is a typed ``mcp_admission_teardown_failed`` row.
 6. **The agent is told when it does NOT get what it declared.** A denial or
    degradation is rendered as one compact line
@@ -155,7 +154,7 @@ from __future__ import annotations
 from agent_runtime.mcp.admission import outcomes, registration, release, resident, resolve, transport
 from agent_runtime.mcp.admission.outcomes import McpAdmission, McpAdmissionDenial, McpAdmissionOutcome, McpTeardownOutcome, render_mcp_admission_line
 from agent_runtime.mcp.admission.registration import Admission, _ADMISSION_LOCK, admit_mcp_servers
-from agent_runtime.mcp.admission.release import drop_resident_scopes, release_mcp_admission, teardown_mcp_admission
+from agent_runtime.mcp.admission.release import release_mcp_admission, teardown_mcp_admission
 from agent_runtime.mcp.admission.resolve import Resolution, admission_config, admission_enabled, admission_requirement_failures, admitted_operating_skill_ids, resolve_mcp_admission, scope_toolsets_to_admission
 from agent_runtime.mcp.admission.transport import _current_mcp_servers, _default_registrar, _is_parked, _live_mcp_sessions, _wake_parked_servers, mcp_sdk_available
 

@@ -219,18 +219,3 @@ def test_a_partial_registration_is_re_registered_whole(registry):
     assert set(registry.get_tool_names_for_toolset(_TOOLSET)) == {
         registrar.prefixed(tool) for tool in registrar.tools
     }
-
-
-@pytest.mark.parametrize("named", [True, False])
-def test_drop_resident_scopes_empties_the_registry_of_that_server(registry, named):
-    from agent_runtime.mcp.admission.release import drop_resident_scopes
-
-    registrar = _CountingRegistrar(registry)
-    release_mcp_admission(admit_mcp_servers(_admission(), register=registrar).admitted)
-
-    dropped = drop_resident_scopes([_SERVER] if named else None)
-
-    assert dropped.ok and dropped.servers == (_SERVER,)
-    assert registry.get_tool_names_for_toolset(_TOOLSET) == []
-    release_mcp_admission(admit_mcp_servers(_admission(), register=registrar).admitted)
-    assert registrar.registrations == 2

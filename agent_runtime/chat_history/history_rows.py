@@ -30,7 +30,6 @@ logger = logging.getLogger(__name__)
 __all__ = [
     "chat_history_row",
     "_model_config",
-    "persisted_persona_instance_id",
 ]
 
 
@@ -276,22 +275,6 @@ def _model_config(value: Any) -> dict[str, Any]:
         if isinstance(decoded, dict):
             return decoded
     return {}
-
-
-def persisted_persona_instance_id(raw: dict[str, Any]) -> str | None:
-    """Read the session's authoritative owning instance binding.
-
-    Modern Mission Control sessions persist this in ``model_config``. It must
-    outrank persona inference from a display prompt or session-id shape: prompts
-    legitimately contain the complete persona system prompt, and placement ids
-    such as ``personainst_neko_supervisor_agent_f6f7a51b`` are intentionally not
-    reducible to a bare persona id without the instance registry.
-    """
-
-    return safe_assignment_text(
-        _model_config(raw.get("model_config")).get("persona_instance_id"),
-        limit=160,
-    )
 
 
 def token_usage_fields(raw: dict[str, Any]) -> dict[str, int]:

@@ -10,8 +10,6 @@ from __future__ import annotations
 __layer__ = "models"
 
 
-PROJECTION = "running_work"
-
 #: Hard cap on the inline output preview carried on every row. Declared
 #: ``by_design`` through the accountant whenever it actually truncates.
 TAIL_PREVIEW_LIMIT = 200

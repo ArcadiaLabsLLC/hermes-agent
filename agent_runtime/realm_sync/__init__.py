@@ -130,7 +130,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "merge_deleted_workspace_ledgers": "agent_runtime.realm_sync.ledgers",
     "merge_workspace_lift_ledgers": "agent_runtime.realm_sync.ledgers",
     "offer": "agent_runtime.realm_sync.holds",
-    "office_store_drift": "agent_runtime.realm_sync.drift_counts",
     "OfficePublishScan": "agent_runtime.realm_sync.publish_scans",
     "OfficeTakeSettle": "agent_runtime.realm_sync.settle",
     "PERSONA_INSTANCE_DRIFT_COUNTS": "agent_runtime.realm_sync.drift_counts",

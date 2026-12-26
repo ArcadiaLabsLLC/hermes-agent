@@ -57,10 +57,6 @@ class DiscussionLimits:
     guidance: str = ""
     conclusion_member_id: str | None = None
 
-    @property
-    def last_round_index(self) -> int:
-        return self.max_rounds if self.conclusion_member_id is not None else self.max_rounds - 1
-
     def __post_init__(self) -> None:
         _discussion = _policy()
         # Upstream's scheduling ceilings (v0.23.1): any positive integer, owner-configurable.

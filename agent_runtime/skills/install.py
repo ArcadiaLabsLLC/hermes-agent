@@ -420,8 +420,7 @@ def harness_skill_hash_mismatches(skill_names: list[str]) -> list[str]:
 
     A projection of :func:`harness_skill_hash_states`, unchanged in meaning: a
     skill that was never installed is still not a mismatch. Callers that need
-    to tell that apart from a clean compare ask for the states, or for
-    :func:`harness_skill_hash_absences` beside this list.
+    to tell that apart from a clean compare ask for the states.
 
     ``prompt_observability._accessible_skills_context`` is a legitimate caller
     of the LIST alone, and the reason is worth recording rather than
@@ -438,17 +437,3 @@ def harness_skill_hash_mismatches(skill_names: list[str]) -> list[str]:
         for state in harness_skill_hash_states(skill_names)
         if state.state == SKILL_HASH_MISMATCH
     ]
-
-
-def harness_skill_hash_absences(skill_names: list[str]) -> list[str]:
-    """The ids whose hash could not be read at all — one side of the pair is gone.
-
-    The companion an empty mismatch list needs to be a positive claim.
-    """
-
-    return [
-        state.skill
-        for state in harness_skill_hash_states(skill_names)
-        if not state.compared
-    ]
-

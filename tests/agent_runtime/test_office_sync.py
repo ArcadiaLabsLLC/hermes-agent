@@ -16,7 +16,8 @@ from agent_runtime.office import defaults as office_models
 from agent_runtime.office import office_actor_path, office_actors_dir, office_archived_actor_path, office_conflict_path
 from agent_runtime.vocabulary import OfficeActor, OfficeItem
 from agent_runtime.office import OfficeStore
-from agent_runtime.realm_families.office_sync import apply_office_pull, update_office_baseline_after_sync
+from agent_runtime.realm_families.office_sync import apply_office_pull
+from tests.agent_runtime.office_baseline import published_office_baseline
 from agent_runtime.realm_families import read_office_baseline, write_office_baseline
 from agent_runtime.realm_sync import resolve_realm_sync_artifacts
 from agent_runtime.realm_kit import _destination_for_sync_path
@@ -210,7 +211,7 @@ def test_a_local_tombstone_survives_a_pull_from_a_peer_that_never_heard_of_it(tm
     assert store.get_surface(ws).archived_actor_keys == ["old"]
     # The publish half: the baseline now records what THIS install holds, which
     # is what makes the surface read ``unchanged`` on the next pull.
-    update_office_baseline_after_sync(realm_id, [ws])
+    published_office_baseline(realm_id, [ws])
 
     # The peer edits a folder and knows nothing about ``old`` — its ledger is
     # empty and its actor directory has never carried the row.
@@ -254,7 +255,7 @@ def test_a_peer_ledger_that_already_holds_the_local_key_adopts_byte_for_byte(tmp
 
     store = OfficeStore()
     store.remove_actor(ws, "old", reason="operator")
-    update_office_baseline_after_sync(realm_id, [ws])
+    published_office_baseline(realm_id, [ws])
 
     # The peer has since heard about ``old`` too — behind a tombstone of its own
     # that this install has never seen, so a local-first union would REORDER the
@@ -428,7 +429,7 @@ def test_baseline_round_trip_and_publish_hook():
     realm_id, ws = _make_realm_workspace()
     store = OfficeStore()
     store.upsert_actor(ws, _payload("dev"))
-    update_office_baseline_after_sync(realm_id, [ws])
+    published_office_baseline(realm_id, [ws])
     baseline = read_office_baseline(realm_id)
     assert f"{ws}:office" in baseline
     assert f"{ws}:actor:dev" in baseline
@@ -575,16 +576,13 @@ def test_a_workspace_with_an_unreadable_actor_file_refuses_realm_publish_typed()
     """THE publish-side witness.
 
     *Probed:* the typed reason and its COUNT (driven 1 then 2), that the
-    workspace contributes ZERO published office artifacts, and that the baseline
-    recorder was called and carried no key for that workspace.
+    workspace contributes ZERO published office artifacts.
 
     *Mutation:* swap the arms back to a rows-only view
     (``ActorScan(store.scan_actors(ws).actors)``). The mutant cannot mint a reason
-    from a count it never took, and it publishes the workspace's artifacts —
-    the recorder convicts it on both.
+    from a count it never took, and it publishes the workspace's artifacts.
     """
 
-    from agent_runtime.realm_families import office_sync
     from agent_runtime.realm_families.office_sync import SYNC_UNKNOWABLE
 
     realm_id, ws = _make_realm_workspace()
@@ -607,28 +605,6 @@ def test_a_workspace_with_an_unreadable_actor_file_refuses_realm_publish_typed()
 
         # Zero publish writes for this workspace: no artifact rows at all.
         assert _office_relative_paths(realm_id) == [], driven
-
-        # ... and the baseline arm records nothing for it either. The recorder
-        # proves the write HAPPENED and simply carried no key for this
-        # workspace — an absence caused by a refusal, not by a crash.
-        handed: list[dict[str, str]] = []
-        original = office_sync.write_office_baseline
-
-        def _recording_write(realm, entries, _o=original, _h=handed):
-            _h.append(dict(entries))
-            _o(realm, entries)
-
-        office_sync.write_office_baseline = _recording_write
-        try:
-            summary = update_office_baseline_after_sync(realm_id, [ws])
-        finally:
-            office_sync.write_office_baseline = original
-        assert len(handed) == 1, handed
-        assert [k for k in handed[0] if k.startswith(f"{ws}:")] == [], handed
-        assert summary.recorded == []
-        assert summary.refused == [
-            {"workspace_id": ws, "reason": SYNC_UNKNOWABLE, "unreadable": driven}
-        ]
 
 
 def test_a_readable_workspace_still_publishes_beside_a_refused_one():
@@ -653,13 +629,6 @@ def test_a_readable_workspace_still_publishes_beside_a_refused_one():
     published = _office_relative_paths(realm_id)
     assert f"store/office/{other.id}/actors/edu_tutor.json" in published
     assert not any(p.startswith(f"store/office/{ws}/") for p in published), published
-
-    summary = update_office_baseline_after_sync(realm_id, [ws, other.id])
-    assert summary.recorded == [other.id]
-    assert [row["workspace_id"] for row in summary.refused] == [ws]
-    baseline = read_office_baseline(realm_id)
-    assert f"{other.id}:actor:edu_tutor" in baseline
-    assert not any(k.startswith(f"{ws}:") for k in baseline)
 
 
 def test_a_refused_workspace_pins_no_persona_definitions():

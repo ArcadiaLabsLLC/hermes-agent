@@ -14,7 +14,6 @@ Modules:
 - ``build_watch``: a watch its owner holds on the checkout's ``HEAD`` and the ref it names, telling it
   when to re-read ``runtime.build.status`` (``runtime.lists.changed {kind: build}``).
 - ``boot_code_identity``: home maintenance keyed on the code, not the commit.
-- ``run_provenance``: which edition, commit and code tree ran a turn.
 - ``execution_id``: identifies the executing code apart from the profile and store identity.
 
 The surface is served lazily (PEP 562, ``lazy_door``): nothing loads until a name is read.

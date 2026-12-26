@@ -60,8 +60,6 @@ DEVICE_TOKEN_BYTES = 32
 #: would have to move whenever either moved, and a client could not tell which
 #: half changed.
 GATEWAY_PROOF_CONTRACT = 1
-GATEWAY_PROOF_ALGORITHM = "hmac-sha256"
-
 #: Typed outcomes of :func:`verify_device_proof`. The reason IS the
 #: classification: the socket lane derives "does this charge the auth rate
 #: limiter" from it, never from a boolean a caller passes in — the shape

@@ -658,16 +658,16 @@ def test_a_close_steps_only_the_hermes_rows_of_a_list_naming_other_brains(clones
 def test_only_the_rows_a_block_opens_with_are_its_blockers():
     """KILLING MUTATION: let ``_NEXT_BLOCKER`` match a bare space before the next backticked name -> the prose's
     ``RT-B`` joins the list, red."""
-    from agent_runtime.work.boards.work_store.wake import blocker_list
+    from agent_runtime.work import blockers_of
 
-    assert blocker_list("another lane — `RT-A` then `RT-B`, `RT-C`, and `RT-D` & `RT-E` + `RT-F`: why `RT-Z`") == (
-        "another lane — ", ["RT-A", "RT-B", "RT-C", "RT-D", "RT-E", "RT-F"], ": why `RT-Z`")
-    assert blocker_list("hermes — `RT-A` the fix, which `RT-B` also wants") == (
-        "hermes — ", ["RT-A"], " the fix, which `RT-B` also wants")
-    assert blocker_list("another lane — `RT-A` `RT-B`")[1] == ["RT-A"]
-    assert blocker_list("owner decision — which one?") is None
-    assert blocker_list("hermes — `RT-A` and backend `BE-B`, launcher `MC-C` then `RT-D`: why") == (
-        "hermes — ", ["RT-A", "BE-B", "MC-C", "RT-D"], ": why"), "a brain word belongs to the entry after it"
+    def named(status):
+        return [row for row, _brain in blockers_of(status)]
+
+    assert named("another lane — `RT-A` then `RT-B`, `RT-C`, and `RT-D` & `RT-E` + `RT-F`: why `RT-Z`") == [
+        "RT-A", "RT-B", "RT-C", "RT-D", "RT-E", "RT-F"]
+    assert named("hermes — `RT-A` the fix, which `RT-B` also wants") == ["RT-A"]
+    assert named("another lane — `RT-A` `RT-B`") == ["RT-A"]
+    assert named("owner decision — which one?") == []
 
 
 def test_a_list_names_each_row_in_its_own_brain():

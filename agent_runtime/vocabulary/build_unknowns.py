@@ -9,8 +9,7 @@ problem is debuggable from the record instead of from someone's memory.
 
 The index is a per-row WIRE bound like ``TAIL_PREVIEW_LIMIT``, not a model limit:
 :data:`UNKNOWNS_WIRE_LIMIT` entries, deduplicated by ``kind`` + evidence hash, the
-NEWEST kept, and a truncation declared ``by_design`` through the projection accountant
-(``unknowns_truncated``) so a deliberate bound never reads as lost data. Evidence is
+NEWEST kept. Evidence is
 redacted (secret-shaped assignments masked in place) and bounded to
 :data:`EVIDENCE_LIMIT` characters. An EMPTY index is itself a claim — "nothing was
 unclassifiable" — which is why a kind outside :data:`UNKNOWN_KINDS` is refused rather
@@ -23,7 +22,6 @@ import hashlib
 from dataclasses import dataclass
 from typing import Any, Iterable
 
-from agent_runtime.vocabulary.projection_accountant import ProjectionAccountant
 from agent_runtime.vocabulary.redaction import bounded_operator_text
 
 __layer__ = "models"
@@ -67,10 +65,6 @@ UNKNOWN_KINDS = (
 UNKNOWNS_WIRE_LIMIT = 32
 #: Per-entry evidence bound, in characters, after redaction.
 EVIDENCE_LIMIT = 200
-#: The accountant reason a truncated index records (by design).
-UNKNOWNS_TRUNCATED = "unknowns_truncated"
-
-
 def redact_evidence(value: Any) -> str:
     """Whitespace-collapsed, secret-masked, ``EVIDENCE_LIMIT``-bounded evidence text.
 
@@ -156,15 +150,6 @@ class UnknownsIndex:
     def truncated(self) -> int:
         return max(0, len(self._entries) - self._limit)
 
-    def wire(self, accountant: ProjectionAccountant | None = None, *, entity_id: str = "") -> list[dict[str, Any]]:
+    def wire(self) -> list[dict[str, Any]]:
         ordered = sorted(self._entries.values(), key=lambda entry: entry.seen_at)
-        dropped = self.truncated
-        if dropped and accountant is not None:
-            accountant.drop(
-                UNKNOWNS_TRUNCATED,
-                count=dropped,
-                entity_id=entity_id,
-                detail=f"unknowns index bounded to {self._limit} entries, newest kept",
-                by_design=True,
-            )
-        return [entry.wire() for entry in ordered[dropped:]]
+        return [entry.wire() for entry in ordered[self.truncated:]]

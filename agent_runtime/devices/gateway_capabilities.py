@@ -51,7 +51,6 @@ __layer__ = "policy"
 
 __all__ = [
     "GATEWAY_CAPABILITIES",
-    "GATEWAY_CAPABILITY_CONTRACT",
     "with_capabilities",
 ]
 
@@ -75,14 +74,6 @@ GATEWAY_CAPABILITIES: tuple[str, ...] = (
     "roster",
     "thread_read",
 )
-
-#: The shape number of the ``capabilities`` key itself, not of the words in it.
-#: A word is added or removed by editing the tuple above — that is the whole
-#: negotiation, and it needs no version. This number moves only if the KEY ever
-#: stops being "a sorted list of strings on the gateway block", which is the one
-#: change a reader could not absorb by ignoring an unknown word.
-GATEWAY_CAPABILITY_CONTRACT = 1
-
 
 def with_capabilities(block: Any) -> dict[str, Any]:
     """A COPY of *block* carrying :data:`GATEWAY_CAPABILITIES`.

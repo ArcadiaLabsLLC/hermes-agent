@@ -21,13 +21,14 @@ from agent_runtime.office import defaults as office_models
 from agent_runtime.install_roots import roots
 from agent_runtime.office import OfficeStore
 from agent_runtime.realm_families import read_office_baseline
-from agent_runtime.realm_families.office_sync import update_office_baseline_after_sync
 from agent_runtime.realm_revert.realm_revert_version import OUTCOME_KEPT_CREATED_AFTER
 from agent_runtime.realm_revert import revert_realm_sync_to_version
 from agent_runtime.realm_revert.realm_revert_decision import OUTCOME_RESTORED, OUTCOME_REVERTED
 from agent_runtime.realm_kit import RealmSyncError, SyncFamily
 from agent_runtime.realm_sync.artifacts import _workspaces_for_realm
-from agent_runtime.realm_sync.drift_counts import office_store_drift
+from agent_runtime.realm_sync.drift import office_store_drift_items
+from agent_runtime.realm_sync.drift_counts import OFFICE_DRIFT_COUNTS, drift_counts
+from tests.agent_runtime.office_baseline import published_office_baseline
 from agent_runtime.vocabulary import to_jsonable
 from agent_runtime.store import RealmStore, WorkspaceStore
 
@@ -56,7 +57,7 @@ def _publish(realm_id: str, ws: str, repo, message: str) -> str:
     for actor in store.scan_actors(ws).actors:
         atomic_json_write(office_dir / "actors" / f"{office_models.actor_file_token(actor.actor_key)}.json",
                           to_jsonable(actor), indent=2, sort_keys=True)
-    update_office_baseline_after_sync(realm_id, [ws])
+    published_office_baseline(realm_id, [ws])
     _git(repo, "add", "-A")
     _git(repo, "commit", "-q", "-m", message)
     return _git(repo, "rev-parse", "HEAD")
@@ -91,7 +92,8 @@ def two_versions(tmp_path):
 
 
 def _office_drift(realm_id):
-    return office_store_drift(realm_id, _workspaces_for_realm(RealmStore().get(realm_id)))
+    items = office_store_drift_items(realm_id, _workspaces_for_realm(RealmStore().get(realm_id)))
+    return drift_counts(items, OFFICE_DRIFT_COUNTS)
 
 
 def test_restores_version_x_keeps_later_rows_and_writes_no_baseline(two_versions):

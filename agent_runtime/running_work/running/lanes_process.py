@@ -102,24 +102,14 @@ class TerminalLane(DurableLiveLane):
             # be exactly the liveness lie this projection exists to prevent.
             # Checkpoint lag between an exit and the next atomic write is the
             # normal steady state, so this is a bound, not lost data.
-            self.drop(
-                "process_exited",
-                entity_id=session_id,
-                detail="checkpoint row's PID no longer exists",
-                by_design=True,
-            )
+            self.drop("process_exited", by_design=True)
             return
         if verdict is ProcessIdentity.RECYCLED:
             # Alive, but a DIFFERENT process now holds the number. Our work is
             # gone and the live process is a stranger we must never signal.
             # Reached ONLY on a real start-time mismatch — an unreadable probe
             # falls through below as unverified instead of being deleted here.
-            self.drop(
-                "pid_recycled",
-                entity_id=session_id,
-                detail="host_start_time mismatch; PID was recycled",
-                by_design=True,
-            )
+            self.drop("pid_recycled", by_design=True)
             return
         started = entry.get("started_at")
         owning_session = chat_session_of(entry.get("session_key"))
@@ -167,12 +157,7 @@ class TerminalLane(DurableLiveLane):
             # survive as a stale durable row from a checkpoint written
             # before the exit.
             if self.rows.pop(work_id, None) is not None:
-                self.drop(
-                    "process_exited",
-                    entity_id=session_id,
-                    detail="live registry reports exited",
-                    by_design=True,
-                )
+                self.drop("process_exited", by_design=True)
             return
         existing = self.rows.get(work_id)
         if existing is None:
@@ -336,14 +321,12 @@ class McpJobLane(LanePass):
             return None
         written_for = entry.get("checkpoint")
         if written_for and _same_file_key(written_for) != getattr(self, "checkpoint", None):
-            self.drop("mcp_job_foreign_home", entity_id=stable_id,
-                      detail="written for another home's checkpoint; copied here", by_design=True)
+            self.drop("mcp_job_foreign_home", by_design=True)
             return None
         verdict = same_process(entry.get("pid"), entry.get("host_start_time"))
         verified = verdict.verified
         if verdict.gone:
-            self.drop("mcp_job_owner_exited", entity_id=stable_id,
-                      detail="the process holding the MCP session is gone", by_design=True)
+            self.drop("mcp_job_owner_exited", by_design=True)
             return None
         if status == STATUS_RUNNING and not verified:
             status = STATUS_UNKNOWN
@@ -353,7 +336,7 @@ class McpJobLane(LanePass):
         expires = entry.get("expires_at")
         if isinstance(expires, (int, float)) and expires > self.now:
             return False
-        self.drop("mcp_job_expired", entity_id=stable_id, detail="past the writer's expires_at", by_design=True)
+        self.drop("mcp_job_expired", by_design=True)
         return True
 
     def row(self, entry: dict[str, Any], stable_id: str, status: str, verified: bool) -> dict[str, Any]:
@@ -453,14 +436,12 @@ class BackgroundToolCallLane(McpJobLane):
             return None
         written_for = entry.get("checkpoint")
         if written_for and _same_file_key(written_for) != getattr(self, "checkpoint", None):
-            self.drop("tool_call_foreign_home", entity_id=handle,
-                      detail="written for another home's checkpoint; copied here", by_design=True)
+            self.drop("tool_call_foreign_home", by_design=True)
             return None
         verdict = same_process(entry.get("pid"), entry.get("host_start_time"))
         verified = verdict.verified
         if verdict.gone:
-            self.drop("tool_call_owner_exited", entity_id=handle,
-                      detail="the process running the call is gone", by_design=True)
+            self.drop("tool_call_owner_exited", by_design=True)
             return None
         if status == STATUS_RUNNING and not verified:
             status = STATUS_UNKNOWN

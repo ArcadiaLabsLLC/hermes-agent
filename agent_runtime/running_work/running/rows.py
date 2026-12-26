@@ -217,11 +217,7 @@ def _preview(text: Any, accountant: ProjectionAccountant | None) -> str:
     stripped = _strip_ansi(raw)
     bounded = bounded_operator_text(stripped, limit=TAIL_PREVIEW_LIMIT)
     if accountant is not None and len(" ".join(stripped.split())) > TAIL_PREVIEW_LIMIT:
-        accountant.drop(
-            "tail_truncated",
-            detail=f"preview bounded to {TAIL_PREVIEW_LIMIT} chars",
-            by_design=True,
-        )
+        accountant.drop("tail_truncated", by_design=True)
     return bounded
 
 
@@ -297,13 +293,7 @@ def _cap(
     if len(rows) <= _MAX_ROWS_PER_SOURCE:
         return rows
     if accountant is not None:
-        accountant.drop(
-            "lane_capped",
-            count=len(rows) - _MAX_ROWS_PER_SOURCE,
-            entity_id=source,
-            detail=f"{source} lane bounded to {_MAX_ROWS_PER_SOURCE} rows",
-            by_design=True,
-        )
+        accountant.drop("lane_capped", count=len(rows) - _MAX_ROWS_PER_SOURCE, by_design=True)
         accountant.mark_truncated()
     return rows[:_MAX_ROWS_PER_SOURCE]
 

@@ -20,7 +20,7 @@ from __future__ import annotations
 from contextlib import contextmanager
 from types import SimpleNamespace
 
-from agent_runtime.skills import SKILL_HASH_MATCHES, SKILL_HASH_MISMATCH, SKILL_HASH_NO_SOURCE, SKILL_HASH_NOT_INSTALLED, harness_skill_destination, harness_skill_hash_absences, harness_skill_hash_mismatches, harness_skill_hash_states, install_harness_skill
+from agent_runtime.skills import SKILL_HASH_MATCHES, SKILL_HASH_MISMATCH, SKILL_HASH_NO_SOURCE, SKILL_HASH_NOT_INSTALLED, harness_skill_destination, harness_skill_hash_mismatches, harness_skill_hash_states, install_harness_skill
 
 
 SKILL = "harness-runtime-model"
@@ -41,8 +41,6 @@ def test_a_package_that_was_never_installed_is_absent_and_not_matching(
     assert _states() == {SKILL: SKILL_HASH_NOT_INSTALLED}
     # Unchanged, and deliberately: "not installed" is not "installed wrong".
     assert harness_skill_hash_mismatches([SKILL]) == []
-    # The companion that stops the line above from reading as a clean bill.
-    assert harness_skill_hash_absences([SKILL]) == [SKILL]
 
 
 def test_an_installed_package_that_agrees_is_a_positive_claim(isolate_agent_runtime_root):
@@ -54,7 +52,6 @@ def test_an_installed_package_that_agrees_is_a_positive_claim(isolate_agent_runt
 
     assert _states() == {SKILL: SKILL_HASH_MATCHES}
     assert harness_skill_hash_mismatches([SKILL]) == []
-    assert harness_skill_hash_absences([SKILL]) == []
 
 
 def test_a_stale_installed_package_is_a_mismatch_and_not_an_absence(
@@ -72,7 +69,6 @@ def test_a_stale_installed_package_is_a_mismatch_and_not_an_absence(
 
     assert _states() == {SKILL: SKILL_HASH_MISMATCH}
     assert harness_skill_hash_mismatches([SKILL]) == [SKILL]
-    assert harness_skill_hash_absences([SKILL]) == []
 
 
 def test_a_canonical_id_with_no_repo_package_is_named_rather_than_skipped(
@@ -92,7 +88,6 @@ def test_a_canonical_id_with_no_repo_package_is_named_rather_than_skipped(
 
     assert _states() == {SKILL: SKILL_HASH_NO_SOURCE}
     assert harness_skill_hash_mismatches([SKILL]) == []
-    assert harness_skill_hash_absences([SKILL]) == [SKILL]
 
 
 def test_a_non_canonical_id_is_not_in_the_result_at_all(isolate_agent_runtime_root):

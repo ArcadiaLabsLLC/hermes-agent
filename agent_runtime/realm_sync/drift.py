@@ -371,9 +371,15 @@ def _persona_instance_store_drift_items(
 def office_store_drift_items(
     realm_id: str, workspaces: list[Workspace], *, visibility: InstanceVisibility | None = None
 ) -> list[StoreDriftItem]:
-    """The per-row half of :func:`office_store_drift` — see that docstring for
-    the semantics and for both under-count guards; this function IS the walk it
-    counts, guards included."""
+    """Mission Office content drift, a row each, vs the never-synced baseline the office publish and
+    pull write (``office_content_hash``: revision and timestamps excluded). No baseline yet means
+    nothing was published, so every actor counts as added.
+
+    Two under-count guards, both preferring silence to a delete-shaped lie: an actor directory that
+    does not fully READ (``scan.unreadable``) skips that workspace's actors, since a short list would
+    report the unread ones as removed; a workspace with no office directory contributes nothing, and
+    an unreadable surface skips only its own row.
+    """
 
     from agent_runtime.office import defaults as office_models
     from agent_runtime.office import OfficeStore

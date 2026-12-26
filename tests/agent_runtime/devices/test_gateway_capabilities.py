@@ -11,7 +11,6 @@ from __future__ import annotations
 
 from agent_runtime.devices.gateway_capabilities import (
     GATEWAY_CAPABILITIES,
-    GATEWAY_CAPABILITY_CONTRACT,
     with_capabilities,
 )
 
@@ -24,7 +23,6 @@ def test_the_capabilities_list_is_exactly_the_supported_words_sorted():
 
     assert GATEWAY_CAPABILITIES == ("announce", "introduce", "listen_reconcile", "roster", "thread_read")
     assert list(GATEWAY_CAPABILITIES) == sorted(GATEWAY_CAPABILITIES)
-    assert GATEWAY_CAPABILITY_CONTRACT == 1
 
 
 def test_with_capabilities_never_mutates_its_input_and_hands_back_a_fresh_list():

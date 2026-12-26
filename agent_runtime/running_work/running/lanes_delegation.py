@@ -229,20 +229,10 @@ class DelegationLane(DurableLiveLane):
             # The owning process is gone. ``recover_abandoned_delegations``
             # is the authority that reclassifies these; reporting them as
             # running here would contradict it.
-            self.drop(
-                "owner_exited",
-                entity_id=delegation_id,
-                detail="delegation owner process no longer exists",
-                by_design=True,
-            )
+            self.drop("owner_exited", by_design=True)
             return
         if verdict is ProcessIdentity.RECYCLED:
-            self.drop(
-                "pid_recycled",
-                entity_id=delegation_id,
-                detail="owner PID was recycled",
-                by_design=True,
-            )
+            self.drop("pid_recycled", by_design=True)
             return
         try:
             task = json.loads(task_json or "{}")
@@ -296,12 +286,7 @@ class DelegationLane(DurableLiveLane):
             if self.rows.get(work_id, {}).get("finished_at"):
                 return
             if self.rows.pop(work_id, None) is not None:
-                self.drop(
-                    "delegation_settled",
-                    entity_id=delegation_id,
-                    detail="live record reports a terminal status",
-                    by_design=True,
-                )
+                self.drop("delegation_settled", by_design=True)
             return
         existing = self.rows.get(work_id)
         if existing is None:

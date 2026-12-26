@@ -3,8 +3,6 @@ budgets it, and pushes when it settles. Its modules:
 
 - ``admission_sender``: who an admission on the session owner proves sent it.
 - ``chat_text``: Redacts a reply's full text before it is spoken or saved as a persona chat message.
-- ``chat_turn_redo``: Redo a delivered reply on another model, once, without moving the chat's model (RT-CHAT-TURN-
-  MODEL-AND-REDO).
 - ``relay_policy``: The relay policy for agent-to-agent chat orchestration: depth, cycle and budget, and the markers a
   relayed or delivered row carries.
 - ``live_turns``: Live chat turns in THIS process: who is executing, what tool call is in flight, and the turn's

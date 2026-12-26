@@ -106,14 +106,6 @@ class CallRegistry(Generic[C]):
         with self._lock:
             return self._generation.get(str(far_install), 0)
 
-    def wait_change(self, far_install: str, timeout: float) -> None:
-        """Block until a call to *far_install* is added or ends, or *timeout* passes."""
-
-        with self._changed:
-            call = self._calls.get(str(far_install))
-            if call is not None and call.is_open:
-                self._changed.wait(timeout)
-
     def calls(self) -> list[C]:
         with self._lock:
             return [call for call in self._calls.values() if call.is_open]

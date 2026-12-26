@@ -47,12 +47,6 @@ def registered_process_state() -> tuple[str, ...]:
     return tuple(sorted(_RESETS))
 
 
-def declared_globals() -> frozenset[str]:
-    """``module:global`` for every global a declared reset covers."""
-
-    return frozenset(f"{name}:{held}" for name, (_reset, holds) in _RESETS.items() for held in holds)
-
-
 def reset_all_process_state() -> tuple[str, ...]:
     """Run every declared reset, in name order, and return the names reset.
 
@@ -77,7 +71,6 @@ def reset_all_process_state() -> tuple[str, ...]:
 
 __all__ = [
     "ProcessStateResetError",
-    "declared_globals",
     "register_process_state",
     "registered_process_state",
     "reset_all_process_state",

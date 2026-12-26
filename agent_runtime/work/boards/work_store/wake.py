@@ -84,16 +84,6 @@ def _opening_list(status_body: str) -> tuple[str, list[str], list[str | None], s
     return status_body[:start], ids, words, status_body[at:]
 
 
-def blocker_list(status_body: str) -> tuple[str, list[str], str] | None:
-    """``(head, IDs, tail)`` of a BLOCKED status body whose detail opens with one row or a list of rows: ``head``
-    runs through the dash, ``tail`` is what follows the last listed ID (``head + "`A` then backend `B`" + tail`` is
-    the body). A backticked name later in the prose is not in the list, but a live row named there still holds the
-    row (:func:`prose_row_ids`). None when the body names no row first."""
-
-    listed = _opening_list(status_body)
-    return None if listed is None else (listed[0], listed[1], listed[3])
-
-
 def blockers_of(status_body: str) -> list[tuple[str, str]]:
     """Every row a BLOCKED status body waits on, each with the brain it lives in (``hermes`` / ``launcher`` /
     ``backend``): the reason's brain unless the entry names its own (`` `A` and backend `B` ``). Empty when the

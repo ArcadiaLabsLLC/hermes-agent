@@ -15,7 +15,7 @@ absorbed Projects, so the ``project:`` chain is gone (RT-WS-ABSORB-RETIRE-PROJEC
 both ways. An address is any non-empty PREFIX of one of the three chains above (``machine:…/namespace:…``
 is an address; ``chat:…`` alone is not). ``namespace:base`` names the base root (``BASE_ID``), which is
 not a namespace but is where a process with no ``HERMES_NAMESPACE`` keeps its data. Editions are never a
-segment: the edition that ran a turn is a stamp beside the address (``ran_by``).
+segment.
 
 The launcher holds the same value (``MC-ADDRESS-VALUE-LAUNCHER``); the grammar here is the contract.
 Every turn record prints it (``agent_runtime.install_roots.turn_address``); the audit read (``RT-TURN-AUDIT-ENTRY``) and the agent

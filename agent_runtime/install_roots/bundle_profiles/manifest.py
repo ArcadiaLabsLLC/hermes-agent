@@ -10,8 +10,6 @@ switch Hermes already has:
   ``hermes_cli.config_defaults.DEFAULT_CONFIG`` plus the few keys read with an
   in-code default, named in :data:`KEYS_READ_OUTSIDE_DEFAULTS`);
 * ``environment`` -> variables an existing dependency already honours;
-* ``refused_routes`` -> upstream routes refused caller-side
-  (:mod:`agent_runtime.install_roots.bundle_profiles.route_gate`);
 * ``packaging`` -> the import-closure walk's roots and switched-off modules,
   the optional extras the bundle ships, and the base distributions it omits
   (``scripts/bundle_profile_closure.py``); for a phone profile also its targets,
@@ -106,18 +104,11 @@ class ProfileManifestError(ValueError):
 
 
 @dataclass(frozen=True)
-class RefusedRoutes:
-    feature: str
-    paths: tuple[str, ...]
-
-
-@dataclass(frozen=True)
 class ProfileManifest:
     profile: str
     disabled_toolsets: tuple[str, ...]
     config: Mapping[str, Any]
     environment: Mapping[str, str]
-    refused_routes: RefusedRoutes
     unswitched: tuple[Mapping[str, str], ...]
     packaging_roots: tuple[str, ...]
     switched_off_modules: tuple[str, ...]
@@ -284,7 +275,6 @@ def parse_manifest(data: Any, *, validate: bool = True) -> ProfileManifest:
     profile = data.get("profile")
     if not isinstance(profile, str) or not profile:
         raise ProfileManifestError("profile must be a non-empty string")
-    routes = _mapping(data.get("refused_routes"), "refused_routes")
     packaging = _mapping(data.get("packaging"), "packaging")
     environment = _mapping(data.get("environment"), "environment")
     if not all(isinstance(v, str) for v in environment.values()):
@@ -294,10 +284,6 @@ def parse_manifest(data: Any, *, validate: bool = True) -> ProfileManifest:
         disabled_toolsets=_strings(_mapping(data.get("toolsets"), "toolsets").get("disabled"), "toolsets.disabled"),
         config=_mapping(data.get("config"), "config"),
         environment=environment,
-        refused_routes=RefusedRoutes(
-            feature=str(routes.get("feature") or ""),
-            paths=_strings(routes.get("paths"), "refused_routes.paths"),
-        ),
         unswitched=tuple(_mapping(row, "unswitched[]") for row in (data.get("unswitched") or [])),
         packaging_roots=_strings(packaging.get("roots"), "packaging.roots"),
         switched_off_modules=_strings(packaging.get("switched_off_modules"), "packaging.switched_off_modules"),
@@ -362,8 +348,6 @@ def validate_manifest(manifest: ProfileManifest) -> None:
     unknown_targets = [t for t in manifest.packaging_targets if t not in PACKAGING_TARGETS]
     if unknown_targets:
         raise ProfileManifestError(f"packaging.targets names no packager target: {unknown_targets}")
-    if manifest.refused_routes.paths and not manifest.refused_routes.feature:
-        raise ProfileManifestError("refused_routes.feature must name the switched-off feature")
 
 
 def apply_to_config(manifest: ProfileManifest, config: Mapping[str, Any]) -> dict:

@@ -49,7 +49,7 @@ from agent_runtime.devices.gateway_tls import ensure_certificate, server_ssl_con
 from agent_runtime.devices.hello_address import hello_fields, install_address
 from agent_runtime.peer_calls.pair_call import dialer as dialer_module
 from agent_runtime.peer_calls.pair_call.call import PairCall
-from agent_runtime.peer_calls.pair_call.calls import CallWay, call_lane_authenticator, lane_device_hello
+from agent_runtime.peer_calls.pair_call.calls import CallWay, call_lane_authenticator
 from agent_runtime.peer_calls.pair_call.envelope import MISMATCH_INSTALL, MISMATCH_MACHINE, MISMATCH_NAMESPACE, wrap
 from agent_runtime.peer_calls.reverse_lane.lanes import ReverseLanes, handoff
 from agent_runtime.devices.serve_gateway_auth import DeviceCredential, PairingCode, mint_pairing_code, redeem_pairing_code
@@ -73,6 +73,19 @@ ROOT_TOKEN = "computer-root-token-" + "b" * 40
 
 def _until(predicate, timeout: float = WAIT, what: str = "condition"):
     return wait_for(predicate, timeout, interval=0.02, what=what)
+
+
+def lane_device_hello(client, *, call: PairCall, device_id: str, token: str):
+    """A computer's own hello on a lane it opened, as the device it is paired as on the far side."""
+    from agent_runtime.devices import call_lane_proof
+
+    challenge = client.next_frame(WAIT)
+    if not isinstance(challenge, dict) or challenge.get("event") != "server_hello":
+        return challenge
+    client.send({"op": "hello", "client": "test", "device_id": device_id, **hello_fields(),
+                 "proof": call_lane_proof(token, str(challenge.get("nonce") or ""), call_id=call.call_id,
+                                          lane_id=client.lane_id, device_id=device_id)})
+    return client.next_frame(WAIT)
 
 
 class _Engine:

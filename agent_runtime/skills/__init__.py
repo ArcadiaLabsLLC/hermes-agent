@@ -69,7 +69,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "format_report": "agent_runtime.skills.external_links",
     "harness_required_skills_for_persona": "agent_runtime.skills.install",
     "harness_skill_destination": "agent_runtime.skills.install",
-    "harness_skill_hash_absences": "agent_runtime.skills.install",
     "harness_skill_hash_mismatches": "agent_runtime.skills.install",
     "harness_skill_hash_states": "agent_runtime.skills.install",
     "harness_skill_size_overages": "agent_runtime.skills.install",

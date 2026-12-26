@@ -178,12 +178,6 @@ class ResidentScopes:
             removed.extend(deregister_server_tools(name))
         return removed
 
-    def server_names(self) -> tuple[str, ...]:
-        """Servers holding a resident scope in the current home."""
-
-        home = _home_key()
-        return tuple(sorted(server for key_home, server in self._scopes if key_home == home))
-
     def forget(self, servers: Iterable[str]) -> None:
         """Drop the scopes of ``servers`` in the current home (their tools are going)."""
 

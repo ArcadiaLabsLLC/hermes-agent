@@ -768,7 +768,6 @@ features:
           Holds a chat turn's live state while it runs: its root lease, queued sends, reservations, budgets, workdir,
           settle outbox.
         paths:
-          - agent_runtime/chat_turn/engine/chat_turn_redo.py
           - agent_runtime/chat_turn/engine/live_turns.py
           - agent_runtime/chat_turn/engine/mission_chat_workdir.py
           - agent_runtime/chat_turn/engine/run_context.py

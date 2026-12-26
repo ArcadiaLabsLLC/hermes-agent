@@ -318,7 +318,7 @@ def test_teardown_failure_is_typed_and_never_raises(clean_registry, warm_launche
         outcome = teardown_mcp_admission(["launcher_qa"])
 
     assert not outcome.ok
-    rows = outcome.failure_rows()
+    rows = [failure.row() for failure in outcome.failures]
     assert [row["code"] for row in rows] == [MCP_ADMISSION_TEARDOWN_FAILED]
     assert rows[0]["server"] == "launcher_qa"
     assert rows[0]["fix_hint"]
@@ -344,7 +344,7 @@ def test_a_teardown_that_cannot_take_the_admission_mutex_is_typed(
     finally:
         mcp_admission._ADMISSION_LOCK.release()
 
-    assert [row["code"] for row in outcome.failure_rows()] == [MCP_ADMISSION_TEARDOWN_FAILED]
+    assert [failure.code for failure in outcome.failures] == [MCP_ADMISSION_TEARDOWN_FAILED]
     # Removed ANYWAY: leaving the scope up is strictly worse than racing a late
     # registration, and the failure row makes the race visible.
     assert _registered_launcher_qa_tools(clean_registry) == set()

@@ -68,7 +68,7 @@ carries its kind:
     machine:<id>/namespace:<id>/slot-folder:<ws>/<slot>
 
 Any start of a chain that ends on a whole segment is an address; `chat:…` alone is not. The edition that ran a turn is no
-segment: it is the stamp `ran_by` beside the address (`build_identity/run_provenance.py`).
+segment.
 
 - The machine id is one file per computer, `machine-id.json` in the namespaces folder
   (`install_roots/machine_identity.py`).

@@ -44,8 +44,6 @@ PEER_SECRET_BYTES = 32
 #: even at equal contract numbers, a device proof and a peer proof over the
 #: same nonce and port are different bytes.
 PEER_PROOF_CONTRACT = 1
-PEER_PROOF_ALGORITHM = "hmac-sha256"
-
 #: How many addresses one peer row may carry. An install can legitimately be
 #: reachable at more than one (a wired address and a wireless one), and a row
 #: that could only hold one would make an operator choose which half of their

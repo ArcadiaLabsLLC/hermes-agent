@@ -23,13 +23,14 @@ from agent_runtime.install_roots import roots
 from agent_runtime.office import office_archived_actor_path, office_surface_path
 from agent_runtime.office import OfficeStore
 from agent_runtime.realm_families import read_office_baseline
-from agent_runtime.realm_families.office_sync import update_office_baseline_after_sync
 from agent_runtime.realm_revert import OUTCOME_ARCHIVED_LOCAL_ONLY, revert_realm_sync
 from agent_runtime.realm_revert.realm_revert_decision import OUTCOME_BASELINE_DROPPED, OUTCOME_RESTORED, OUTCOME_REVERTED, REFUSED_ADMISSION, REFUSED_UNKNOWN_ITEM, REFUSED_UNREADABLE_UPSTREAM
 from agent_runtime.realm_sync import DRIFT_KIND_ADDED, DRIFT_KIND_CHANGED, DRIFT_KIND_REMOVED, store_drift_items
 from agent_runtime.realm_kit import RealmSyncError, SyncFamily
 from agent_runtime.realm_sync.artifacts import _workspaces_for_realm
-from agent_runtime.realm_sync.drift_counts import office_store_drift
+from agent_runtime.realm_sync.drift import office_store_drift_items
+from agent_runtime.realm_sync.drift_counts import OFFICE_DRIFT_COUNTS, drift_counts
+from tests.agent_runtime.office_baseline import published_office_baseline
 from agent_runtime.vocabulary import to_jsonable
 from agent_runtime.store import (
 
@@ -101,7 +102,7 @@ def _drift(realm_id: str):
 def _counts(realm_id: str) -> dict:
     workspaces = _workspaces_for_realm(RealmStore().get(realm_id))
     return {
-        "office": office_store_drift(realm_id, workspaces),
+        "office": drift_counts(office_store_drift_items(realm_id, workspaces), OFFICE_DRIFT_COUNTS),
     }
 
 
@@ -112,7 +113,7 @@ def _synced_office(tmp_path) -> tuple[str, str, object]:
     realm_id, ws = _make_realm_workspace(tmp_path)
     subtree = _subtree(realm_id, tmp_path)
     OfficeStore().upsert_actor(ws, _payload("dev"))
-    update_office_baseline_after_sync(realm_id, [ws])
+    published_office_baseline(realm_id, [ws])
     _publish_office_to_subtree(subtree, ws)
     return realm_id, ws, subtree
 
@@ -343,7 +344,7 @@ def test_counts_are_derived_from_the_items_one_walk(tmp_path):
     office = OfficeStore()
     office.upsert_actor(ws, _payload("changed_one"))
     office.upsert_actor(ws, _payload("removed_one"))
-    update_office_baseline_after_sync(realm_id, [ws])
+    published_office_baseline(realm_id, [ws])
     office.upsert_actor(ws, _payload("changed_one", x=42.0))
     office.upsert_actor(ws, _payload("added_one"))
     office.remove_actor(ws, "removed_one")

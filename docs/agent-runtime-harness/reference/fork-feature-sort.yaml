@@ -795,7 +795,6 @@ sorts:
       - agent_runtime/install_roots/profile_identity.py
       - agent_runtime/install_roots/persona_profile.py
       - agent_runtime/install_roots/root_observability.py
-      - agent_runtime/build_identity/run_provenance.py
     kind: good
     why: "Reached and used, no copy found; each file does one job (a root or home resolver, an identity, a namespace seed step, a bundle-profile manifest reader, or a data or doc file the manifest, packager, licence script or an error message reads) with no design signal from the gate baselines."
     by: sort sweep (w1127m-hmsort1)
@@ -1171,7 +1170,6 @@ sorts:
       - agent_runtime/turn_run/agent_commit_attribution.py
       - agent_runtime/turn_run/background_completion.py
       - agent_runtime/chat_settings/chat_goal.py
-      - agent_runtime/chat_turn/engine/chat_turn_redo.py
       - agent_runtime/turn_requests/clarify_waiting.py
       - agent_runtime/turn_run/mission_chat_clarify.py
       - agent_runtime/agents/identity/mission_chat_persona.py

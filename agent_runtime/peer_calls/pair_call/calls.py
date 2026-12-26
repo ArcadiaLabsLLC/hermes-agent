@@ -45,7 +45,7 @@ from agent_runtime.devices import (
 from agent_runtime.serve import HelloAuthOutcome
 from agent_runtime.serve import (REJECT_BAD_PROOF, REJECT_DEVICE_ACCOUNT_UNBOUND,
                                                    REJECT_REVERSE_LANE_ABSENT, REJECT_REVERSE_LANE_REFUSED)
-from .call import LaneClient, PairCall, _close_quietly
+from .call import PairCall, _close_quietly
 from .dialer import CallDialer
 from .changes import calls_changed
 from .envelope import FOREIGN_CREDENTIALS, ID_PATTERN, MISMATCH_INSTALL, Endpoint, mint_id
@@ -54,7 +54,7 @@ from .registry import CallRegistry
 
 __layer__ = "lanes"
 
-__all__ = ["CallWay", "LaneBinding", "PairCalls", "call_lane_authenticator", "lane_device_hello"]
+__all__ = ["CallWay", "LaneBinding", "PairCalls", "call_lane_authenticator"]
 
 _DIAL_TIMEOUT = 10.0
 _CLIENT_NAME = "hermes-pair-call"
@@ -163,23 +163,6 @@ def _device_on_lane(root: Path, message: dict[str, Any], nonce: str, binding: La
     from ..serve_gateway_credentials import admitted_device
 
     return admitted_device(row)
-
-
-def lane_device_hello(client: LaneClient, *, call: PairCall, device_id: str, token: str,
-                      timeout: float = 10.0) -> dict[str, Any] | None:
-    """This engine's own hello on a lane it opened, as the device it is paired as on the far side."""
-
-    from agent_runtime.devices import hello_fields
-    from agent_runtime.devices import call_lane_proof
-
-    challenge = client.next_frame(timeout)
-    if not isinstance(challenge, dict) or challenge.get("event") != "server_hello":
-        return challenge
-    nonce = str(challenge.get("nonce") or "")
-    client.send({"op": "hello", "client": _CLIENT_NAME, "device_id": device_id, **hello_fields(),
-                 "proof": call_lane_proof(token, nonce, call_id=call.call_id, lane_id=client.lane_id,
-                                          device_id=device_id)})
-    return client.next_frame(timeout)
 
 
 class PairCalls:

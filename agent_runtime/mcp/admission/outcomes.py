@@ -152,10 +152,6 @@ class McpTeardownOutcome:
     def ok(self) -> bool:
         return not self.failures
 
-    def failure_rows(self) -> list[dict[str, Any]]:
-        return [failure.row() for failure in self.failures]
-
-
 #: Bullet prefix, so the line sits in the same list the wall-budget line renders
 #: into on the runtime-context envelope's volatile tail.
 _ADMISSION_LINE_PREFIX = "- MCP tools:"

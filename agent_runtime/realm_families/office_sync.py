@@ -192,47 +192,6 @@ def shared_actor(actor: OfficeActor, visibility: InstanceVisibility) -> bool:
                 visibility.is_local(actor.persona_instance_id or "", actor.persona_id))
 
 
-def update_office_baseline_after_sync(realm_id: str, workspace_ids: list[str]) -> OfficeBaselineSummary:
-    """Record H for every surface + active actor of the given workspaces as the
-    new baseline (called after a successful publish OR pull).
-
-    A workspace whose actor directory does not fully READ is REFUSED here rather
-    than recorded short. The baseline is the answer to "what did I last
-    publish"; writing it from a list that silently lost a row states that the
-    row was never published, and the very next pull reads that absence as the
-    peer having deleted the desk. The strip-then-rewrite is therefore
-    per-workspace: a refused workspace keeps the rows it already had, so the
-    refusal costs the operator a stale baseline (repairable) instead of a wiped
-    one (a delete-shaped lie).
-    """
-
-    from agent_runtime.agents import scan_instance_visibility
-
-    visibility = scan_instance_visibility()
-    store = OfficeStore()
-    hashes = {}
-    summary = OfficeBaselineSummary(recorded=[], refused=[])
-    for workspace_id in workspace_ids:
-        exists = store.surface_exists(workspace_id)
-        # The SCAN, and its ``unreadable`` spent rather than dropped: the rows
-        # alone describe a directory this read may only have half-decoded, which
-        # is precisely the fact this arm has to know before it writes a
-        # completeness claim.
-        scan = store.scan_actors(workspace_id) if exists else ActorScan([])
-        refusal = OfficeSyncRefusal.for_scan(workspace_id, scan)
-        if refusal is not None:
-            summary.refused.append(refusal.as_dict())
-            continue
-        if exists:
-            surface = shared_surface(store.get_surface(workspace_id), visibility)
-            hashes[_surface_key(workspace_id)] = office_models.office_content_hash(surface)
-            for actor in scan.actors:
-                if shared_actor(actor, visibility):
-                    hashes[_actor_key(workspace_id, actor.actor_key)] = office_models.office_content_hash(actor)
-        summary.recorded.append(workspace_id)
-    return record_office_hashes(realm_id, hashes, summary, visibility)
-
-
 def record_office_hashes(
     realm_id: str, hashes: dict[str, str], summary: OfficeBaselineSummary, visibility: InstanceVisibility
 ) -> OfficeBaselineSummary:

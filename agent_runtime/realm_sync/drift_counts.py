@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from typing import Any
 
-from agent_runtime.vocabulary import Workspace
 from agent_runtime.realm_kit import SyncFamily
 from agent_runtime.realm_sync.drift_items import (
     DRIFT_KIND_ADDED,
@@ -12,7 +11,6 @@ from agent_runtime.realm_sync.drift_items import (
     DRIFT_KIND_REMOVED,
     StoreDriftItem,
 )
-from agent_runtime.realm_sync.drift import office_store_drift_items
 
 __layer__ = "stores"
 __all__ = [
@@ -24,7 +22,6 @@ __all__ = [
     "SKILL_DRIFT_COUNTS",
     "any_store_drift",
     "drift_counts",
-    "office_store_drift",
     "store_drift_family_counts",
 ]
 
@@ -140,50 +137,6 @@ def store_drift_family_counts(drift_items: list) -> dict[str, Any]:
         # stays for one release so an older launcher keeps its count.
         "levels": drift_counts(drift_items, LEVEL_DRIFT_COUNTS),
     }
-
-
-def office_store_drift(realm_id: str, workspaces: list[Workspace]) -> dict[str, int]:
-    """Mission Office content drift vs the never-synced baseline sidecar, for the
-    workspaces that belong to this realm.
-
-    Compare CURRENT ``OfficeStore`` semantic content hashes
-    (``office_content_hash`` — revision/timestamps excluded) against
-    ``read_office_baseline(realm_id)``, the exact baseline the office publish and
-    pull lanes already write and read. A missing/empty baseline on a server-bound
-    realm means nothing has been published yet, so every current actor counts as
-    added — that is honest.
-
-    This exists because the outbound direction had no accounting at all: git only
-    knows the checked-out realm repo, and archiving every actor of a workspace
-    never touches that repo until publish, so the sheet kept saying "In sync"
-    while the local store had drifted away from what was published (measured
-    2026-08-29 on ``ws_testv4_afb811``).
-
-    Pure and read-only: no git, no network, no writes (office plan §10 simplicity
-    budget). ``offices_changed`` counts surfaces whose hash drifted;
-    ``actors_changed`` counts active actors whose hash drifted from a known
-    baseline; ``actors_added`` counts active actors with no baseline entry; and
-    ``actors_removed`` counts baseline actors no longer active locally (archived
-    or removed since the last publish).
-
-    Two under-count guards, both preferring silence to a delete-shaped lie:
-
-    * an actor directory that does not fully READ (``scan.unreadable``) skips
-      that workspace's ENTIRE actor accounting. ``scan_actors`` carries the
-      shortfall precisely so this arm can ask; spending only its rows would hand
-      back a short list and the baseline diff would then report N removals for
-      actors whose files merely would not open here — the same lie
-      ``update_office_baseline_after_sync`` refuses to write.
-    * a workspace with no office directory contributes nothing, and a
-      missing/unreadable surface only skips its own ``offices_changed`` row (the
-      actor accounting still runs when the listing is readable).
-
-    DERIVED from :func:`office_store_drift_items` since 2026-08-31 — one walk,
-    one authority. The four
-    keys and their meanings are unchanged.
-    """
-
-    return drift_counts(office_store_drift_items(realm_id, workspaces), OFFICE_DRIFT_COUNTS)
 
 
 def any_store_drift(store_drift: dict[str, Any]) -> bool:

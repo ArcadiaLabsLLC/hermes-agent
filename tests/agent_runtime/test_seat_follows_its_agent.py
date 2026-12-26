@@ -116,8 +116,8 @@ def test_a_refused_desk_is_named_and_the_seats_chats_still_move(owner_shaped_roo
         copy = AgentStore().get(error.value.data["persona_id"])
 
     assert owner_shaped_root["chats"]["ws_testv4"] in _history(copy.id)
-    drift = seat_follow.seat_drift(PersonaInstanceStore().get(seat.id))
-    assert drift.office_actors == (f"ws_testv4/{seat.id}",) and drift.chats == ()
+    left = seat_follow.follow_seat(seat.id)
+    assert left.office_actors == (f"ws_testv4/{seat.id}",) and left.chats == ()
 
 
 def test_a_seat_moved_to_an_agent_with_no_based_on_still_takes_its_chats(owner_shaped_root):

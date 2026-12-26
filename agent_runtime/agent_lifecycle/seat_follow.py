@@ -11,8 +11,7 @@ shipped Neko and their chats listed under her.
 
 The instance record is the authority. :func:`follow_seat` brings the seat's office
 actors (the actor's and its items' ``persona_id``, the agent item's name) and its
-chats' stamps to it; :func:`seat_drift` is the read-only measure of a seat already
-out of step. A chat with no stamp already follows the roster and is left
+chats' stamps to it. A chat with no stamp already follows the roster and is left
 alone; nothing is deleted.
 """
 
@@ -25,7 +24,7 @@ from typing import Any
 
 __layer__ = "stores"
 
-__all__ = ["SeatDrift", "follow_seat", "seat_drift"]
+__all__ = ["SeatDrift", "follow_seat"]
 
 
 @dataclass(frozen=True)
@@ -131,19 +130,6 @@ def _stale_chats(instance: Any, moved_from: str | None) -> list[tuple[Any, list[
         if ids:
             found.append((scope, ids))
     return found
-
-
-def seat_drift(instance: Any, *, office: Any = None) -> SeatDrift:
-    """Read only: what of ``instance`` still names another agent than its record — any
-    office actor naming another agent, and the chats stamped with the agent it was moved
-    away from (its copy's ``based_on``)."""
-
-    from agent_runtime.office import OfficeStore
-
-    actors = _stale_actors(office or OfficeStore(), instance)
-    chats = [chat for _, ids in _stale_chats(instance, _moved_from(instance)) for chat in ids]
-    return SeatDrift(instance.id, instance.persona_id,
-                     tuple(f"{actor.workspace_id}/{actor.actor_key}" for actor in actors), tuple(sorted(chats)))
 
 
 def _follow_actor(office: Any, actor: Any, instance: Any) -> None:

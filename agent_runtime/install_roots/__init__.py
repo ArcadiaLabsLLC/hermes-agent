@@ -143,7 +143,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "hermes_head_home_is_authoritative": "agent_runtime.install_roots.profile_home",
     "home_env_freshness": "agent_runtime.install_roots.home_env_freshness",
     "install_phone_platform_hint": "agent_runtime.install_roots.bundle_profiles.phone_hint",
-    "install_route_gate": "agent_runtime.install_roots.bundle_profiles.route_gate",
     "install_stamp": "agent_runtime.install_roots.namespace",
     "install_switches": "agent_runtime.install_roots.install_switches",
     "installed_profile": "agent_runtime.install_roots.installed_profile",

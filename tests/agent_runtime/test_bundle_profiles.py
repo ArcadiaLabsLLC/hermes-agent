@@ -171,53 +171,11 @@ def test_every_harness_skill_source_ships_in_the_bundle(profile):
 # -- refused routes -----------------------------------------------------------------------------
 
 
-def _local_models_app(gated: bool):
-    from fastapi import FastAPI
-
-    from hermes_cli.web_routers import local_models
-
-    app = FastAPI()
-    app.include_router(local_models.router)
-    if gated:
-        from agent_runtime.install_roots import install_route_gate
-
-        install_route_gate(app, load_profile(PROFILE))
-    return app
-
-
 def _code(response):
     try:
         return response.json().get("code")
     except ValueError:
         return None
-
-
-def test_switched_off_download_route_refuses():
-    from starlette.testclient import TestClient
-
-    # Positive control: ungated, the same request reaches upstream's handler.
-    with TestClient(_local_models_app(gated=False)) as client:
-        assert _code(client.post("/api/local-models/download/pause", json={})) != "disabled_by_profile"
-
-    with TestClient(_local_models_app(gated=True)) as client:
-        for method, path in (("post", "/api/local-models/download"), ("get", "/api/local-models/catalog"),
-                             ("post", "/api/local-models/download/pause"),
-                             ("post", "/api/local-models/quickstart")):
-            response = getattr(client, method)(path, json={}) if method == "post" else client.get(path)
-            assert response.status_code == 404, path
-            assert response.json()["code"] == "disabled_by_profile", path
-            assert response.json()["feature"] == "model_downloads"
-        # A route the profile keeps (engine install / job status) is not refused.
-        assert _code(client.get("/api/local-models/jobs")) != "disabled_by_profile"
-
-
-def test_gate_refuses_to_install_over_a_missing_route():
-    from fastapi import FastAPI
-
-    from agent_runtime.install_roots import RouteGateError, install_route_gate
-
-    with pytest.raises(RouteGateError, match="name no mounted route"):
-        install_route_gate(FastAPI(), load_profile(PROFILE))
 
 
 def test_the_cpu_speech_pack_keeps_only_what_the_numpy_preprocessors_read():
@@ -310,12 +268,7 @@ def _downloads(value):
 
 @pytest.mark.parametrize("profile", ["bundled-desktop", "bundled-phone"])
 def test_both_bundled_profiles_switch_model_downloads_off(profile):
-    from agent_runtime.install_roots import FEATURE, MODEL_DOWNLOAD_ROUTES
-
-    manifest = load_profile(profile)
-    assert manifest.config["local_models.downloads"] is False
-    assert manifest.refused_routes.feature == FEATURE
-    assert frozenset(manifest.refused_routes.paths) == MODEL_DOWNLOAD_ROUTES
+    assert load_profile(profile).config["local_models.downloads"] is False
 
 
 def test_the_serve_loop_goes_offline_when_downloads_are_off(monkeypatch):

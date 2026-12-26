@@ -94,18 +94,6 @@ config:
 environment:
   HF_HUB_OFFLINE: "1"
 
-refused_routes:
-  feature: model_downloads
-  paths:
-    - /api/local-models/catalog
-    - /api/local-models/download
-    - /api/local-models/download/pause
-    - /api/local-models/download/resume
-    - /api/local-models/quickstart
-    - /api/local-models/search
-    - /api/local-models/search/files
-    - /api/local-models/download-browsed
-
 unswitched: []
 
 packaging:
