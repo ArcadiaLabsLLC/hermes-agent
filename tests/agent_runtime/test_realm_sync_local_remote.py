@@ -295,3 +295,54 @@ def test_no_read_pull_or_remote_set_of_a_local_realm_fills_its_empty_backup_repo
     assert publish_realm_sync(realm.id, credential=credential)["state"] == "published"  # Publish fills it
     assert _git(personal, "merge-base", "--is-ancestor", local_only, "main") == ""
     assert _git(repo, "rev-parse", "--abbrev-ref", "@{u}") == "origin/main"
+
+
+def _backup_facts(realm) -> tuple[object, bool]:
+    """What the realm's record says: whether its remote holds it, and whether it names a publish."""
+    from agent_runtime.realm_kit import read_realm_sync_sidecar
+
+    record = read_realm_sync_sidecar(realm.id)
+    return record["backed_up"], bool(record["last_publish"])
+
+
+def test_only_a_push_that_arrived_reads_backed_up(isolate_agent_runtime_root, personal):
+    """*Killing mutations:* answer ``_has_remote(repo)`` in ``remote_holds_realm`` (an empty repository
+    reads as a backup); stamp ``last_publish.txt`` for a commit with no remote."""
+    realm, credential = _local_realm()
+    WorkspaceStore().create(name="Launcher", realm_id=realm.id, agent_ids=["dev"])
+
+    # A check, then a publish with no remote: it stays on this machine.
+    assert realm_sync_status(realm.id)["backed_up"] is False
+    assert publish_realm_sync(realm.id)["publication"] == "committed_local"
+    assert _backup_facts(realm) == (False, False)
+    # A repository to back up into, still empty.
+    status = realm_sync_status(realm.id, credential=credential)
+    assert (status["backed_up"], status["last_publish"]) == (False, None)
+    # Its first push.
+    assert publish_realm_sync(realm.id, credential=credential)["publication"] == "pushed"
+    assert _backup_facts(realm) == (True, True)
+    assert realm_sync_status(realm.id, credential=credential)["backed_up"] is True
+
+
+@pytest.mark.parametrize("left", ["pushed", "ahead", "no_remote", "checked"])
+def test_a_record_written_before_the_fact_is_read_from_the_clone(isolate_agent_runtime_root, personal, left):
+    """No proof is neither a yes nor a no. *Killing mutation:* answer False for every record without the fact."""
+    import json
+
+    from agent_runtime.realm_kit import realm_sync_sidecar_path
+
+    realm, credential = _local_realm()
+    WorkspaceStore().create(name="Launcher", realm_id=realm.id, agent_ids=["dev"])
+    if left == "checked":
+        realm_sync_status(realm.id, credential=credential)
+    else:
+        publish_realm_sync(realm.id, credential=None if left == "no_remote" else credential)
+    if left == "ahead":
+        _commit(_own_repo(realm), {"NOTES.txt": "not sent\n"}, "notes")
+    path = realm_sync_sidecar_path(realm.id)
+    record = json.loads(path.read_text(encoding="utf-8"))
+    del record["backed_up"]
+    record["last_publish"] = None if left == "checked" else "2026-12-11T11:00:00+00:00"
+    path.write_text(json.dumps(record), encoding="utf-8")
+
+    assert _backup_facts(realm)[0] is {"pushed": True, "ahead": None, "no_remote": False, "checked": False}[left]

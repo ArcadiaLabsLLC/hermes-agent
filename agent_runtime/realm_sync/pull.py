@@ -105,7 +105,8 @@ def _pull_realm_sync(realm, repo: Path, *, dry_run: bool, credential, operation=
     dropped: tuple[str, ...] = ()
     if _has_remote(repo):
         dropped = pull_team_copy(realm, repo, credential=credential, dry_run=dry_run,
-                                 published_before=bool(_timestamp_file(repo, "last_publish.txt")))
+                                 published_before=any(_timestamp_file(repo, name) for name in
+                                                      ("last_publish.txt", "last_local_publish.txt")))
     subtree = _realm_subtree(repo, realm.id)
     artifacts = _artifacts_from_subtree(subtree)
     # The skills folder has no destination (the folder is their home), so its files are scanned beside the

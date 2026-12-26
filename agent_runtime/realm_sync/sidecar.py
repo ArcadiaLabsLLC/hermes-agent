@@ -20,7 +20,8 @@ from agent_runtime.vocabulary import Event, Realm
 from agent_runtime.realm_kit import REALM_MANIFEST_FILENAME
 from agent_runtime.realm_kit import RealmSyncArtifact, _safe_display_path
 from agent_runtime.vocabulary import canonicalize_text_bytes
-from agent_runtime.realm_git import _sync_state
+from agent_runtime.install_roots import roots
+from agent_runtime.realm_git import _sync_state, sync_git
 from agent_runtime.realm_kit import read_realm_sync_sidecar, realm_sync_sidecar_path
 from agent_runtime.realm_git import _realm_subtree
 from agent_runtime.realm_sync.artifacts import (
@@ -48,6 +49,8 @@ __all__ = [
     "_write_sync_metadata",
     "_write_sync_sidecar",
     "_write_timestamp",
+    "backup_facts",
+    "remote_holds_realm",
 ]
 
 
@@ -156,7 +159,7 @@ def _write_sync_sidecar(
         "agents_published": len(agent_state["published"]),
         "conflicts": git["conflicts"],
         "last_pull": last_pull,
-        "last_publish": _timestamp_file(repo, "last_publish.txt"),
+        **backup_facts(repo, realm),
         "artifacts": len(artifacts),
         "checked_at": checked_at,
         "workspace_statuses": workspace_statuses if workspace_statuses is not None else _workspace_sync_statuses(realm, repo),
@@ -242,6 +245,24 @@ def _workspace_sync_statuses(realm: Realm, repo: Path, *, changes=None, adopted=
             state = "unpublished" if workspace_id in waiting else "published"
         rows.append({"workspace_id": workspace_id, "state": state})
     return rows
+
+
+def remote_holds_realm(repo: Path, realm_id: str) -> bool:
+    """Whether the remote's copy, as this machine last saw it, holds the realm: the one proof of a backup. A
+    publish with no remote, or into a repository nothing has reached yet, leaves none."""
+
+    git = sync_git(repo)
+    upstream, token = git.upstream(), roots.safe_path_token(realm_id)
+    return bool(upstream) and f"realms/{token}/store/realms/{token}.json" in git.tree_paths(upstream)
+
+
+def backup_facts(repo: Path, realm: Realm) -> dict[str, Any]:
+    """The record's and the status answer's ``backed_up`` (:func:`remote_holds_realm`) and ``last_publish``: when
+    this machine last published the realm, None for a local realm its remote does not hold."""
+
+    backed_up = remote_holds_realm(repo, realm.id)
+    told = realm.server_id or backed_up
+    return {"last_publish": _timestamp_file(repo, "last_publish.txt") if told else None, "backed_up": backed_up}
 
 
 def _timestamp_file(repo: Path, name: str) -> str | None:

@@ -43,10 +43,10 @@ from agent_runtime.realm_sync.agent_skills import agent_skill_rows
 from agent_runtime.realm_sync.drift import store_drift_items
 from agent_runtime.realm_sync.sidecar import (
     _held_profile_artifacts,
-    _timestamp_file,
     _skipped_workspaces,
     _workspace_sync_statuses,
     _write_sync_sidecar,
+    backup_facts,
 )
 from agent_runtime.realm_sync.record_merge import held_record_keys
 from agent_runtime.realm_sync.adoption import store_adopted
@@ -167,7 +167,7 @@ def realm_sync_status(
         **_skill_and_agent_rows(realm, repo, resolved.agent_state),
         "conflicts": git["conflicts"],
         "last_pull": last_pull,
-        "last_publish": _timestamp_file(repo, "last_publish.txt"),
+        **backup_facts(repo, realm),
         "artifacts": len(artifacts),
         # Additive: the same total by kind (RT-REALM-SYNC-STATUS-ARTIFACT-COUNTS).
         # Eternia's realm sheet reads only this map (or a list), so with the bare

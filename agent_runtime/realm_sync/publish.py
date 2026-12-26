@@ -171,7 +171,8 @@ def _publish_realm_sync(realm, repo: Path, *, dry_run: bool, credential, agent_s
         realm, repo=repo, subtree=subtree, artifacts=written, credential=credential,
         held=held, contents=contents,
     )
-    _write_timestamp(repo, "last_publish.txt")
+    # A commit with no remote is no publish to tell of; a pull still asks for it (``published_before``).
+    _write_timestamp(repo, "last_publish.txt" if _has_remote(repo) else "last_local_publish.txt")
     receipts = _record_publish_baselines(realm, resolved)
     record_baselines_after_publish(realm.id, written)
     warnings = _notify_publish(realm, repo=repo, artifacts=artifacts, credential=credential) if changed else []
