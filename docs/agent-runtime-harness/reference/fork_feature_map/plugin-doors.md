@@ -19,7 +19,7 @@ Extraction: done; wave 17 of the [extraction order](../fork-feature-map.md#extra
 - Waits on: agent-lifecycle, install-roots, lens, provider-connections, vocabulary.
 - Waited on by: harness-cli.
 - Uses (links): lens (7), provider-connections (3), install-roots (2), vocabulary (2), agent-lifecycle (1).
-- Used by (links): harness-cli (141).
+- Used by (links): harness-cli (142).
 
 ### Upward edges it owns
 

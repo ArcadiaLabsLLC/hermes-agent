@@ -136,6 +136,7 @@
     "runtime.character.assignment.set",
     "runtime.character.portrait",
     "runtime.files.diff",
+    "runtime.files.keys",
     "runtime.files.status",
     "runtime.persona.instance.recall.set",
     "runtime.persona.instance.removals",

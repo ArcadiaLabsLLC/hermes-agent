@@ -10,7 +10,7 @@ Connects agents to model providers: sign-in, keys, credential choice, routing, u
 - **models** (Model choice): Which model and reasoning effort a chat runs on, and the choices a client may offer.
 - **live-turn** (A turn while it runs): Holds a chat turn's live state while it runs: its root lease, queued sends, reservations, budgets, workdir, settle outbox.
 
-Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 51 / 7,918; not sorted yet 3 / 871.
+Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 51 / 7,923; not sorted yet 3 / 871.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.default_model.get`: agent-chat.model, hermes-connection.per-call-reads
@@ -49,7 +49,7 @@ Extraction: done (`RT-PKG-MODEL-PROVIDERS-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); 
 
 - Waits on: install-roots, local-llm, provider-connections, runtime-config, secret-files, store, upstream-doors, vocabulary.
 - Waited on by: agent-edits, agent-readiness, agents, chat-history, chat-settings, chat-verbs, chats, harness-cli, rpc-methods, running-work, serve, serve-process, turn-run.
-- Uses (links): upstream-doors (50), vocabulary (19), install-roots (17), runtime-config (7), local-llm (3), secret-files (3), provider-connections (2), store (2).
+- Uses (links): upstream-doors (50), vocabulary (19), install-roots (17), runtime-config (7), secret-files (5), local-llm (3), provider-connections (2), store (2).
 - Used by (links): rpc-methods (18), harness-cli (14), turn-run (11), agent-readiness (9), serve (8), chat-settings (6), chat-verbs (5), agents (3), agent-edits (1), chat-history (1), chats (1), running-work (1), serve-process (1).
 
 ### Upward edges it owns
@@ -63,7 +63,7 @@ Each file's job is its line in its package's docstring (`scripts/fork_feature_jo
 | file | job | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---|---:|---|---|---|---|---|
 | `agent_runtime/providers/__init__.py` |  | accounts | 255 | good | move whole | The SDK-free clients are not a copy to delete but the only provider clients a build without the openai and anthropic SDKs has (the phone bundle sets agent.provider_sdks false, bundle_profiles/bundled-phone.yaml); partial_json and sdk_shapes back them; the copy sort missed that the SDK is absent there. The facade only names the feature's surface. | agent-edits, agent-readiness, agents, chat-history, chat-settings, chat-verbs, chats, harness-cli, plugin-doors, rpc-methods, running-work, serve, serve-process, turn-run, upstream | agent/ (12), hermes_cli/ (12), speech/ (3), tui_gateway/ (3) |
-| `agent_runtime/providers/account.py` | the ``runtime.provider.*`` account verbs over upstream's code: list, configure, save a key, pick a credential source, refresh, reset, remove a credential and sign out. | accounts | 314 | good | move whole | Re-read 2026-12-11 (w1127m-hmdoors-providers-3): neither imports hermes_cli.harness_parts any more (the provider list is providers/visibility.py, the retry window an _upstream_doors read). |  |  |
+| `agent_runtime/providers/account.py` | the ``runtime.provider.*`` account verbs over upstream's code: list, configure, save a key, pick a credential source, refresh, reset, remove a credential and sign out. | accounts | 319 | good | move whole | Re-read 2026-12-11 (w1127m-hmdoors-providers-3): neither imports hermes_cli.harness_parts any more (the provider list is providers/visibility.py, the retry window an _upstream_doors read). |  |  |
 | `agent_runtime/providers/account_metadata.py` | reads an account's display fields (plan, usage snapshot) from the provider reports that already exist, with no new network call. | accounts | 45 | good | move whole | Used, no copy, no design fault found: the provider accounts, connections, model choice and local-model files each do one job behind typed or table-driven seams (model_admission and the local_llama binding hold machine- or store-root-wide state, not per-account state). |  |  |
 | `agent_runtime/providers/account_render.py` | turns account fields into the account text and view a client shows, leaving unknown fields empty. | accounts | 18 | good | move whole | Used, no copy, no design fault found: the provider accounts, connections, model choice and local-model files each do one job behind typed or table-driven seams (model_admission and the local_llama binding hold machine- or store-root-wide state, not per-account state). |  |  |
 | `agent_runtime/providers/anthropic_source.py` | tells Anthropic's two credential families (API key, account sign-in) apart: which is stored and which a turn spends. | accounts | 167 | good | move whole | Rebuilt 2026-12-11: credential_source is the provider-generic choice, bench, fence and block, reaching a provider's families through one table (_FAMILY_READERS); anthropic_source holds Anthropic's families, stored-source reads, unset ladder and the chosen-token resolver; the bound home's config is read through credentials.bound_provider_config. |  |  |
