@@ -198,8 +198,8 @@ def test_an_agent_uses_the_schedules_for_its_own_account_alone(persona_turns, se
     chat = mine.chat(seat)
     assert "result" in ask(CONSOLE, "runtime.schedule.arm", key="daily", **ARM)
 
-    def lists(turn):
-        model.script = [{"tool": "schedule_manage", "args": {"action": "list"}}, {"text": "done"}]
+    def lists(turn, **args):
+        model.script = [{"tool": "schedule_manage", "args": {"action": "list", **args}}, {"text": "done"}]
         turn()
         return json.loads(model.tool_results()[-1])
 
@@ -212,6 +212,12 @@ def test_an_agent_uses_the_schedules_for_its_own_account_alone(persona_turns, se
     for turn in (lambda: named.turn(chat, text="which"), authority.turn,
                  lambda: authority.run(_automatic_turn(authority, chat))):
         assert lists(turn)["error"] == "other_account"
+    # A schedule that waits for a chat names one that its agent may read, as a person's own does.
+    theirs = link._Link(authority, STRANGER).chat(seat)
+    armed = {root: lists(lambda: mine.turn(chat, text="when it rests"), action="arm", key="rests", prompt="water the plants",
+                         persona_instance_id=seat, trigger={"kind": "when_idle", "root": root}) for root in (theirs, "sess_none", chat)}
+    assert armed[theirs]["error"] == armed["sess_none"]["error"] == "schedule_invalid"
+    assert armed[theirs]["detail"] == armed["sess_none"]["detail"] and armed[chat]["schedule"]["trigger"]["root"] == chat
 
 
 @pytest.mark.timeout(90)  # the running gateway and its six short turns

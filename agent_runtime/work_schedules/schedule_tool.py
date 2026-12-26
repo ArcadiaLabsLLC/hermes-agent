@@ -15,7 +15,7 @@ from __future__ import annotations
 import json
 from typing import Any
 
-from agent_runtime.work import WorkRefused
+from agent_runtime.work import Reason, WorkRefused
 from agent_runtime.work_schedules.schedule_ops import OPS
 
 __layer__ = "lanes"
@@ -71,6 +71,15 @@ def _arm_action(args: dict[str, Any]) -> dict[str, Any]:
     return {"type": "persona_prompt", "persona_instance_id": instance, "prompt": args.get("prompt") or ""}
 
 
+def _root_is_readable(args: dict[str, Any], session_id: Any) -> bool:
+    """Whether the chat a schedule waits for is one the asking agent may read, as ``runtime.schedule`` asks of a client."""
+    from agent_runtime.chat_history import recall_reader
+
+    trigger = args.get("trigger")
+    root = trigger.get("root") if isinstance(trigger, dict) else None
+    return not root or str(root) in recall_reader(session_id).readable([str(root)])
+
+
 def handle_schedule_manage(args: dict[str, Any], **kwargs: Any) -> str:
     from agent_runtime.chat_turn import turn_requester
     from agent_runtime.devices import turn_is_on_own_account
@@ -89,6 +98,9 @@ def handle_schedule_manage(args: dict[str, Any], **kwargs: Any) -> str:
         # MUTATION: skip this and test_what_is_the_accounts_own's agent lists them for another account's phone.
         if not turn_is_on_own_account(turn_requester()):
             raise accounts_own_refusal()
+        # MUTATION: skip this and test_an_agent_uses_the_schedules_for_its_own_account_alone arms one on a chat that is not there.
+        if op == "arm" and not _root_is_readable(args, kwargs.get("session_id")):
+            raise WorkRefused(Reason.SCHEDULE_INVALID, "trigger.root names no saved chat that you can read")
         return json.dumps(execute(op, params, armed_by=who), default=str)
     except WorkRefused as refusal:
         return json.dumps({"error": refusal.reason.value, "detail": refusal.detail})
