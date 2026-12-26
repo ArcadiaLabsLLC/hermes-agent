@@ -33,7 +33,7 @@ PER_PROFILE_KEYS: Mapping[str, str] = {
 HELD_OUT_KEYS: Mapping[str, str] = {
     "local_runtime.enabled": "the dashboard's Local LLM Stop writes it (web_routers/local_models.py::_set_runtime_enabled)",
     "delegation.worktree_isolation": "Eternia's sub-agent settings write it (agent_runtime/subagents/settings.py::write_settings)",
-    "auth.os_secure_store": "held means the secure-store sign-in move runs; it waits for its own row",
+    "auth.os_secure_store": "Windows' move asks the edition itself (secure_store_move); held here it would switch macOS and Linux too",
 }
 
 _UNSET: Any = object()

@@ -68,8 +68,8 @@ def _credential_pool_names(home: Optional[Path]) -> set[str]:
     if home is None:
         return set()
     try:
-        with open(home / "auth.json", encoding="utf-8-sig") as handle:
-            pool = (json.load(handle) or {}).get("credential_pool") or {}
+        from agent_runtime.secret_files import secret_files as _host_secrets  # fork seam: the key file may be kept in the system store
+        pool = (json.loads(_host_secrets.view(home / "auth.json").read_text(encoding="utf-8-sig")) or {}).get("credential_pool") or {}
         return {str(k) for k in pool} if isinstance(pool, dict) else set()
     except FileNotFoundError:
         return set()

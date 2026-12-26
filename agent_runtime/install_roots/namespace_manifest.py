@@ -2,7 +2,7 @@
 
 Owner 2026-12-11, "Keep the refusal" (row RT-PKG-AN-OLDER-EDITION-JUST-DOES-NOT-OPEN-A-NEWER-NAMESPACE): no
 migrations and no consent. ``namespace.json`` carries ``epoch {value}``, the store shape version of the newest build
-that wrote it, and ``last_written_by {commit, edition, hermes_version, at}`` (provenance, never compared). A build
+that wrote it, at most what its stores have (:data:`KEPT_FILES`), and ``last_written_by {commit, edition, hermes_version, at}`` (provenance, never compared). A build
 opens a namespace at or below its own :data:`STORE_EPOCH` and records its own on a write; a higher or unreadable one
 it refuses with :data:`UPDATE_MESSAGE` and writes nothing. Raise :data:`STORE_EPOCH` by one when a change leaves the
 stores in a shape an older build misreads.
@@ -26,7 +26,11 @@ from .namespace_layout import SCHEMA, Layout, NamespaceRefused, Reason, inferred
 
 __layer__ = "stores"
 
-STORE_EPOCH = 1
+STORE_EPOCH = 2
+#: The shape recorded is the one the stores have: a namespace whose key files are kept in the system store
+#: (``secure_store`` is :data:`KEPT_FILES`) is at 2, any other stays at 1, which an older build goes on opening.
+_PLAIN_EPOCH = 1
+KEPT_FILES = "kept_files"
 REFUSAL_NEWER = "namespace_epoch_newer"
 UPDATE_MESSAGE = "This data was made by a newer Hermes. Update to open it."
 EXIT_REFUSED = 2
@@ -83,14 +87,17 @@ def provenance() -> dict[str, Any]:
 
 def stamped(record: Mapping[str, Any]) -> dict[str, Any]:
     """*record* as this build writes it: its shape version and a fresh ``last_written_by``."""
-    return {**record, "epoch": {"value": STORE_EPOCH},
+    return {**record, "epoch": {"value": STORE_EPOCH if record.get("secure_store") == KEPT_FILES else _PLAIN_EPOCH},
             "last_written_by": {**provenance(), "at": datetime.now(UTC).isoformat(timespec="seconds")}}
 
 
 def write_manifest(manifest_path: Path, record: Mapping[str, Any]) -> None:
     path = Path(manifest_path)
     tmp = path.with_suffix(".json.tmp")
-    tmp.write_text(json.dumps(dict(record), indent=2, sort_keys=True), encoding="utf-8")
+    with open(tmp, "w", encoding="utf-8") as handle:
+        handle.write(json.dumps(dict(record), indent=2, sort_keys=True))
+        handle.flush()
+        os.fsync(handle.fileno())
     os.replace(tmp, path)
 
 

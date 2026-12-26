@@ -535,8 +535,9 @@ def _adopt_oauth_material(target: dict[str, Any], winner: dict[str, Any]) -> dic
 
 def _singleton_as_row(path: Path) -> Optional[dict[str, Any]]:
     """Read a ``.anthropic_oauth.json`` as a pool-row-shaped dict, or None."""
+    from agent_runtime.secret_files import secret_files as _host_secrets  # fork seam: the key file may be kept in the system store
     try:
-        data = json.loads(path.read_text(encoding="utf-8-sig"))
+        data = json.loads(_host_secrets.view(path).read_text(encoding="utf-8-sig"))
     except (OSError, ValueError):
         return None
     if not isinstance(data, dict) or not str(data.get("accessToken") or "").strip():
@@ -794,8 +795,10 @@ def anthropic_heal_pending() -> bool:
     """Would load_pool consolidate a grant? Don't preview a login across that ownership change."""
     from hermes_cli.auth import _auth_file_path, _global_auth_file_path, _is_same_auth_store
     from hermes_cli.auth_store_read import read_store_text
+    from agent_runtime.secret_files import secret_files as _host_secrets  # fork seam: the key file may be kept in the system store
 
     def snapshot(path: Path) -> dict:
+        path = _host_secrets.view(path)
         # _load_auth_store backs up malformed JSON. Never enter that recovery path
         # on behalf of an identity lookup: invalid stores cannot prove a login.
         return json.loads(read_store_text(path)) if path.exists() else {}

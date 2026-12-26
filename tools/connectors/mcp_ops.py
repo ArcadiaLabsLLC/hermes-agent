@@ -110,8 +110,9 @@ def commit_env_secrets(env_values: Mapping[str, str]) -> None:
     if not cleaned:
         return
     env_path = Path(get_hermes_home()) / ".env"
+    from agent_runtime.secret_files import secret_files as _host_secrets  # fork seam: the key file may be kept in the system store
     for key, value in cleaned.items():
-        save_env_value(key, value, env_path=env_path)
+        save_env_value(key, value, env_path=None if _host_secrets.bound() else env_path)
     try:
         os.chmod(env_path, 0o600)
     except OSError:

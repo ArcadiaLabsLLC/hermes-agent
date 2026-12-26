@@ -161,7 +161,8 @@ def _remove_env_source(provider: str, removed) -> RemovalResult:
     env_in_process = bool(os.getenv(env_var))
     env_in_dotenv = False
     try:
-        env_path = get_env_path()
+        from agent_runtime.secret_files import secret_files as _host_secrets  # fork seam: the key file may be kept in the system store
+        env_path = _host_secrets.view(get_env_path())
         if env_path.exists():
             env_in_dotenv = any(
                 line.strip().startswith(f"{env_var}=")

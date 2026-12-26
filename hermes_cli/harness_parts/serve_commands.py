@@ -143,9 +143,13 @@ def _cmd_serve(args, *, harness: ServeHarness | None = None) -> int:
     parent_pid = getattr(args, "parent_pid", None)
     # Bundled desktop: sign-ins in the OS secure store, bound before the loop reads one.
     # Idempotent behind the ``hermes_cli.main`` entry's own bind; a refusal exits 2.
-    from hermes_cli.fork_install import bind_desktop_host_store_or_exit
+    # Windows' built-in edition then takes the key files into that store, or puts them in order there.
+    from hermes_cli.fork_install import bind_desktop_host_store_or_exit, keep_the_key_files
+
+    from hermes_cli.namespace_cmd import nobody_in_here
 
     bind_desktop_host_store_or_exit()
+    keep_the_key_files(nobody_in_here)
     # This process loads only the plugins its readied agents use, each once
     # (owner 2026-11-23): installed before anything discovers, widened by every
     # tool list and persona prewarm. Production wiring only, like the warmups.

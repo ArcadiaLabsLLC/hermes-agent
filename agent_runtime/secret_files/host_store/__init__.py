@@ -12,6 +12,7 @@ is byte-for-byte upstream's.
 - ``binding``: the host secure-store callback contract and the one process-wide binding to the host's store.
 - ``secret_files``: reads, writes and deletes path-keyed secret files in the host secure store, for upstream's
   credential seams.
+- ``kept_files``: Windows' bundled desktop: a key file stays at its path as a note naming its content in the store.
 - ``desktop``: the bundled desktop's OS secure store (Windows DPAPI or the system keyring) behind the callback
   contract; its process-start bind is ``hermes_cli.fork_install.desktop_secure_store``, command-start's.
 """

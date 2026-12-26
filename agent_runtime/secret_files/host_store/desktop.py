@@ -19,11 +19,13 @@ file by owner ruling 2026-09-29).
 from __future__ import annotations
 
 import base64
+import contextlib
 import hashlib
 import os
 import sys
 import tempfile
 import threading
+import time
 from pathlib import Path
 from collections.abc import Mapping
 from typing import Any, Callable, Optional
@@ -37,6 +39,7 @@ __layer__ = "stores"
 DEFAULT_SCOPE = b"hermes-host-store-v1"
 BLOB_SUFFIX = ".dpapi"
 _TMP_SUFFIX = ".dpapi-tmp"
+_TMP_IS_STALE_S = 600.0
 _CRYPTPROTECT_UI_FORBIDDEN = 0x1
 KEYRING_SERVICE = "hermes-agent"
 
@@ -107,13 +110,18 @@ class DpapiHostSecureStore(_SecureStoreBase):
         self._lock = threading.Lock()
         self.blob_dir.mkdir(parents=True, exist_ok=True)
         for stale in self.blob_dir.glob(f"*{_TMP_SUFFIX}"):  # an interrupted write: protected bytes only
-            stale.unlink(missing_ok=True)
+            with contextlib.suppress(OSError):  # a young one is a write under way in another process
+                if stale.stat().st_mtime < time.time() - _TMP_IS_STALE_S:
+                    stale.unlink(missing_ok=True)
 
     def _entropy(self, slot: str) -> bytes:
         return self.scope + b"\x00" + slot.encode("utf-8")
 
     def blob_path(self, slot: str) -> Path:
         return self.blob_dir / (hashlib.sha256(slot.encode("utf-8")).hexdigest() + BLOB_SUFFIX)
+
+    def blobs(self) -> list[Path]:
+        return list(self.blob_dir.glob(f"*{BLOB_SUFFIX}"))
 
     def _protect(self, slot: str, value: bytes) -> bytes:
         return bytes(self._crypt.CryptProtectData(

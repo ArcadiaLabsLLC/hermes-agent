@@ -732,7 +732,8 @@ def has_xai_credentials() -> bool:
         return True
     try:
         from hermes_constants import get_hermes_home
-        auth_path = get_hermes_home() / "auth.json"
+        from agent_runtime.secret_files import secret_files as _host_secrets  # fork seam: the key file may be kept in the system store
+        auth_path = _host_secrets.view(get_hermes_home() / "auth.json")
         if not auth_path.exists():
             return False
         store = json.loads(auth_path.read_text(encoding="utf-8-sig"))

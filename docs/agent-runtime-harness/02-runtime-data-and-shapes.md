@@ -95,13 +95,20 @@ Eternia editions open the same namespaces folder. How a process picks its namesp
 | `epoch` | the three above and every open by a serve | `{"value": N}`; absent means 0; unreadable counts as newer |
 | `last_written_by` | the same | `{"commit", "edition", "hermes_version", "at"}`; for people, never compared |
 | `former_roots` | `namespace_admin.py::move` | the folders this namespace was moved from |
-| `secure_store` | the first use of the OS secure store (`hermes_cli/fork_install/desktop_secure_store.py`) | `true` |
+| `secure_store` | the first use of the OS secure store (`hermes_cli/fork_install/desktop_secure_store.py`); on Windows the agent service that took the key files in (`secure_store_move.py`) | `true`; on Windows `"kept_files"` |
 
 - `STORE_EPOCH` in `namespace_manifest.py` is the store shape this build reads and writes. Raise it by one when a
   change leaves files an older build would misread. There is no migration registry and no consent path. What a build
   does with a newer store is in [04](04-boot-and-lifecycle.md).
 - `python -m agent_runtime.install_roots.namespace_manifest` prints `{"schema": 1, "store_epoch": N}` for Eternia's
   release receipt.
+- The epoch written is the one the stores have: 2 where `secure_store` is `"kept_files"`, else 1, so an older Hermes goes
+  on opening every other namespace.
+- With `secure_store: "kept_files"` a key file (`auth.json`, `.env`, `.anthropic_oauth.json`,
+  `webhook_subscriptions.json`, `shared/nous_auth.json`, the `*.json` of `mcp-tokens`, `pairing` and `platforms/pairing`)
+  stays at its path as a note naming its content under `secure-store/`. Read and write it through
+  `agent_runtime.secret_files` (`secret_files.view`), never by opening it; to exist, to have a time, to be copied, renamed
+  and deleted needs no such care. `agent_runtime/secret_files/host_store/kept_files.py` says how.
 - With `secure_store: true` every edition uses the OS secure store, whatever its own `auth.os_secure_store` says.
   Binding it moves the plaintext sign-in files away, so an edition that read files would appear signed out.
 - The socket owner's record and every `serve_instances` row carry `namespace` and `install {base_root, edition}`

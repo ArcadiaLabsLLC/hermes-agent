@@ -839,6 +839,7 @@ sorts:
       - agent_runtime/secret_files/host_store/__init__.py
       - agent_runtime/secret_files/host_store/desktop.py
       - agent_runtime/secret_files/host_store/secret_files.py
+      - agent_runtime/secret_files/host_store/kept_files.py
       - agent_runtime/store/json_document.py
       - agent_runtime/secret_files/read_only_snapshot.py
       - agent_runtime/runtime_config/runtime_config.py
@@ -2255,6 +2256,7 @@ sorts:
       - hermes_cli/fork_install/boot_clock.py
       - hermes_cli/fork_postinstall/downstream_cli.py
       - hermes_cli/fork_install/desktop_secure_store.py
+      - hermes_cli/fork_install/secure_store_move.py
       - hermes_cli/fork_install/profile_bootstrap.py
       - hermes_cli/fork_install/registry_write_fence.py
       - hermes_cli/fork_install/child_interpreter.py

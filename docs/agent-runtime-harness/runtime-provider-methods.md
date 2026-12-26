@@ -83,6 +83,10 @@ absent and named in `block_errors` by exception class; the rest still answers.
   order: an env account token, then the env API key, then the stored sign-in. `effective` is what a turn spends now: the
   chosen one while it has something stored, else the other. The unchosen kind is benched, never spent on a refusal; a
   chosen kind that cannot serve while the other is saved refuses the turn `chosen_credential_unusable`.
+- `key_files`, not told to a paired device: where this service's key files are, `{place: "system_store" | "file", reason,
+  set_aside}`. `reason` is null, or why they are plain files on a computer that has a store: `no_store`, `in_use` (tried
+  again at the next start), `failed`. `set_aside` names the files whose content another program had changed and that were
+  put aside at this start.
 - `dependencies`: `{sdk_free, providers: [{provider, missing, extra, installable, pack_available, pack, needed_when}]}`,
   only providers whose SDK this interpreter lacks. `extra: null` means no extra installs it: repair, not install.
   `needed_when` is `{auth_mode}` for an SDK one mode alone needs (Azure Foundry's `entra_id`), else null. In a bundle

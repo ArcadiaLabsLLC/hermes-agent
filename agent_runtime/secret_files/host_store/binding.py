@@ -51,7 +51,7 @@ import re
 import threading
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Callable, Optional
+from typing import Any, Callable, Optional
 
 from agent_runtime.vocabulary import register_process_state
 
@@ -94,6 +94,11 @@ class HostStoreBinding:
     callbacks: HostStoreCallbacks
     profile: str
     store_root: Path
+    #: Windows' bundled desktop: the files stay as notes naming their content (``kept_files.KeptFiles``); a call gives it.
+    files: Optional[Callable[[], Any]] = None
+    #: False until the namespace's keys were taken into the store: the process goes on with upstream's files, and follows
+    #: when the agent service of another process has taken them in.
+    active: Callable[[], bool] = lambda: True
 
     def relative(self, path: os.PathLike[str] | str) -> str:
         """*path* relative to the store root, POSIX-spelled; raises :class:`OutsideStoreRoot`."""
@@ -147,14 +152,15 @@ _LOCK = threading.Lock()
 _BINDING: Optional[HostStoreBinding] = None
 
 
-def bind_host_store(callbacks: HostStoreCallbacks, *, profile: str,
-                    store_root: os.PathLike[str] | str) -> HostStoreBinding:
+def bind_host_store(callbacks: HostStoreCallbacks, *, profile: str, store_root: os.PathLike[str] | str,
+                    files: Optional[Callable[[], Any]] = None,
+                    active: Callable[[], bool] = lambda: True) -> HostStoreBinding:
     """Bind the process to a host store. One binding per process; rebinding raises."""
     global _BINDING
     if not isinstance(profile, str) or not _PROFILE_RE.match(profile):
         raise HostStoreError(f"profile {profile!r} is not a valid slot namespace")
     root = canonical_path(store_root)
-    binding = HostStoreBinding(callbacks=callbacks, profile=profile, store_root=root)
+    binding = HostStoreBinding(callbacks=callbacks, profile=profile, store_root=root, files=files, active=active)
     with _LOCK:
         if _BINDING is not None:
             raise HostStoreError(f"a host store is already bound (profile {_BINDING.profile!r})")
@@ -168,20 +174,26 @@ def unbind_host_store() -> None:
         _BINDING = None
 
 
-def current() -> Optional[HostStoreBinding]:
+def held() -> Optional[HostStoreBinding]:
+    """The process's binding, active or not."""
     return _BINDING
 
 
+def current() -> Optional[HostStoreBinding]:
+    binding = _BINDING
+    return binding if binding is not None and binding.active() else None
+
+
 def bound() -> bool:
-    return _BINDING is not None
+    return current() is not None
 
 
 def require() -> HostStoreBinding:
     """The binding, or :class:`HostStoreNotBound` when the process has none."""
-    current = _BINDING
-    if current is None:
+    binding = current()
+    if binding is None:
         raise HostStoreNotBound("no host store is bound")
-    return current
+    return binding
 
 
 #: Process-wide by design, a single slot: the embedding host (the phone's in-process wire, the bundled

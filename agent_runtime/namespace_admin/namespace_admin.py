@@ -130,7 +130,7 @@ def _exclusive(item: Layout, serve: ServeEvidence) -> Iterator[None]:
 
 
 @contextmanager
-def _nobody_in(item: Layout, serve: ServeEvidence) -> Iterator[frozenset[Path]]:
+def nobody_in(item: Layout, serve: ServeEvidence) -> Iterator[frozenset[Path]]:
     """:func:`_exclusive`, with no session owner left either and none that may start, or ``namespace_busy`` before
     anything is touched. Yields the files that hold the namespace: the body leaves them alone (Windows removes no file
     that is held) and :func:`_let_go` removes them after it."""
@@ -208,7 +208,7 @@ def reset(ns_id: str, env: Mapping[str, str], *, serve: ServeEvidence) -> dict[s
     folder under the namespaces dir too, which then becomes a namespace (``made_now``)."""
     _refuse_own(validate_id(ns_id), env)
     item, made = _resettable(ns_id, env)
-    with _nobody_in(item, serve) as held:
+    with nobody_in(item, serve) as held:
         _empty(item.root, held | {item.manifest_path})
     _let_go(item, held)
     _start_over(item)
@@ -236,7 +236,7 @@ def delete(ns_id: str, env: Mapping[str, str], *, serve: ServeEvidence, copy: st
     if copy is not None:
         return _delete_copy(item, copy, env, serve)
     origin = namespace_origin(_namespace_manifest(item), item.id)
-    with _nobody_in(item, serve) as held:
+    with nobody_in(item, serve) as held:
         _empty(item.root, held | {item.manifest_path})
     copies = _copies(item, env)
     # MUTATION: remove it all the same and test_a_removal_names_the_copies_a_move_kept can remove none of them.
@@ -277,7 +277,7 @@ def _delete_copy(item: Layout, copy: str, env: Mapping[str, str], serve: ServeEv
         raise NamespaceRefused(Reason.CONTAINMENT, f"{copy} is no former folder of namespace {item.id!r}; nothing removed")
     there = _copies(item, env).get(root)
     if there is not None:
-        with _nobody_in(there, serve) as held:
+        with nobody_in(there, serve) as held:
             _empty(there.root, held | {there.manifest_path})
         _rm(there.root)
     return {"ok": True, "verb": "delete", "id": item.id, "root": root, "copies": list(_copies(item, env)),
@@ -352,7 +352,7 @@ def move(ns_id: str, to_dir: str, env: Mapping[str, str], *, serve: ServeEvidenc
     _refuse_own(validate_id(ns_id), env)
     item = existing_namespace(ns_id, env)
     target = _move_destination(item, to_dir, env)
-    with _nobody_in(item, serve) as held:
+    with nobody_in(item, serve) as held:
         try:
             target.root.parent.mkdir(parents=True, exist_ok=True)
             shutil.copytree(item.root, target.root, symlinks=True, dirs_exist_ok=True,
@@ -437,8 +437,10 @@ def list_namespaces(env: Mapping[str, str], *, serve: ServeEvidence) -> dict[str
     return {"ok": True, "verb": "list", "base_root": str(base), "namespaces_dir": str(folder), "namespaces": rows}
 
 
-def probe_namespace(env: Mapping[str, str], ns_id: str | None = None) -> dict[str, object]:
-    """``hermes namespace probe``: the launcher's pre-spawn capability check. Reads only; writes nothing."""
+def probe_namespace(env: Mapping[str, str], ns_id: str | None = None,
+                    keys: Callable[[Layout], None] = lambda _item: None) -> dict[str, object]:
+    """``hermes namespace probe``: the launcher's pre-spawn capability check. Reads only; writes nothing.
+    *keys* refuses a namespace whose keys the system store keeps and does not open."""
     out: dict[str, object] = {
         "schema": SCHEMA, "namespaces_dir": None, "base_root": None, "root_budget": ROOT_BUDGET,
         "max_path": MAX_PATH_CHARS, "long_paths": namespace_layout.long_paths_enabled(), "launcher_spawned": launcher_spawned(env),
@@ -459,6 +461,7 @@ def probe_namespace(env: Mapping[str, str], ns_id: str | None = None) -> dict[st
                 out["epoch"] = decision.payload()
                 if decision.refusal is not None:
                     raise NamespaceRefused(Reason.EPOCH_NEWER, decision.detail(item.id))
+                keys(item)
     except NamespaceRefused as exc:
         out["refusal"] = {"reason": exc.reason.value, "detail": exc.detail}
     return out

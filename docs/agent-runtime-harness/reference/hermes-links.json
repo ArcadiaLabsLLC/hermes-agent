@@ -35,7 +35,8 @@
     "namespace move",
     "namespace probe",
     "namespace reset",
-    "namespace seed"
+    "namespace seed",
+    "namespace start-keys-over"
    ],
    "pushes": []
   },

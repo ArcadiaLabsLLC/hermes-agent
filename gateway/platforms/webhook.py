@@ -517,7 +517,8 @@ class WebhookAdapter(BasePlatformAdapter):
         if stat_key == self._dynamic_routes_stat:
             return  # No change
         try:
-            data = json.loads(subs_path.read_text(encoding="utf-8-sig"))
+            from agent_runtime.secret_files import secret_files as _host_secrets  # fork seam: the key file may be kept in the system store
+            data = json.loads(_host_secrets.view(subs_path).read_text(encoding="utf-8-sig"))
         except ValueError as e:
             # Keep the last good snapshot, and remember this version so it is parsed once, not per POST.
             self._dynamic_routes_stat = stat_key

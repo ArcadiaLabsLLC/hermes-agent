@@ -1901,7 +1901,8 @@ def _read_nous_auth() -> Optional[dict]:
             "source": "pool",
         }
     try:
-        auth_path = _auth_json_path()
+        from agent_runtime.secret_files import secret_files as _host_secrets  # fork seam: the key file may be kept in the system store
+        auth_path = _host_secrets.view(_auth_json_path())
         if not auth_path.is_file():
             return None
         data = json.loads(auth_path.read_text(encoding="utf-8-sig"))

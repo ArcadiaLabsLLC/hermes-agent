@@ -874,7 +874,9 @@ def _dotenv_has_provider_key(env_file: Path, provider_env_vars: set) -> bool:
 def _auth_store_logged_in(auth_file: Path, registry, strict_profile_scope: bool) -> bool:
     """True if auth.json's active provider is logged in (api_key providers ignored under strict scope)."""
     from hermes_cli.auth import get_auth_status
+    from agent_runtime.secret_files import secret_files as _host_secrets  # fork seam: the key file may be kept in the system store
 
+    auth_file = _host_secrets.view(auth_file)
     if not auth_file.exists():
         return False
     try:

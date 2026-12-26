@@ -621,10 +621,11 @@ class HermesTokenStorage:
     def snapshot(self) -> dict[str, bytes]:
         """filename -> bytes of the existing state files; ``restore()`` it to undo a ``remove()`` after
         a failed re-auth so a valid token survives."""
+        from agent_runtime.secret_files import secret_files as _host_secrets  # fork seam: the key file may be kept in the system store
         snap: dict[str, bytes] = {}
         for p in self._state_paths():
             with contextlib.suppress(OSError):
-                snap[p.name] = p.read_bytes()
+                snap[p.name] = _host_secrets.view(p).read_bytes()
         return snap
 
     def restore(self, snapshot: dict[str, bytes], *, only_if_absent: bool = False) -> None:
@@ -639,7 +640,11 @@ class HermesTokenStorage:
         from hermes_constants import mkdir_under_hermes_home
 
         mkdir_under_hermes_home(token_dir)
+        from agent_runtime.secret_files import secret_files as _host_secrets  # fork seam: the key file may be kept in the system store
         for fname, data in snapshot.items():
+            if _host_secrets.bound():
+                _host_secrets.write_bytes(token_dir / fname, data)
+                continue
             try:
                 fd = os.open(str(token_dir / fname), os.O_WRONLY | os.O_CREAT | os.O_TRUNC, stat.S_IRUSR | stat.S_IWUSR)
                 with os.fdopen(fd, "wb") as fh:

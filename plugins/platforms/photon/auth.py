@@ -57,12 +57,12 @@ def _auth_json_path() -> Path:
 
 
 def _load_auth() -> dict[str, Any]:
-    path = _auth_json_path()
+    from agent_runtime.secret_files import secret_files as _host_secrets  # fork seam: the key file may be kept in the system store
+    path = _host_secrets.view(_auth_json_path())
     if not path.exists():
         return {}
     try:
-        with path.open("r", encoding="utf-8-sig") as fh:
-            return json.load(fh) or {}
+        return json.loads(path.read_text(encoding="utf-8-sig")) or {}
     except (OSError, json.JSONDecodeError) as e:
         logger.warning("photon: could not read %s: %s", path, e)
         return {}
@@ -70,6 +70,9 @@ def _load_auth() -> dict[str, Any]:
 
 def _save_auth(data: dict[str, Any]) -> None:
     path = _auth_json_path()
+    from agent_runtime.secret_files import secret_files as _host_secrets  # fork seam: the key file may be kept in the system store
+    if _host_secrets.bound():
+        return _host_secrets.write_json(path, data)
     mkdir_under_hermes_home(path.parent)  # a dead profile home raises instead of coming back
     # Random per-process temp name (no collisions / pre-planted symlinks), created 0o600
     # atomically via O_EXCL so the bearer token is never world-readable at umask.

@@ -279,8 +279,9 @@ def _load_json_file(path: Path) -> dict:
 
 def _read_pending_strict(path: Path) -> tuple[dict, bool]:
     """(pending, readable): readable is False when the file exists but can't be read as an object."""
+    from agent_runtime.secret_files import secret_files as _host_secrets  # fork seam: the key file may be kept in the system store
     try:
-        data = json.loads(path.read_text(encoding="utf-8-sig"))
+        data = json.loads(_host_secrets.view(path).read_text(encoding="utf-8-sig"))
     except FileNotFoundError:
         return {}, True
     except (OSError, ValueError):
@@ -414,6 +415,9 @@ class PairingStore:
 
     def _load_approved(self, platform: str) -> dict:
         path = self._approved_path(platform)
+        from agent_runtime.secret_files import secret_files as _host_secrets  # fork seam: the key file may be kept in the system store
+        if _host_secrets.bound():
+            return self._load_json(path)
         try:
             # Opening first preserves fail-closed authorization if permissions change.
             # fstat identifies the actual opened file even during atomic replacement.

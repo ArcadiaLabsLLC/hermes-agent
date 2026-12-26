@@ -55,6 +55,8 @@ def read_bytes(path: PathLike) -> Optional[bytes]:
     slot = _slot_or_none(path)
     if slot is None:
         return None
+    if (files := _binding.require().files) is not None:
+        return files().read(Path(os.fspath(path)))
     value = _binding.require().callbacks.read(slot)
     return None if value is None else bytes(value)
 
@@ -66,6 +68,9 @@ def exists(path: PathLike) -> bool:
 def write_bytes(path: PathLike, data: bytes) -> None:
     current = _binding.require()
     slot = current.slot(path)  # raises OutsideStoreRoot: never a write outside the root
+    if current.files is not None:
+        current.files().write(Path(os.fspath(path)), bytes(data))
+        return
     current.callbacks.write(slot, bytes(data))
     _sweep_plaintext(path)
 
@@ -87,6 +92,8 @@ def delete(path: PathLike) -> bool:
     if slot is None:
         return False
     current = _binding.require()
+    if current.files is not None:
+        return current.files().delete(Path(os.fspath(path)))
     present = current.callbacks.read(slot) is not None
     current.callbacks.delete(slot)
     _sweep_plaintext(path)
@@ -138,6 +145,8 @@ class HostSecretFile:
             raise FileNotFoundError(f"{self.path} (host secure store)")
 
     def stat(self):
+        if _binding.bound() and _binding.require().files is not None:
+            return self.path.stat()  # the note's: it is replaced with every write
         raise FileNotFoundError(f"{self.path} is held by the host secure store, not the disk")
 
     def with_suffix(self, suffix: str) -> Path:
@@ -149,9 +158,12 @@ class HostSecretFile:
 
 
 def view(path: PathLike) -> Any:
-    """*path* itself when unbound; bound, a :class:`HostSecretFile` over the same path."""
-    if not _binding.bound():
+    """*path* itself when unbound, and outside the folder of the kept files; bound, a :class:`HostSecretFile` over the same path."""
+    current = _binding.current()
+    if current is None:
         return path
+    if current.files is not None and not isinstance(path, HostSecretFile) and not current.contains(path):
+        return path  # another install's folder, which this store does not keep
     return path if isinstance(path, HostSecretFile) else HostSecretFile(path)
 
 
@@ -190,7 +202,7 @@ def with_slotted_platforms(platforms: Any, directory: PathLike, tail: str) -> An
     each platform this process can name is asked of the store and the ones held there join the
     disk listing *platforms*.
     """
-    if not _binding.bound():
+    if not _binding.bound() or _binding.require().files is not None:  # kept files are listed as upstream lists them
         return platforms
     listed = list(platforms)
     return listed + [p for p in sorted(_known_platform_names() - set(listed))

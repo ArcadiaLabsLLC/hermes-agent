@@ -527,7 +527,8 @@ def _pool_providers_with_rows(auth_path: Path, providers: tuple[str, ...]) -> tu
     """Those of *providers* with a row left in *auth_path*'s pool: ``read_credential_pool`` reads the root's
     only for a provider with none."""
     try:
-        pool = json.loads(auth_path.read_text(encoding="utf-8-sig")).get("credential_pool")
+        from agent_runtime.secret_files import secret_files as _host_secrets  # fork seam: the key file may be kept in the system store
+        pool = json.loads(_host_secrets.view(auth_path).read_text(encoding="utf-8-sig")).get("credential_pool")
     except (OSError, ValueError, AttributeError):
         return ()
     return tuple(p for p in providers if isinstance(pool, dict) and pool.get(p))

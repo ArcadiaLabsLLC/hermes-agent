@@ -8,7 +8,8 @@ when it ran — a refusal of the asked id rides its ``refusal`` field); exit 2: 
 * ``probe [<id>]`` — the launcher's pre-spawn capability check (an older Hermes exits non-zero on
   the unknown subcommand, so "exit 0 + JSON" is the capability). Reads only; writes nothing.
   Its ``epoch {stored, mine, verdict}`` is the store shape verdict (``namespace_manifest``): ``newer`` also
-  rides ``refusal`` (``namespace_epoch_newer``, whose detail says to update Hermes).
+  rides ``refusal`` (``namespace_epoch_newer``, whose detail says to update Hermes). ``secure_store_unreadable`` and
+  ``secure_store_unavailable`` ride there too: the system store keeps this namespace's keys and does not open them.
 * ``list`` — every namespace: id, kind (``account`` for ``acct-<16 hex>``, ``account-sandbox`` for
   ``acct-<16 hex>-dev``, else ``profile``), size,
   last serve, busy, created / seeded-from.
@@ -31,6 +32,11 @@ when it ran — a refusal of the asked id rides its ``refusal`` field); exit 2: 
   ``delete <id> --copy <folder>`` removes one of them and nothing else (``gone``: it was not there any more), and refuses
   a folder the namespace never moved out of.
 
+* ``start-keys-over <id>`` — Windows, when the system store no longer opens what it kept (the agent service then ends its
+  start with ``secure_store_unreadable``): the whole locked folder is put aside, named in ``set_aside``, never deleted,
+  and an empty store begins; the keys and sign-ins are entered again. Refused while the store opens, and like ``delete``
+  while somebody uses the namespace.
+
 ``seed`` is Developer Edition only (owner 2026-10-19): on the bundled
 edition it refuses ``namespace_dev_only`` (exit 2, nothing touched) and its modules are not in
 the bundle; ``probe``, ``list``, ``reset`` and ``delete`` ship everywhere (the launcher's spawn path
@@ -52,6 +58,7 @@ from pathlib import Path
 
 from agent_runtime.install_roots import NamespaceRefused, Reason
 from agent_runtime.namespace_admin import probe_namespace
+from agent_runtime.secret_files import HostStoreError
 
 
 def _emit(payload: object) -> None:
@@ -142,13 +149,48 @@ def move_steps():
     return (*MOVED_HOME_STEPS, worktrees_follow)
 
 
+def _refuse_locked_keys(item) -> None:
+    """Refuses a namespace whose keys the system store keeps and does not open (Windows; ``host_store.kept_files``)."""
+    from hermes_cli.fork_install import kept_in_store
+
+    if not kept_in_store(item.manifest_path):
+        return
+    from agent_runtime.secret_files import desktop, kept_files
+
+    try:
+        kept_files.look(item.root, desktop.os_secure_store)
+    except desktop.SecureStoreUnavailable as exc:
+        raise NamespaceRefused(Reason.KEYS_UNAVAILABLE, str(exc)) from None
+    except (HostStoreError, OSError) as exc:
+        raise NamespaceRefused(Reason.KEYS_UNREADABLE, str(exc)) from None
+
+
+def nobody_in_here():
+    """This process's own namespace, held for the body with no other service and no session owner in it."""
+    from agent_runtime.install_roots import layout, namespace_stamp
+
+    return _admin().nobody_in(layout(str(namespace_stamp()), os.environ, long_paths=True), serve_evidence())
+
+
+def _start_keys_over(ns_id: str):
+    from hermes_cli.fork_install import start_keys_over
+
+    item = _admin().existing_namespace(ns_id, os.environ)
+    with _admin().nobody_in(item, serve_evidence()):
+        try:
+            return start_keys_over(item.root, item.manifest_path)
+        except (HostStoreError, OSError) as exc:
+            return {"ok": False, "error": "secure_store_unavailable", "detail": str(exc)}
+
+
 #: verb -> its runner (argparse's ``set_defaults(run=…)``: a table, not a ladder).
 _RUNNERS = {
-    "probe": lambda args: probe_namespace(os.environ, args.id),
+    "probe": lambda args: probe_namespace(os.environ, args.id, _refuse_locked_keys),
     "list": lambda args: _admin().list_namespaces(os.environ, serve=serve_evidence()),
     "seed": lambda args: _seed(args),
     "reset": lambda args: _admin().reset(args.id, os.environ, serve=serve_evidence()),
     "delete": lambda args: _admin().delete(args.id, os.environ, serve=serve_evidence(), copy=args.copy),
+    "start-keys-over": lambda args: _start_keys_over(args.id),
     "move": lambda args: _admin().move(args.id, args.to, os.environ, serve=serve_evidence(), keep=args.keep,
                                        steps=move_steps()),
 }
@@ -172,6 +214,8 @@ def _namespace_parser() -> argparse.ArgumentParser:
     reset.add_argument("id")
     delete.add_argument("id")
     delete.add_argument("--copy", help="remove this older folder of the namespace, one that `copies` named, and nothing else")
+    over = verbs.add_parser("start-keys-over", help="put the locked key store aside and begin an empty one (refused while it opens)")
+    over.add_argument("id")
     move = verbs.add_parser("move", help="move a namespace into another namespaces dir (refused while a serve holds it)")
     move.add_argument("id")
     move.add_argument("--to", required=True, help="the absolute namespaces dir to move it into")

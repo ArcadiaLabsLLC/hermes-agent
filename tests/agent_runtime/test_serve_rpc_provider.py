@@ -237,7 +237,7 @@ def test_list_is_the_provider_visibility_envelope(monkeypatch):
                 "catalog": [{"id": "anthropic", "browser_login": True, "browser_login_methods": ["paste_code"]}]}
     monkeypatch.setattr(provider_visibility, "build_provider_visibility", lambda: envelope)
     result = _result(family._runtime_provider_list(1, {}))
-    assert result == {"contract": 1, **envelope}
+    assert result == {"contract": 1, **envelope, "key_files": {"place": "file", "reason": None, "set_aside": []}}
 
 
 def test_list_runs_real_catalog_offline():

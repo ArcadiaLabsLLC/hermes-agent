@@ -12,6 +12,11 @@ Chat history is NOT moved: the ruling covers sign-ins; desktop chat history stay
 file by owner ruling 2026-09-29, and the store passes no ``protect_history_dir``.
 ``tests/agent_runtime/test_desktop_host_store.py`` pins it.
 
+Windows, in a namespace: the key files stay as notes that name their content in the store
+(``host_store.kept_files``), so the ``secure_store`` fact there is ``"kept_files"`` and nothing else. Every process binds
+at its start, and the binding is asleep until that fact is set: only the agent service takes the files in
+(``secure_store_move``), and a process that was running before follows at its next read.
+
 Shared namespace (RT-NAMESPACE-SECURE-STORE-SHARED, owner Q3 2026-10-20): both editions open ONE
 namespace, and a bound process keeps its sign-ins in the store, not in plaintext — which would leave a
 file-reading Developer Edition signed out of every provider. So the secure store is also a NAMESPACE fact:
@@ -19,8 +24,8 @@ the first bind records ``secure_store: true`` in the namespace's ``namespace.jso
 binds where that fact is set, whatever its own ``auth.os_secure_store`` says. The blobs live under the
 namespace root (``<namespace>/secure-store``), which both editions resolve identically.
 
-No migration: a plaintext credential file an older bundled install left is not moved in (no-legacy ruling,
-owner 2026-11-23); a sign-in made before the store is made again.
+Elsewhere nothing is moved: a plaintext credential file an older bundled install left stays where it is (no-legacy
+ruling, owner 2026-11-23); a sign-in made before the store is made again.
 """
 
 from __future__ import annotations
@@ -30,11 +35,13 @@ import logging
 import os
 import sys
 from pathlib import Path
-from typing import Callable, List, Optional
+from typing import Callable, Optional
 
-from agent_runtime.secret_files import HostStoreError, OutsideStoreRoot, read_only_snapshot
+from agent_runtime.secret_files import HostStoreError, read_only_snapshot
 from agent_runtime.secret_files import binding as _binding
 from agent_runtime.secret_files import desktop as _desktop
+from agent_runtime.secret_files import kept_files as _kept
+from agent_runtime.install_roots import namespace_manifest
 
 __layer__ = "lanes"
 
@@ -43,9 +50,6 @@ logger = logging.getLogger(__name__)
 SWITCH = ("auth", "os_secure_store")
 BLOB_DIR_NAME = "secure-store"
 DEFAULT_PROFILE = "default"
-
-
-
 #: The ``namespace.json`` key that makes the secure store a namespace fact.
 NAMESPACE_FACT = "secure_store"
 
@@ -91,13 +95,72 @@ def record_namespace_secure_store() -> bool:
     record = None if path is None else _manifest_record(path)
     if record is None or record.get(NAMESPACE_FACT) is True:
         return False
-    from agent_runtime.install_roots import namespace_manifest
-
     try:
         namespace_manifest.write_manifest(path, {**record, NAMESPACE_FACT: True})
     except OSError as exc:  # never move a sign-in another edition could then not find
         raise HostStoreError(f"could not record {NAMESPACE_FACT} in {path}: {exc}; plaintext kept") from exc
     return True
+
+
+class KeptInStore:
+    """This process's kept files over *root*: opened at the first use, awake once the namespace says so."""
+
+    def __init__(self, root: Path, manifest: Path,
+                 open_store: Callable[[Path], _desktop._SecureStoreBase] | None = None) -> None:
+        self.root, self.manifest, self._open_store = root, manifest, open_store or _desktop.os_secure_store
+        self._files: Optional[_kept.KeptFiles] = None
+        self._awake, self._seen = False, None
+
+    def awake(self) -> bool:
+        if self._awake:
+            return True
+        try:
+            found = self.manifest.stat()
+        except OSError:
+            return False
+        seen = (found.st_mtime_ns, found.st_size, found.st_ino)
+        if seen != self._seen:
+            self._awake, self._seen = kept_in_store(self.manifest), seen
+        return self._awake
+
+    def files(self) -> _kept.KeptFiles:
+        """Raises :class:`SecureStoreUnavailable` or :class:`SecretUnreadable`."""
+        if self._files is None:
+            files = self.fresh()
+            files.check()
+            self._files = files
+        return self._files
+
+    def fresh(self) -> _kept.KeptFiles:
+        return _kept.KeptFiles(self.root, self._open_store)
+
+
+def kept_in_store(manifest: Path) -> bool:
+    return (_manifest_record(manifest) or {}).get(NAMESPACE_FACT) == namespace_manifest.KEPT_FILES
+
+
+def windows_namespace() -> Optional[Path]:
+    """The ``namespace.json`` of a Windows process in a namespace, whose key files the store may keep; else None. A newer
+    Hermes' namespace is left alone: the service's start refuses it."""
+    return _own_manifest_path() if sys.platform == "win32" and not namespace_manifest.store_is_newer() else None
+
+
+def _bind_kept(manifest: Path, open_store: Callable[[Path], _desktop._SecureStoreBase] | None) -> _binding.HostStoreBinding:
+    from hermes_constants import get_default_hermes_root, get_hermes_home
+
+    kept = KeptInStore(Path(os.path.abspath(get_default_hermes_root())), manifest, open_store)
+    if kept.awake():
+        kept.files()  # a store that does not open ends the start here, before anything reads a key
+    nothing = _binding.HostStoreCallbacks(read=lambda _slot: None, write=_no_slots, delete=_no_slots)
+    current = _binding.bind_host_store(nothing, profile=DEFAULT_PROFILE, store_root=kept.root, files=kept.files,
+                                       active=kept.awake)
+    if kept.awake():
+        _reload_dotenv(Path(os.path.abspath(get_hermes_home())))
+    return current
+
+
+def _no_slots(*_args: object) -> None:
+    raise HostStoreError("the kept files are reached by their paths")
 
 
 def _profile_name(home: Path) -> str:
@@ -119,11 +182,13 @@ def bind_desktop_host_store(
     Raises :class:`HostStoreError` (``SecureStoreUnavailable`` among them) and leaves the
     process unbound when the store cannot be used.
     """
-    if not os_secure_store_enabled():
-        return None
-    existing = _binding.current()
+    existing = _binding.held()
     if existing is not None:
         return existing
+    if (manifest := windows_namespace()) is not None:
+        return _bind_kept(manifest, store_factory)
+    if not os_secure_store_enabled():
+        return None
     from hermes_constants import get_default_hermes_root, get_hermes_home
 
     home = Path(os.path.abspath(get_hermes_home()))
@@ -150,6 +215,8 @@ def bind_desktop_host_store_or_exit() -> None:
     try:
         bind_desktop_host_store()
     except HostStoreError as exc:
-        print(json.dumps({"ok": False, "error": "secure_store_unavailable", "detail": str(exc)}))
+        # The store does not open (no such store here), or it opens and does not give back what it kept.
+        error = "secure_store_unreadable" if isinstance(exc, _desktop.SecretUnreadable) else "secure_store_unavailable"
+        print(json.dumps({"ok": False, "error": error, "detail": str(exc)}))
         sys.stdout.flush()
         raise SystemExit(2) from exc

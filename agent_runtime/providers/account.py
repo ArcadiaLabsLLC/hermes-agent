@@ -44,7 +44,11 @@ def provider_list(*, outward: bool = False) -> dict:
     from .sign_in_names import outward_visibility
 
     # MUTATION: answer it as built and test_a_paired_device_reads_a_neutral_name_for_a_sign_in reads the login's own.
-    return outward_visibility(build_provider_visibility()) if outward else build_provider_visibility()
+    if outward:
+        return outward_visibility(build_provider_visibility())
+    from agent_runtime.secret_files import kept_files
+
+    return {**build_provider_visibility(), "key_files": kept_files.told()}
 
 
 def _known(provider: str) -> None:
@@ -212,6 +216,7 @@ def _env_files_defining(variable: str) -> list[str]:
 
     Only the variable's NAME is matched (``VAR=`` or ``export VAR=``); no value is read out.
     """
+    from agent_runtime.secret_files import secret_files
     from hermes_constants import get_default_hermes_root, get_hermes_home
 
     root = get_default_hermes_root(home=get_hermes_home())
@@ -222,7 +227,7 @@ def _env_files_defining(variable: str) -> list[str]:
     found = []
     for path in candidates:
         try:
-            lines = path.read_text(encoding="utf-8-sig").splitlines()
+            lines = secret_files.view(path).read_text(encoding="utf-8-sig").splitlines()
         except (OSError, ValueError):
             continue
         for line in lines:

@@ -368,6 +368,8 @@ def _env_key_of_line(line: str) -> Optional[str]:
 def strip_channel_env_file(env_path: Path, index: Optional[ChannelKeyIndex] = None) -> dict[str, list[str]]:
     """Drop every messaging-channel assignment from ``env_path`` in place; comments, blank lines and
     every other key survive verbatim. Returns ``{platform: [keys removed]}``."""
+    from agent_runtime.secret_files import secret_files as _host_secrets  # fork seam: the key file may be kept in the system store
+    env_path = _host_secrets.view(env_path)
     if not env_path.is_file():
         return {}
     index = index or ChannelKeyIndex()
@@ -479,7 +481,8 @@ def channel_platforms_configured(profile_dir: Path) -> list[str]:
     from hermes_cli.config_backend import config_exists
     index = ChannelKeyIndex(profile_dir)
     found: set[str] = set()
-    env_path = profile_dir / ".env"
+    from agent_runtime.secret_files import secret_files as _host_secrets  # fork seam: the key file may be kept in the system store
+    env_path = _host_secrets.view(profile_dir / ".env")
     if env_path.is_file():
         for line in env_path.read_text(encoding="utf-8-sig", errors="replace").splitlines():
             key = _env_key_of_line(line)

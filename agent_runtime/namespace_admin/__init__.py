@@ -24,6 +24,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "namespace_roots": "agent_runtime.namespace_admin.namespace_config_guard",
     "namespace_seed": "agent_runtime.namespace_admin.namespace_seed",
     "NO_SEPARATE_SERVE": "agent_runtime.namespace_admin.namespace_admin",
+    "nobody_in": "agent_runtime.namespace_admin.namespace_admin",
     "probe_namespace": "agent_runtime.namespace_admin.namespace_admin",
     "protected_reason": "agent_runtime.namespace_admin.namespace_config_guard",
     "ServeEvidence": "agent_runtime.namespace_admin.namespace_admin",

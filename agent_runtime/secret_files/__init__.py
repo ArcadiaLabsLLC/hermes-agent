@@ -24,6 +24,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "OutsideStoreRoot": "agent_runtime.secret_files.host_store.binding",
     "binding": "agent_runtime.secret_files.host_store.binding",
     "desktop": "agent_runtime.secret_files.host_store.desktop",
+    "kept_files": "agent_runtime.secret_files.host_store.kept_files",
     "narrow_windows_acl": "agent_runtime.secret_files.file_io",
     "prepare_windows_replace": "agent_runtime.secret_files.file_io",
     "read_json_object": "agent_runtime.secret_files.file_io",

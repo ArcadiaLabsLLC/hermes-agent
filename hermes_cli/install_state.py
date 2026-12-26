@@ -358,7 +358,8 @@ class _Root:
     def auth_stores(self) -> tuple[dict[str, Any], ...]:
         # The shared-auth override names the directory itself, so its file sits at the top.
         names = ("auth.json", "shared/nous_auth.json", "nous_auth.json")
-        return tuple(_read_mapping(self.file(name), json.loads) for name in names)
+        from agent_runtime.secret_files import secret_files as _host_secrets  # fork seam: the key file may be kept in the system store
+        return tuple(_read_mapping(_host_secrets.view(self.file(name)), json.loads) for name in names)
 
 
 def _unprotected(path: Path, protected: tuple[Path, ...]) -> Path:

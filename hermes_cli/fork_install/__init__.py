@@ -32,6 +32,8 @@ Modules:
 - ``version_info_cache``: Caches the git answers behind ``hermes`` version info per commit, so a process start
   spawns no git calls.
 - ``desktop_secure_store``: the bundled desktop's process-start bind of the OS secure store.
+- ``secure_store_move``: the agent service takes its namespace's key files into Windows' store and keeps them in order
+  there, and starts an empty store on the person's word.
 - ``namespace_bootstrap``: ``HERMES_NAMESPACE`` / ``--namespace`` -> this CLI process's namespace, resolved
   before the app's modules import, by the id rules and layout of the install-roots door.
 
@@ -53,6 +55,9 @@ _EXPORTS: dict[str, str] = {
     "attach_declared_plugin_cli_command": "main_plugin_cli",
     "attach_plugin_cli_command": "main_plugin_cli",
     "bind_desktop_host_store_or_exit": "desktop_secure_store",
+    "keep_the_key_files": "secure_store_move",
+    "kept_in_store": "desktop_secure_store",
+    "start_keys_over": "secure_store_move",
     "borrowed_checkout": "dependency_borrow",
     "borrowed_dependency_root": "dependency_borrow",
     "child_python_argv": "child_interpreter",
@@ -93,6 +98,7 @@ _EXPORTS: dict[str, str] = {
 
 # public name -> the owning module's own name for it, where the door names it differently.
 _RENAMED: dict[str, str] = {
+    "start_keys_over": "start_over",
     "declared_cli_manifest_fingerprint": "manifest_fingerprint",
     "install_registry_write_fence": "install",
     "install_registry_write_fence_if_requested": "install_if_requested",

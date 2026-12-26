@@ -138,6 +138,8 @@ class Reason(StrEnum):
     NOT_FOUND = "namespace_not_found"
     BUSY = "namespace_busy"
     IN_USE_BY_THIS_PROCESS = "namespace_in_use_by_this_process"
+    KEYS_UNREADABLE = "secure_store_unreadable"
+    KEYS_UNAVAILABLE = "secure_store_unavailable"
     ALREADY_SEEDED = "namespace_already_seeded"
     NOT_FRESH = "namespace_not_fresh"
     SEED_SOURCE = "namespace_seed_source"

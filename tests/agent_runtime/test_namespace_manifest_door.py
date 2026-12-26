@@ -83,7 +83,9 @@ def test_a_same_or_newer_build_opens_and_records_its_shape(env):
 
     assert nm.refuse_newer_store(lambda _frame: None, {**env, "HERMES_STORE_EPOCH_CONSENT": "9"}) is None
 
-    assert json.loads(manifest.read_text(encoding="utf-8"))["epoch"] == {"value": nm.STORE_EPOCH}
+    assert json.loads(manifest.read_text(encoding="utf-8"))["epoch"] == {"value": 1}, "an older build goes on"
+    # MUTATION: stamp the plain shape whatever the stores hold and an older build misreads the notes.
+    assert nm.stamped({"secure_store": nm.KEPT_FILES})["epoch"] == {"value": nm.STORE_EPOCH}
 
 
 def test_the_release_receipt_reads_the_shape_version():

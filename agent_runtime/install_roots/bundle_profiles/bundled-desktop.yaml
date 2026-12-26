@@ -80,8 +80,9 @@ config:
   # Sign-ins live in the OS secure store (owner ruling 2026-09-28 item 4): DPAPI
   # on Windows, Keychain / Secret Service where the bundle has them, else the
   # process refuses to start. Bound at every entry through the phones' host-store
-  # seam; an older install's plaintext sign-ins are not moved in, they are made
-  # again. Chat history stays a SQLite file.
+  # seam. On Windows the agent service takes the account's key files in at its
+  # start (hermes_cli/fork_install/secure_store_move.py); elsewhere an older
+  # install's plaintext sign-ins are not moved in, they are made again. Chat history stays a SQLite file.
   auth.os_secure_store: true
 
 environment:
