@@ -20,27 +20,27 @@ Calls it serves, with the Eternia entries that make each (`eternia-callers.json`
 - `runtime.characters.reroll_direction`: hermes-connection.characters
 - `runtime.characters.reroll_row`: hermes-connection.characters
 - `runtime.characters.rows`: hermes-connection.characters
-- `runtime.characters.sprite`: characters, hermes-connection.characters
+- `runtime.characters.sprite`: hermes-connection.characters
 - `runtime.characters.status`: hermes-connection.characters
 - `runtime.characters.thumb`: hermes-connection.characters
 - `runtime.characters.turnaround`: hermes-connection.characters
-- `runtime.pets.thumb`: agent-chat.media-remote-portraits, hermes-connection.per-call-reads, parked/lib/shared
+- `runtime.pets.thumb`: agent-chat.media-remote-portraits, hermes-connection.per-call-reads
 
 Commands it owns, with the Eternia entries that run each (`eternia-callers.json`):
 - `hermes harness characters add-state`: no Eternia caller
 - `hermes harness characters approve-direction`: no Eternia caller
-- `hermes harness characters auto`: parked/lib/app
+- `hermes harness characters auto`: boot.qa-tools
 - `hermes harness characters base`: no Eternia caller
 - `hermes harness characters cells`: no Eternia caller
 - `hermes harness characters compose`: no Eternia caller
-- `hermes harness characters list`: parked/lib/app
+- `hermes harness characters list`: boot.qa-tools
 - `hermes harness characters recolour`: no Eternia caller
-- `hermes harness characters reopen`: parked/lib/app
+- `hermes harness characters reopen`: boot.qa-tools
 - `hermes harness characters reroll-direction`: no Eternia caller
 - `hermes harness characters reroll-row`: no Eternia caller
 - `hermes harness characters rows`: no Eternia caller
 - `hermes harness characters sprite`: no Eternia caller
-- `hermes harness characters start`: parked/lib/app
+- `hermes harness characters start`: boot.qa-tools
 - `hermes harness characters status`: no Eternia caller
 - `hermes harness characters thumb`: no Eternia caller
 - `hermes harness characters turnaround`: no Eternia caller

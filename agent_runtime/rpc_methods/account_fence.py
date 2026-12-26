@@ -81,7 +81,6 @@ READ_ACCOUNTS: dict[str, tuple[Answers, str]] = {
     "runtime.characters.thumb": (_I, "the install's character library"),
     "runtime.default_model.get": (_I, "the install's default model"),
     "runtime.discussion.capabilities": (_I, "which discussion verbs this install serves"),
-    "runtime.discussion.preset.get": _DISCUSSION,
     "runtime.discussion.preset.list": _DISCUSSION,
     "runtime.discussion.roster": _DISCUSSION,
     "runtime.discussion.run.active": _DISCUSSION,

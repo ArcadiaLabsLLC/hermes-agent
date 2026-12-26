@@ -16,11 +16,11 @@ Calls it serves, with the Eternia entries that make each (`eternia-callers.json`
 - `runtime.map.get`: agent-map.level
 - `runtime.map.list`: agent-map.level
 - `runtime.map.set`: agent-map.level
-- `runtime.office.get`: agent-map.layout, hermes-connection.route, hermes-connection.rpc-clients
-- `runtime.office.remove`: agent-map.layout, hermes-connection.route, hermes-connection.rpc-clients
-- `runtime.office.resolve_conflict`: agent-map.layout, hermes-connection.route, hermes-connection.rpc-clients
-- `runtime.office.subscribe`: agent-map.layout, hermes-connection.route, hermes-connection.rpc-clients
-- `runtime.office.upsert`: agent-map.layout, hermes-connection.route, hermes-connection.rpc-clients
+- `runtime.office.get`: agent-map.layout, hermes-connection.link, hermes-connection.rpc-clients
+- `runtime.office.remove`: agent-map.layout, hermes-connection.link, hermes-connection.rpc-clients
+- `runtime.office.resolve_conflict`: agent-map.layout, hermes-connection.link, hermes-connection.rpc-clients
+- `runtime.office.subscribe`: agent-map.layout, hermes-connection.link, hermes-connection.rpc-clients
+- `runtime.office.upsert`: agent-map.layout, hermes-connection.link, hermes-connection.rpc-clients
 - `runtime.prefab.clear`: agent-map.level
 - `runtime.prefab.get`: agent-map.level
 - `runtime.prefab.list`: agent-map.level

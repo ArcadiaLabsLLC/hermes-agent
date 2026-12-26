@@ -2,7 +2,7 @@
 
 Measured live 2026-10-26: a qa turn's ``lens_read`` opened (and created) an empty
 ``profiles/launcher-qa/lens/lens.sqlite3`` and answered ``monitor_not_found`` for
-a monitor ``runtime.lens.latest`` read fine from ``profiles/base/lens``.
+a monitor the Lens calls read fine from ``profiles/base/lens``.
 
 Killing mutation (recorded in the landing commit): ``lens_root`` returning
 ``get_hermes_home() / "lens"`` -> the head-home test reds.

@@ -11,7 +11,7 @@ Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 8 / 1,4
 Commands it owns, with the Eternia entries that run each (`eternia-callers.json`):
 - `hermes namespace delete`: hermes-connection.account-folders
 - `hermes namespace list`: no Eternia caller
-- `hermes namespace move`: no Eternia caller
+- `hermes namespace move`: hermes-connection.account-folders
 - `hermes namespace probe`: hermes-connection.serve-session
 - `hermes namespace reset`: no Eternia caller
 - `hermes namespace seed`: hermes-connection.installation

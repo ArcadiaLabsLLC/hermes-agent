@@ -9,42 +9,41 @@ Watches what you point it at, opens Episodes when its rules breach, runs or prop
 Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 63 / 12,171; not sorted yet 3 / 148.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
-- `runtime.lens.actions`: hermes-connection, workspaces.lens
-- `runtime.lens.artifact`: hermes-connection, workspaces.lens
-- `runtime.lens.budget.get`: hermes-connection, workspaces.lens
-- `runtime.lens.budget.set`: hermes-connection, workspaces.lens
-- `runtime.lens.clock.dismiss`: hermes-connection
-- `runtime.lens.create`: hermes-connection, workspaces.lens
-- `runtime.lens.credential.set`: hermes-connection, workspaces.lens
-- `runtime.lens.draft.drop`: hermes-connection, workspaces.lens
-- `runtime.lens.enable`: hermes-connection, workspaces.lens
-- `runtime.lens.episode.close`: hermes-connection, workspaces.lens
-- `runtime.lens.episode.decide`: hermes-connection, workspaces.lens
-- `runtime.lens.episodes.close_orphans`: hermes-connection, workspaces.lens
-- `runtime.lens.fold`: hermes-connection, workspaces.lens
-- `runtime.lens.get`: hermes-connection, parked/lib/shell, workspaces.lens
-- `runtime.lens.guidance.default.get`: hermes-connection, workspaces.lens
-- `runtime.lens.guidance.default.set`: hermes-connection, workspaces.lens
-- `runtime.lens.ingress.bind`: hermes-connection, workspaces.lens
-- `runtime.lens.ingress.list`: hermes-connection, workspaces.lens
-- `runtime.lens.ingress.register`: hermes-connection, workspaces.lens
-- `runtime.lens.ingress.revoke`: hermes-connection, workspaces.lens
-- `runtime.lens.latest`: hermes-connection, hermes-connection.lens-reads, hermes-connection.route
-- `runtime.lens.list`: hermes-connection, parked/lib/shell, workspaces.lens
-- `runtime.lens.pause`: hermes-connection, workspaces.lens
-- `runtime.lens.preview`: hermes-connection, workspaces.lens
-- `runtime.lens.proposal.answer`: hermes-connection, workspaces.lens
-- `runtime.lens.range`: hermes-connection, hermes-connection.lens-reads, hermes-connection.route
-- `runtime.lens.receipt`: hermes-connection, workspaces.lens
-- `runtime.lens.receipts`: hermes-connection, workspaces.lens
-- `runtime.lens.recipe.add`: hermes-connection, workspaces.lens
-- `runtime.lens.recipe.list`: hermes-connection, workspaces.lens
-- `runtime.lens.recipe.share`: hermes-connection, workspaces.lens
-- `runtime.lens.recipe.withdraw`: hermes-connection, workspaces.lens
-- `runtime.lens.retire`: hermes-connection, workspaces.lens
-- `runtime.lens.seal`: hermes-connection, workspaces.lens
-- `runtime.lens.subscribe`: hermes-connection
-- `runtime.lens.undo`: hermes-connection, workspaces.lens
+- `runtime.lens.actions`: hermes-connection.lens-reads, workspaces.lens
+- `runtime.lens.artifact`: hermes-connection.lens-reads, workspaces.lens
+- `runtime.lens.budget.get`: hermes-connection.lens-reads, workspaces.lens
+- `runtime.lens.budget.set`: hermes-connection.lens-reads, workspaces.lens
+- `runtime.lens.clock.dismiss`: hermes-connection.lens-reads, workspaces.lens
+- `runtime.lens.create`: hermes-connection.lens-reads, workspaces.lens
+- `runtime.lens.credential.set`: hermes-connection.lens-reads, workspaces.lens
+- `runtime.lens.draft.drop`: hermes-connection.lens-reads, workspaces.lens
+- `runtime.lens.enable`: hermes-connection.lens-reads, workspaces.lens
+- `runtime.lens.episode.close`: hermes-connection.lens-reads, workspaces.lens
+- `runtime.lens.episode.decide`: hermes-connection.lens-reads, workspaces.lens
+- `runtime.lens.episodes.close_orphans`: hermes-connection.lens-reads, workspaces.lens
+- `runtime.lens.fold`: hermes-connection.lens-reads, workspaces.lens
+- `runtime.lens.get`: hermes-connection.lens-reads, workspaces.lens
+- `runtime.lens.guidance.default.get`: hermes-connection.lens-reads, workspaces.lens
+- `runtime.lens.guidance.default.set`: hermes-connection.lens-reads, workspaces.lens
+- `runtime.lens.ingress.bind`: hermes-connection.lens-reads, workspaces.lens
+- `runtime.lens.ingress.list`: hermes-connection.lens-reads, workspaces.lens
+- `runtime.lens.ingress.register`: hermes-connection.lens-reads, workspaces.lens
+- `runtime.lens.ingress.revoke`: hermes-connection.lens-reads, workspaces.lens
+- `runtime.lens.list`: hermes-connection.lens-reads, workspaces.lens
+- `runtime.lens.pause`: hermes-connection.lens-reads, workspaces.lens
+- `runtime.lens.preview`: hermes-connection.lens-reads, workspaces.lens
+- `runtime.lens.proposal.answer`: hermes-connection.lens-reads, workspaces.lens
+- `runtime.lens.range`: hermes-connection.lens-reads
+- `runtime.lens.receipt`: hermes-connection.lens-reads, workspaces.lens
+- `runtime.lens.receipts`: hermes-connection.lens-reads, workspaces.lens
+- `runtime.lens.recipe.add`: hermes-connection.lens-reads, workspaces.lens
+- `runtime.lens.recipe.list`: hermes-connection.lens-reads, workspaces.lens
+- `runtime.lens.recipe.share`: hermes-connection.lens-reads, workspaces.lens
+- `runtime.lens.recipe.withdraw`: hermes-connection.lens-reads, workspaces.lens
+- `runtime.lens.retire`: hermes-connection.lens-reads, workspaces.lens
+- `runtime.lens.seal`: hermes-connection.lens-reads, workspaces.lens
+- `runtime.lens.subscribe`: hermes-connection.lens-reads
+- `runtime.lens.undo`: hermes-connection.lens-reads, workspaces.lens
 
 ## Dependencies
 

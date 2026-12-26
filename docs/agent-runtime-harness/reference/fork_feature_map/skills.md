@@ -11,14 +11,14 @@ Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 20 / 3,
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.harness.skills.sync`: hermes-connection.agents
 - `runtime.persona.set_skills`: hermes-connection.per-call-reads
-- `runtime.realm.skills.list`: realms.sync
-- `runtime.realm.skills.put_back`: no Eternia caller
-- `runtime.realm.skills.settle`: no Eternia caller
-- `runtime.realm.skills.share`: realms.sync
-- `runtime.realm.skills.sync`: no Eternia caller
+- `runtime.realm.skills.list`: hermes-connection.per-call-reads, realms, realms.sync
+- `runtime.realm.skills.put_back`: hermes-connection.realms, realms, realms.sync
+- `runtime.realm.skills.settle`: hermes-connection.realms, realms, realms.sync
+- `runtime.realm.skills.share`: hermes-connection.realms, realms, realms.sync
+- `runtime.realm.skills.sync`: hermes-connection.realms, realms, realms.sync
 - `runtime.skills.catalog`: agent-chat.skills, hermes-connection.per-call-reads
 - `runtime.skills.installed.list`: agent-chat.skills, hermes-connection.per-call-reads
-- `runtime.skills.links.list`: no Eternia caller
+- `runtime.skills.links.list`: hermes-connection.per-call-reads, realms, realms.sync
 - `runtime.workspace.skills.add`: agent-chat.skills
 - `runtime.workspace.skills.list`: agent-chat.skills
 - `runtime.workspace.skills.remove`: agent-chat.skills

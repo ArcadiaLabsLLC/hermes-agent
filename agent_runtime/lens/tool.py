@@ -6,8 +6,8 @@ The tools live in the opt-in ``lens`` toolset (:data:`LENS_TOOLSET`), registered
 ``toolsets:`` declares ``lens`` (``persona_profiles.declared_lane_toolsets``), never
 through ``harness_core``.
 
-* ``lens_read {monitor, feed?, range?}`` (:func:`read_lens`) — the shapes of
-  ``runtime.lens.latest`` / ``runtime.lens.range``, bounded for a model's context
+* ``lens_read {monitor, feed?, range?}`` (:func:`read_lens`) — each feed's newest
+  row, or the shape of ``runtime.lens.range``, bounded for a model's context
   (:data:`TOOL_SERIES_ROWS` rows; ``truncated`` says when the range held more), every
   gap explicit with its typed reason.
 * ``lens_propose {feeds, rule, automation, persona_id?, monitor_id?}``

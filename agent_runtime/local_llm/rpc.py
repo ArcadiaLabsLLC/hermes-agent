@@ -43,7 +43,6 @@ SETUP = {
     "setup.status": (TIER_CONSOLE, set(), lambda m, p: m.setup.status()),
     "installations.detect": (TIER_CONSOLE, set(), lambda m, p: m.setup.detect()),
     "installations.validate": (TIER_CONSOLE, {"executable_path"}, lambda m, p: m.setup.validate(p.get("executable_path"))),
-    "host_paths.validate": (TIER_CONSOLE, {"path", "purpose"}, lambda m, p: m.setup.paths(p.get("path"), p.get("purpose"))),
     "hardware.get": (TIER_CONSOLE, set(), lambda m, p: m.setup.hardware()),
     "releases.list": (TIER_CONSOLE, set(), lambda m, p: m.setup.releases()),
     "installation.plan": (TIER_CONSOLE, {"tag", "release_id", "variant_id"},

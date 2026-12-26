@@ -14,7 +14,7 @@ Keeps saved chats: which state.db holds each one, opening and writing it, who ow
 Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 30 / 3,747; not sorted yet 2 / 376.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
-- `runtime.persona.chat.get`: hermes-connection.agents
+- `runtime.persona.chat.get`: hermes-connection.agents, hermes-connection.conversations
 - `runtime.persona.chat.rule.set`: hermes-connection.chat-sending
 
 ## Dependencies

@@ -293,12 +293,6 @@ def _runtime_lens_preview(store, params: dict) -> dict:
     return preview_monitor(store, (params or {}).get("manifest"))
 
 
-@method("runtime.lens.latest", tier=TIER_CONSOLE)
-@_scoped
-def _runtime_lens_latest(store, params: dict) -> dict:
-    return store.latest_reads(_monitor_id(params))
-
-
 @method("runtime.lens.range", tier=TIER_CONSOLE)
 @_scoped
 def _runtime_lens_range(store, params: dict) -> dict:

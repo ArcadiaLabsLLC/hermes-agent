@@ -9,7 +9,7 @@ Keeps the call between two devices' engines and a phone's grant of its agents to
 Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 16 / 3,412; not sorted yet 1 / 156.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
-- `runtime.gateway.call.calls`: device-pairing.pairing, hermes-connection.installs, parked/lib/app
+- `runtime.gateway.call.calls`: boot.qa-tools, device-pairing.pairing, hermes-connection.installs
 - `runtime.gateway.call.dial`: device-pairing.pairing, hermes-connection.installs
 - `runtime.gateway.call.hangup`: device-pairing.pairing, hermes-connection.installs
 - `runtime.gateway.call.listen`: device-pairing.pairing, hermes-connection.installs
@@ -18,8 +18,8 @@ Calls it serves, with the Eternia entries that make each (`eternia-callers.json`
 - `runtime.gateway.reverse.decline`: device-pairing.pairing, hermes-connection.installs
 - `runtime.gateway.reverse.grant`: device-pairing.pairing, hermes-connection.installs
 - `runtime.gateway.reverse.held`: no Eternia caller
-- `runtime.gateway.reverse.introduce`: no Eternia caller
-- `runtime.gateway.reverse.join`: no Eternia caller
+- `runtime.gateway.reverse.introduce`: device-pairing.pairing, hermes-connection.installs
+- `runtime.gateway.reverse.join`: device-pairing.pairing, hermes-connection.installs
 - `runtime.gateway.reverse.lanes`: device-pairing.pairing, hermes-connection.feeds, hermes-connection.installs
 - `runtime.gateway.reverse.offer`: no Eternia caller
 - `runtime.gateway.reverse.reoffer`: device-pairing.pairing, hermes-connection.installs

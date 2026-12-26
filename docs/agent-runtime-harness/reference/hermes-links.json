@@ -458,7 +458,6 @@
     "runtime.local_llama.config.get",
     "runtime.local_llama.config.set",
     "runtime.local_llama.hardware.get",
-    "runtime.local_llama.host_paths.validate",
     "runtime.local_llama.installation.apply",
     "runtime.local_llama.installation.plan",
     "runtime.local_llama.installations.activate",
@@ -922,7 +921,6 @@
     "runtime.lens.ingress.list",
     "runtime.lens.ingress.register",
     "runtime.lens.ingress.revoke",
-    "runtime.lens.latest",
     "runtime.lens.list",
     "runtime.lens.pause",
     "runtime.lens.preview",
@@ -972,7 +970,6 @@
    "calls": [
     "runtime.discussion.capabilities",
     "runtime.discussion.preset.delete",
-    "runtime.discussion.preset.get",
     "runtime.discussion.preset.list",
     "runtime.discussion.preset.save",
     "runtime.discussion.roster",

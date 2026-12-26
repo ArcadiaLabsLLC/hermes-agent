@@ -115,8 +115,8 @@ class ObservationRows:
                 for m, s, g, lo, hi, t in rows]
 
     def latest_reads(self, monitor_id: str) -> dict[str, Any]:
-        """The newest row of each feed of the monitor's SEALED manifest (``runtime.lens.latest``,
-        ``lens_read``); a feed never read is None."""
+        """The newest row of each feed of the monitor's SEALED manifest (``lens_read``);
+        a feed never read is None."""
 
         monitor = self.get(monitor_id)
         manifest = (monitor["sealed"] or {}).get("manifest") or {"feeds": []}

@@ -13,7 +13,7 @@ Calls it serves, with the Eternia entries that make each (`eternia-callers.json`
 - `runtime.agent.delete`: hermes-connection.per-call-reads
 - `runtime.agent.duplicate`: hermes-connection.per-call-reads
 - `runtime.agent.place`: hermes-connection.per-call-reads
-- `runtime.agent.retire`: hermes-connection.agents, hermes-connection.route, hermes-connection.rpc-clients
+- `runtime.agent.retire`: agent-map.layout, hermes-connection.agents, hermes-connection.link, hermes-connection.rpc-clients
 - `runtime.agent.templates`: hermes-connection.per-call-reads
 
 Commands it owns, with the Eternia entries that run each (`eternia-callers.json`):

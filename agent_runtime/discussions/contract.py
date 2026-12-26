@@ -35,7 +35,6 @@ METHODS: Mapping[str, tuple[str, tuple[str, ...], tuple[str, ...]]] = MappingPro
         "table.revert": ("console", ("idempotency_key", "workspace_id", "table_id", "expect_revision"), ()),
         "table.custom": ("console", ("idempotency_key", "workspace_id", "table_id", "expect_revision"), ()),
         "preset.list": ("read", ("workspace_id",), ("limit", "after")),
-        "preset.get": ("read", ("workspace_id", "preset_id"), ()),
         "preset.save": ("console", ("idempotency_key", "workspace_id", "preset_id", "expect_revision", "spec"), ()),
         "preset.delete": ("console", ("idempotency_key", "workspace_id", "preset_id", "expect_revision"), ()),
         "run.list": ("read", (), ("workspace_id", "limit", "after")),

@@ -12,14 +12,14 @@ Gives an agent its own bot on a chat app such as Telegram, and keeps the fork's 
 Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 13 / 1,605; not sorted yet 2 / 171.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
-- `runtime.messaging.bot.add`: no Eternia caller
-- `runtime.messaging.bot.list`: no Eternia caller
-- `runtime.messaging.bot.remove`: no Eternia caller
-- `runtime.messaging.person.allow`: no Eternia caller
-- `runtime.messaging.person.revoke`: no Eternia caller
-- `runtime.messaging.switch`: no Eternia caller
-- `runtime.messaging.token.clear`: no Eternia caller
-- `runtime.messaging.token.set`: no Eternia caller
+- `runtime.messaging.bot.add`: hermes-connection
+- `runtime.messaging.bot.list`: hermes-connection
+- `runtime.messaging.bot.remove`: hermes-connection
+- `runtime.messaging.person.allow`: hermes-connection
+- `runtime.messaging.person.revoke`: hermes-connection
+- `runtime.messaging.switch`: hermes-connection
+- `runtime.messaging.token.clear`: hermes-connection
+- `runtime.messaging.token.set`: hermes-connection
 
 ## Dependencies
 

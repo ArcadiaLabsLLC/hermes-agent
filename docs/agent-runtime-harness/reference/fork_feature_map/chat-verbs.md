@@ -11,8 +11,8 @@ Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 6 / 988
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.operator.conversation.permissions`: hermes-connection.operator-conversation, hermes-connection.per-call-reads
 - `runtime.operator.conversation.skills`: agent-chat.context, agent-chat.skills, hermes-connection.operator-conversation, hermes-connection.per-call-reads
-- `runtime.operator.conversation.subagents.settings`: hermes-connection.operator-conversation
-- `runtime.operator.conversation.subagents.settings.set`: hermes-connection.operator-conversation
+- `runtime.operator.conversation.subagents.settings`: agent-chat.helpers, hermes-connection.operator-conversation
+- `runtime.operator.conversation.subagents.settings.set`: agent-chat.helpers, hermes-connection.operator-conversation
 
 ## Dependencies
 

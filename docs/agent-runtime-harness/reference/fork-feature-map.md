@@ -8,16 +8,16 @@ Each fork feature is one folder (its home) whose `__init__.py` is its door: the 
 
 | | files | lines |
 |---|---:|---:|
-| Mapped fork files | 1647 | 276,473 |
-| ... owned by a feature | 1647 | 276,473 |
+| Mapped fork files | 1647 | 276,463 |
+| ... owned by a feature | 1647 | 276,463 |
 | ... unowned | 0 | 0 |
 | dead | 0 | 0 |
 | copy | 0 | 0 |
 | needs rewrite | 0 | 0 |
-| good | 1531 | 260,359 |
+| good | 1531 | 260,349 |
 | not sorted yet | 116 | 16,114 |
 
-Not reached by the import graph from the entry points and not yet sorted: 0 files (0 lines). Registered calls: 390, 390 claimed by a feature. Fork commands: 132, each owned by a feature (`--check` reds an unowned file, call or command).
+Not reached by the import graph from the entry points and not yet sorted: 0 files (0 lines). Registered calls: 387, 387 claimed by a feature. Fork commands: 132, each owned by a feature (`--check` reds an unowned file, call or command).
 
 ## Features
 
@@ -41,7 +41,7 @@ Counts are files / lines.
 | <a id="agent-edits"></a>[Changes to an agent](fork_feature_map/agent-edits.md) `agent-edits` | L2 | Applies a reviewed change to an agent: its name, guidance, settings, art, files or bound profile, on itself or on a copy. | `agent_runtime/agent_edits/`, door `agent_runtime/agent_edits/__init__.py` (exists) | hermes | 7 / 1,654 | 0 / 0 | 0 / 0 | 0 / 0 | 7 / 1,654 | 0 / 0 | no | 3 | `TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES` |
 | <a id="chats"></a>[Where saved chats are kept](fork_feature_map/chats.md) `chats` | L2 | Keeps saved chats: which state.db holds each one, opening and writing it, who owns it, who may read it. | `agent_runtime/chats/`, door `agent_runtime/chats/__init__.py` (exists) | upstream | 32 / 4,123 | 0 / 0 | 0 / 0 | 0 / 0 | 30 / 3,747 | 2 / 376 | no | 2 | `TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES` |
 | <a id="chat-history"></a>[Reading saved chats back](fork_feature_map/chat-history.md) `chat-history` | L2 | Reads a saved chat back: what was said in it, which media it names, who may address it, an agent's own questions about its chats, and the list of missions. | `agent_runtime/chat_history/`, door `agent_runtime/chat_history/__init__.py` (exists) | upstream | 21 / 3,100 | 0 / 0 | 0 / 0 | 0 / 0 | 18 / 2,773 | 3 / 327 | no | 29 | `TASK-HERMES-EVERY-FEATURE-DOES-ONE-JOB-BEHIND-ONE-DOOR` |
-| <a id="chat-binding"></a>[Whose chat it is](fork_feature_map/chat-binding.md) `chat-binding` | L2 | Puts a chat on an agent: stamps its agent and account, makes it the agent's current one and moves it to another copy. | `agent_runtime/chat_binding/`, door `agent_runtime/chat_binding/__init__.py` (exists) | hermes | 11 / 2,148 | 0 / 0 | 0 / 0 | 0 / 0 | 8 / 1,808 | 3 / 340 | no | 0 | `TASK-HERMES-EVERY-FEATURE-DOES-ONE-JOB-BEHIND-ONE-DOOR` |
+| <a id="chat-binding"></a>[Whose chat it is](fork_feature_map/chat-binding.md) `chat-binding` | L2 | Puts a chat on an agent: stamps its agent and account, makes it the agent's current one and moves it to another copy. | `agent_runtime/chat_binding/`, door `agent_runtime/chat_binding/__init__.py` (exists) | hermes | 11 / 2,154 | 0 / 0 | 0 / 0 | 0 / 0 | 8 / 1,814 | 3 / 340 | no | 0 | `TASK-HERMES-EVERY-FEATURE-DOES-ONE-JOB-BEHIND-ONE-DOOR` |
 | <a id="chat-settings"></a>[What a person set on one chat](fork_feature_map/chat-settings.md) `chat-settings` | L2 | Keeps what a person set on one chat: its model choices, speed and approvals, its standing rule and the skills queued for its next turn. | `agent_runtime/chat_settings/`, door `agent_runtime/chat_settings/__init__.py` (exists) | hermes | 10 / 1,493 | 0 / 0 | 0 / 0 | 0 / 0 | 9 / 1,385 | 1 / 108 | no | 0 | `TASK-HERMES-EVERY-FEATURE-DOES-ONE-JOB-BEHIND-ONE-DOOR` |
 | <a id="chat-start"></a>[Starting a chat](fork_feature_map/chat-start.md) `chat-start` | L2 | Seats the instances of an agent a chat needs, idle ones first, and says why a chat verb was refused. | `agent_runtime/chat_start/`, door `agent_runtime/chat_start/__init__.py` (exists) | hermes | 3 / 455 | 0 / 0 | 0 / 0 | 0 / 0 | 2 / 418 | 1 / 37 | no | 0 | `TASK-HERMES-EVERY-FEATURE-DOES-ONE-JOB-BEHIND-ONE-DOOR` |
 | <a id="old-chats"></a>[Chats from before the switch](fork_feature_map/old-chats.md) `old-chats` | L2 | Moves a chat from before the switch onto the session owner: its backup, its parts, and the messages that still waited. | `agent_runtime/old_chats/`, door `agent_runtime/old_chats/__init__.py` (exists) | upstream | 5 / 1,124 | 0 / 0 | 0 / 0 | 0 / 0 | 3 / 769 | 2 / 355 | no | 0 | `TASK-HERMES-EVERY-FEATURE-DOES-ONE-JOB-BEHIND-ONE-DOOR` |
@@ -57,7 +57,7 @@ Counts are files / lines.
 | <a id="long-tool-calls"></a>[Tool calls that outlive their turn](fork_feature_map/long-tool-calls.md) `long-tool-calls` | L2 | Carries a tool call that outlives its turn: promotes it and wakes the chat when it ends. | `agent_runtime/long_tool_calls/`, door `agent_runtime/long_tool_calls/__init__.py` (exists) | upstream | 4 / 1,036 | 0 / 0 | 0 / 0 | 0 / 0 | 3 / 973 | 1 / 63 | no | 0 | `TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES`, `RT-END-LONG-TOOL-CALLS-SPLITS-OUT-WITH-ONE-WAKE-WRITER` |
 | <a id="skills"></a>[Skills](fork_feature_map/skills.md) `skills` | L2 | Finds, resolves, installs and shows skills for every agent. | `agent_runtime/skills/`, door `agent_runtime/skills/__init__.py` (exists) | hermes | 20 / 3,510 | 0 / 0 | 0 / 0 | 0 / 0 | 20 / 3,510 | 0 / 0 | no | 13 | `TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES` |
 | <a id="skill-review"></a>[Who may change a skill](fork_feature_map/skill-review.md) `skill-review` | L2 | Keeps each skill auto (an agent may update it) or manual (only the person edits it), and the background review's prompts. | `agent_runtime/skill_review/`, door `agent_runtime/skill_review/__init__.py` (exists) | hermes | 4 / 503 | 0 / 0 | 0 / 0 | 0 / 0 | 3 / 472 | 1 / 31 | no | 1 | `TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES`, `RT-END-SKILLS-SPLITS-OUT-SKILL-REVIEW` |
-| <a id="local-llm"></a>[A chat model on this device](fork_feature_map/local-llm.md) `local-llm` | L2 | Runs a chat model on this device through the managed llama server, within the memory it may take. | `agent_runtime/local_llm/`, door `agent_runtime/local_llm/__init__.py` (exists) | machine | 12 / 2,148 | 0 / 0 | 0 / 0 | 0 / 0 | 11 / 2,119 | 1 / 29 | no | 22 | `TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES`, `RT-END-THE-OUTER-FEATURES-MOVE-TO-THEIR-FINAL-HOMES` |
+| <a id="local-llm"></a>[A chat model on this device](fork_feature_map/local-llm.md) `local-llm` | L2 | Runs a chat model on this device through the managed llama server, within the memory it may take. | `agent_runtime/local_llm/`, door `agent_runtime/local_llm/__init__.py` (exists) | machine | 12 / 2,140 | 0 / 0 | 0 / 0 | 0 / 0 | 11 / 2,111 | 1 / 29 | no | 21 | `TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES`, `RT-END-THE-OUTER-FEATURES-MOVE-TO-THEIR-FINAL-HOMES` |
 | <a id="local-inference"></a>[Small models on this device](fork_feature_map/local-inference.md) `local-inference` | L2 | Runs small ONNX models on this device for text embeddings. | `agent_runtime/local_inference/`, door `agent_runtime/local_inference/__init__.py` (exists) | machine | 5 / 557 | 0 / 0 | 0 / 0 | 0 / 0 | 5 / 557 | 0 / 0 | no | 1 | `TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES`, `RT-END-THE-OUTER-FEATURES-MOVE-TO-THEIR-FINAL-HOMES` |
 | <a id="provider-connections"></a>[Provider connections](fork_feature_map/provider-connections.md) `provider-connections` | L2 | Keeps provider connections warm and reused, and the fork's HTTP clients for them. | `agent_runtime/provider_connections/`, door `agent_runtime/provider_connections/__init__.py` (exists) | upstream | 12 / 2,496 | 0 / 0 | 0 / 0 | 0 / 0 | 12 / 2,496 | 0 / 0 | no | 0 | `TASK-HERMES-EVERY-FEATURE-DOES-ONE-JOB-BEHIND-ONE-DOOR` |
 | <a id="providers"></a>[Model providers](fork_feature_map/providers.md) `providers` | L2 | Connects agents to model providers: sign-in, keys, credential choice, routing, usage, which model and reasoning a turn runs on. | `agent_runtime/providers/`, door `agent_runtime/providers/__init__.py` (exists) | upstream | 54 / 8,845 | 0 / 0 | 0 / 0 | 0 / 0 | 51 / 7,974 | 3 / 871 | no | 22 | `TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES` |
@@ -83,10 +83,10 @@ Counts are files / lines.
 | <a id="shared-chats"></a>[Chats shared into a workspace](fork_feature_map/shared-chats.md) `shared-chats` | L2 | Commits a chat's turns into its workspace's git slot so the workspace can recall them. | `agent_runtime/shared_chats/`, door `agent_runtime/shared_chats/__init__.py` (exists) | hermes | 6 / 1,240 | 0 / 0 | 0 / 0 | 0 / 0 | 5 / 1,212 | 1 / 28 | no | 2 | `TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES`, `RT-END-THE-OUTER-FEATURES-MOVE-TO-THEIR-FINAL-HOMES` |
 | <a id="course"></a>[An agent's git course](fork_feature_map/course.md) `course` | L2 | Lets an agent author a git course on a branch. | `agent_runtime/course/`, door `agent_runtime/course/__init__.py` (exists) | hermes | 4 / 736 | 0 / 0 | 0 / 0 | 0 / 0 | 4 / 736 | 0 / 0 | no | 0 | `TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES`, `RT-END-THE-OUTER-FEATURES-MOVE-TO-THEIR-FINAL-HOMES` |
 | <a id="work-schedules"></a>[Scheduled work](fork_feature_map/work-schedules.md) `work-schedules` | L2 | Keeps the armed schedules and fires them on the serve's tick. | `agent_runtime/work_schedules/`, door `agent_runtime/work_schedules/__init__.py` (exists) | hermes | 8 / 1,510 | 0 / 0 | 0 / 0 | 0 / 0 | 6 / 1,427 | 2 / 83 | no | 5 | `TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES`, `RT-END-THE-OUTER-FEATURES-MOVE-TO-THEIR-FINAL-HOMES` |
-| <a id="lens"></a>[Eternia Lens](fork_feature_map/lens.md) `lens` | L2 | Watches what you point it at, opens Episodes when its rules breach, runs or proposes an agent turn for each within your budgets, shares monitor recipes, and tells Eternia when the Lens moved. | `agent_runtime/lens/`, door `agent_runtime/lens/__init__.py` (exists) | hermes | 66 / 12,319 | 0 / 0 | 0 / 0 | 0 / 0 | 63 / 12,171 | 3 / 148 | no | 36 | `TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES` |
+| <a id="lens"></a>[Eternia Lens](fork_feature_map/lens.md) `lens` | L2 | Watches what you point it at, opens Episodes when its rules breach, runs or proposes an agent turn for each within your budgets, shares monitor recipes, and tells Eternia when the Lens moved. | `agent_runtime/lens/`, door `agent_runtime/lens/__init__.py` (exists) | hermes | 66 / 12,319 | 0 / 0 | 0 / 0 | 0 / 0 | 63 / 12,171 | 3 / 148 | no | 35 | `TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES` |
 | <a id="chat-verbs"></a>[The operator's change to a chat](fork_feature_map/chat-verbs.md) `chat-verbs` | L2 | Applies the operator's change to one saved chat: rename, archive, delete, create, dismiss a question, resolve a turn, set its model. Reads what that chat runs with. | `agent_runtime/chat_verbs/`, door `agent_runtime/chat_verbs/__init__.py` (exists) | hermes | 7 / 1,229 | 0 / 0 | 0 / 0 | 0 / 0 | 6 / 988 | 1 / 241 | no | 4 | `TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES`, `RT-END-THE-OUTER-FEATURES-MOVE-TO-THEIR-FINAL-HOMES` |
 | <a id="chat-undo"></a>[Undo on an operator chat](fork_feature_map/chat-undo.md) `chat-undo` | L2 | Undoes, redoes or rewinds an operator chat, restoring its file checkpoint. | `agent_runtime/chat_undo/`, door `agent_runtime/chat_undo/__init__.py` (exists) | hermes | 11 / 1,557 | 0 / 0 | 0 / 0 | 0 / 0 | 10 / 1,503 | 1 / 54 | no | 0 | `TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES`, `RT-END-THE-OUTER-FEATURES-MOVE-TO-THEIR-FINAL-HOMES` |
-| <a id="discussions"></a>[Discussions](fork_feature_map/discussions.md) `discussions` | L2 | Several agents talk through a topic, with Hermes publishing participant state, progress and available recovery actions. | `agent_runtime/discussions/`, door `agent_runtime/discussions/__init__.py` (exists) | hermes | 28 / 4,623 | 0 / 0 | 0 / 0 | 0 / 0 | 27 / 4,059 | 1 / 564 | no | 29 | `RT-PKG-A-DISCUSSION-MEMBERS-MODEL-ANSWER-SAYS-HOW-FULL-ITS-CONTEXT-IS`, `RT-PKG-DISCUSSIONS-SHOW-LIVE-PARTICIPANT-STATE-AND-ONLY-AVAILABLE-RECOVERY-ACTIONS` |
+| <a id="discussions"></a>[Discussions](fork_feature_map/discussions.md) `discussions` | L2 | Several agents talk through a topic, with Hermes publishing participant state, progress and available recovery actions. | `agent_runtime/discussions/`, door `agent_runtime/discussions/__init__.py` (exists) | hermes | 28 / 4,622 | 0 / 0 | 0 / 0 | 0 / 0 | 27 / 4,058 | 1 / 564 | no | 28 | `RT-PKG-A-DISCUSSION-MEMBERS-MODEL-ANSWER-SAYS-HOW-FULL-ITS-CONTEXT-IS`, `RT-PKG-DISCUSSIONS-SHOW-LIVE-PARTICIPANT-STATE-AND-ONLY-AVAILABLE-RECOVERY-ACTIONS` |
 | <a id="messaging"></a>[Messaging platforms](fork_feature_map/messaging.md) `messaging` | L2 | Gives an agent its own bot on a chat app such as Telegram, and keeps the fork's side of upstream's messaging gateway. | `agent_runtime/messaging/`, door `agent_runtime/messaging/__init__.py` (exists) | upstream | 15 / 1,776 | 0 / 0 | 0 / 0 | 0 / 0 | 13 / 1,605 | 2 / 171 | no | 8 | `TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES` |
 | <a id="devices"></a>[Your devices together](fork_feature_map/devices.md) `devices` | L2 | Lets your other devices and installs pair with this one, see what it lets them see and hear what changed here. | `agent_runtime/devices/`, door `agent_runtime/devices/__init__.py` (exists) | hermes | 45 / 9,810 | 0 / 0 | 0 / 0 | 0 / 0 | 43 / 9,602 | 2 / 208 | no | 16 | `TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES` |
 | <a id="device-media"></a>[Media across devices](fork_feature_map/device-media.md) `device-media` | L2 | Chat media scopes over content handles, fetched and cached from a paired install. | `agent_runtime/device_media/`, door `agent_runtime/device_media/__init__.py` (exists) | hermes | 7 / 1,063 | 0 / 0 | 0 / 0 | 0 / 0 | 7 / 1,063 | 0 / 0 | no | 3 | `TASK-HERMES-EVERY-FEATURE-DOES-ONE-JOB-BEHIND-ONE-DOOR` |
@@ -100,7 +100,7 @@ Counts are files / lines.
 | <a id="peer-calls"></a>[Calls between your devices](fork_feature_map/peer-calls.md) `peer-calls` | L4 | Keeps the call between two devices' engines and a phone's grant of its agents to a computer, dials a paired install, and checks the credential each gateway hello carries. | `agent_runtime/peer_calls/`, door `agent_runtime/peer_calls/__init__.py` (exists) | hermes | 17 / 3,568 | 0 / 0 | 0 / 0 | 0 / 0 | 16 / 3,412 | 1 / 156 | no | 16 | `TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES` |
 | <a id="serve-methods"></a>[The method lane](fork_feature_map/serve-methods.md) `serve-methods` | L4 | Decides which named call runs, and for whom. | `agent_runtime/serve_methods/`, door `agent_runtime/serve_methods/__init__.py` (exists) | none | 26 / 3,737 | 0 / 0 | 0 / 0 | 0 / 0 | 26 / 3,737 | 0 / 0 | no | 0 | `RT-PKG-UPSTREAM-CODE-REACHES-THE-RUNTIME-THROUGH-ONE-SEAM-PACKAGE` |
 | <a id="serve"></a>[The serve](fork_feature_map/serve.md) `serve` | L4 | Carries Eternia's calls to the long-running Hermes process: its socket and pushes, and which serves are running. | `agent_runtime/serve/`, door `agent_runtime/serve/__init__.py` (exists) | none | 51 / 8,957 | 0 / 0 | 0 / 0 | 0 / 0 | 41 / 7,547 | 10 / 1,410 | no | 6 | `TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES`, `RT-PKG-UPSTREAM-CODE-REACHES-THE-RUNTIME-THROUGH-ONE-SEAM-PACKAGE`, `RT-PKG-HERMES-RECOVERS-ITS-OWN-SERVE-AFTER-ETERNIA-CLOSES`, `RT-PKG-HERMES-APPLIES-THE-GATEWAY-LISTENER-SETTING-AND-REPORTS-WHETHER-YOUR-DEVICES-CAN-REACH-IT` |
-| <a id="rpc-methods"></a>[The RPC methods](fork_feature_map/rpc-methods.md) `rpc-methods` | L4 | Answers each Eternia call: checks its params, calls one feature's door and shapes the answer. Every verb family registers its methods with the method lane's registry when the serve process starts. | `agent_runtime/rpc_methods/`, door `agent_runtime/rpc_methods/__init__.py` (exists) | none | 70 / 11,709 | 0 / 0 | 0 / 0 | 0 / 0 | 70 / 11,709 | 0 / 0 | no | 0 | `TASK-HERMES-EVERY-FEATURE-DOES-ONE-JOB-BEHIND-ONE-DOOR` |
+| <a id="rpc-methods"></a>[The RPC methods](fork_feature_map/rpc-methods.md) `rpc-methods` | L4 | Answers each Eternia call: checks its params, calls one feature's door and shapes the answer. Every verb family registers its methods with the method lane's registry when the serve process starts. | `agent_runtime/rpc_methods/`, door `agent_runtime/rpc_methods/__init__.py` (exists) | none | 70 / 11,702 | 0 / 0 | 0 / 0 | 0 / 0 | 70 / 11,702 | 0 / 0 | no | 0 | `TASK-HERMES-EVERY-FEATURE-DOES-ONE-JOB-BEHIND-ONE-DOOR` |
 | <a id="public-access"></a>[Public access](fork_feature_map/public-access.md) `public-access` | L4 | What a turn started by someone other than you is held to: another install's agents or a channel bot relaying a platform's people asks you before it manages your agents or reads the serve's secrets. Kept apart from your own security (owner 2026-12-20), where this machine, your paired devices and your account's computers are all you. | `agent_runtime/public_access/`, door `agent_runtime/public_access/__init__.py` (exists) | none | 2 / 195 | 0 / 0 | 0 / 0 | 0 / 0 | 2 / 195 | 0 / 0 | no | 0 | `TASK-HERMES-PUBLIC-ACCESS` |
 | <a id="upstream-doors"></a>[Doors onto upstream internals](fork_feature_map/upstream-doors.md) `upstream-doors` | L0 | The one place fork code reaches a private name inside upstream Hermes, so a release merge shows what may break. | `agent_runtime/upstream_doors/`, door `agent_runtime/upstream_doors/__init__.py` (exists) | none | 22 / 2,576 | 0 / 0 | 0 / 0 | 0 / 0 | 22 / 2,576 | 0 / 0 | no | 0 | `RT-PKG-UPSTREAM-CODE-REACHES-THE-RUNTIME-THROUGH-ONE-SEAM-PACKAGE` |
 | <a id="plugin-doors"></a>[The fork's plugins](fork_feature_map/plugin-doors.md) `plugin-doors` | L5 | The fork plugins' published API into the runtime: one door per fork plugin, the only fork names on the plugin surface (hermes_cli/data/plugin_api_fork.json), and loads the fork's self-registering tool modules. | `agent_runtime/plugin_doors/`, door `agent_runtime/plugin_doors/__init__.py` (exists) | none | 10 / 416 | 0 / 0 | 0 / 0 | 0 / 0 | 10 / 416 | 0 / 0 | no | 0 | `TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES` |
@@ -113,7 +113,7 @@ Counts are files / lines.
 
 ## Feature dependencies
 
-A link is one import between two features' files, function-body imports counted and `TYPE_CHECKING` left out, exactly as W0-G6's domain arm walks them (`scripts/god_file_domain_layers.py`; the gate reads its layers from this map's source). 810 feature edges carry 7,642 links; 0 edges (0 links) reach UP to a higher layer (or break the plan's §4 rule: transport never imports `snapshot`). Each is the importing feature's to remove in its rebuild slices: its page lists the sites.
+A link is one import between two features' files, function-body imports counted and `TYPE_CHECKING` left out, exactly as W0-G6's domain arm walks them (`scripts/god_file_domain_layers.py`; the gate reads its layers from this map's source). 810 feature edges carry 7,643 links; 0 edges (0 links) reach UP to a higher layer (or break the plan's §4 rule: transport never imports `snapshot`). Each is the importing feature's to remove in its rebuild slices: its page lists the sites.
 
 The drawing puts each layer's features in one box, lowest at the bottom. Black arrows are what a feature waits on once the cycles are cut (an arrow another path implies is left out); red arrows are the upward edges of 5 links or more, labelled with their links (every upward edge is in the table below and on its feature's page).
 
@@ -481,7 +481,7 @@ None.
 | chat-binding | L2 | chat-turn | L2 | 2 |  |
 | chat-binding | L2 | chats | L2 | 60 |  |
 | chat-binding | L2 | install-roots | L1 | 2 |  |
-| chat-binding | L2 | store | L1 | 7 |  |
+| chat-binding | L2 | store | L1 | 8 |  |
 | chat-binding | L2 | upstream-doors | L0 | 5 |  |
 | chat-binding | L2 | vocabulary | L0 | 27 |  |
 | chat-history | L2 | agents | L2 | 21 |  |
@@ -1217,7 +1217,7 @@ Features in dependency order, lowest first (Eternia's runbook, "Lower layers fir
 | 6 | [realm-kit](fork_feature_map/realm-kit.md) | L2 | done | install-roots, store, vocabulary | agent-actions, agent-edits, agent-lifecycle, agents, course, harness-cli, lens, office, realm-families, realm-git, realm-membership, realm-publishing, realm-rekey, realm-revert, realm-sync, realms, rpc-methods, shared-chats, skill-review, skills, work, workspace-access, workspace-admin, workspaces | 15 / 3,099 | 0 | 24 | 3 | 0 (0) |  |
 | 6 | [secret-files](fork_feature_map/secret-files.md) | L1 | done | install-roots, store, upstream-doors, vocabulary | command-start, devices, lens, local-llm, peer-calls, providers, rpc-methods, serve-process | 8 / 1,178 | 0 | 8 | 4 | 0 (0) |  |
 | 7 | [command-start](fork_feature_map/command-start.md) | L5 | done | build-identity, install-roots, secret-files, upstream-doors, vocabulary | harness-cli, serve-process | 22 / 2,733 | 0 | 2 | 5 | 0 (0) |  |
-| 7 | [local-llm](fork_feature_map/local-llm.md) | L2 | done | install-roots, runtime-config, secret-files, vocabulary | agent-edits, agent-readiness, chat-verbs, discussions, local-inference, providers, rpc-methods, serve, serve-methods, serve-process, speech, turn-run | 12 / 2,148 | 0 | 12 | 4 | 0 (0) |  |
+| 7 | [local-llm](fork_feature_map/local-llm.md) | L2 | done | install-roots, runtime-config, secret-files, vocabulary | agent-edits, agent-readiness, chat-verbs, discussions, local-inference, providers, rpc-methods, serve, serve-methods, serve-process, speech, turn-run | 12 / 2,140 | 0 | 12 | 4 | 0 (0) |  |
 | 7 | [office](fork_feature_map/office.md) | L2 | done | install-roots, realm-kit, store, vocabulary | agent-actions, agent-lifecycle, agent-views, agents, harness-cli, realm-families, realm-rekey, realm-revert, realm-sync, rpc-methods, work, workspace-admin | 18 / 4,062 | 0 | 12 | 4 | 0 (0) |  |
 | 7 | [realm-git](fork_feature_map/realm-git.md) | L2 | done | install-roots, observability, realm-kit, vocabulary | course, project-files, realm-membership, realm-publishing, realm-rekey, realm-revert, realm-sync, realms, skill-review, skills, work, workspaces | 21 / 2,937 | 0 | 12 | 4 | 0 (0) |  |
 | 8 | [local-inference](fork_feature_map/local-inference.md) | L2 | done | install-roots, local-llm, vocabulary | rpc-methods | 5 / 557 | 0 | 1 | 3 | 0 (0) |  |
@@ -1234,7 +1234,7 @@ Features in dependency order, lowest first (Eternia's runbook, "Lower layers fir
 | 10 | [flow-charts](fork_feature_map/flow-charts.md) | L2 | done | install-roots, store, vocabulary, workspace-access | agent-views, harness-cli, realm-families, realm-revert, realm-sync, rpc-methods | 3 / 782 | 0 | 6 | 4 | 0 (0) |  |
 | 10 | [skill-review](fork_feature_map/skill-review.md) | L2 | done | install-roots, namespace-admin, realm-git, realm-kit, skills, upstream-doors, vocabulary | rpc-methods | 4 / 503 | 0 | 1 | 7 | 0 (0) |  |
 | 11 | [agents](fork_feature_map/agents.md) | L2 | done | agent-readiness, chat-media, chats, install-roots, mcp, office, providers, realm-kit, runtime-config, skills, store, upstream-doors, vocabulary, workspaces | agent-actions, agent-edits, agent-lifecycle, agent-requests, agent-views, chat-binding, chat-history, chat-settings, chat-start, chat-tools, chat-verbs, devices, discussions, harness-cli, lens, messaging, old-chats, prompt-observability, realm-families, realm-rekey, realm-revert, realm-sync, realms, rpc-methods, running-work, serve, serve-methods, serve-process, shared-chats, turn-context, turn-requests, turn-run, work, work-schedules, workspace-admin | 70 / 7,853 | 3 | 35 | 14 | 0 (0) |  |
-| 12 | [chat-binding](fork_feature_map/chat-binding.md) | L2 | done | agents, chat-turn, chats, install-roots, store, upstream-doors, vocabulary | agent-lifecycle, agent-requests, chat-history, chat-settings, chat-verbs, harness-cli, messaging, old-chats, serve, serve-process, turn-run, work | 11 / 2,148 | 0 | 12 | 7 | 0 (0) |  |
+| 12 | [chat-binding](fork_feature_map/chat-binding.md) | L2 | done | agents, chat-turn, chats, install-roots, store, upstream-doors, vocabulary | agent-lifecycle, agent-requests, chat-history, chat-settings, chat-verbs, harness-cli, messaging, old-chats, serve, serve-process, turn-run, work | 11 / 2,154 | 0 | 12 | 7 | 0 (0) |  |
 | 12 | [chat-tools](fork_feature_map/chat-tools.md) | L2 | done | agents, app-functions, build-identity, chats, install-roots, mcp, runtime-config, skills, tool-guards, upstream-doors, vocabulary | agent-views, chat-history, chat-settings, chat-verbs, harness-cli, lens, rpc-methods, serve-process, turn-context, turn-run | 41 / 8,664 | 3 | 10 | 11 | 0 (0) |  |
 | 12 | [turn-requests](fork_feature_map/turn-requests.md) | L2 | done | agents, chat-turn, install-roots, long-tool-calls, runtime-config, skills, store, upstream-doors, vocabulary | agent-requests, chat-history, chat-undo, chat-verbs, discussions, messaging, rpc-methods, running-work, serve-process, turn-run, work, work-schedules | 8 / 1,225 | 0 | 12 | 9 | 0 (0) |  |
 | 13 | [chat-settings](fork_feature_map/chat-settings.md) | L2 | done | agent-readiness, agents, chat-binding, chat-tools, chats, install-roots, providers, skills, store, upstream-doors, vocabulary | agent-edits, agent-views, chat-history, chat-undo, chat-verbs, discussions, harness-cli, old-chats, rpc-methods, running-work, turn-run, work | 10 / 1,493 | 0 | 12 | 11 | 0 (0) |  |
@@ -1259,7 +1259,7 @@ Features in dependency order, lowest first (Eternia's runbook, "Lower layers fir
 | 21 | [work](fork_feature_map/work.md) | L2 | done | agents, chat-binding, chat-history, chat-settings, chat-turn, chats, devices, install-roots, observability, office, old-chats, realm-git, realm-kit, realm-membership, running-work, store, turn-requests, vocabulary, workspaces | course, harness-cli, messaging, realm-rekey, realm-sync, realms, rpc-methods, serve-methods, serve-process, shared-chats, work-schedules, workspace-admin | 65 / 11,005 | 1 | 12 | 19 | 0 (0) |  |
 | 22 | [chat-undo](fork_feature_map/chat-undo.md) | L2 | done | agent-readiness, chat-history, chat-settings, chat-turn, chat-verbs, chats, install-roots, old-chats, runtime-config, store, turn-requests, upstream-doors, vocabulary, workspace-checkpoints | rpc-methods | 11 / 1,557 | 0 | 1 | 14 | 0 (0) |  |
 | 22 | [course](fork_feature_map/course.md) | L2 | done | install-roots, observability, realm-git, realm-kit, realm-membership, turn-run, vocabulary, work | nothing | 4 / 736 | 0 | 0 | 8 | 0 (0) |  |
-| 22 | [discussions](fork_feature_map/discussions.md) | L2 | done | agents, app-functions, chat-history, chat-settings, chat-turn, chat-verbs, chats, devices, install-roots, local-llm, old-chats, runtime-config, store, turn-requests, upstream-doors, vocabulary, workspace-access | rpc-methods, serve, serve-methods, serve-process | 28 / 4,623 | 0 | 4 | 17 | 0 (0) |  |
+| 22 | [discussions](fork_feature_map/discussions.md) | L2 | done | agents, app-functions, chat-history, chat-settings, chat-turn, chat-verbs, chats, devices, install-roots, local-llm, old-chats, runtime-config, store, turn-requests, upstream-doors, vocabulary, workspace-access | rpc-methods, serve, serve-methods, serve-process | 28 / 4,622 | 0 | 4 | 17 | 0 (0) |  |
 | 22 | [messaging](fork_feature_map/messaging.md) | L2 | done | agents, chat-binding, chat-turn, chats, install-roots, observability, store, turn-requests, turn-run, upstream-doors, vocabulary, work | harness-cli, hermes-install, peer-calls, rpc-methods, serve, serve-methods | 15 / 1,776 | 2 | 6 | 12 | 0 (0) |  |
 | 22 | [realm-rekey](fork_feature_map/realm-rekey.md) | L2 | done | agents, chat-turn, install-roots, lens, office, realm-families, realm-git, realm-kit, store, vocabulary, work, workspaces | harness-cli, realms, rpc-methods, serve-process | 8 / 1,500 | 0 | 4 | 12 | 0 (0) |  |
 | 22 | [shared-chats](fork_feature_map/shared-chats.md) | L2 | done | agents, app-functions, chat-history, chat-media, chats, install-roots, observability, realm-kit, store, upstream-doors, vocabulary, work, workspaces | harness-cli, realm-sync, realms, rpc-methods, serve-process, workspace-admin | 6 / 1,240 | 0 | 6 | 13 | 0 (0) |  |
@@ -1275,7 +1275,7 @@ Features in dependency order, lowest first (Eternia's runbook, "Lower layers fir
 | 27 | [serve-methods](fork_feature_map/serve-methods.md) | L4 | done | agents, build-identity, chat-history, chat-media, chats, devices, discussions, install-roots, local-llm, messaging, phone, realms, store, subagents, turn-run, vocabulary, work | harness-cli, peer-calls, public-access, rpc-methods, serve-process | 26 / 3,737 | 4 | 5 | 17 | 0 (0) |  |
 | 28 | [peer-calls](fork_feature_map/peer-calls.md) | L4 | done | devices, install-roots, messaging, secret-files, serve, serve-methods, store, vocabulary | harness-cli, serve-process | 17 / 3,568 | 0 | 2 | 8 | 0 (0) |  |
 | 28 | [public-access](fork_feature_map/public-access.md) | L4 | done | chat-turn, install-roots, lens, serve, serve-methods, vocabulary | nothing | 2 / 195 | 0 | 0 | 6 | 0 (0) |  |
-| 28 | [rpc-methods](fork_feature_map/rpc-methods.md) | L4 | done | agent-actions, agent-edits, agent-lifecycle, agent-readiness, agent-requests, agent-views, agents, app-functions, build-identity, characters, chat-history, chat-media, chat-settings, chat-start, chat-tools, chat-undo, chat-verbs, chats, console, device-media, devices, discussions, flow-charts, install-roots, lens, local-inference, local-llm, messaging, office, project-files, prompt-observability, providers, realm-families, realm-kit, realm-membership, realm-rekey, realm-sync, realms, running-work, runtime-config, secret-files, serve, serve-methods, shared-chats, skill-review, skills, speech, store, subagents, turn-requests, turn-run, vocabulary, work, work-schedules, workspace-access, workspace-admin, workspaces | serve-process | 70 / 11,709 | 0 | 1 | 57 | 0 (0) |  |
+| 28 | [rpc-methods](fork_feature_map/rpc-methods.md) | L4 | done | agent-actions, agent-edits, agent-lifecycle, agent-readiness, agent-requests, agent-views, agents, app-functions, build-identity, characters, chat-history, chat-media, chat-settings, chat-start, chat-tools, chat-undo, chat-verbs, chats, console, device-media, devices, discussions, flow-charts, install-roots, lens, local-inference, local-llm, messaging, office, project-files, prompt-observability, providers, realm-families, realm-kit, realm-membership, realm-rekey, realm-sync, realms, running-work, runtime-config, secret-files, serve, serve-methods, shared-chats, skill-review, skills, speech, store, subagents, turn-requests, turn-run, vocabulary, work, work-schedules, workspace-access, workspace-admin, workspaces | serve-process | 70 / 11,702 | 0 | 1 | 57 | 0 (0) |  |
 | 29 | [serve-process](fork_feature_map/serve-process.md) | L5 | done | agent-lifecycle, agent-requests, agents, app-functions, build-identity, chat-binding, chat-history, chat-media, chat-start, chat-tools, chat-turn, chats, command-start, console, devices, discussions, install-roots, launcher-supervision, lens, local-llm, namespace-admin, old-chats, peer-calls, phone, providers, realm-rekey, rpc-methods, running-work, runtime-config, secret-files, serve, serve-methods, shared-chats, skills, speech, store, turn-requests, turn-run, vocabulary, work, work-schedules, workspace-access, workspaces | harness-cli | 42 / 8,683 | 0 | 1 | 43 | 0 (0) |  |
 | 30 | [harness-cli](fork_feature_map/harness-cli.md) | L5 | done | agent-edits, agent-lifecycle, agent-readiness, agent-requests, agent-views, agents, build-identity, characters, chat-binding, chat-history, chat-settings, chat-start, chat-tools, chat-turn, chat-verbs, chats, command-start, devices, flow-charts, hermes-install, hermes-update, install-roots, mcp, messaging, namespace-admin, office, peer-calls, plugin-doors, prompt-observability, providers, realm-families, realm-kit, realm-membership, realm-rekey, realm-revert, realm-sync, realms, running-work, runtime-config, serve, serve-methods, serve-process, shared-chats, skills, store, turn-context, upstream-doors, vocabulary, work, workspace-admin, workspaces | nothing | 76 / 10,675 | 0 | 0 | 51 | 0 (0) |  |
 
@@ -1408,81 +1408,23 @@ Jobs the fork does twice (fork), does again beside upstream (upstream) or that H
 
 ## Eternia's calls
 
-From [`eternia-callers.json`](eternia-callers.json), the copy of Eternia's calls export (Eternia's capability map, `EterniaLauncher/docs/architecture/capability_map/hermes_calls.json`): Eternia makes 347 calls by name and 10 built at run time from a head (`x.*`); 352 of the 390 served calls are made by Eternia. Each feature's table lists its calls with the Eternia entries that make them. RPC methods are the wiring ([runbook](fork-extraction-runbook.md#what-differs-in-hermes)).
+From [`eternia-callers.json`](eternia-callers.json), the copy of Eternia's calls export (Eternia's capability map, `EterniaLauncher/docs/architecture/capability_map/hermes_calls.json`): Eternia makes 310 calls by name and 9 built at run time from a head (`x.*`); 371 of the 387 served calls are made by Eternia. Each feature's table lists its calls with the Eternia entries that make them. RPC methods are the wiring ([runbook](fork-extraction-runbook.md#what-differs-in-hermes)).
 
 ## Calls Eternia uses that no feature serves
 
 Made by Eternia (or listened for), registered as no serve-RPC method. *Named in Hermes* means the name is in Hermes's Python, most often an event Hermes pushes; *named nowhere* is a retired call, an upstream one or a typo. Each with the Eternia entries that make it.
 
-- `runtime.agent.conversation.create` (named nowhere): hermes-connection.agents, parked/lib/app
-- `runtime.agent.idle_instances` (named nowhere): hermes-connection.agents
-- `runtime.batch.plan` (named nowhere): hermes-connection.rpc-clients, hermes-connection.work
-- `runtime.batch.release` (named nowhere): hermes-connection.rpc-clients, hermes-connection.work
-- `runtime.batch.start` (named nowhere): hermes-connection.rpc-clients, hermes-connection.work
-- `runtime.batch.stop` (named nowhere): hermes-connection.rpc-clients, hermes-connection.work
-- `runtime.chat.clarify.dismiss` (named nowhere): agent-chat.chat
-- `runtime.chat.message` (named in Hermes): agent-chat.chat, agent-chat.context, agent-voice-call.contract, education-page, hermes-connection.chat-sending, hermes-connection.serve-session
-- `runtime.chat.steer` (named nowhere): hermes-connection.chat-sending
-- `runtime.chat.turn.resolve` (named nowhere): hermes-connection.conversations
-- `runtime.chat.turn_audit` (named nowhere): hermes-connection.per-call-reads
 - `runtime.discussion.changed` (named in Hermes): hermes-connection.discussions
-- `runtime.gateway.listen.changed` (named in Hermes): device-pairing.allow-access
+- `runtime.gateway.listen.changed` (named in Hermes): device-pairing.allow-access, hermes-connection.process-hygiene
 - `runtime.gateway.peers.changed` (named in Hermes): hermes-connection.feeds
-- `runtime.home.next_chat.ensure` (named nowhere): hermes-connection.conversations
-- `runtime.home.next_chat.get` (named nowhere): hermes-connection.conversations
-- `runtime.lens.changed` (named in Hermes): hermes-connection
-- `runtime.lists.changed` (named in Hermes): hermes-connection.per-call-reads
-- `runtime.messaging.binding.clear` (named nowhere): hermes-connection
-- `runtime.messaging.binding.list` (named nowhere): hermes-connection
-- `runtime.messaging.binding.set` (named nowhere): hermes-connection
-- `runtime.messaging.credential.clear` (named nowhere): hermes-connection
-- `runtime.messaging.credential.set` (named nowhere): hermes-connection
-- `runtime.messaging.lane.changed` (named nowhere): hermes-connection
-- `runtime.messaging.operator.allow` (named nowhere): hermes-connection
-- `runtime.messaging.operator.list` (named nowhere): hermes-connection
-- `runtime.messaging.operator.revoke` (named nowhere): hermes-connection
-- `runtime.messaging.platform.disable` (named nowhere): hermes-connection
-- `runtime.messaging.platform.enable` (named nowhere): hermes-connection
-- `runtime.messaging.refused.recent` (named nowhere): hermes-connection
-- `runtime.messaging.status` (named nowhere): hermes-connection
-- `runtime.messaging.status.subscribe` (named nowhere): hermes-connection
-- `runtime.messaging.status.unsubscribe` (named nowhere): hermes-connection
-- `runtime.office.patch` (named in Hermes): agent-map.layout, hermes-connection.route, hermes-connection.rpc-clients
-- `runtime.office.resync` (named nowhere): agent-map.layout, hermes-connection.route, hermes-connection.rpc-clients
-- `runtime.operator.channel.deliveries.changed` (named nowhere): hermes-connection, hermes-connection.per-call-reads
-- `runtime.operator.channel.deliveries.subscribe` (named nowhere): hermes-connection, hermes-connection.per-call-reads
-- `runtime.operator.channel.get` (named nowhere): hermes-connection
-- `runtime.operator.channel.list` (named nowhere): hermes-connection
+- `runtime.lens.changed` (named in Hermes): hermes-connection.lens-reads
+- `runtime.lists.changed` (named in Hermes): hermes-connection, hermes-connection.per-call-reads
+- `runtime.office.patch` (named in Hermes): agent-map.layout, hermes-connection.link, hermes-connection.rpc-clients
 - `runtime.operator.conversation.approvals.changed` (named in Hermes): hermes-connection.per-call-reads
-- `runtime.operator.conversation.read` (named nowhere): agent-chat.chat, parked/lib/app
-- `runtime.operator.conversation.status` (named nowhere): agent-chat.chat
-- `runtime.operator.conversation.stop` (named nowhere): agent-chat.chat
-- `runtime.operator.conversation.subagents.capabilities` (named nowhere): agent-chat.chat
-- `runtime.operator.conversation.suggestions` (named nowhere): agent-chat.suggestions, hermes-connection.per-call-reads
-- `runtime.persona.chat.archive` (named in Hermes): hermes-connection.operator-conversation
-- `runtime.persona.chat.content` (named nowhere): agent-chat.chat
-- `runtime.persona.chat.delete` (named nowhere): hermes-connection.operator-conversation
-- `runtime.persona.chat.history` (named nowhere): agent-chat.chat
-- `runtime.persona.chat.queue` (named nowhere): agent-chat.chat
-- `runtime.persona.chat.rename` (named nowhere): hermes-connection.operator-conversation
-- `runtime.persona.chat.trace` (named nowhere): hermes-connection
-- `runtime.persona.chat.unarchive` (named nowhere): hermes-connection.operator-conversation
 - `runtime.persona.instance.changed` (named in Hermes): hermes-connection.per-call-reads
-- `runtime.persona.instance.open_chat` (named in Hermes): hermes-connection.operator-conversation, hermes-connection.serve-session
-- `runtime.persona.prewarm` (named in Hermes): hermes-connection.agents
-- `runtime.prompt_context.chat` (named nowhere): hermes-connection.per-call-reads
-- `runtime.settles.list` (named nowhere): hermes-connection.undelivered-replies
-- `runtime.settles.rearm` (named nowhere): hermes-connection.undelivered-replies
-- `runtime.skills.changes.list` (named nowhere): agent-chat.skills, hermes-connection.per-call-reads, hermes-connection.rpc-clients
-- `runtime.skills.pending.approve` (named nowhere): agent-chat.skills, hermes-connection.rpc-clients
-- `runtime.skills.pending.list` (named nowhere): agent-chat.skills, hermes-connection.per-call-reads, hermes-connection.rpc-clients
-- `runtime.skills.pending.reject` (named nowhere): agent-chat.skills, hermes-connection.rpc-clients
-- `runtime.speech.recognize.final` (named in Hermes): agent-chat.speech-client
-- `runtime.speech.recognize.partial` (named in Hermes): agent-chat.speech-client
-- `runtime.speech.synthesize.chunk` (named in Hermes): agent-chat.speech-client
-- `runtime.work.dispatches.settled` (named nowhere): hermes-connection, hermes-connection.per-call-reads
-- `runtime.work.restart` (named nowhere): hermes-connection.feeds, hermes-connection.route, running-work.stop-restart
-- `runtime.work.running.peek` (named nowhere): hermes-connection.route, running-work.service
+- `runtime.speech.recognize.final` (named in Hermes): agent-chat.speech-client, hermes-connection
+- `runtime.speech.recognize.partial` (named in Hermes): agent-chat.speech-client, hermes-connection
+- `runtime.speech.synthesize.chunk` (named in Hermes): agent-chat.speech-client, hermes-connection
 
 ## Commands Eternia runs that the fork does not have
 
@@ -1497,34 +1439,12 @@ Registered here, made by no Eternia entry, by name or by a head. Not dead by tha
 - `runtime.agent.files.virtual` (agent-views)
 - `runtime.agent.files.virtual.write` (agent-views)
 - `runtime.channel.message` (chat-history)
-- `runtime.engines.in_use` (serve.lifecycle)
-- `runtime.gateway.attach` (serve.lifecycle)
-- `runtime.gateway.devices.remove` (devices.pairing)
 - `runtime.gateway.reverse.held` (peer-calls)
-- `runtime.gateway.reverse.introduce` (peer-calls)
-- `runtime.gateway.reverse.join` (peer-calls)
 - `runtime.gateway.reverse.offer` (peer-calls)
 - `runtime.gateway.reverse.withdraw` (peer-calls)
 - `runtime.gateway.turn_chat` (devices.pairing)
 - `runtime.gateway.turn_token` (devices.pairing)
-- `runtime.local_models.readiness` (local-llm)
-- `runtime.messaging.bot.add` (messaging.platforms)
-- `runtime.messaging.bot.list` (messaging.platforms)
-- `runtime.messaging.bot.remove` (messaging.platforms)
-- `runtime.messaging.person.allow` (messaging.platforms)
-- `runtime.messaging.person.revoke` (messaging.platforms)
-- `runtime.messaging.switch` (messaging.platforms)
-- `runtime.messaging.token.clear` (messaging.platforms)
-- `runtime.messaging.token.set` (messaging.platforms)
-- `runtime.mission.list` (chat-history)
-- `runtime.persona.instance.removals` (agents.identity)
 - `runtime.realm.rights.get` (realm-membership)
-- `runtime.realm.rights.set` (realm-membership)
-- `runtime.realm.skills.put_back` (skills)
-- `runtime.realm.skills.settle` (skills)
-- `runtime.realm.skills.sync` (skills)
-- `runtime.skills.links.list` (skills)
-- `runtime.skills.mode.set` (skill-review)
 
 ## Calls no feature claims
 

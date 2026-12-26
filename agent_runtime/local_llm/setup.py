@@ -43,7 +43,7 @@ def fail(reason, message):
     raise LocalLlamaError(reason, message, code=-32000)
 
 
-def host_path(value, *, directory=False):
+def host_path(value):
     if not isinstance(value, str) or not value or len(value) > 4096 or any(ord(c) < 32 for c in value):
         fail("invalid_path", "Enter an absolute path on the Hermes host")
     path = Path(value)
@@ -57,7 +57,7 @@ def host_path(value, *, directory=False):
     for parent in [path, *path.parents]:
         if parent.is_symlink() or getattr(parent, "is_junction", lambda: False)():
             fail("unsafe_path", "Links and junctions cannot be used for managed installation")
-    if not path.exists() or (directory and not path.is_dir()):
+    if not path.exists():
         fail("missing_file", "This location does not exist on the Hermes host")
     return path.resolve()
 
@@ -237,13 +237,6 @@ class SetupManager:
                              gpu_compatibility="compatible" if discrete else "unknown", recommended_backend=backend,
                              recommendation="CUDA uses the detected NVIDIA device." if backend == "cuda"
                              else "CPU needs no GPU driver. Choose CUDA only with a compatible NVIDIA driver.")
-
-    def paths(self, path, purpose):
-        if purpose not in ("installation_parent", "model_root"):
-            fail("invalid_parameter", "Unsupported path purpose")
-        target = host_path(path, directory=True)
-        return self.envelope(normalized_path=str(target), exists=True,
-                             writable=os.access(target, os.W_OK), free_bytes=shutil.disk_usage(target).free)
 
     def releases(self):
         tags = sorted(set(_pinned_backends().values()))

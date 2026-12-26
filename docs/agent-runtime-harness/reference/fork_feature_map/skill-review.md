@@ -9,7 +9,7 @@ Keeps each skill auto (an agent may update it) or manual (only the person edits 
 Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 3 / 472; not sorted yet 1 / 31.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
-- `runtime.skills.mode.set`: no Eternia caller
+- `runtime.skills.mode.set`: agent-chat.skills
 
 ## Dependencies
 

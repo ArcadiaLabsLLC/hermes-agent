@@ -54,16 +54,6 @@
           "client_scope"
         ]
       },
-      "runtime.discussion.preset.get": {
-        "tier": "read",
-        "required": [
-          "workspace_id",
-          "preset_id"
-        ],
-        "optional": [
-          "client_scope"
-        ]
-      },
       "runtime.discussion.preset.list": {
         "tier": "read",
         "required": [

@@ -17,12 +17,12 @@ Calls it serves, with the Eternia entries that make each (`eternia-callers.json`
 - `peer.ping`: no Eternia caller
 - `peer.roster.list`: no Eternia caller
 - `peer.thread.read`: no Eternia caller
-- `runtime.gateway.access.set`: device-pairing.allow-access
-- `runtime.gateway.devices.list`: device-pairing.devices-list
-- `runtime.gateway.devices.remove`: no Eternia caller
-- `runtime.gateway.id`: device-pairing.allow-access
-- `runtime.gateway.introduce`: device-pairing.pairing
-- `runtime.gateway.peers.join`: device-pairing.pairing
+- `runtime.gateway.access.set`: device-pairing.allow-access, hermes-connection.installs
+- `runtime.gateway.devices.list`: device-pairing.devices-list, hermes-connection.installs
+- `runtime.gateway.devices.remove`: device-pairing.devices-list, hermes-connection.installs
+- `runtime.gateway.id`: device-pairing.allow-access, hermes-connection.installs
+- `runtime.gateway.introduce`: device-pairing.pairing, hermes-connection.installs
+- `runtime.gateway.peers.join`: device-pairing.pairing, hermes-connection.installs
 - `runtime.gateway.peers.list`: hermes-connection.feeds
 - `runtime.gateway.peers.roster`: hermes-connection.feeds
 - `runtime.gateway.peers.subscribe`: hermes-connection.feeds
@@ -34,7 +34,7 @@ Commands it owns, with the Eternia entries that run each (`eternia-callers.json`
 - `hermes harness gateway devices revoke`: no Eternia caller
 - `hermes harness gateway id`: no Eternia caller
 - `hermes harness gateway introduce`: no Eternia caller
-- `hermes harness gateway pair`: parked/lib/app
+- `hermes harness gateway pair`: boot.qa-tools
 - `hermes harness gateway peers join`: no Eternia caller
 - `hermes harness gateway peers list`: no Eternia caller
 - `hermes harness gateway peers pair`: no Eternia caller

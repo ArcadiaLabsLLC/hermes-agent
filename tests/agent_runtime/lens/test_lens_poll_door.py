@@ -209,7 +209,6 @@ def _surfaces(store: LensStore) -> str:
                enumerate([
                    ("runtime.lens.list", {}),
                    ("runtime.lens.get", {"monitor_id": "status"}),
-                   ("runtime.lens.latest", {"monitor_id": "status"}),
                    ("runtime.lens.range", {"monitor_id": "status", "feed_id": "api",
                                            "start_ms": int((T0 - timedelta(days=1)).timestamp() * 1000),
                                            "end_ms": int((T0 + timedelta(days=1)).timestamp() * 1000)}),

@@ -10,7 +10,7 @@ Draft suggestions and one-shot text summaries.
 Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 7 / 656; not sorted yet 0 / 0.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
-- `runtime.client.capabilities`: hermes-connection.route, hermes-connection.serve-session
+- `runtime.client.capabilities`: hermes-connection.link, hermes-connection.serve-session
 - `runtime.console_suggestions.settings.get`: agent-chat.suggestions, hermes-connection.per-call-reads
 - `runtime.console_suggestions.settings.set`: agent-chat.suggestions, hermes-connection.per-call-reads
 - `runtime.console_suggestions.settings.subscribe`: agent-chat.suggestions, hermes-connection.per-call-reads

@@ -9,14 +9,14 @@ Builds an agent's rows as Eternia reads them: the directory, the agent and templ
 Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 12 / 2,029; not sorted yet 0 / 0.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
-- `runtime.agent.directory`: hermes-connection.agents, parked/lib/app
+- `runtime.agent.directory`: boot.qa-tools, hermes-connection.agents
 - `runtime.agent.files.grep`: hermes-connection.per-call-reads
 - `runtime.agent.files.read`: hermes-connection.per-call-reads
 - `runtime.agent.files.tree`: hermes-connection.per-call-reads
 - `runtime.agent.files.virtual`: no Eternia caller
 - `runtime.agent.files.virtual.write`: no Eternia caller
 - `runtime.persona.get`: agent-identity.agents, hermes-connection.per-call-reads
-- `runtime.persona.instance.detail`: agent-chat.model, agent-identity.agents, hermes-connection.action-relay, hermes-connection.per-call-reads
+- `runtime.persona.instance.detail`: agent-chat.model, agent-identity.agents, hermes-connection.action-relay, hermes-connection.calls, hermes-connection.per-call-reads
 - `runtime.persona.instance.list`: agent-chat.model, agent-identity.agents, hermes-connection.per-call-reads
 - `runtime.persona.instance.resolve`: hermes-connection.per-call-reads
 - `runtime.persona.instance.steering`: agent-flow.chart, hermes-connection, hermes-connection.per-call-reads

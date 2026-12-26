@@ -6,7 +6,7 @@ Eternia Lens reads outside sources on a clock (or is posted to), judges the read
 | --- | --- | --- |
 | poll | the serve reads each due feed of each enabled monitor | `lens/poller.py`, `lens/sources/` |
 | push | a source posts to a route of a sealed monitor | `lens/ingress.py`, `ingress_routes.py`, `ingress_mappings.py` |
-| pull | a person or an agent asks for recorded readings | `runtime.lens.latest` / `range`, `lens/tool.py::read_lens` |
+| pull | a person or an agent asks for recorded readings | `runtime.lens.range`, `lens/tool.py::read_lens` |
 | exit | an owed Episode is settled | `lens/trigger.py::LensForge` |
 
 Shipping `plugins/eternia-lens/` is the switch (`poller.py::lens_shipped`): the desktop bundle lists it, the phone bundle does not, so a phone runs no watcher, exit door or push door. Only the serve that owns its root's socket starts the three (`agent_runtime/serve_process/background_workers.py::_start_lens_workers`).

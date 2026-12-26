@@ -79,7 +79,6 @@
     "runtime.default_model.set",
     "runtime.discussion.capabilities",
     "runtime.discussion.preset.delete",
-    "runtime.discussion.preset.get",
     "runtime.discussion.preset.list",
     "runtime.discussion.preset.save",
     "runtime.discussion.roster",
@@ -166,7 +165,6 @@
     "runtime.lens.ingress.list",
     "runtime.lens.ingress.register",
     "runtime.lens.ingress.revoke",
-    "runtime.lens.latest",
     "runtime.lens.list",
     "runtime.lens.pause",
     "runtime.lens.preview",
@@ -190,7 +188,6 @@
     "runtime.local_llama.config.get",
     "runtime.local_llama.config.set",
     "runtime.local_llama.hardware.get",
-    "runtime.local_llama.host_paths.validate",
     "runtime.local_llama.installation.apply",
     "runtime.local_llama.installation.plan",
     "runtime.local_llama.installations.activate",
@@ -586,11 +583,6 @@
       "preset_id",
       "workspace_id"
     ],
-    "runtime.discussion.preset.get": [
-      "client_scope",
-      "preset_id",
-      "workspace_id"
-    ],
     "runtime.discussion.preset.list": [
       "after",
       "client_scope",
@@ -820,10 +812,6 @@
       "config"
     ],
     "runtime.local_llama.hardware.get": [],
-    "runtime.local_llama.host_paths.validate": [
-      "path",
-      "purpose"
-    ],
     "runtime.local_llama.installation.apply": [
       "acknowledged_warning_ids",
       "plan_id"
@@ -1527,10 +1515,6 @@
     "runtime.discussion.preset.delete": [
       "expect_revision",
       "idempotency_key",
-      "preset_id",
-      "workspace_id"
-    ],
-    "runtime.discussion.preset.get": [
       "preset_id",
       "workspace_id"
     ],
