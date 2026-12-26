@@ -2,8 +2,9 @@
 
 Each `*.json` file here is `{"fixtures": {name: fixture}, "cases": [case]}`. Hermes runs the full tree, search and file cases in
 `hermes-agent/tests/agent_runtime/test_project_files_spec_cases.py`.
-Eternia's document reader runs the shared confinement and skip checks
-in `test/core/io/project_folder_conformance_test.dart`.
+Eternia's document reader follows the same confinement and skip rules; its
+own test (`packages/eternia_workspace/test/host/workspace_document_reader_test.dart`)
+does not read these files.
 
 A **fixture** is built in a fresh temporary folder `T`; the root is `T/root`:
 
