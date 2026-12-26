@@ -10,6 +10,7 @@ when it ran — a refusal of the asked id rides its ``refusal`` field); exit 2: 
   Its ``epoch {stored, mine, verdict}`` is the store shape verdict (``namespace_manifest``): ``newer`` also
   rides ``refusal`` (``namespace_epoch_newer``, whose detail says to update Hermes). ``secure_store_unreadable`` and
   ``secure_store_unavailable`` ride there too: the system store keeps this namespace's keys and does not open them.
+  ``copies`` names the older folders ``delete`` would name (below), so a person can be told before anything goes.
 * ``list`` — every namespace: id, kind (``account`` for ``acct-<16 hex>``, ``account-sandbox`` for
   ``acct-<16 hex>-dev``, else ``profile``), size,
   last serve, busy, created / seeded-from.

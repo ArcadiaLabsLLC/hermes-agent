@@ -272,6 +272,9 @@ def _copies(item: Layout, env: Mapping[str, str]) -> dict[str, Layout]:
 
 def _delete_copy(item: Layout, copy: str, env: Mapping[str, str], serve: ServeEvidence) -> dict[str, Any]:
     root = os.path.realpath(copy)
+    # MUTATION: follow it and test_a_removal_names_the_copies_a_move_kept loses the folder a link points at.
+    if os.path.normcase(root) != os.path.normcase(os.path.abspath(copy)):
+        raise NamespaceRefused(Reason.CONTAINMENT, f"{copy} is or lies under a link; nothing removed")
     # MUTATION: take any folder and test_a_removal_names_the_copies_a_move_kept loses one that is not on the list.
     if root not in _former(item):
         raise NamespaceRefused(Reason.CONTAINMENT, f"{copy} is no former folder of namespace {item.id!r}; nothing removed")
@@ -440,11 +443,12 @@ def list_namespaces(env: Mapping[str, str], *, serve: ServeEvidence) -> dict[str
 def probe_namespace(env: Mapping[str, str], ns_id: str | None = None,
                     keys: Callable[[Layout], None] = lambda _item: None) -> dict[str, object]:
     """``hermes namespace probe``: the launcher's pre-spawn capability check. Reads only; writes nothing.
-    *keys* refuses a namespace whose keys the system store keeps and does not open."""
+    *keys* refuses a namespace whose keys the system store keeps and does not open. ``copies`` are the older folders of
+    the asked id that ``delete`` would name, before anything is removed."""
     out: dict[str, object] = {
         "schema": SCHEMA, "namespaces_dir": None, "base_root": None, "root_budget": ROOT_BUDGET,
         "max_path": MAX_PATH_CHARS, "long_paths": namespace_layout.long_paths_enabled(), "launcher_spawned": launcher_spawned(env),
-        "namespace": None, "root": None, "root_length": None, "active": None, "refusal": None, "epoch": None,
+        "namespace": None, "root": None, "root_length": None, "active": None, "refusal": None, "epoch": None, "copies": [],
     }
     try:
         base = base_root(env)
@@ -456,6 +460,7 @@ def probe_namespace(env: Mapping[str, str], ns_id: str | None = None,
             if requested != BASE_ID:
                 item = layout(requested, env, long_paths=True)
                 out["root"], out["root_length"] = str(item.root), item.root_length
+                out["copies"] = list(_copies(item, env))
                 layout(requested, env)  # the budget refusal, reported beside the length it measured
                 decision = guard(item.manifest_path, write=False)
                 out["epoch"] = decision.payload()

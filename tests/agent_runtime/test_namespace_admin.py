@@ -435,6 +435,9 @@ def test_a_removal_names_the_copies_a_move_kept(base: Path, tmp_path: Path):
     (Path(olds[1]) / "namespace.json").write_text(json.dumps({"id": "acct-ffffffffffffffff"}), encoding="utf-8")
     delete = partial(admin.delete, ACCT, env, serve=SERVE)
 
+    # MUTATION: leave ``copies`` out of the probe and nobody can be told of them before the removal.
+    assert sorted(admin.probe_namespace(env, ACCT)["copies"]) == sorted([olds[0], *olds[2:]])
+    assert all((Path(old) / "chats.txt").is_file() for old in olds)
     assert sorted(delete()["copies"]) == sorted([olds[0], *olds[2:]])  # the one that is another account's now is not named
     assert _files(now) == {"namespace.json"} and all((Path(old) / "chats.txt").is_file() for old in olds)
     assert _refused(partial(delete, copy=str(stranger))) == _refused(partial(delete, copy=str(now))) == "namespace_containment"
@@ -447,6 +450,12 @@ def test_a_removal_names_the_copies_a_move_kept(base: Path, tmp_path: Path):
         unlock(handle)
         handle.close()
     Path(olds[3]).rename(tmp_path / "by hand")
+    elsewhere = tmp_path / "elsewhere" / ACCT
+    elsewhere.mkdir(parents=True)
+    (elsewhere / "namespace.json").write_text(json.dumps({"id": ACCT}), encoding="utf-8")
+    Path(olds[3]).symlink_to(elsewhere, target_is_directory=True)
+    assert _refused(partial(delete, copy=olds[3])) == "namespace_containment" and (elsewhere / "namespace.json").is_file()
+    Path(olds[3]).unlink()
     answer = delete(copy=olds[3])
     assert answer["gone"] and sorted(answer["copies"]) == sorted([olds[0], olds[2], olds[4]])
     (now / "chats.txt").write_text("a new start\n", encoding="utf-8")
