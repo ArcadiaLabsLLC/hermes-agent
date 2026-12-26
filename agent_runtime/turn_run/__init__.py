@@ -63,7 +63,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "apply": "agent_runtime.turn_run.gateway.compute_model_selection",
     "attribute_commits": "agent_runtime.turn_run.agent_commit_attribution",
     "authority_turn": "agent_runtime.turn_run.authority_policy",
-    "folder_for_a_new_chat": "agent_runtime.turn_run.profile_runner.workdir",
     "harness_guard_loaded": "agent_runtime.turn_run.authority_policy",
     "build_agent": "agent_runtime.turn_run.operator_agent_build",
     "capture_final_request_tools": "agent_runtime.turn_run.persona_turn_binding",

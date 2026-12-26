@@ -1,12 +1,11 @@
-"""The run's working directory, and the gate its process ``HOME`` waits at."""
+"""The run's working directory, and the locks a run starts behind."""
 
 from __future__ import annotations
 
-from collections import deque
 from contextlib import contextmanager
 import os
 from pathlib import Path
-from threading import Condition, Lock, RLock, get_ident, local
+from threading import Lock, RLock
 
 from agent_runtime.chat_turn import ProfileRunnerError
 from agent_runtime.vocabulary import HarnessLockUnavailable
@@ -14,9 +13,7 @@ from agent_runtime.vocabulary import HarnessLockUnavailable
 __layer__ = "stores"
 
 __all__ = [
-    "_PROCESS_HOME",
     "_agent_workdir",
-    "_posix_process_home",
     "_validate_workdir",
     "_workspace_turnstile",
     "root_run_lock",
@@ -115,6 +112,8 @@ UNROOTED_RUN_KEY = "<unrooted>"
 _ROOT_LOCKS_GUARD = Lock()
 #: ``root key -> [RLock, holders]``; an entry lives while anyone holds or waits on it.
 _ROOT_LOCKS: dict[str, list] = {}
+
+
 @contextmanager
 def root_run_lock(root_key: str | None):
     """One run at a time per chat root (run-serialization S5). Other roots run alongside.
@@ -138,177 +137,3 @@ def root_run_lock(root_key: str | None):
             entry[1] -= 1
             if entry[1] == 0 and _ROOT_LOCKS.get(key) is entry:
                 del _ROOT_LOCKS[key]
-
-
-#: Each profile's ``home/`` a run made ``HOME``, and the process's own that it stood in for.
-_HOME_BEFORE: dict[str, str] = {}
-
-
-class _ProcessHomeGate:
-    """``HOME`` is ONE process value: runs that want the same one hold it together, any other waits.
-
-    ``os.path.expanduser`` / ``Path.home()`` read ``HOME`` on POSIX and have no context hook, so a
-    run whose profile carries a ``home/`` directory still needs the process write. What that needs
-    is that every run in flight wants the value in force — not that one run is in flight. Until
-    2026-11-12 this was one ``RLock`` held for each run's whole body, bound or not: an agent
-    waiting on a slow model call froze every other agent's next turn before its agent was even
-    built (RT-NEW-TURN-WAITS-ON-ANOTHER-AGENTS-MODEL-CALL: 80-143 s, live), although on a host no
-    profile has a ``home/`` and nothing was ever written.
-
-    * ``value`` is the ``HOME`` in force: a path, or ``None`` for "the process's own, unwritten".
-      Runs wanting it enter side by side; the first in writes it, the last out restores it.
-    * A run wanting another value waits until the holders are out, and holds its place in line:
-      later arrivals queue behind it, so same-value traffic cannot starve it.
-    * Reentrant per thread, as the ``RLock`` was. A nested run that writes nothing, or wants the
-      value in force, joins. A nested run wanting ANOTHER value takes ``HOME`` to itself: it waits
-      for every other holder to leave, nobody enters while it runs, and its exit puts the outer
-      value back. Two threads asking for that at once would wait on each other for ever; the
-      second is refused instead (no production path nests a run in-process: an inline send from
-      inside a run goes to a child process, ``agent_runtime/agent_requests/agent_chat/send.py``).
-
-    The upstream door that retires the write itself is run-serialization decision 3 (row
-    ``RT-POSIX-TURNS-SERIALIZE-BEHIND``): runs whose profiles carry DIFFERENT ``home/``
-    directories still take turns.
-    """
-
-    def __init__(self) -> None:
-        self._changed = Condition()
-        self._value: str | None = None
-        self._holders = 0
-        self._line: deque[object] = deque()
-        #: What ``HOME`` and ``HERMES_REAL_HOME`` were before the first holder of the value in force wrote them.
-        self._before: dict[str, str | None] = {}
-        #: The thread a nested run gave ``HOME`` to alone; nobody else enters while it is set.
-        self._sole_owner: int | None = None
-        self._held = local()
-
-    @staticmethod
-    def _write(home: str | None) -> dict[str, str | None]:
-        """Point ``HOME`` at ``home`` (``None`` writes nothing); what the names held before, to put back.
-
-        ``HERMES_REAL_HOME`` names the person's home for as long: upstream's ``get_real_home`` asks it first, and
-        code outside the run has no other way to it while ``HOME`` is a profile's."""
-
-        from hermes_constants import get_real_home
-
-        before = {name: os.environ.get(name) for name in ("HOME", "HERMES_REAL_HOME")}
-        if home is not None:
-            # MUTATION: leave this out and test_the_real_home_stays_known reads the profile's home for the person's.
-            os.environ["HERMES_REAL_HOME"] = before["HERMES_REAL_HOME"] or get_real_home()
-            if before["HOME"] and before["HOME"] != home:
-                _HOME_BEFORE[home] = _HOME_BEFORE.get(before["HOME"], before["HOME"])  # a nested run's: the outer's own
-            os.environ["HOME"] = home
-        return before
-
-    @staticmethod
-    def _restore(home: str | None, before: dict[str, str | None]) -> None:
-        if home is None:
-            return
-        for name, value in before.items():
-            if value is None:
-                os.environ.pop(name, None)
-            else:
-                os.environ[name] = value
-
-    @contextmanager
-    def hold(self, home: str | None):
-        depth = getattr(self._held, "depth", 0)
-        me = get_ident()
-        sole = False
-        with self._changed:
-            if depth and (home is None or home == self._value):
-                pass  # joins the value in force; nothing to write or put back
-            elif depth:
-                if self._sole_owner not in (None, me):
-                    raise ProfileRunnerError("another run is changing the process home; a nested run cannot")
-                sole, outer_owner = True, self._sole_owner
-                self._sole_owner = me
-                try:
-                    while self._holders > depth:
-                        self._changed.wait()
-                except BaseException:
-                    self._sole_owner = outer_owner
-                    self._changed.notify_all()
-                    raise
-                outer_value, self._value = self._value, home
-                before = self._write(home)
-            else:
-                place = object()
-                self._line.append(place)
-                try:
-                    while not (self._line[0] is place and self._sole_owner is None
-                               and (self._holders == 0 or self._value == home)):
-                        self._changed.wait()
-                finally:
-                    self._line.remove(place)
-                    self._changed.notify_all()
-                if self._holders == 0:
-                    self._value = home
-                    self._before = self._write(home)
-            self._holders += 1
-        self._held.depth = depth + 1
-        try:
-            yield
-        finally:
-            self._held.depth = depth
-            with self._changed:
-                self._holders -= 1
-                if sole:
-                    self._restore(home, before)
-                    self._value, self._sole_owner = outer_value, outer_owner
-                elif self._holders == 0:
-                    self._restore(self._value, self._before)
-                    self._value = None
-                self._changed.notify_all()
-
-
-#: The one gate every POSIX run passes for the ONE process write left: ``HOME`` (and the real home's name beside it).
-_PROCESS_HOME = _ProcessHomeGate()
-
-
-def folder_for_a_new_chat(resolved: str) -> str:
-    """The folder upstream resolved for a chat nobody chose one for: the person's home, also while another agent's run
-    has the process's ``HOME``, which upstream read there, or had it a moment ago."""
-
-    # MUTATION: answer ``resolved`` and test_a_new_chat_starts_in_the_persons_home_while_another_agent_works reddens.
-    return _HOME_BEFORE.get(resolved, resolved)
-
-
-@contextmanager
-def _posix_process_home(binding):
-    """POSIX: point ``HOME`` at the profile's ``home/`` for the run, beside every run that wants the same.
-
-    A profile without a ``home/``, or with an empty one, writes nothing and runs beside every other such run; see
-    :class:`_ProcessHomeGate` for what waits and why that is all the write needs.
-    Native Windows: a no-op — ``ntpath.expanduser`` reads ``USERPROFILE``, never ``HOME``
-    (measured, field notes S1), and every factory-built child computes its own ``HOME``.
-    """
-
-    if os.name == "nt":
-        yield
-        return
-    profile_home = getattr(binding, "profile_home", None)
-    home_dir = Path(profile_home) / "home" if profile_home is not None else None
-    with _PROCESS_HOME.hold(str(home_dir) if _holds_anything(home_dir) else None):
-        yield
-
-
-def _holds_anything(home_dir: Path | None) -> bool:
-    """The profile's ``home/`` exists AND holds an entry: only then is there anything for ``~`` to find.
-
-    Upstream's ``create_profile`` makes every new profile an empty ``home/`` (``_PROFILE_DIRS``), and every
-    agent is made through it since ee38f8cf1b. Pointing ``HOME`` at an empty directory finds nothing an
-    in-process ``~`` reader could use (the ``~/.codex`` / ``~/.qwen`` files are not there), yet made each
-    new agent want its own ``HOME``, so it waited for every other agent's run to leave the gate: one
-    agent's held model call froze another's turn again (RT-NEW-TURN-WAITS-ON-ANOTHER-AGENTS-MODEL-CALL,
-    red from 13a0bd0784). Children still get the profile's ``home/`` as theirs (``hermes_constants``'
-    ``_profile_home_path`` checks only that it exists); once one writes into it, the next run writes it.
-    """
-
-    if home_dir is None:
-        return False
-    try:
-        with os.scandir(home_dir) as entries:
-            return next(entries, None) is not None
-    except OSError:
-        return False

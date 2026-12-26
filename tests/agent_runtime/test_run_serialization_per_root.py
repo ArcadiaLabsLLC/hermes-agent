@@ -35,7 +35,8 @@ _WAIT = 20.0
 def two_profiles(tmp_path, monkeypatch):
     homes = {name: tmp_path / "profiles" / name for name in ("alpha", "beta")}
     for home in homes.values():
-        home.mkdir(parents=True)
+        (home / "home").mkdir(parents=True)
+        (home / "home" / ".gitconfig").touch()
     monkeypatch.setattr("agent_runtime.turn_run.profile_runner.status.profile_exists", lambda name: name in homes)
     monkeypatch.setattr("agent_runtime.turn_run.profile_runner.status.get_profile_dir", lambda name: homes[name])
     monkeypatch.setattr("agent_runtime.turn_run.profile_runner.status.normalize_profile_name", lambda name: name)
@@ -54,10 +55,7 @@ def _run(profile: str, root: str, hook: dict, runtime_root: Path, errors: list) 
         errors.append(exc)
 
 
-# POSIX too since 2026-11-12: neither profile has a ``home/``, so both pass the HOME gate together
-# (``workdir._ProcessHomeGate``, RT-NEW-TURN-WAITS-ON-ANOTHER-AGENTS-MODEL-CALL). Profiles carrying
-# DIFFERENT ``home/`` directories still take turns until the upstream home-hook door lands
-# (RT-POSIX-TURNS-SERIALIZE-BEHIND); ``test_new_turn_not_held_by_another_agents_call.py`` pins both.
+# Each profile has files in its own ``home/``: no run writes ``HOME``, so none waits for another's.
 def test_another_root_finishes_while_one_root_waits(tmp_path, two_profiles):
     b_done = threading.Event()
     a_waiting = threading.Event()
