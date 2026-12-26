@@ -191,6 +191,16 @@ def test_a_skill_is_copied_only_out_of_a_realm_the_account_may_read_and_its_link
     assert "result" in answer, answer
     assert (places[1] / "review" / "SKILL.md").is_file()
 
+    # A copy of the owner's own skill is told to nobody else.
+    from agent_runtime.realm_kit import note_skill_origin
+    from agent_runtime.vocabulary import SkillPointer
+    (places[1] / "own").mkdir()
+    (places[1] / "own" / "SKILL.md").write_text("---\nname: own\ndescription: x\n---\nx\n", encoding="utf-8")
+    note_skill_origin(realm.id, "own", SkillPointer("own", None), "then")
+    assert "local/own" in str(serve_rpc.handle_request(
+        {"jsonrpc": "2.0", "id": 1, "method": "runtime.skills.links.list", "params": {}})["result"]["links"])
+    assert _reason(_send(MEMBER, "runtime.realm.skills.settle", {"realm_id": realm.id, "pointer": "local/own"})) == "scope_denied"
+
     # The link names the first realm, so only who may read that realm hears of it, or that it changed.
     def linked(account):
         answer = _send(account, "runtime.skills.links.list", {"client_scope": account})["result"]

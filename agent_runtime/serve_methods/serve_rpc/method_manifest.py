@@ -99,6 +99,7 @@ def manifest() -> dict[str, Any]:
                 "runtime.realm.skills.list": ("client_scope", "expected_binding", "install_id", "realm_id", "workspace_id"),
                 "runtime.realm.skills.share": ("credential", "dry_run", "expected_binding", "expected_share_revision", "install_id", "pointer", "realm_id", "workspace_id"),
                 "runtime.realm.skills.sync": REALM_PARAMS["runtime.realm.skills.sync"],
+                "runtime.realm.skills.settle": REALM_PARAMS["runtime.realm.skills.settle"],
                 **PERSONA_TOOLSET_METHOD_PARAMS,
                 **SKILL_MODE_METHOD_PARAMS,
                 **SUBAGENT_METHOD_PARAMS,

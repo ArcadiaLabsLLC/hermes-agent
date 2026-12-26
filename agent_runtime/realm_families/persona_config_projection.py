@@ -68,7 +68,7 @@ from agent_runtime.realm_families.other_realms import without_other_realms
 from agent_runtime.vocabulary import canonical_json_sha256
 
 from agent_runtime.agents import shipped_agent
-from agent_runtime.realm_kit import projection_bytes
+from agent_runtime.realm_kit import own_skill_copies, projection_bytes
 from agent_runtime.agents import reference_body
 
 __layer__ = "stores"
@@ -85,6 +85,7 @@ __all__ = [
     "PersonaConfigProjection",
     "allowlist_persona_def",
     "local_persona_bodies",
+    "names_the_realms_copies",
     "persona_def_hash",
     "plain",
     "project_persona_definitions",
@@ -356,6 +357,16 @@ def _record_to_def(persona_id: str, record: Any, dropped: list[str]) -> dict[str
             dropped.append(f"personas.{persona_id}.{name}")
     return body
 
+
+def names_the_realms_copies(body: dict[str, Any], realm_id: str) -> dict[str, Any]:
+    """*body* with the realm's copy in place of each skill of the person's own that it was copied from."""
+    # MUTATION: answer ``body`` and test_an_agent_that_also_works_elsewhere_keeps_the_persons_own reddens.
+    copies = own_skill_copies(realm_id) if body.get("skills") else {}
+    if not copies:
+        return body
+    return {**body, "skills": list(dict.fromkeys(copies.get(skill, skill) for skill in body["skills"]))}
+
+
 def local_persona_bodies(
     persona_ids: list[str] | set[str],
     *,
@@ -402,7 +413,8 @@ def project_persona_definitions(
     leak definitions for personas this realm is not publishing
     (``resolve_realm_sync_artifacts`` already computes that set).
 
-    No body names a skill of a realm other than ``realm_id`` (``other_realms``).
+    No body names a skill of a realm other than ``realm_id`` (``other_realms``), and one of the person's own that the
+    realm holds a copy of is named as that copy: the other members have no other (:func:`names_the_realms_copies`).
 
     No body carries a model: an agent's model is its profile's, not realm-shared
     (owner 2026-12-20; :data:`PERSONA_DEF_ALLOWED_KEYS`).
@@ -452,7 +464,7 @@ def project_persona_definitions(
             config_contributed.append(f"personas.{persona_id}.{name}")
             contributed += 1
         if realm_id is not None:
-            body = without_other_realms(body, realm_id)
+            body = names_the_realms_copies(without_other_realms(body, realm_id), realm_id)
         if not body:
             missing.append(persona_id)
             continue

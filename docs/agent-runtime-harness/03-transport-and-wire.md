@@ -889,16 +889,25 @@ use the copy; an agent that also works outside the realm keeps its list, and its
 `agents_affected` and `workspaces_affected` count them. When it was another realm's, every pointer stays. Refusals:
 `realm_not_cloned`, `skill_stays_local`, `skill_name_taken`, `share_incomplete` (rolled back).
 
-`runtime.skills.links.list` answers `{links, complete}`: one `{copy, origin, state}` per skill copied from one realm
-into another on this computer. `state` is `same`, `origin_changed`, `copy_changed`, `both_changed`, `origin_gone` or
-`unreadable`, against what both held when they last were the same. A link shows only to who may read both realms;
-`complete` is false when that could not be told.
+`runtime.skills.links.list` answers `{links, complete}`: one `{copy, origin, state, copy_saved_here}` per skill copied
+into a realm on this computer, from another realm or from your own (`origin.source` is `local`; only this machine's own
+Eternia is told of those). `state` is `same`, `origin_changed`, `copy_changed`, `both_changed`, `origin_gone` or
+`unreadable`, against what both held when they last were the same. `copy_saved_here`: the copy holds what
+you last saved in it, so nobody else changed it. A link shows only to who may read both realms; `complete` is false when
+that could not be told.
 
 `runtime.realm.skills.sync` brings one side of a link in step with the other: `realm_id` is the realm written,
 `pointer` the skill it takes from. Preview first (`files`, `diff`, `unpublished`, `link_revision`; `unpublished`: the written side holds
 text its realm's last version does not, which is gone after the press), then `dry_run: false` with
 `expected_link_revision`; `row_changed` once either side moved. It changes this computer's clone alone and publishes
-nothing. Refusals: `skill_not_linked`, `skill_not_found`, `skill_stays_local`.
+nothing. Refusals: `skill_not_linked`, `skill_not_found`, `skill_stays_local`. With your own skill as `pointer` it
+sends your text into the realm's copy.
+
+`runtime.realm.skills.settle` is the other way, for this machine's own Eternia alone: `pointer` is your own skill,
+`realm_id` the realm whose copy differs. Preview (`files`, `diff`: what taking the copy changes in yours;
+`link_revision`), then `dry_run: false` with `expected_link_revision` and `choice`. `realm`: yours takes the copy's text,
+and `archived_to` says where the old one went. `mine`: both stay, and the link reads `origin_changed` until the copy
+changes again. No right to publish is asked, since nothing in the realm changes.
 
 ### Workspace slot methods
 

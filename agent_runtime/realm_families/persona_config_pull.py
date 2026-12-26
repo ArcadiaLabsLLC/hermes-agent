@@ -7,7 +7,7 @@ from pathlib import Path
 from collections.abc import Callable
 from typing import Any
 
-from agent_runtime.realm_kit import persona_config_baseline_path
+from agent_runtime.realm_kit import own_skill_copies, persona_config_baseline_path
 from agent_runtime.realm_families.other_realms import keep_other_realms_skills, without_other_realms
 from agent_runtime.realm_families.persona_config_local import load_raw_config, raw_persona_overrides
 from agent_runtime.realm_families.persona_config_projection import (
@@ -110,7 +110,11 @@ def adopt_persona_def(
     except Exception:  # no store row: the config lane owns this persona
         record = None
     mine = record.skills if record is not None else (local_raw or {}).get("skills")
-    skills = keep_other_realms_skills(remote_body.get("skills"), mine, realm_id)
+    # The list on this computer keeps naming the person's own where the realm's names its copy (``names_the_realms_copies``).
+    # MUTATION: leave ``own`` empty and test_an_agent_that_also_works_elsewhere_keeps_the_persons_own reddens.
+    own = {copy: skill for skill, copy in own_skill_copies(realm_id).items() if skill in (mine or ())}
+    incoming = [own.get(skill, skill) for skill in remote_body.get("skills") or ()]
+    skills = keep_other_realms_skills(incoming, mine, realm_id)
     if skills:
         remote_body = {**remote_body, "skills": skills}
     if record is None:

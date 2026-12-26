@@ -26,6 +26,7 @@ REALM_FIELDS: dict[str, frozenset[str]] = {name: frozenset(fields) for name, fie
     "skills.list": _SCOPE,
     "skills.share": _SCOPE | {"pointer", "dry_run", "credential", "expected_share_revision"},
     "skills.sync": _SCOPE | {"pointer", "dry_run", "credential", "expected_link_revision"},
+    "skills.settle": _SCOPE | {"pointer", "dry_run", "choice", "expected_link_revision"},
 }.items()}
 #: request name -> the keys it is refused ``invalid_request`` without.
 REALM_REQUIRED: dict[str, frozenset[str]] = {name: frozenset(fields) for name, fields in {
@@ -43,6 +44,7 @@ REALM_REQUIRED: dict[str, frozenset[str]] = {name: frozenset(fields) for name, f
     "skills.list": _SCOPE,
     "skills.share": _SCOPE | {"pointer", "dry_run"},
     "skills.sync": _SCOPE | {"pointer", "dry_run"},
+    "skills.settle": _SCOPE | {"pointer", "dry_run"},
 }.items()}
 #: ``runtime.realm.<request>`` -> its keys, sorted: what the serve manifest publishes.
 REALM_PARAMS: dict[str, tuple[str, ...]] = {"runtime.realm." + name: tuple(sorted(f)) for name, f in REALM_FIELDS.items()}

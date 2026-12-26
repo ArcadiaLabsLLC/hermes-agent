@@ -26,7 +26,7 @@ from agent_runtime.vocabulary import SkillPointer, read_json_dict
 
 __layer__ = "stores"
 __all__ = ["agent_wrote", "copied_skills", "forget_settled_marks", "mark_agent_change", "note_agent_wrote", "note_person_adjusted",
-           "note_person_saved", "note_skill_origin", "person_saved", "skill_place"]
+           "note_person_saved", "note_skill_origin", "own_skill_copies", "person_saved", "skill_place"]
 
 #: A mark this young may be for a write still under way: it stays although the skill is as published.
 _UNDER_WAY = timedelta(minutes=10)
@@ -78,6 +78,12 @@ def note_skill_origin(realm_id: str, skill: str, origin: SkillPointer, content: 
 def copied_skills(realm_id: str) -> list[tuple[str, dict[str, Any]]]:
     """Each skill the realm got as a copy on this computer, with its origin's ``{pointer, content}`` at that time."""
     return [(skill, record) for skill, _file, record in _records(realm_id, "skill-origins") if record]
+
+
+def own_skill_copies(realm_id: str) -> dict[str, str]:
+    """``{own pointer: the realm's}`` of the person's own skills the realm holds a copy of."""
+    origins = [(str(record.get("pointer")), str(SkillPointer(skill, realm_id))) for skill, record in copied_skills(realm_id)]
+    return {own: copy for own, copy in origins if own.startswith("local/")}
 
 
 def mark_agent_change(path: Path | str, *, chat_session_id: str = "") -> None:

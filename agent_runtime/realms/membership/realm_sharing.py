@@ -5,7 +5,9 @@ from agent_runtime.realms.membership.skill_repoint import SkillRepoint, repoint_
 from agent_runtime.realms.membership.skill_share import (
     as_published, realm_folder_skills, share_skill_into_realm, skill_share_plan,
 )
-from agent_runtime.realms.membership.skill_links import link_sides, replace_linked
+from agent_runtime.realms.membership.skill_links import (
+    keep_own, link_sides, own_link_sides, replace_linked, take_into_own,
+)
 from agent_runtime.vocabulary import SkillPointerError, parse_skill_pointer, skill_pointer_row
 from agent_runtime.realm_git import compare, digest, seal, tips, tree_digest
 from agent_runtime.realm_sync import transaction
@@ -43,12 +45,37 @@ def sync_link(scope, p, credential):
     # MUTATION: skip this and test_a_sync_is_refused_once_either_side_moved writes what nobody was shown.
     compare(p.get("expected_link_revision"), revision, "row_changed")
 
-    def verify(folder, tree):
-        if tree_digest(folder) != tree:
-            raise RealmSyncError("row_changed", "The skill changed while it was brought in step.")
-
-    replace_linked(sides, verify, *trees)
+    replace_linked(sides, _as_shown, *trees)
     return result
+
+
+def _as_shown(folder, tree):
+    if tree_digest(folder) != tree:
+        raise RealmSyncError("row_changed", "The skill changed while it was brought in step.")
+
+
+def settle_own(scope, p):
+    """The person's own skill and the realm's copy of it differ: ``choice`` ``realm`` takes the copy's text into the
+    person's own, whose old text goes to the archive; ``mine`` leaves both. The realm's copy is never written, so no
+    right to publish is asked. Previewed with what taking it would change, and refused once either side moved."""
+    sides = own_link_sides(_asked_pointer(p), scope.realm.id)
+    trees = tree_digest(sides.source), tree_digest(sides.target)
+    revision = seal("own_link", scope.key, str(sides.copy), str(sides.source), str(sides.target), *trees)
+    result = scope.result() | {"own": skill_pointer_row(sides.held), "copy": skill_pointer_row(sides.copy),
+                               "dry_run": p["dry_run"], **sides.difference(*trees)}
+    if p["dry_run"]:
+        for key in ("choice", "expected_link_revision"):
+            if key in p:
+                invalid(key)
+        return dict(result, link_revision=revision)
+    if p.get("choice") not in ("realm", "mine"):
+        invalid("choice")
+    # MUTATION: skip this and test_the_realms_changed_copy_is_taken_or_not writes what nobody was shown.
+    compare(p.get("expected_link_revision"), revision, "row_changed")
+    if p["choice"] == "mine":
+        keep_own(sides)
+        return dict(result, archived_to=None)
+    return dict(result, archived_to=take_into_own(sides, _as_shown, *trees))
 
 
 def skills(name, scope, p, credential):

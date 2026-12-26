@@ -54,6 +54,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "note_person_adjusted": "agent_runtime.realm_kit.skill_change_record",
     "note_person_saved": "agent_runtime.realm_kit.skill_change_record",
     "note_skill_origin": "agent_runtime.realm_kit.skill_change_record",
+    "own_skill_copies": "agent_runtime.realm_kit.skill_change_record",
     "person_saved": "agent_runtime.realm_kit.skill_change_record",
     "skill_place": "agent_runtime.realm_kit.skill_change_record",
     "apply_document_pull": "agent_runtime.realm_kit.document_family",

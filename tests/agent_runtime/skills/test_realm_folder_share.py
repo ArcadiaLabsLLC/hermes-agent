@@ -109,7 +109,6 @@ def test_sharing_your_own_skill_leaves_it_with_you_and_the_realms_agents_use_the
     assert _points() == {"qa": ["local/triage", new], "seat_team": None, "Roadmap": [new], "Private": ["local/review"]}
     assert _held() == text
     assert [(skill, record["pointer"]) for skill, record in copied_skills(realm.id)] == [("review", "local/review")]
-    assert _rpc("runtime.skills.links.list")["result"] == {"links": [], "complete": True}  # links between two realms only
     with skill_pointer_scope(skill_pointers(AgentStore().get("qa").skills)):
         loaded = resolve_skill("review", roots=skill_search_roots())
     assert loaded.candidate.skill_md.resolve() == (realm_skills_dir(realm) / "review" / "SKILL.md").resolve()
@@ -136,6 +135,14 @@ def test_an_agent_that_also_works_elsewhere_keeps_the_persons_own(tmp_path, else
         "qa": ["local/triage", "local/review"], "seat_team": ["local/triage", new], "seat_team_own_list": [new],
         "seat_team_other_list": ["local/triage"], "seat_elsewhere": None, "seat_elsewhere_own_list": ["local/review"],
         "Elsewhere": ["local/review"]}
+
+    # The realm publishes the agent with the copy, the one its members have; a pull leaves this computer's list.
+    from agent_runtime.realm_families import adopt_persona_def, local_persona_bodies
+
+    published = local_persona_bodies(["qa"], realm_id=realm.id)["qa"]
+    assert published["skills"] == ["local/triage", f"realm/{realm.id}/review"]
+    adopt_persona_def("qa", published | {"display_name": "Renamed"}, realm_id=realm.id)
+    assert _points()["qa"] == ["local/triage", "local/review"]
 
 
 @pytest.mark.parametrize("fails", ["the copy", "a list"])
@@ -430,3 +437,81 @@ def test_a_sync_cut_off_between_its_renames_loses_no_skill(linked, monkeypatch):
     assert "made since" in (skill / "SKILL.md").read_text(encoding="utf-8")
     shutil.rmtree(skill)
     assert drift() == ["removed"]  # the person's own deletion stays one
+
+
+def test_the_realms_changed_copy_is_taken_or_not(tmp_path):
+    """KILLING MUTATIONS: note nothing when the person keeps their own -> it is told of for ever; write without
+    comparing -> what nobody was shown is taken; archive nothing -> the replaced words are gone."""
+    from tests.agent_runtime.realm_reviews import call
+
+    realm, _repo = _cloned_realm(tmp_path)
+    pointer, copies = {"realm_id": realm.id, "pointer": "local/review"}, realm_skills_dir(realm)
+    _skill(get_shared_skills_dir(), "review", "mine")
+    assert "result" in _rpc("runtime.realm.skills.share", **pointer)
+
+    def link():
+        [row] = _rpc("runtime.skills.links.list")["result"]["links"]
+        assert (row["copy"]["source"], row["origin"]["pointer"]) == (realm.id, "local/review")
+        return row["state"], row["copy_saved_here"]
+
+    def settle(choice):
+        return _rpc("runtime.realm.skills.settle", **pointer, choice=choice)
+
+    assert link() == ("same", True)
+    _skill(copies, "review", "theirs")
+    assert link() == ("copy_changed", False)
+    assert settle("mine")["result"]["archived_to"] is None
+    assert link()[0] == "origin_changed" and "mine" in _held()
+    _skill(copies, "review", "theirs again")
+    assert link()[0] == "both_changed"
+
+    stale = reviewed("runtime.realm.skills.settle", pointer | {"choice": "realm"})
+    _skill(get_shared_skills_dir(), "review", "mine since")
+    assert call("skills.settle", **stale)["error"]["data"]["reason"] == "row_changed"
+    shown = call("skills.settle", **{k: v for k, v in stale.items() if k not in ("choice", "expected_link_revision")}
+                 | {"dry_run": True})["result"]
+    assert "-mine since" in shown["diff"][0]["text"] and "+theirs again" in shown["diff"][0]["text"]
+    taken = settle("realm")["result"]
+    assert "theirs again" in _held() and link()[0] == "same"
+    assert "mine since" in (get_shared_skills_dir() / taken["archived_to"] / "SKILL.md").read_text(encoding="utf-8")
+    assert settle("neither")["error"]["data"]["reason"] == "invalid_request"
+
+    # And the other way: the person's own text goes into the realm's copy, on this computer.
+    _skill(get_shared_skills_dir(), "review", "mine at last")
+    assert "result" in _rpc("runtime.realm.skills.sync", **pointer)
+    assert "mine at last" in (copies / "review" / "SKILL.md").read_text(encoding="utf-8") and link() == ("same", True)
+
+
+def test_a_take_that_fails_leaves_your_own_skill(tmp_path, monkeypatch):
+    """KILLING MUTATIONS: move the folder to the archive instead of a copy of it -> the skill has no folder any more;
+    judge the old folder no more once it is moved -> words written at the last moment are replaced; take a skill that is
+    no copy of yours -> a namesake writes over it."""
+    realm, _repo = _cloned_realm(tmp_path)
+    pointer = {"realm_id": realm.id, "pointer": "local/review"}
+    _skill(get_shared_skills_dir(), "review", "mine")
+    assert "result" in _rpc("runtime.realm.skills.share", **pointer)
+    _skill(realm_skills_dir(realm), "review", "theirs")
+    ready, rename = reviewed("runtime.realm.skills.settle", pointer | {"choice": "realm"}), Path.rename
+
+    def no_room(folder, to):
+        if folder.name == "package":
+            raise OSError("no room")
+        return rename(folder, to)
+
+    def written_just_before(folder, to):
+        if to.name == "replaced":
+            _skill(get_shared_skills_dir(), "review", "just now")
+        return rename(folder, to)
+
+    for fails, text in ((no_room, "mine"), (written_just_before, "just now")):
+        with monkeypatch.context() as patch:
+            patch.setattr(Path, "rename", fails)
+            assert "error" in serve_rpc.handle_request(
+                {"jsonrpc": "2.0", "id": "t", "method": "runtime.realm.skills.settle", "params": ready})
+        assert text in _held()
+    assert _rpc("runtime.skills.links.list")["result"]["links"][0]["state"] == "both_changed"
+
+    _skill(get_shared_skills_dir(), "namesake", "mine")
+    _skill(realm_skills_dir(realm), "namesake", "theirs")
+    apart = _rpc("runtime.realm.skills.settle", realm_id=realm.id, pointer="local/namesake", choice="realm")
+    assert apart["error"]["data"]["reason"] == "skill_not_linked"

@@ -209,6 +209,8 @@ LOCAL_CONSOLE_METHODS: frozenset[str] = frozenset(
         # A desktop repair that rewrites this machine's installed skill copies, and the operator's own
         # agent map (Eternia marks both localOnly).
         "runtime.harness.skills.sync",
+        # It writes, or settles a difference of, the skills of whoever sits at this machine.
+        "runtime.realm.skills.settle",
         "runtime.flow.apply",
         # The offers, accepts and grants between a phone and a computer: only this install's owner reads them.
         "runtime.gateway.reverse.lanes",

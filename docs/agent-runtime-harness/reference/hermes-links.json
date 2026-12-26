@@ -418,6 +418,7 @@
     "runtime.harness.skills.sync",
     "runtime.persona.set_skills",
     "runtime.realm.skills.list",
+    "runtime.realm.skills.settle",
     "runtime.realm.skills.share",
     "runtime.realm.skills.sync",
     "runtime.skills.catalog",
@@ -891,7 +892,9 @@
     "runtime.schedule.resume"
    ],
    "commands": [],
-   "pushes": []
+   "pushes": [
+    "runtime.schedule"
+   ]
   },
   "lens": {
    "package": "agent_runtime",
@@ -1037,6 +1040,7 @@
     "runtime.gateway.peers.list",
     "runtime.gateway.peers.roster",
     "runtime.gateway.peers.subscribe",
+    "runtime.gateway.turn_chat",
     "runtime.gateway.turn_token"
    ],
    "commands": [

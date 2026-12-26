@@ -133,8 +133,8 @@ def runtime_realm_skills_list(rid, params, context=None):
 
 @method("runtime.skills.links.list", tier=TIER_READ)
 def runtime_skills_links_list(rid, params, context=None):
-    """Every skill copied from one realm into another on this computer: ``{links: [{copy, origin, state}], complete}``.
-    A link shows only to who may read both its realms."""
+    """Every skill copied into a realm on this computer: ``{links: [{copy, origin, state, copy_saved_here}], complete}``.
+    A link shows only to who may read both its realms, and one of the person's own skills only at this machine."""
     from .account_fence import access_check
     from agent_runtime.realms import linked_skills
     from agent_runtime.serve_methods import defer_read
@@ -142,8 +142,9 @@ def runtime_skills_links_list(rid, params, context=None):
 
     def answer():
         check, told = access_check(params, context), {Access.ALLOWED: True, Access.UNKNOWN: None}
-        return ok(rid, linked_skills(lambda realm_id: True if check.reader.unbounded
-                                   else told.get(check.realm(realm_id), False)))
+        # MUTATION: answer True for None and test_paired_account_writes' member hears of the owner's own skill.
+        return ok(rid, linked_skills(lambda realm_id: check.reader.unbounded or (
+            realm_id is not None and told.get(check.realm(realm_id), False))))
 
     return defer_read(rid, "runtime.skills.links.list", context, answer)
 
@@ -175,6 +176,17 @@ def runtime_realm_skills_sync(rid, params, context=None):
     """The realm's linked skill is brought in step with the one ``pointer`` names in the other realm, on this computer:
     previewed with the difference (``dry_run``), then pressed. The right to read that realm is asked each time."""
     return _takes_from_a_realm(rid, params, context, "runtime.realm.skills.sync")
+
+
+@method("runtime.realm.skills.settle", tier=TIER_CONSOLE, takes_client_scope=False)
+def runtime_realm_skills_settle(rid, params, context=None):
+    """The person's own skill takes what the realm's copy of it holds (``choice`` ``realm``), or keeps its own
+    (``mine``): previewed with the difference (``dry_run``), then pressed."""
+    from agent_runtime.serve_methods import defer_or_inline
+    from .realm import _request
+
+    return defer_or_inline(rid, "runtime.realm.skills.settle", context,
+                           lambda: ok(rid, _request("skills.settle", params, context=context)))
 
 
 def _unreadable_origin(rid, params, context, name):
