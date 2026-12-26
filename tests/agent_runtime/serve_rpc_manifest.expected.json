@@ -292,7 +292,6 @@
     "runtime.profiles.avatar.set",
     "runtime.prompt_context.show",
     "runtime.prompt_observability.agent",
-    "runtime.provider.configure",
     "runtime.provider.credential.remove",
     "runtime.provider.dependency.install",
     "runtime.provider.env_token.remove",

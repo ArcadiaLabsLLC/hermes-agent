@@ -127,32 +127,20 @@ def disconnect_command_for(slug: str, flow: str, platform: str | None = None) ->
     return None
 
 
-#: Providers that take more than one auth mode, as ``(id, label, needs_key)``. The chosen id
-#: is ``model.auth_mode`` (``runtime_provider_backends``: azure-foundry ``api_key`` reads
-#: ``AZURE_FOUNDRY_API_KEY``, ``entra_id`` acquires a token and takes no key). A provider
-#: absent here has one implicit mode. Every mode ``runtime_environment``'s
-#: ``_PROVIDER_MODE_PACKAGE_REQUIREMENTS`` names must be declared here
-#: (``tests/hermes_cli/test_provider_auth_modes.py``).
-PROVIDER_AUTH_MODES: dict[str, tuple[tuple[str, str, bool], ...]] = {
-    "azure-foundry": (("api_key", "API key", True), ("entra_id", "Microsoft Entra ID", False)),
-}
+#: Not offered in Connections (owner 2026-12-26). Azure: a key saved there reaches no agent with a profile of its own,
+#: and upstream refuses this computer's Microsoft sign-in to an agent's turn (``azure_identity_adapter``: no ambient
+#: credential under multiplexed profiles). A lane that holds a saved key, or that turns run on, is still listed.
+NOT_OFFERED = frozenset({"azure-foundry"})
 
 
 #: Providers whose turns can spend one of two STORED credentials, as ``(id, label)``. The chosen
 #: id is ``providers.<slug>.credential_source`` in the bound provider home's ``config.yaml``
 #: (``agent_runtime/providers/credential_source.py``, the verb ``runtime.provider.source.set``);
-#: unset keeps the provider's own ladder. Not ``PROVIDER_AUTH_MODES``: those are two ways to
-#: authenticate ONE backend and their write selects ``model.provider``; this chooses between
-#: credentials already stored and selects nothing.
+#: unset keeps the provider's own ladder. The choice is between credentials already stored; it
+#: selects no provider.
 PROVIDER_CREDENTIAL_SOURCES: dict[str, tuple[tuple[str, str], ...]] = {
     "anthropic": (("account", "Claude account"), ("api_key", "API key")),
 }
-
-
-def auth_modes_for(slug: str) -> list[dict]:
-    """The catalog row's ``auth_modes``: ``[{id, label, needs_key}]``; empty = one implicit mode."""
-    return [{"id": mode, "label": label, "needs_key": needs_key}
-            for mode, label, needs_key in PROVIDER_AUTH_MODES.get(slug, ())]
 
 
 def provider_login_catalog() -> list[dict]:
@@ -170,7 +158,7 @@ def provider_login_catalog() -> list[dict]:
     catalog order first, then any override-only rows.
 
     Each row: ``{id, name, flows, key_var, models_dev_id, docs_url,
-    disconnect_command, model_picker, auth_modes, sign_in_required}``. NEVER a credential value — this block describes what
+    disconnect_command, model_picker, sign_in_required}``. NEVER a credential value — this block describes what
     CAN be connected, never what is stored.
     """
     from agent_runtime.providers.picker_policy import model_picker_policy_for
@@ -206,7 +194,6 @@ def provider_login_catalog() -> list[dict]:
                 "docs_url": (override or {}).get("docs_url") or docs_url or None,
                 "disconnect_command": disconnect_command_for(slug, flow),
                 "model_picker": model_picker_policy_for(slug),
-                "auth_modes": auth_modes_for(slug),
                 "sign_in_required": sign_in_required,
             }
         )

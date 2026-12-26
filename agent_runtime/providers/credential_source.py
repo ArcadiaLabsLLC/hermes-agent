@@ -428,8 +428,7 @@ def provider_source_set(provider: str, source: str) -> dict:
     Only a provider ``PROVIDER_CREDENTIAL_SOURCES`` declares, only a declared source, and only one
     with a credential stored — a choice of nothing would bench the family that works. Written on
     the bound provider home's ``config.yaml`` (where the credentials it chooses between live)
-    through the round-trip YAML writer; selects nothing else (not ``model.provider``: that is
-    :func:`provider_configure`). The answer is the fact the client re-reads, never a secret.
+    through the round-trip YAML writer; selects nothing else (not ``model.provider``). The answer is the fact the client re-reads, never a secret.
     """
     from utils import atomic_roundtrip_yaml_update
 

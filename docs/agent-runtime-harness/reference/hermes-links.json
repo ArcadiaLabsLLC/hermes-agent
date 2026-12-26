@@ -506,7 +506,6 @@
     "runtime.health",
     "runtime.persona.instance.set_model",
     "runtime.persona.set_model",
-    "runtime.provider.configure",
     "runtime.provider.credential.remove",
     "runtime.provider.dependency.install",
     "runtime.provider.env_token.remove",

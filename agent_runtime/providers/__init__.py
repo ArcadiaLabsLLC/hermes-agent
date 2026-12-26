@@ -198,7 +198,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "not_older_than_their_rows": "agent_runtime.providers.credentials",
     "provider_root_credential_file": "agent_runtime.providers.credentials",
     "provider_configuration": "agent_runtime.providers.configuration",
-    "provider_configure": "agent_runtime.providers.account",
     "provider_credential_file": "agent_runtime.providers.credentials",
     "provider_credential_remove": "agent_runtime.providers.account",
     "provider_dependency_report": "agent_runtime.providers.dependencies",

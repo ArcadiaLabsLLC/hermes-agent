@@ -46,7 +46,7 @@ class ProviderRefused(Refusal):
     answer for is ``4001``, any other (a state of the home, a failed operation) its spelling's ``4090``."""
 
     wire_codes = {**dict.fromkeys(
-        ("provider_unknown", "auth_mode_unsupported", "auth_mode_unknown", "base_url_invalid", "source_unsupported",
+        ("provider_unknown", "source_unsupported",
          "source_unknown", "no_key_var", "empty_secret", "api_key_control_character"), ERR_INVALID_PARAMS),
         **dict.fromkeys(("agent_unknown", "credential_unknown"), ERR_NOT_FOUND)}
 

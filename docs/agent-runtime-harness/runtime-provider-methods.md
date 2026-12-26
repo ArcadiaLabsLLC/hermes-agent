@@ -25,7 +25,6 @@ Every success result carries `contract: 1`, this family's own shape number.
 | `runtime.provider.signout` | console | `provider` | `hermes auth logout`; for Anthropic also Hermes's own grant file |
 | `runtime.provider.key.set` | console | `provider`, `key`; `label?` | `auth_noninteractive.py::set_key`, as `hermes harness auth set-key --stdin` |
 | `runtime.provider.env_token.remove` | console | `provider`, `variable` | upstream's `remove_provider_env_credential`, once per home whose `.env` sets it |
-| `runtime.provider.configure` | console | `provider`, `auth_mode`; `base_url?` | writes `model.provider`, `model.auth_mode` and a given `model.base_url` |
 | `runtime.provider.source.set` | console | `provider`, `source` | writes `providers.<provider>.credential_source`: which STORED credential turns spend |
 | `runtime.provider.dependency.install` | console | `provider` | installs the provider's one missing extra into this environment (`dependencies.py`) |
 | `runtime.provider.pack.activate` | console | `site_packages` (absolute) | takes in an unpacked engine pack without a restart: held, and checked file by file ([04](04-boot-and-lifecycle.md), `packs.py`) |
@@ -55,7 +54,6 @@ unknown.
 | `runtime.provider.signout` | the auth store and local files | 30 s |
 | `runtime.provider.env_token.remove` | a few `.env` rewrites and pool loads, one per home | 30 s |
 | `runtime.provider.key.set` | local writes; the first key of an install that names no default model also picks one, which can read a provider's catalog | 15 s |
-| `runtime.provider.configure` | up to three writes of one local file | 10 s |
 | `runtime.provider.source.set` | local reads and one write of one local file | 10 s |
 | `runtime.provider.signin.begin` | starts the thread and answers `starting` | 15 s |
 | `runtime.provider.list` | local files; with a Codex login its live model list (5 s per address, kept 5 minutes on disk); for a credential in cooldown upstream's throttled Codex quota probe | 30 s |
@@ -77,7 +75,7 @@ absent and named in `block_errors` by exception class; the rest still answers.
 - `health.state` is `healthy`, `auth_failed`, `rate_limited`, `exhausted` or `dead`. A key its provider refused (401/403)
   stays `auth_failed` until a turn has asked with it again; a limit that is over is no longer shown.
 - `catalog[]`: every provider that can be connected, `{id, name, flows, key_var, models_dev_id, docs_url,
-  disconnect_command, model_picker, auth_modes, sign_in_required, browser_login, browser_login_methods}`.
+  disconnect_command, model_picker, sign_in_required, browser_login, browser_login_methods}`.
   `sign_in_required` says whether a turn needs a stored credential; read it, never guess it from `flows` or `key_var`.
   It is false for `moa`, `custom`, a keyless local runtime and LM Studio (`login_catalog.py::sign_in_required_for`).
 - `credential_source`: null unless the provider declares a choice (`PROVIDER_CREDENTIAL_SOURCES`, today `anthropic`:
@@ -96,7 +94,8 @@ absent and named in `block_errors` by exception class; the rest still answers.
 ### Provider Connections
 
 `lanes[]` is the roster to show, each provider once: pools, then logins without a pool, then what the catalog alone
-names (`provider_lanes.py`). `claude-code` and `commandcode-anthropic` are never listed. Join `credentials[]`, health and
+names (`provider_lanes.py`). `claude-code` and `commandcode-anthropic` are never listed. Azure (`NOT_OFFERED`) is listed only
+while a key of it is saved or turns run on it, and takes no new key. Join `credentials[]`, health and
 catalog by `id`; `name` is for display. A lane carries
 
 - `readiness`: `ready`, `signed_in_unverified`, `no_models`, `quota_exhausted`, `auth_failed`, `not_connected`; and
@@ -105,7 +104,7 @@ catalog by `id`; `name` is for display. A lane carries
 - `issue` (`{state, message}` of the credential that blocks a turn, else null), `active` (turns run on it now),
   `origin` (`credentials`, `login`, `catalog`).
 - `kind` (`account`, `api_key`, `external`), `sign_in_methods` (flows for `signin.begin`), `accepts_key`,
-  `key_modes: [{id, label, needs_key}]`, `can_sign_out`, and `account_available`, null where no login status is read.
+  `can_sign_out`, and `account_available`, null where no login status is read.
 - `add_on`, null when nothing is missing, else `{kind: "sdk" | "pack", missing, extra, needed_when, installable,
   phase: "needed" | "unavailable", pack, size_bytes}`. The size comes from the `engine-packs.json` beside the bundle and
   only when it is of this very build; without it the pack is unavailable.
@@ -125,10 +124,6 @@ after them.
 
 **dependency.install** — `{contract, provider, extra, outcome, environment, restart_required}`. `outcome`: `installed` or
 `already_installed`. `environment`: `existing` (live now) or `new` (a new environment, `restart_required: true`).
-
-**configure** — `{contract, provider, auth_mode, base_url, needs_key, written: [key…]}`. It takes no key and selects the
-provider, because the mode is read only for the selected one. Only providers in `PROVIDER_AUTH_MODES` (`azure-foundry`:
-`api_key`, `entra_id`).
 
 **source.set** — `{contract, provider, source, effective, sources}`; a source with nothing stored is refused.
 
@@ -215,7 +210,6 @@ Eternia uses it any more and Connections does not list it, until a sign-in or ke
 | -32602 | `provider_disabled`, `provider_unsupported` (no sign-in driver), `flow_unsupported` (+`flows`) | `signin.begin` |
 | -32602 | `login_id_required`; `code_invalid` (absent, over 2048 characters, or with CR, LF or NUL) | `signin.*` |
 | -32602 | `key_invalid` (absent or over `max_chars`, 4096), `api_key_control_character`, `no_key_var` (no API-key variable: sign in instead) | `key.set` |
-| -32602 | `auth_mode_required`, `auth_mode_unsupported`, `auth_mode_unknown` (+`auth_modes`), `base_url_invalid` | `configure` |
 | -32602 | `source_required`, `source_unsupported`, `source_unknown` (+`sources`) | `source.set` |
 | -32602 | `catalog_ids_required`, `catalog_ids_invalid` (+`max_ids`) | `models` |
 | -32602 | `provider_unknown` | `refresh`, `signout`, `env_token.remove`, `reset`, `credential.remove` |
