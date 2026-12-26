@@ -7,7 +7,6 @@ each serve registers what closes its own (:func:`add_line_closer`); a process wi
 
 from __future__ import annotations
 
-import json
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from pathlib import Path
@@ -28,6 +27,7 @@ from .serve_gateway_auth import (
     write_pairing,
 )
 from .serve_gateway_auth.store import clean_name, read_devices, write_devices
+from .standing import unreadable_store
 
 __layer__ = "lanes"
 
@@ -87,24 +87,10 @@ def close_lines(store_root: Path | str, *, device_ids: Iterable[str] = (), insta
     return sum(closer(gone) for closer in tuple(_CLOSERS))
 
 
-def _unreadable(path: Path, key: str) -> bool:
-    """Whether *path* is there but does not read as this store. The lenient reads answer such a file as empty."""
-
-    try:
-        raw = path.read_bytes()
-    except FileNotFoundError:
-        return False
-    try:
-        payload = json.loads(raw.decode("utf-8-sig"))
-    except ValueError:
-        return True
-    return not isinstance(payload, dict) or not isinstance(payload.get(key, {}), dict)
-
-
 def _stores_refusal(store_root: Path | str) -> StoreRefusal | None:
     for path, key in ((device_store_path(store_root), "devices"), (peer_store_path(store_root), "peers")):
         # MUTATION: skip this and test_a_store_that_does_not_read_is_failed reads a removal of nothing.
-        if _unreadable(path, key):
+        if unreadable_store(path, key):
             return StoreRefusal(STORE_UNREADABLE, f"{path.name} is there and does not read")
     return None
 
