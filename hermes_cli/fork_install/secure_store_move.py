@@ -5,8 +5,9 @@ root. The steps, each on disk before the next: every plain key file is copied in
 through a store opened anew; the namespace says that the store keeps them (``namespace_manifest.KEPT_FILES``); each file
 is replaced by the note that names its copy. Stopped before the third step the files count and the copies are left to
 ``KeptFiles.drop_unused``; stopped after it a file that is still plain counts until :meth:`KeptFiles.settle` takes it in at the next
-start. While another service or a working session owner runs on the namespace nothing is begun; an idle owner is ended
-as an update ends it, and none starts until it is done.
+start. Then the copies Hermes made of them go under the store's ``set-aside``. While another service or a working
+session owner runs on the namespace nothing is begun; an idle owner is ended as an update ends it, and none starts until
+it is done.
 
 What happened is told to Eternia by ``kept_files.told``.
 """
@@ -52,12 +53,14 @@ def keep_the_key_files(nobody_else: Callable[[], AbstractContextManager[Any]], *
             finally:
                 for name in aside:
                     logger.warning("key files: %s was changed by another program; its content was put aside, the store's stays", name)
+            _put_copies_aside(kept.files())
             _clean_up(kept.files())
             return _kept.tell("system_store", set_aside=aside)
         if not config_switch(*_bind.SWITCH, default=install_is_bundled()):
             return _kept.tell("file")
         with nobody_else():
             _take_in(kept)
+        _put_copies_aside(kept.fresh())
         return _kept.tell("system_store")
     except _desktop.SecureStoreUnavailable:
         return _kept.tell("file", "no_store")
@@ -67,6 +70,15 @@ def keep_the_key_files(nobody_else: Callable[[], AbstractContextManager[Any]], *
         # The kind only: an error's own words may name what it was handed.
         logger.warning("key files: not taken into the store (%s)", type(exc).__name__)
         return _kept.tell("system_store" if kept.awake() else "file", "failed", aside)
+
+
+def _put_copies_aside(files: _kept.KeptFiles) -> None:
+    """Hermes' own copies of the key files. The keys themselves are kept already, so its failure is only logged."""
+    try:
+        for name in files.put_copies_aside():
+            logger.warning("key files: the copy %s could not be put aside and stays; the next start tries again", name)
+    except (HostStoreError, OSError) as exc:
+        logger.warning("key files: the copies were not looked through (%s)", type(exc).__name__)
 
 
 def _clean_up(files: _kept.KeptFiles) -> None:

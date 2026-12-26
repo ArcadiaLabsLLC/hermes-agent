@@ -15,11 +15,14 @@ agent service takes it in. Lines added below the note of an ``.env`` are newer t
 A content no file names is deleted at once only where the person removed it here (:meth:`delete`, :meth:`removing`, a write that takes a key out).
 Every other one waits: :meth:`drop_unused` writes down when it first saw it unused and deletes it at a later start of the
 agent service, 30 days after that. A look that could not see everything deletes nothing.
+
+What Hermes copied beside a key file (:meth:`copies`) goes under ``set-aside`` too: :meth:`put_copies_aside`.
 """
 
 from __future__ import annotations
 
 import contextlib
+import hashlib
 import json
 import logging
 import os
@@ -46,6 +49,11 @@ CHECK, CHECK_VALUE = "check", b"hermes"
 HOME_FILES = ("auth.json", ".env", ".anthropic_oauth.json", "webhook_subscriptions.json")
 HOME_FOLDERS = ("mcp-tokens", "pairing", "platforms/pairing")
 SHARED_FILE = "shared/nous_auth.json"
+#: Copies Hermes makes in a home, each with the file it was made of (``post_update._backup_path``, ``auth._load_auth_store``);
+#: a file of any other name is the person's own and stays.
+HOME_COPIES = ((re.compile(r"\.env\.bak-\d{8}T\d{6}Z(\.\d+)?"), ".env"), (re.compile(r"auth\.json\.corrupt"), "auth.json"))
+#: And beside a tool server's registration (``tools/mcp/auth/storage.py``).
+SERVER_FOLDER, SERVER_COPY, COPY_END = "mcp-tokens", ".client.json.bak", ".bak"
 #: Where the profile of a removed or half-made agent is put away, never erased (``agent_lifecycle``): ``<id>/profile``.
 RETIRED = ".retired-independent-agents"
 #: How long a content stays that no file names: its file may be away for a moment, or in a place not looked at.
@@ -345,6 +353,40 @@ class KeptFiles:
             else:
                 path.unlink(missing_ok=True)
 
+    def copies(self) -> Iterator[tuple[Path, Path]]:
+        """Every copy Hermes made of a key file, and the path of that file. A link is not one."""
+        for home in self.homes():
+            for found in _entries_of(home):
+                source = next((name for shape, name in HOME_COPIES if shape.fullmatch(found.name)), None)
+                if source and found.is_file(follow_symlinks=False):
+                    yield Path(found.path), home / source
+            for found in _entries_of(home / SERVER_FOLDER):
+                if found.name.endswith(SERVER_COPY) and found.is_file(follow_symlinks=False):
+                    yield Path(found.path), Path(found.path.removesuffix(COPY_END))
+
+    def put_copies_aside(self) -> list[str]:
+        """The agent service's, once at its start. Returns the names, relative to the root, of the copies that stay
+        because they could not be read, were not given back by the store, or could not be removed; the next start tries again."""
+        stay: list[str] = []
+        for path, source in self.copies():
+            path = canonical_path(path)
+            if not path.is_relative_to(self.root):
+                continue
+            try:
+                if (raw := _bytes(path)) is None:
+                    continue
+                ref, added = parse(source, raw)
+                if holds_nothing(source, raw if ref is None else added):
+                    continue  # a copied note
+                # By its content, so that a copy that cannot be removed is held once, not once a start.
+                self._put_aside(path, raw, f"copies/{hashlib.sha256(raw).hexdigest()}")
+                if _bytes(path) != raw:
+                    raise HostStoreError("written since it was read")
+                path.unlink()
+            except (HostStoreError, OSError):
+                stay.append(path.relative_to(self.root).as_posix())
+        return stay
+
     def take_in(self, path: Path, raw: bytes) -> None:
         """Copy, read the copy back, and only then replace the file."""
         ref = self.keep_content(raw)
@@ -352,8 +394,9 @@ class KeptFiles:
             raise HostStoreError(f"the system store did not give back what was kept for {path.name}; the file stays")
         self.put_note(path, ref)
 
-    def _put_aside(self, path: Path, raw: bytes) -> None:
-        name = f"{time.strftime('%Y%m%dT%H%M%S', time.gmtime())}/{uuid.uuid4().hex[:8]}/{path.relative_to(self.root).as_posix()}"
+    def _put_aside(self, path: Path, raw: bytes, under: Optional[str] = None) -> None:
+        under = under or f"{time.strftime('%Y%m%dT%H%M%S', time.gmtime())}/{uuid.uuid4().hex[:8]}"
+        name = f"{under}/{path.relative_to(self.root).as_posix()}"
         self.set_aside.write(name, raw)
         if self.set_aside.read(name) != raw:
             raise HostStoreError(f"the system store did not give back what was put aside for {path.name}; the file stays")

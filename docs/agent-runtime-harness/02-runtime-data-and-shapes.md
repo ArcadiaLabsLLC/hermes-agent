@@ -109,6 +109,8 @@ Eternia editions open the same namespaces folder. How a process picks its namesp
   stays at its path as a note naming its content under `secure-store/`. Read and write it through
   `agent_runtime.secret_files` (`secret_files.view`), never by opening it; to exist, to have a time, to be copied, renamed
   and deleted needs no such care. `agent_runtime/secret_files/host_store/kept_files.py` says how.
+  Copies Hermes makes beside them (`.env.bak-<time>`, `auth.json.corrupt`, `<server>.client.json.bak`) go under
+  `secure-store/set-aside` at the agent service's start.
 - With `secure_store: true` every edition uses the OS secure store, whatever its own `auth.os_secure_store` says.
   Binding it moves the plaintext sign-in files away, so an edition that read files would appear signed out.
 - The socket owner's record and every `serve_instances` row carry `namespace` and `install {base_root, edition}`

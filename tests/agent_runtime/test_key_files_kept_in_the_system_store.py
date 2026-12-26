@@ -537,6 +537,78 @@ def test_a_store_of_another_windows_user_ends_the_start_and_only_starting_over_g
     assert secret_files.read_bytes(root / "auth.json") == files()["auth.json"]
 
 
+def copied(root: Path) -> dict[str, bytes]:
+    """The copies Hermes' own code makes of three key files, made by that code."""
+    from hermes_cli import auth
+    from hermes_cli.post_update import _backup_existing
+
+    base = root / "profiles/base"
+    env = _backup_existing([base / ".env"])[base / ".env"]
+    broken = f'{{"providers": "{WORD}broken'.encode()
+    (root / "profiles/neko/auth.json").write_bytes(broken)
+    auth._load_auth_store(root / "profiles/neko/auth.json")
+    client = json.dumps({"client_id": "c", "client_secret": WORD + "client"}).encode()
+    (base / "mcp-tokens/srv.client.json").write_bytes(client)
+    assert HermesTokenStorage("srv").poison_client_registration()
+    return {env.relative_to(root).as_posix(): files()["profiles/base/.env"], "profiles/neko/auth.json.corrupt": broken,
+            "profiles/base/mcp-tokens/srv.client.json.bak": client}
+
+
+def aside_of(root: Path, name: str, held: bytes) -> bytes | None:
+    store = bind.KeptInStore(root, root / "namespace.json").files().set_aside
+    return store.read(f"copies/{hashlib.sha256(held).hexdigest()}/{name}")
+
+
+def test_the_copies_hermes_made_go_into_the_store_too(root, caplog):
+    """MUTATION: drop ``_put_copies_aside`` after ``_take_in`` or after ``settle`` and this reddens."""
+    copies = copied(root)
+    own = root / "profiles/base/.env.bak-before-my-change"
+    own.write_bytes(b"THE_PERSONS=own copy\n")
+    assert set(copies) <= set(leaks(root))
+    assert start() == {"place": "system_store", "reason": None, "set_aside": []}
+    assert leaks(root) == [] and {name: aside_of(root, name, held) for name, held in copies.items()} == copies
+    assert own.read_bytes() == b"THE_PERSONS=own copy\n" and read(root) == files()
+
+    late, held = root / "profiles/neko/.env.bak-20260101T000000Z.2", f"GROQ_API_KEY={WORD}late\n".encode()
+    late.write_bytes(held)
+    note = root / "profiles/neko/.env.bak-20260102T000000Z"
+    note.write_bytes((root / "profiles/neko/.env").read_bytes())  # a copy made since holds no key
+    assert start()["set_aside"] == [] and not late.exists() and note.exists() and leaks(root) == []
+    assert aside_of(root, "profiles/neko/.env.bak-20260101T000000Z.2", held) == held and WORD not in caplog.text
+
+
+@pytest.mark.parametrize("fault", ["unread", "not given back", "written since", "not removed"])
+def test_a_copy_that_is_not_safely_in_the_store_stays_and_is_said(root, monkeypatch, caplog, fault):
+    start()
+    copy, held = root / "profiles/neko/auth.json.corrupt", f"{{{WORD}broken".encode()
+    copy.write_bytes(held)
+    looked, real, reads = kept_files._bytes, desktop.DpapiHostSecureStore.read, [0]
+
+    def look(path):
+        if path != copy:
+            return looked(path)
+        reads[0] += 1
+        if fault == "unread":
+            raise PermissionError("made up")
+        return looked(path) + (b"more" if fault == "written since" and reads[0] % 2 == 0 else b"")
+
+    monkeypatch.setattr(kept_files, "_bytes", look)
+    if fault == "not given back":
+        monkeypatch.setattr(desktop.DpapiHostSecureStore, "read",
+                            lambda self, slot: b"else" if slot.startswith("copies/") else real(self, slot))
+    if fault == "not removed":
+        unlink = Path.unlink
+
+        def held_open(self, missing_ok=False):
+            if self == copy:
+                raise PermissionError("made up")
+            unlink(self, missing_ok=missing_ok)
+
+        monkeypatch.setattr(Path, "unlink", held_open)
+    assert start()["place"] == "system_store" and start()["place"] == "system_store"
+    assert copy.read_bytes() == held and "auth.json.corrupt" in caplog.text and WORD not in caplog.text
+
+
 @pytest.mark.skipif(os.name == "nt", reason="the same on Windows is every other test here")
 def test_elsewhere_than_windows_nothing_changes(root, monkeypatch):
     monkeypatch.setattr(bind, "windows_namespace", HERE)
