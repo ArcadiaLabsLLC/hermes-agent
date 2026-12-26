@@ -57,7 +57,7 @@ from __future__ import annotations
 
 import logging
 import threading
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from typing import Any
@@ -83,6 +83,8 @@ DEFAULT_MAX_PARALLEL = 4
 ABANDON_AFTER = timedelta(minutes=15)
 #: Counting a catch-up walks the schedule slot by slot; a once-a-minute schedule off for a month stops here.
 MAX_COUNTED_SLOTS = 1000
+#: Why the scheduler paused a schedule by itself, as its ``last_result`` says it.
+DEVICE_REMOVED = "the device that set it was removed"
 #: The send-queue origin key a scheduled fire carries (the ``scheduled_turn`` lane reads it).
 ORIGIN_KEY = SCHEDULE_ORIGIN_KEY
 _ONE_SHOT = frozenset({TriggerKind.AT, TriggerKind.WHEN_IDLE})
@@ -202,6 +204,8 @@ class ServeTickScheduler:
         self._machine = machine
         self._max_parallel = None if max_parallel is None else max(0, int(max_parallel))
         self._clock = clock
+        #: The paired device this view acts for, when one asks (``schedule_ops.execute``).
+        self.device: Mapping[str, str] | None = None
         self._lock = threading.Lock()
         self._fires: dict[type, Callable[[ScheduleRecord, Any, str, dict[str, Any]], dict[str, Any]]] = {
             PersonaPrompt: self._fire_prompt, RunAssignment: self._fire_assignment,
@@ -234,7 +238,7 @@ class ServeTickScheduler:
                 existing = ScheduleRecord(key, trigger, action, _NEXT_FIRE[trigger.kind](trigger, now), now,
                                           owner_machine=self._machine(), armed_by=armed_by,
                                           ends_after_fires=ends[0], ends_until=ends[1], skip_while_running=skip,
-                                          fires=existing.fires if replaced else 0)
+                                          fires=existing.fires if replaced else 0, device=self.device)
                 schedule_store.save(existing)
                 joined = False
             else:
@@ -265,6 +269,9 @@ class ServeTickScheduler:
                 changes: dict[str, Any] = {"enabled": enabled, "held_since": None, "idle_ticks": 0}
                 if enabled:
                     now = self._clock()
+                    changes["device"] = self.device
+                    if (schedule_store.last_result(key) or {}).get("verdict") == schedule_store.PAUSED:
+                        schedule_store.clear_result(key)
                     # MUTATION: keep the stored next_fire and test_serve_tick_scheduler's "resume counts
                     # from now" reddens (the paused fires all run at once).
                     changes["next_fire"] = _NEXT_FIRE[record.trigger.kind](record.trigger, now)
@@ -300,6 +307,10 @@ class ServeTickScheduler:
             due: list[ScheduleRecord] = []
             for record in schedule_store.load_all():
                 if not record.enabled or record.owner_machine != mine:
+                    continue
+                # MUTATION: skip this and test_a_removed_devices_schedule_pauses fires on.
+                if record.device and self._device_is_gone(record.device):
+                    out.append(self._pause_for_its_device(record, now))
                     continue
                 if self._ended(record, record.next_fire, now):
                     out.append(self._end(record))
@@ -368,6 +379,18 @@ class ServeTickScheduler:
         if record.ends_after_fires is not None and record.fires >= record.ends_after_fires:
             return True
         return record.ends_until is not None and (next_fire or now) > record.ends_until
+
+    @staticmethod
+    def _device_is_gone(device: Mapping[str, str]) -> bool:
+        from agent_runtime.devices import noted_device_is_gone, peer_store_root
+
+        return noted_device_is_gone(peer_store_root(), device)
+
+    @staticmethod
+    def _pause_for_its_device(record: ScheduleRecord, now: datetime) -> dict[str, Any]:
+        schedule_store.save(record.evolve(enabled=False, held_since=None, idle_ticks=0))
+        schedule_store.write_result(record.key, schedule_store.PAUSED, at=now, detail=DEVICE_REMOVED)
+        return receipts.emit("schedule.pause", key=record.key, next_fire=record.next_fire, reason="device_removed")
 
     @staticmethod
     def _end(record: ScheduleRecord) -> dict[str, Any]:

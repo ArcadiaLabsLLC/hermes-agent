@@ -184,6 +184,8 @@ _LAZY_EXPORTS: dict[str, str] = {
     "keep_what_a_removed_device_left_waiting": "agent_runtime.devices.left_waiting",
     "credential_stands": "agent_runtime.devices.standing",
     "current_device": "agent_runtime.devices.standing",
+    "device_note": "agent_runtime.devices.standing",
+    "noted_device_is_gone": "agent_runtime.devices.standing",
     "remove_device": "agent_runtime.devices.removal",
     "gateway_dial_target": "agent_runtime.devices.gateway_verbs.refusals",
     "gateway_install_and_certificate": "agent_runtime.devices.gateway_verbs.refusals",

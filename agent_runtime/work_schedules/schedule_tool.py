@@ -82,7 +82,7 @@ def _root_is_readable(args: dict[str, Any], session_id: Any) -> bool:
 
 def handle_schedule_manage(args: dict[str, Any], **kwargs: Any) -> str:
     from agent_runtime.chat_turn import turn_requester
-    from agent_runtime.devices import turn_is_on_own_account
+    from agent_runtime.devices import device_note, peer_store_root, turn_is_on_own_account
     from agent_runtime.work import accounts_own_refusal
     from agent_runtime.work_schedules.schedule_ops import execute
 
@@ -94,13 +94,15 @@ def handle_schedule_manage(args: dict[str, Any], **kwargs: Any) -> str:
         params["ends"] = args.get("ends")
         params["skip_while_running"] = args.get("skip_while_running")
     who = f"tool:schedule_manage:{kwargs.get('task_id') or '-'}"
+    asker = turn_requester()
     try:
         # MUTATION: skip this and test_what_is_the_accounts_own's agent lists them for another account's phone.
-        if not turn_is_on_own_account(turn_requester()):
+        if not turn_is_on_own_account(asker):
             raise accounts_own_refusal()
         # MUTATION: skip this and test_an_agent_uses_the_schedules_for_its_own_account_alone arms one on a chat that is not there.
         if op == "arm" and not _root_is_readable(args, kwargs.get("session_id")):
             raise WorkRefused(Reason.SCHEDULE_INVALID, "trigger.root names no saved chat that you can read")
-        return json.dumps(execute(op, params, armed_by=who), default=str)
+        device = device_note(peer_store_root(), asker.device_id) if asker is not None and asker.device_id else None
+        return json.dumps(execute(op, params, armed_by=who, device=device), default=str)
     except WorkRefused as refusal:
         return json.dumps({"error": refusal.reason.value, "detail": refusal.detail})

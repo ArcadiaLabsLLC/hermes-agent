@@ -11,8 +11,9 @@ queue note; otherwise the scheduler binds it from the board when creating the re
 
 ``arm`` also takes ``ends`` (``{after_fires: <int >= 1> | null, until: <aware ISO time> | null}``) and
 ``skip_while_running`` (default true for a ``run_task``). ``pause`` / ``resume`` take ``key`` and answer
-``{schedule}``; a key nothing is armed under refuses ``schedule_not_found``. Every answered record is
-``schedule_store.record_wire``: the stored record plus ``last_result``
+``{schedule}``; a key nothing is armed under refuses ``schedule_not_found``. A schedule a paired device armed or
+resumed carries ``device`` and is paused once that device is removed; whoever resumes it, it is theirs. Every answered
+record is ``schedule_store.record_wire``: the stored record plus ``last_result``
 (``RT-SCHEDULE-PAUSE-END-AND-LAST-RESULT``).
 
 ``list`` answers ``supports`` beside ``schedules``: the words (:data:`SUPPORTS`) a client waits for before it
@@ -100,8 +101,12 @@ OPS: dict[str, Callable[[ServeTickScheduler, Mapping[str, Any], str], dict[str, 
 
 
 def execute(op: str, params: Mapping[str, Any] | None, *, armed_by: str,
-            scheduler: ServeTickScheduler | None = None) -> dict[str, Any]:
+            scheduler: ServeTickScheduler | None = None, device: Mapping[str, str] | None = None) -> dict[str, Any]:
+    """``device`` (``devices.device_note``): the paired device that asks, whose the schedule it arms or resumes is."""
+
     verb = OPS.get(op)
     if verb is None:
         raise WorkRefused(Reason.INVALID, f"unknown schedule verb {op!r}")
-    return verb(scheduler or ServeTickScheduler(), dict(params or {}), armed_by)
+    scheduler = scheduler or ServeTickScheduler()
+    scheduler.device = device
+    return verb(scheduler, dict(params or {}), armed_by)

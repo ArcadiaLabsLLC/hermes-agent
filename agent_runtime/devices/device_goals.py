@@ -40,9 +40,10 @@ def note_a_devices_goal(device_id: str, state: Any) -> None:
 
     from .gateway_targets import peer_store_root
     from .serve_gateway_auth import store_lock
+    from .standing import device_note
 
     with store_lock(peer_store_root()):
-        noted = {**read_json_object(_path()), _round(state): device_id}
+        noted = {**read_json_object(_path()), _round(state): device_note(peer_store_root(), device_id)}
         newest = sorted(noted.items(), key=lambda kept: float(kept[0].partition(":")[0]))[-_KEPT:]
         write_secure_json(_path(), dict(newest))
 
@@ -51,10 +52,10 @@ def _its_device_is_gone(state: Any) -> bool:
     from agent_runtime.secret_files import read_json_object
 
     from .gateway_targets import peer_store_root
-    from .standing import credential_stands
+    from .standing import noted_device_is_gone
 
-    device_id = read_json_object(_path()).get(_round(state))
-    return device_id is not None and not credential_stands(peer_store_root(), device_id=str(device_id))
+    note = read_json_object(_path()).get(_round(state))
+    return isinstance(note, dict) and noted_device_is_gone(peer_store_root(), note)
 
 
 def pause_goals_of_removed_devices() -> None:
