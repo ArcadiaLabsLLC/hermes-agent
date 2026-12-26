@@ -325,6 +325,7 @@
     "runtime.realm.rights.set",
     "runtime.realm.set_default",
     "runtime.realm.skills.list",
+    "runtime.realm.skills.put_back",
     "runtime.realm.skills.settle",
     "runtime.realm.skills.share",
     "runtime.realm.skills.sync",
@@ -1115,6 +1116,15 @@
       "realm_id",
       "workspace_id"
     ],
+    "runtime.realm.skills.put_back": [
+      "archived_to",
+      "dry_run",
+      "expected_binding",
+      "expected_kept_revision",
+      "install_id",
+      "realm_id",
+      "workspace_id"
+    ],
     "runtime.realm.skills.settle": [
       "choice",
       "dry_run",
@@ -1695,6 +1705,14 @@
       "reason"
     ],
     "runtime.realm.skills.list": [
+      "expected_binding",
+      "install_id",
+      "realm_id",
+      "workspace_id"
+    ],
+    "runtime.realm.skills.put_back": [
+      "archived_to",
+      "dry_run",
       "expected_binding",
       "install_id",
       "realm_id",

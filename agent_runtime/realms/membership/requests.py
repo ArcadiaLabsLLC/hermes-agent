@@ -113,7 +113,7 @@ def _transfer(name, scope, p, credential):
 
 
 def _realm_operation(name, scope, p, credential, caller, authority):
-    from .realm_sharing import settle_own, skills, sync_link
+    from .realm_sharing import put_back, settle_own, skills, sync_link
 
     handlers = {
         "sync.history": lambda: scope.result() | realm_sync_history(
@@ -126,6 +126,7 @@ def _realm_operation(name, scope, p, credential, caller, authority):
         "skills.share": lambda: skills(name, scope, p, credential),
         "skills.sync": lambda: sync_link(scope, p, credential),
         "skills.settle": lambda: settle_own(scope, p),
+        "skills.put_back": lambda: put_back(scope, p),
     }
     if name in {"sync.publish", "sync.pull", "sync.revert"}:
         return _transfer(name, scope, p, credential)

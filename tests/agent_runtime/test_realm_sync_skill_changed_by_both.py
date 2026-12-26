@@ -113,3 +113,35 @@ def test_what_a_refused_publish_had_committed_is_archived_only_where_its_words_g
     assert [_lines(_folder(name))[0] for name in ("new", "edited", "joined")] == ["alice"] * 3
     assert _lines(_folder("joined"))[-1] == "bob"
     assert dict(_kept(pulled)[1:]) == {"new": ["bob"], "edited": ["bob", *LINES[1:]]}
+
+
+def test_a_version_that_gave_way_is_put_back(shared):
+    """KILLING MUTATIONS: write without comparing -> what nobody was shown is replaced; keep the row -> it is told
+    again; take any path -> a folder no row names lands in the realm; note nothing -> an agent's change is asked about."""
+    from tests.agent_runtime.realm_reviews import call, reviewed
+
+    shared.be("alice")
+    _write("edited", "alice")
+    _delete("dropped")
+    _publish()
+    shared.be("bob")
+    _write("edited", "bob")
+    _write("dropped", "bob too")
+    rows = {row["skill"]: row["archived_to"] for row in pull_realm_sync(REALM)["kept_skills"]}
+
+    def ready(archived_to):
+        return reviewed("runtime.realm.skills.put_back", {"realm_id": REALM, "archived_to": archived_to})
+
+    stale = ready(rows["edited"])
+    _write("edited", "alice", "since")
+    assert call("skills.put_back", **stale)["error"]["data"]["reason"] == "row_changed"
+    assert call("skills.put_back", **ready("../skills"))["error"]["data"]["reason"] == "skill_not_found"
+
+    replaced = call("skills.put_back", **ready(rows["edited"]))["result"]["archived_to"]
+    assert call("skills.put_back", **ready(rows["dropped"]))["result"]["archived_to"] is None
+    assert (_lines(_folder("edited")), _lines(_folder("dropped"))) == (["bob"], ["bob too"])
+    assert _lines(get_shared_skills_dir() / replaced) == ["alice", "since"]
+    status = realm_sync_status(REALM)
+    assert status["unpublished_changes"] is True
+    assert not {"edited", "dropped"} & {row["skill"] for row in status["agent_skills"]}
+    assert not {rows["edited"], rows["dropped"]} & {row["archived_to"] for row in status["kept_skills"]}

@@ -182,11 +182,21 @@ def runtime_realm_skills_sync(rid, params, context=None):
 def runtime_realm_skills_settle(rid, params, context=None):
     """The person's own skill takes what the realm's copy of it holds (``choice`` ``realm``), or keeps its own
     (``mine``): previewed with the difference (``dry_run``), then pressed."""
+    return _on_this_machine(rid, params, context, "skills.settle")
+
+
+@method("runtime.realm.skills.put_back", tier=TIER_CONSOLE, takes_client_scope=False)
+def runtime_realm_skills_put_back(rid, params, context=None):
+    """The person's version of a skill that gave way to the realm's stands where it stood again: previewed with the
+    difference (``dry_run``), then pressed."""
+    return _on_this_machine(rid, params, context, "skills.put_back")
+
+
+def _on_this_machine(rid, params, context, name):
     from agent_runtime.serve_methods import defer_or_inline
     from .realm import _request
 
-    return defer_or_inline(rid, "runtime.realm.skills.settle", context,
-                           lambda: ok(rid, _request("skills.settle", params, context=context)))
+    return defer_or_inline(rid, "runtime.realm." + name, context, lambda: ok(rid, _request(name, params, context=context)))
 
 
 def _unreadable_origin(rid, params, context, name):

@@ -418,6 +418,7 @@
     "runtime.harness.skills.sync",
     "runtime.persona.set_skills",
     "runtime.realm.skills.list",
+    "runtime.realm.skills.put_back",
     "runtime.realm.skills.settle",
     "runtime.realm.skills.share",
     "runtime.realm.skills.sync",

@@ -6,8 +6,9 @@ from agent_runtime.realms.membership.skill_share import (
     as_published, realm_folder_skills, share_skill_into_realm, skill_share_plan,
 )
 from agent_runtime.realms.membership.skill_links import (
-    keep_own, link_sides, own_link_sides, replace_linked, take_into_own,
+    folder_difference, keep_own, link_sides, own_link_sides, replace_linked, take_into_own,
 )
+from agent_runtime.realms.membership.kept_versions import kept_version, put_kept_back
 from agent_runtime.vocabulary import SkillPointerError, parse_skill_pointer, skill_pointer_row
 from agent_runtime.realm_git import compare, digest, seal, tips, tree_digest
 from agent_runtime.realm_sync import transaction
@@ -76,6 +77,23 @@ def settle_own(scope, p):
         keep_own(sides)
         return dict(result, archived_to=None)
     return dict(result, archived_to=take_into_own(sides, _as_shown, *trees))
+
+
+def put_back(scope, p):
+    """The person's version of a skill that gave way to the realm's (a row of ``kept_skills``, by its ``archived_to``)
+    stands where it stood; what stands there now goes to the archive. Previewed, and refused once either moved."""
+    kept = kept_version(scope.realm, text(p, "archived_to"))
+    trees = tree_digest(kept.folder), tree_digest(kept.target)
+    revision = seal("kept", scope.key, kept.archived_to, str(kept.target), *trees)
+    result = scope.result() | {"skill": kept.place, "own": kept.own, "dry_run": p["dry_run"],
+                               **folder_difference(kept.target, kept.folder, trees[1], trees[0])}
+    if p["dry_run"]:
+        if "expected_kept_revision" in p:
+            invalid("expected_kept_revision")
+        return dict(result, kept_revision=revision)
+    # MUTATION: skip this and test_a_version_that_gave_way_is_put_back replaces what nobody was shown.
+    compare(p.get("expected_kept_revision"), revision, "row_changed")
+    return dict(result, archived_to=put_kept_back(kept, _as_shown, *trees))
 
 
 def skills(name, scope, p, credential):

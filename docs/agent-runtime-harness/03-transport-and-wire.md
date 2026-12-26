@@ -907,7 +907,14 @@ sends your text into the realm's copy.
 `realm_id` the realm whose copy differs. Preview (`files`, `diff`: what taking the copy changes in yours;
 `link_revision`), then `dry_run: false` with `expected_link_revision` and `choice`. `realm`: yours takes the copy's text,
 and `archived_to` says where the old one went. `mine`: both stay, and the link reads `origin_changed` until the copy
-changes again. No right to publish is asked, since nothing in the realm changes.
+changes again. No right to publish is asked, since nothing in the realm changes. What `realm` replaced is a row of the
+status' `kept_skills` too, with `own: true`.
+
+`runtime.realm.skills.put_back` (this machine's own Eternia alone) puts such a version back, or one a pull moved to the
+archive: `archived_to` as the row names it. Preview (`skill`, `own`, `files`, `diff`, `kept_revision`), then
+`dry_run: false` with `expected_kept_revision`. In a realm it is your own unpublished change again. What stood there goes
+to the archive (`archived_to` of the answer; null where the skill was gone), and the row is told no more.
+`skill_not_found` for a path no row names, `row_changed` once either moved.
 
 ### Workspace slot methods
 

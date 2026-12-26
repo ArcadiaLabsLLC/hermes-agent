@@ -29,7 +29,8 @@ from agent_runtime.vocabulary import SkillPointer, SkillPointerError, parse_skil
 
 __layer__ = "stores"
 __all__ = [
-    "LinkSides", "LinkState", "keep_own", "link_sides", "linked_skills", "own_link_sides", "replace_linked", "take_into_own"]
+    "LinkSides", "LinkState", "folder_difference", "keep_own", "link_sides", "linked_skills", "own_link_sides", "replace_linked",
+    "swap_and_keep", "take_into_own"]
 
 
 class LinkState(StrEnum):
@@ -112,10 +113,15 @@ class LinkSides:
     origin: SkillPointer
 
     def difference(self, source: list, target: list) -> dict[str, Any]:
-        """``{files, diff}``: what the written side changes by, from both folders' ``tree_digest``."""
-        new, old = dict(source), dict(target)
-        paths = [path for path in sorted(new.keys() | old.keys()) if new.get(path) != old.get(path)]
-        return {"files": len(paths), "diff": shown_diff(changed_files(self.target, self.source, paths))}
+        """What the written side changes by, from both folders' ``tree_digest``."""
+        return folder_difference(self.target, self.source, target, source)
+
+
+def folder_difference(old: Path, new: Path, old_tree: list | None, new_tree: list) -> dict[str, Any]:
+    """``{files, diff}`` of the folder ``old`` going to what ``new`` holds."""
+    before, after = dict(old_tree or ()), dict(new_tree)
+    paths = [path for path in sorted(before.keys() | after.keys()) if before.get(path) != after.get(path)]
+    return {"files": len(paths), "diff": shown_diff(changed_files(old, new, paths))}
 
 
 def _is_link(copy: SkillPointer, origin: SkillPointer) -> bool:
@@ -179,21 +185,33 @@ def replace_linked(sides: LinkSides, verify: Callable, source_tree: list, target
 
 
 def take_into_own(sides: LinkSides, verify: Callable, source_tree: list, target_tree: list) -> str:
-    """The person's own skill holds what the realm's copy holds. Answers where the archive keeps what it held before."""
+    """The person's own skill holds what the realm's copy holds. Answers where the archive keeps what it held before,
+    which is told with what pulls replaced (``realm_sync.kept_skills``) and can be put back as they can."""
+    from agent_runtime.realm_sync import tell_kept
+
+    skills, content = skill_pointer_folder(sides.held), skill_folder_content(sides.source)
+    place = sides.target.relative_to(skills).as_posix()
+    kept = swap_and_keep(skills, place, sides.source, verify, source_tree, target_tree)
+    note_skill_origin(sides.copy.realm_id or "", sides.copy.skill, sides.origin, content)
+    tell_kept(sides.copy.realm_id or "", place, kept, own=True)
+    return kept
+
+
+def swap_and_keep(skills: Path, place: str, source: Path, verify: Callable, source_tree: list, target_tree: list) -> str:
+    """The skill at ``place`` in the folder ``skills`` holds what ``source`` holds; what it held goes to the archive,
+    where the answer says."""
     from agent_runtime.realm_sync import swap_skill_folder
     from agent_runtime.skills import keep_skill
 
-    skills, content, kept = skill_pointer_folder(sides.held), skill_folder_content(sides.source), []
+    kept = []
 
     def archive(folder: Path) -> None:
         verify(folder, target_tree)
         with tempfile.TemporaryDirectory(prefix="own-skill-") as tmp:  # a copy: the folder comes back when the swap fails
             # MUTATION: archive nothing and test_the_realms_changed_copy_is_taken_or_not finds the replaced words nowhere.
-            kept.append(keep_skill(Path(shutil.copytree(folder, Path(tmp, "skill"), symlinks=True)), sides.held.skill))
+            kept.append(keep_skill(Path(shutil.copytree(folder, Path(tmp, "skill"), symlinks=True)), place))
 
-    swap_skill_folder(skills, sides.target.relative_to(skills).as_posix(), sides.source,
-                      verify_new=lambda folder: verify(folder, source_tree), verify_old=archive)
-    note_skill_origin(sides.copy.realm_id or "", sides.copy.skill, sides.origin, content)
+    swap_skill_folder(skills, place, source, verify_new=lambda folder: verify(folder, source_tree), verify_old=archive)
     return kept[0]
 
 

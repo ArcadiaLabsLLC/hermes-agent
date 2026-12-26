@@ -119,7 +119,7 @@ def skill_share_plan(pointer: SkillPointer, realm_id: str):
 
 
 @contextmanager
-def _staged_package(source, destination, verify):
+def staged_package(source, destination, verify):
     """The copy stands under its name only once it is verified, and goes again when what follows fails."""
     destination.parent.mkdir(parents=True, exist_ok=True)
     directory = Path(tempfile.mkdtemp(dir=destination.parent, prefix=".sharing-"))
@@ -169,7 +169,7 @@ def share_skill_into_realm(pointer: SkillPointer, realm_id: str, *, repoint: Cal
     copy stands."""
     source, destination, new = skill_share_plan(pointer, realm_id)
     persons = pointer.realm_id is None or holds_the_persons_text(pointer, source)
-    with _staged_package(source, destination, verify):
+    with staged_package(source, destination, verify):
         content = skill_folder_content(destination)
         repoint()
     # MUTATION: note it as the person's whatever it was and test_an_agents_unpublished_change_is_not_published_by_a_copy
@@ -180,4 +180,4 @@ def share_skill_into_realm(pointer: SkillPointer, realm_id: str, *, repoint: Cal
     return new
 
 
-__all__ = ["as_published", "holds_the_persons_text", "package_to_share", "realm_folder_skills", "repointed_skill_list", "share_skill_into_realm", "skill_share_plan"]
+__all__ = ["as_published", "holds_the_persons_text", "package_to_share", "realm_folder_skills", "repointed_skill_list", "share_skill_into_realm", "skill_share_plan", "staged_package"]

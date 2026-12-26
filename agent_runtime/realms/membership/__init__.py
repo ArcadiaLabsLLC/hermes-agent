@@ -11,6 +11,7 @@ into one (creating, archiving and the default realm are workspace-admin's).
 - ``skill_share.py``: a realm's folder skills, and sharing a skill into a realm: a linked copy; the skill it came from
   stays.
 - ``skill_links.py``: the skills a realm holds as copies of another realm's, and how far each moved from its origin.
+- ``kept_versions.py``: puts a version of the person's that gave way to the realm's back where it stood.
 - ``skill_repoint.py``: whose skill lists name the realm's copy once a skill is shared, and the person's own again once the
   realm is left.
 - ``realm_params.py``: the keys each ``runtime.realm.*`` request accepts, the one table the request check and the serve

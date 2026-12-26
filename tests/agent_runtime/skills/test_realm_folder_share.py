@@ -442,6 +442,7 @@ def test_a_sync_cut_off_between_its_renames_loses_no_skill(linked, monkeypatch):
 def test_the_realms_changed_copy_is_taken_or_not(tmp_path):
     """KILLING MUTATIONS: note nothing when the person keeps their own -> it is told of for ever; write without
     comparing -> what nobody was shown is taken; archive nothing -> the replaced words are gone."""
+    from agent_runtime.realm_sync import realm_sync_status
     from tests.agent_runtime.realm_reviews import call
 
     realm, _repo = _cloned_realm(tmp_path)
@@ -474,6 +475,12 @@ def test_the_realms_changed_copy_is_taken_or_not(tmp_path):
     taken = settle("realm")["result"]
     assert "theirs again" in _held() and link()[0] == "same"
     assert "mine since" in (get_shared_skills_dir() / taken["archived_to"] / "SKILL.md").read_text(encoding="utf-8")
+    row = next(row for row in realm_sync_status(realm.id)["kept_skills"] if row["archived_to"] == taken["archived_to"])
+    assert (row["skill"], row["own"]) == ("review", True)
+    back = _rpc("runtime.realm.skills.put_back", realm_id=realm.id, archived_to=row["archived_to"])["result"]
+    assert "mine since" in _held() and link()[0] == "origin_changed" and back["own"] is True
+    assert "theirs again" in (get_shared_skills_dir() / back["archived_to"] / "SKILL.md").read_text(encoding="utf-8")
+    assert "theirs again" in (copies / "review" / "SKILL.md").read_text(encoding="utf-8")
     assert settle("neither")["error"]["data"]["reason"] == "invalid_request"
 
     # And the other way: the person's own text goes into the realm's copy, on this computer.

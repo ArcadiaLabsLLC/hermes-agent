@@ -24,7 +24,7 @@ from agent_runtime.realm_sync.skill_swap import swap_skill_folder
 from agent_runtime.vocabulary import Realm
 
 __layer__ = "stores"
-__all__ = ["give_way", "kept_skills", "make_way"]
+__all__ = ["forget_kept", "give_way", "kept_skills", "make_way", "tell_kept"]
 
 _TOLD_FOR = timedelta(days=14)
 
@@ -147,7 +147,8 @@ def _content(place: Path) -> str | bytes | None:
 
 
 def kept_skills(realm_id: str) -> list[dict[str, str]]:
-    """``[{skill, archived_to, at}]``, the oldest first: what pulls of the last days moved to the archive and is there still."""
+    """``[{skill, archived_to, at, own?}]``, the oldest first: what pulls of the last days moved to the archive and is
+    there still, and with ``own`` what the realm's text replaced in the person's own skill."""
 
     try:
         rows = json.loads(state_path(realm_id, "kept_skills").read_text(encoding="utf-8"))["kept"]
@@ -157,10 +158,22 @@ def kept_skills(realm_id: str) -> list[dict[str, str]]:
         return []
 
 
+def forget_kept(realm_id: str, archived_to: str) -> None:
+    """That version was put back: it is told of no more. Its folder stays in the archive."""
+    _tell(realm_id, [row for row in kept_skills(realm_id) if row["archived_to"] != archived_to])
+
+
+def tell_kept(realm_id: str, skill: str, archived_to: str, **more: bool) -> None:
+    _tell(realm_id, [*kept_skills(realm_id), {"skill": skill, "archived_to": archived_to, "at": now().isoformat(), **more}])
+
+
+def _tell(realm_id: str, rows: list[dict]) -> None:
+    path = state_path(realm_id, "kept_skills")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    atomic_json_write(path, {"kept": rows})
+
+
 def _to_archive(realm: Realm, folder: Path, place: str) -> None:
     from agent_runtime.skills import keep_skill
 
-    row = {"skill": place, "archived_to": keep_skill(folder, place), "at": now().isoformat()}
-    path = state_path(realm.id, "kept_skills")
-    path.parent.mkdir(parents=True, exist_ok=True)
-    atomic_json_write(path, {"kept": [*kept_skills(realm.id), row]})
+    tell_kept(realm.id, place, keep_skill(folder, place))
