@@ -1628,7 +1628,10 @@ def check_execute_code_guard(code: str, env_type: str, has_host_access: bool = F
     # A gateway-run local CLI/TUI/Desktop session's own turns keep that interactive-CLI rule: the script's terminal()
     # calls reach the session's own prompt per call, so no whole-script prompt. Injected and automation turns keep the
     # gate (cron/-q resolved above; messaging/API unchanged).
-    if (not is_gateway and not is_ask) or _is_local_viewer_turn():
+    from agent_runtime.tool_guards import SAVED_KEYS_DESCRIPTION, script_opens_saved_keys  # fork: agent_runtime/tool_guards/saved_keys.py
+    if script_opens_saved_keys(code):  # fork: such a script asks for itself, whatever was allowed before
+        pattern_key = description = SAVED_KEYS_DESCRIPTION
+    elif (not is_gateway and not is_ask) or _is_local_viewer_turn():
         return _approved()
 
     session_key = get_current_session_key()

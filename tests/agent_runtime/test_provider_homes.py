@@ -10,7 +10,7 @@ import sys
 
 import pytest
 
-from tests.agent_runtime.provider_homes import CHOSEN, KEY, STOCK, deepseek, homes, shared  # noqa: F401  (fixture)
+from tests.agent_runtime.provider_homes import CHOSEN, KEY, STOCK, deepseek, homes, shared
 
 OWN = "api.deepseek.com"
 ALIBABA = "model:\n  provider: alibaba\n  default: m\n"
@@ -21,13 +21,13 @@ CODEX = "model:\n  provider: openai-codex\n  default: gpt-5-codex\n"
 def test_a_key_is_found_wherever_it_was_saved(homes):
     """MUTATION: count the row upstream notes for the account's key as Connections' own and the third is refused."""
     homes.save("own", deepseek(), **{KEY: "own-key"})
-    # An agent's own key is the last asked: used while neither home has one.
+    # An agent's own key comes first (``test_own_accounts``).
     assert homes.ask() == (OWN, "own-key")
+    homes.save("own", deepseek())
     homes.save("account", **{KEY: "accounts"})
     assert homes.ask() == homes.ask() == (OWN, "accounts")
     homes.save("connections", **{KEY: "connections"})
     assert homes.ask() == (OWN, "connections")
-    homes.save("own", deepseek())
     homes.save("connections", "providers:\n  deepseek:\n    enabled: false\n")
     # Switched off is Connections' answer: the account's key does not come back.
     assert homes.ask() == ("DeepSeek is switched off, so nothing was sent. Switch it on in Connections, or choose another "

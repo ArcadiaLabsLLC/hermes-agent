@@ -99,7 +99,10 @@ def _surface(layer: str, code: str, retryable: bool, provider: str = "", model: 
         # Clients name the failing provider in the card copy ("OpenCode Go did
         # not answer…"), not by its config slug.
         surface["provider_label"] = _provider_label(provider)
-    if layer == LAYER_AUTH and provider:
+    from agent_runtime.providers import own_account_refused  # fork seam: Connections cannot mend an agent's own account
+    if layer == LAYER_AUTH and provider and (own := own_account_refused(provider)):
+        surface["message"] = own
+    elif layer == LAYER_AUTH and provider:
         # OAuth providers are fixed by signing in again; API-key providers by
         # replacing the key. The client's one-click recovery needs to know which.
         surface["auth_kind"] = auth_kind(provider)

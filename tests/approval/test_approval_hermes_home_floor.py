@@ -156,7 +156,7 @@ _STORE_NEIGHBOUR_WRITES = (
     ("echo x > {p}", "vault.md"),
     ("cp /tmp/a {p}", "vault.md"),
     ("echo x > {p}", "sessions/new.jsonl"),
-    ("cp {p} /tmp/k", "vault/vault.key"),
+    ("cp {p} /tmp/k", "state.db"),
 )
 _SHELL_HOMES = ("~/.hermes/{}", '"$HERMES_HOME/{}"')
 

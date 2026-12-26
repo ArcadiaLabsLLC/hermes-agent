@@ -15,7 +15,7 @@ Extraction: done (`RT-END-STORE-SPLITS-OUT-RUNTIME-CONFIG-AND-SECRET-FILES`); wa
 - Waits on: install-roots, store, upstream-doors, vocabulary.
 - Waited on by: command-start, devices, harness-cli, lens, local-llm, peer-calls, providers, rpc-methods, serve-process.
 - Uses (links): vocabulary (3), install-roots (1), store (1), upstream-doors (1).
-- Used by (links): devices (13), command-start (8), peer-calls (6), providers (5), harness-cli (3), serve-process (3), local-llm (2), lens (1), rpc-methods (1).
+- Used by (links): devices (13), command-start (8), peer-calls (6), providers (6), harness-cli (3), serve-process (3), local-llm (2), lens (1), rpc-methods (1).
 
 ### Upward edges it owns
 

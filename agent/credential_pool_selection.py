@@ -104,6 +104,9 @@ def pick_pool_entry(available: list[PooledCredential], strategy: str) -> PooledC
 
 def borrowed_pool_root(provider: str) -> Optional[Path]:
     """Root auth.json that owns *provider*'s rows when this profile borrows a single-use pool, else None (active store)."""
+    from agent_runtime.providers import own_sign_ins  # fork seam: an agent's own sign-in is renewed in its own auth.json
+    if (own := own_sign_ins(provider)) is not None:
+        return own
     from agent.credential_pool import _borrowed_single_use_pool_root, _profile_owns_pool_provider
     from hermes_cli.auth_oauth_grants import uses_single_use_refresh_grants
     if uses_single_use_refresh_grants(provider) and not _profile_owns_pool_provider(provider):
