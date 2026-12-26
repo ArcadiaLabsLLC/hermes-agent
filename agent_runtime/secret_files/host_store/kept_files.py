@@ -263,7 +263,7 @@ class KeptFiles:
         for home in self.homes():
             yield from (home / name for name in HOME_FILES)
             for folder in HOME_FOLDERS:
-                yield from (Path(found.path) for found in _listed(home / folder) if found.name.lower().endswith(".json"))
+                yield from (Path(found.path) for found in _entries_of(home / folder) if found.name.lower().endswith(".json"))
         yield self.root / SHARED_FILE
 
     def plain(self) -> Iterator[tuple[Path, bytes]]:
@@ -390,7 +390,7 @@ def look(root: Path, open_store: Callable[[Path], Any]) -> None:
     KeptFiles(root, open_store).check()
 
 
-def _listed(folder: Path) -> list[os.DirEntry[str]]:
+def _entries_of(folder: Path) -> list[os.DirEntry[str]]:
     try:
         with os.scandir(folder) as found:
             return sorted(found, key=lambda entry: entry.name)
@@ -400,4 +400,4 @@ def _listed(folder: Path) -> list[os.DirEntry[str]]:
 
 
 def _folders_of(folder: Path) -> list[Path]:
-    return [Path(found.path) for found in _listed(folder) if found.is_dir()]
+    return [Path(found.path) for found in _entries_of(folder) if found.is_dir()]
