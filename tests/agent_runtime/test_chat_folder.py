@@ -1,4 +1,5 @@
 """Which folder a chat works in: a short one of its own, or the one it had before the short names."""
+import os
 from pathlib import Path
 
 import pytest
@@ -83,6 +84,35 @@ def test_no_later_chat_joins_a_shared_folder():
     assert _works_in(LONG, later) == chat_folder(later) != chat_folder(old[0])
     # MUTATION: also look under other copies and an old chat that its agent's copy took over works in these files.
     assert _works_in("personainst_other", old[0]) == chat_folder(old[0])
+
+
+def test_a_folder_cut_names_share_is_kept():
+    """Two chats of a long-named agent work in one folder: deleting one deletes the other's files."""
+    from agent_runtime.chat_turn import delete_chat_files
+
+    old = [f"persona_chat_{LONG}_{number:012x}" for number in range(2)]
+    shared = _left(former_chat_folder(LONG, old[0]), "ours.md")
+    own = _left(chat_folder(old[0]), "mine.md")
+    assert delete_chat_files(old[0])
+    assert (shared / "ours.md").is_file() and not own.exists()
+
+
+@pytest.mark.skipif(os.name == "nt", reason="a symbolic link needs a right there")
+def test_nothing_a_link_leads_to_is_deleted(tmp_path):
+    """The chat's folder, or the one all chats' are in, is itself a link to a person's folder."""
+    from agent_runtime.chat_turn import delete_chat_files
+
+    mine = _left(tmp_path / "mine", "notes.md")
+    folder = chat_folder("local-1")
+    folder.parent.mkdir(parents=True)
+    folder.symlink_to(mine, target_is_directory=True)
+    assert delete_chat_files("local-1") and (mine / "notes.md").is_file()
+
+    folder.unlink()
+    folder.parent.rmdir()
+    _left(tmp_path / "elsewhere" / folder.name, "notes.md")
+    folder.parent.symlink_to(tmp_path / "elsewhere", target_is_directory=True)
+    assert delete_chat_files("local-1") and (tmp_path / "elsewhere" / folder.name / "notes.md").is_file()
 
 
 def test_the_chat_folder_rung_is_created_when_reached(tmp_path):

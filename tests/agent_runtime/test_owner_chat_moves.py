@@ -75,3 +75,73 @@ def test_a_chat_changed_on_the_session_owner_is_told_to_its_accounts_windows(per
     finally:
         release_all("mine")
         release_all("stranger")
+
+
+def _working(folder, project):
+    """A chat's folder as an agent leaves it: files, git's read-only ones, and links out of it."""
+    import os
+
+    (folder / "notes" / ".git").mkdir(parents=True)
+    (folder / "notes" / "draft.md").write_text("made here", encoding="utf-8")
+    (folder / "notes" / ".git" / "object").write_text("x", encoding="utf-8")
+    os.chmod(folder / "notes" / ".git" / "object", 0o444)
+    if os.name == "nt":
+        import _winapi
+
+        _winapi.CreateJunction(str(project), str(folder / "project"))
+    else:
+        (folder / "project").symlink_to(project, target_is_directory=True)
+        (folder / "one.md").symlink_to(project / "mine.md")
+        (project / "mine.md").chmod(0o444)
+        (folder / "notes" / ".git").chmod(0o555)
+    return folder
+
+
+def test_a_deleted_chats_own_folder_goes_when_the_client_says_so(persona_turns, chat, tmp_path):  # noqa: F811
+    """The person was asked. A client that says nothing keeps the files; a refused delete does as well; the project a link
+    leads to is never touched. Mutation: ignore what the client said and the first chat loses its files."""
+    from agent_runtime.agents import PersonaInstanceStore
+    from agent_runtime.chat_turn import chat_folder
+    from agent_runtime.chat_turn.locations import former_chat_folder
+
+    authority, model, _persona = persona_turns
+    project = tmp_path / "project"
+    project.mkdir()
+    (project / "mine.md").write_text("a person's", encoding="utf-8")
+
+    async def stamp(session_id):
+        rpc, _ = await authority.client()
+        await rpc("plugin.eternia-harness.chat_owner.stamp", session_id=session_id, client_scope=MINE,
+                  persona_instance_id=chat["persona_instance_id"])
+
+    async def delete(session_id, payload, revision=None):
+        rpc, _ = await authority.client()
+        now = await rpc("session.resume", session_id=session_id)
+        return await rpc("session.mutate", session_id=session_id, request_id=uuid.uuid4().hex, operation="delete",
+                         payload=payload, expected_generation=now["execution_generation"],
+                         expected_revision=now["revision"] if revision is None else revision)
+
+    def new():
+        model.script = [{"text": "hello"}]
+        session_id = authority.turn("hi", before=stamp).session_id
+        return session_id, _working(chat_folder(session_id), project)
+
+    kept, folder = new()
+    assert "chat_files" not in authority.run(delete(kept, {}))
+    assert (folder / "notes" / "draft.md").is_file()
+
+    asked, folder = new()
+    before_the_short_names = _working(former_chat_folder("personainst_drifted", asked), project)
+    another = _working(former_chat_folder("personainst_drifted", kept), project)
+    # MUTATION: delete the folder before the write and these refused deletes lose the files.
+    for payload, revision in (({"chat_files": "delete"}, 0), ({"chat_files": "all"}, None)):
+        with pytest.raises(Exception):  # noqa: B017 - the wire's own error
+            authority.run(delete(asked, payload, revision))
+        assert (folder / "notes" / "draft.md").is_file()
+    # The agent of the chat is gone: its chat is still the person's to delete.
+    PersonaInstanceStore().retire(chat["persona_instance_id"], reason="removed")
+    assert chat["persona_instance_id"] not in {copy.id for copy in PersonaInstanceStore().scan_all().instances}
+    assert authority.run(delete(asked, {"chat_files": "delete"}))["chat_files"] == "deleted"
+    assert not folder.exists() and not before_the_short_names.exists()
+    assert (another / "notes" / "draft.md").is_file()
+    assert (project / "mine.md").read_text(encoding="utf-8") == "a person's"

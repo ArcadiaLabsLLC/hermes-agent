@@ -68,7 +68,7 @@ def test_a_chat_is_found_by_its_id_alone(chats, monkeypatch):
         "session_id": target["session_id"], "persona_instance_id": target["persona_instance_id"],
         "persona_id": "builder", "workspace_id": "ws", "title": own["result"]["chat"]["title"], "state":
         own["result"]["chat"]["state"], "updated_at": None, "runtime_state": "cold", "clarify_token": None,
-        "holder_retired": False, "client_scope": ACCOUNT_A}
+        "holder_retired": False, "client_scope": ACCOUNT_A, "profile": "default", "has_files": False}
 
     untagged = _get(monkeypatch, old, ACCOUNT_B)["result"]["chat"]
     assert (untagged["session_id"], untagged["persona_instance_id"], untagged["workspace_id"]) == (
@@ -77,3 +77,22 @@ def test_a_chat_is_found_by_its_id_alone(chats, monkeypatch):
 
     assert _not_found(_get(monkeypatch, target["session_id"], ACCOUNT_B), target["session_id"])
     assert _not_found(_get(monkeypatch, "persona_chat_nope", ACCOUNT_A), "persona_chat_nope")
+
+
+def test_a_chat_says_whose_store_holds_it_and_whether_it_has_files(chats, monkeypatch, tmp_path):
+    """A client deletes it there when its agent is gone, and names its files in the question."""
+    from agent_runtime.chat_turn import chat_folder
+
+    target, _old = chats
+    folder = chat_folder(target["session_id"])
+    folder.mkdir(parents=True)
+    assert _get(monkeypatch, target["session_id"], ACCOUNT_A)["result"]["chat"]["has_files"] is False
+    (folder / "draft.md").write_text("made here", encoding="utf-8")
+    assert _get(monkeypatch, target["session_id"], ACCOUNT_A)["result"]["chat"]["has_files"] is True
+
+    theirs = tmp_path / "home" / "profiles" / "ada"
+    theirs.mkdir(parents=True)
+    with closing(open_test_store(theirs / "state.db")) as db:
+        stored_chat(db, "persona_chat_gone_0123456789ab", "gone")
+    # MUTATION: name the chat head's profile and this chat's delete goes to a store that has no such chat.
+    assert _get(monkeypatch, "persona_chat_gone_0123456789ab", ACCOUNT_A)["result"]["chat"]["profile"] == "ada"
