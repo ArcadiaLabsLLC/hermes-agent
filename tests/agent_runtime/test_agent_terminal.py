@@ -29,6 +29,10 @@ PERSONS = {
     "workspace_commands._cmd_workspace_move_realm": ["workspace", "move-realm", WORKSPACE, "realm_x"],
     "realm_commands._cmd_realm_archive": ["realm", "archive", "realm_x"],
     "realm_commands._cmd_realm_adopt": ["realm", "adopt"],
+    "realm_commands._cmd_realm_unarchive": ["realm", "unarchive", "realm_x"],
+    "realm_commands._cmd_realm_bind_server": ["realm", "bind-server", "realm_x", "server_x"],
+    "realm_commands._cmd_realm_sync_remote_set": ["realm", "sync", "remote", "set", "realm_x", "https://example.test/r"],
+    "realm_commands._cmd_realm_sync_remote_clear": ["realm", "sync", "remote", "clear", "realm_x"],
     "office._cmd_office_resolve_conflict": [
         "office", "resolve-conflict", "--actor", "a", "--review-version", "1", "--take", "local"],
     "agent_commands._cmd_agent_set_profile": ["agent", "set-profile", "dev", "--profile", "p"],

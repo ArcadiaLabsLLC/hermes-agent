@@ -5,8 +5,8 @@
   a standing here started (a guest's, another agent's request), is never the person's own, whatever its chat. With
   nobody to name, what changes something is refused; reading goes on.
 - :data:`ASKS_THE_PERSON` are for the person: more rights for an agent, a workspace or realm put away or moved, a
-  realm's changes sent to everyone in it, a provider's key, a skill deleted or linked, where files are kept. Eternia's
-  own actions for them ask the person first.
+  realm's changes sent to everyone in it or to another place, a provider's key, a skill deleted or linked, where files
+  are kept. Eternia's own actions for them ask the person first.
 - :data:`_BY_AUTONOMY` add an agent to a workspace or take one out: the rule every other add and remove follows, the
   agent's own autonomy and budget (``persona.chat_coordinator``).
 - Every other change an agent makes is recorded under its name (``agent.terminal_change``).
@@ -28,9 +28,10 @@ __all__ = ["ASKS_THE_PERSON", "AgentTerminalRefused", "run_at_the_terminal"]
 
 ASKS_THE_PERSON = frozenset({
     "_cmd_agent_set_profile", "_cmd_auth_set_key", "_cmd_office_resolve_conflict", "_cmd_persona_permission_set",
-    "_cmd_realm_adopt", "_cmd_realm_archive", "_cmd_realm_sync_publish", "_cmd_roots_set", "_cmd_roots_unset",
-    "_cmd_skills_delete", "_cmd_skills_link_external", "_cmd_workspace_archive", "_cmd_workspace_delete",
-    "_cmd_workspace_move_realm", "_cmd_workspace_unarchive"})
+    "_cmd_realm_adopt", "_cmd_realm_archive", "_cmd_realm_bind_server", "_cmd_realm_sync_publish",
+    "_cmd_realm_sync_remote_clear", "_cmd_realm_sync_remote_set", "_cmd_realm_unarchive", "_cmd_roots_set",
+    "_cmd_roots_unset", "_cmd_skills_delete", "_cmd_skills_link_external", "_cmd_workspace_archive",
+    "_cmd_workspace_delete", "_cmd_workspace_move_realm", "_cmd_workspace_unarchive"})
 
 #: The last word of a command that only reads.
 _READS = frozenset({
@@ -127,8 +128,8 @@ def _held_to_its_autonomy(command: str, agent: str, args: Any) -> None:
     # MUTATION: skip this and test_an_agent_adds_and_removes_agents_as_its_autonomy_says reddens.
     refused = _BY_AUTONOMY[command](agent, args)
     if refused is not None:
-        raise AgentTerminalRefused(str(refused.get("message") or "Your autonomy does not cover this: ask the person you "
-                                                                 "work for, or use Eternia's own action for it."))
+        raise AgentTerminalRefused(str(refused.get("message") or (
+            "Your autonomy does not cover this: ask the person you work for, or use Eternia's own action for it.")))
 
 
 def _record(actor: str, words: list[str]) -> None:
