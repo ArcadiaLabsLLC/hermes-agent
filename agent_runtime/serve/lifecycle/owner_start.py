@@ -34,11 +34,13 @@ def quicken_owner_start() -> None:
 
 def shorten_the_gateways_start() -> None:
     """What of it lies in the gateway; put on with the rest of Eternia's part (``owner_whole``)."""
-    from gateway import run, run_platform_reconcile
+    from agent_runtime.turn_run import warm_up_once_ready
+    from gateway import run, run_platform_reconcile, run_runtime, run_startup
 
     _leave_messaging_platforms_unread(run_platform_reconcile.GatewayPlatformReconcileMixin)
     take_chats_before_tool_servers(run)
     let_the_owner_rest()
+    warm_up_once_ready(run_startup.GatewayStartupMixin, run_runtime)
     if runs_here("agent_runtime.messaging.platforms"):  # no phone connects a bot
         from agent_runtime.messaging import put_the_guard_on
 
