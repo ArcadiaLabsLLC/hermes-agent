@@ -28,10 +28,6 @@ from agent_runtime.office import layout_policy as policy
 
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures" / "office_layout"
 
-#: The launcher's mirror, named here so a reader of either side finds the other.
-LAUNCHER_FIXTURE = "EterniaLauncher/test/fixtures/harness_office_layout/cases.json"
-
-
 def _fixture() -> dict:
     return json.loads((FIXTURES / "cases.json").read_text(encoding="utf-8"))
 
@@ -40,10 +36,7 @@ def _fixture() -> dict:
 
 
 def test_manifest_pins_fixture_bytes():
-    """KILLING MUTATION: edit either repo's ``cases.json`` without re-hashing
-    both manifests and this reds. That is the whole point — the two copies are
-    only a pin while a change to one is a change to both.
-    """
+    """KILLING MUTATION: edit ``cases.json`` without renewing its digest and this reds."""
 
     manifest = (FIXTURES / "MANIFEST.sha256").read_text(encoding="utf-8")
     entries = dict(
@@ -53,9 +46,7 @@ def test_manifest_pins_fixture_bytes():
     for name, digest in entries.items():
         actual = hashlib.sha256((FIXTURES / name).read_bytes()).hexdigest()
         assert actual == digest, (
-            f"{name} drifted from MANIFEST.sha256 — office-layout cases change "
-            "only in a cross-stack change that lands hermes + the launcher "
-            f"together (mirror: {LAUNCHER_FIXTURE})"
+            f"{name} drifted from MANIFEST.sha256: its README says how to change a case"
         )
 
 
@@ -168,7 +159,7 @@ def test_every_fixture_slot_is_genuinely_free(case):
     occupied = policy.occupied_item_positions(case["items"], folder=case["folder"])
     x, y = case["expected"]
     for ox, oy in occupied:
-        assert math.hypot(x - ox, y - oy) >= policy.OCCUPANCY_RADIUS, case["name"]
+        assert math.hypot(x - ox, y - oy) >= policy._CROWDED_RADIUS, case["name"]
 
 
 def _resolve_case(case: dict) -> tuple[float, float]:
@@ -291,7 +282,7 @@ def test_forty_sequential_placements_never_collide():
         placed.append(policy.next_free_slot(placed))
     for i, a in enumerate(placed):
         for b in placed[i + 1 :]:
-            assert math.hypot(a[0] - b[0], a[1] - b[1]) >= policy.OCCUPANCY_RADIUS, (
+            assert math.hypot(a[0] - b[0], a[1] - b[1]) >= policy._CROWDED_RADIUS, (
                 a,
                 b,
             )
@@ -325,120 +316,64 @@ def test_a_blocked_first_column_still_terminates_and_returns_something_free():
 
 
 def test_an_item_exactly_at_the_occupancy_radius_does_not_block():
-    """STRICTLY within, matching the launcher's ``<``. If the boundary blocked,
-    two placements at the minimum separation this policy produces would each
-    declare the other occupied and the scan would drift forever.
-
-    Asked of the PREDICATE rather than through :func:`next_free_slot`, and that
-    is the whole repair. This test used to place the item at ``slot_at(0, 0) +
-    (0, OCCUPANCY_RADIUS)`` and believe it was on the boundary; ``6.4 + 0.7``
-    is ``7.1000000000000005``, so the distance it actually measured was
-    ``0.7000000000000002`` — OUTSIDE the radius, where ``<`` and ``<=`` answer
-    the same thing. It named a guarantee it could not fail on, and ``<`` →
-    ``<=`` survived the whole file (measured 2026-08-27).
-
-    No ONE-AXIS spelling fixes that. Every candidate the scan tests is a
-    ``slot_at`` point, whose coordinates (``-5.0``, ``6.4``) have float64
-    neighbours ``2**-50`` apart, so a distance measured along a single axis
-    from one is an exact multiple of ``2**-50``; ``OCCUPANCY_RADIUS`` is
-    ``float64(0.7)``, a multiple of ``2**-53`` and of no coarser power.
-
-    An OFF-AXIS one does. This docstring used to say that no lattice-shaped
-    spelling could reach the boundary; that was FALSE and is withdrawn (S9
-    review, 2026-08-27). The one-axis argument does not extend, because
-    ``dx*dx + dy*dy`` is not the exact ``(m*m + n*n) * 2**-100`` the two
-    squares would give — the sum is ROUNDED. An item at
-    ``(-4.300000000000001, 6.400000029802323)`` probed from ``slot_at(0, 0)``
-    sums to ``0.4899999999999999``, below both ``OCCUPANCY_RADIUS ** 2``
-    (``0.48999999999999994``) and ``0.49``, and its root is EXACTLY
-    ``float64(0.7)`` — pinned in
-    ``test_an_off_axis_lattice_probe_can_measure_the_radius_exactly`` below.
-
-    Asking the PREDICATE is still the right seam, for the reason above the
-    paragraph rather than for the impossibility: it is the direct one, and it
-    does not make the guarantee hostage to an operator's floor happening to
-    hold such a point. The launcher's 32-bit width is a separate, narrower
-    question — an equivalent mutant AT THE LATTICE ORIGIN — which is why the
-    cross-repo fixture's ``boundary_item_at_exact_radius`` pins the RADIUS (to
-    one float32 ulp) rather than the comparison. See that fixture's README.
-
-    KILLING MUTATION: ``<`` → ``<=`` in ``_is_blocked`` — registered as claim
-    ``s9-occupancy-predicate-is-strict`` in ``tests/mutation_claims.json``.
-    """
+    """KILLING MUTATION: ``<`` → ``<=`` in ``_is_blocked``, claim ``s9-occupancy-predicate-is-strict`` in
+    ``tests/mutation_claims.json``."""
 
     radius = policy.OCCUPANCY_RADIUS
-    assert policy._is_blocked((0.0, 0.0), [(radius, 0.0)]) is False
-
-    # Anti-vacuity: one float64 step INSIDE the radius does block, so the
-    # assertion above is a boundary and not a predicate that never fires.
-    inside = math.nextafter(radius, 0.0)
-    assert policy._is_blocked((0.0, 0.0), [(inside, 0.0)]) is True
+    assert policy._is_blocked((0.0, 0.0), [(radius, 0.0)], radius) is False
+    # One step inside does block, so the line above is a boundary and not a predicate that never fires.
+    assert policy._is_blocked((0.0, 0.0), [(math.nextafter(radius, 0.0), 0.0)], radius) is True
 
 
-def test_an_off_axis_lattice_probe_can_measure_the_radius_exactly():
-    """The lattice CAN reach the boundary on float64 — just not along one axis.
-
-    Withdraws the "no lattice-shaped spelling can reach it" claim that
-    ``_is_blocked``, the test above, and both copies of the cross-repo
-    fixture's README carried until the S9 review (2026-08-27). The sum of the
-    two squares is rounded, so it can land on a value whose root rounds to
-    exactly ``float64(0.7)`` even though neither square is exact and the sum is
-    strictly below ``OCCUPANCY_RADIUS ** 2``.
-
-    This case cannot live in ``cases.json``: the item's coordinates are not
-    float32-representable, and the launcher would parse them into a different
-    floor. It is hermes-only on purpose.
-    """
-
-    candidate = policy.slot_at(0, 0)
-    # RE-DERIVED 2026-08-27 when the lattice moved to the world origin. The old
-    # witness was spelled against ORIGIN (-5.0, 6.4), where the subtraction
-    # itself rounded; at the origin the differences are exact, so the witness
-    # had to be searched for again. It still lands on the SAME squared value,
-    # which is the point: this is a property of the radius, not of where the
-    # lattice happens to sit.
-    item = (0.6999999999999998, 1e-08)
-    dx = candidate[0] - item[0]
-    dy = candidate[1] - item[1]
-    squared = dx * dx + dy * dy
-
-    # Strictly INSIDE the radius by the squares, and exactly ON it by the root.
-    assert squared == 0.4899999999999999
-    assert squared < policy.OCCUPANCY_RADIUS * policy.OCCUPANCY_RADIUS
-    assert policy.OCCUPANCY_RADIUS * policy.OCCUPANCY_RADIUS == 0.48999999999999994
-    assert squared < 0.49
-    assert squared**0.5 == 0.7 == policy.OCCUPANCY_RADIUS
-
-    # So the boundary is on the grid the SCAN reaches, and `<` frees the slot.
-    assert policy._is_blocked(candidate, [item]) is False
-    assert policy.next_free_slot([item]) == candidate
-
-    # The one-axis spelling — and moving the lattice to the world origin
-    # CHANGED what it demonstrates, which is worth stating rather than quietly
-    # re-asserting. Against ORIGIN (-5.0, 6.4) this distance came out as
-    # 0.7000000000000002: a rounding artifact of subtracting two numbers of that
-    # magnitude, which landed the point just OUTSIDE the radius, where `<` and
-    # `<=` agree and the strictness did not matter.
-    #
-    # At the origin the subtraction is exact, so the obvious spelling is now
-    # EXACTLY ON the radius. `<` frees the slot and `<=` would block it, so the
-    # strictness of that comparison is now load-bearing on the plainest spelling
-    # anyone would write — where before it only mattered off-axis. That is the
-    # sharper reason `cases.json` pins a boundary case at all.
-    on_axis = (candidate[0] + policy.OCCUPANCY_RADIUS, candidate[1])
-    on_axis_distance = abs(candidate[0] - on_axis[0])
-    assert on_axis_distance == 0.7
-    assert on_axis_distance == policy.OCCUPANCY_RADIUS
-    assert not on_axis_distance < policy.OCCUPANCY_RADIUS
-    assert policy._is_blocked(candidate, [on_axis]) is False
+#: The map's floor (Eternia's ``BuiltInMaps.floor``): 18 to each side of the origin, 14 up and down.
+FLOOR = (18.0, 14.0)
+#: "Research Assistant" at the name's size, the wider of the two faces measured (Inter 600).
+LONG_NAME = 4.2
 
 
-def test_rows_are_spaced_further_apart_than_columns():
-    assert policy.ROW_SPACING > policy.COLUMN_SPACING
+def test_a_room_filled_by_pressing_place_shows_every_name_and_stays_on_the_floor():
+    """KILLING MUTATIONS: the row step back to 1.6 and a name lies over a figure; the column back to 1.4 and two names
+    run together; eight rows and the column leaves the floor."""
+
+    needed = policy._FIGURE_HEIGHT + policy._NAME_GAP + policy._NAME_LINE
+    placed: list[policy.Point] = []
+    for _ in range(25):
+        placed.append(policy.next_free_slot(placed))
+    for i, (x, y) in enumerate(placed):
+        assert abs(x) <= FLOOR[0] and abs(y) <= FLOOR[1]
+        for other in placed[i + 1 :]:
+            assert abs(x - other[0]) >= LONG_NAME or abs(y - other[1]) >= needed, (x, y, other)
 
 
-def test_the_occupancy_radius_cannot_swallow_an_adjacent_slot():
-    assert policy.OCCUPANCY_RADIUS <= policy.COLUMN_SPACING / 2
+def test_a_large_team_stands_closer_on_the_floor_before_anybody_leaves_it():
+    """KILLING MUTATION: skip the second look and the 26th stands beyond the floor's edge."""
+
+    def on_floor(slot):
+        return abs(slot[0]) <= FLOOR[0] and abs(slot[1]) <= FLOOR[1]
+
+    placed: list[policy.Point] = []
+    while on_floor(slot := policy.next_free_slot(placed)):
+        assert all(math.dist(slot, other) >= 0.7 for other in placed)
+        placed.append(slot)
+        assert len(placed) < 1000
+    # 104 stood there at the earlier spacing. The first one beyond the edge is clear of everybody.
+    assert len(placed) >= 104
+    assert all(math.dist(slot, other) >= policy.OCCUPANCY_RADIUS for other in placed)
+
+
+def test_the_occupancy_radius_leaves_the_next_slot_free():
+    assert policy.OCCUPANCY_RADIUS < min(policy.ROW_SPACING, policy.COLUMN_SPACING)
+
+
+@pytest.mark.parametrize("shift", (0.0, 0.7, 1.5))
+def test_off_lattice_items_never_use_up_the_scan(shift):
+    """Items between the slots block several each; a free one is still found inside the scan."""
+
+    occupied = [
+        (x + shift, y - shift)
+        for x, y in (policy.slot_at(r, c) for c in range(12) for r in range(policy.ROWS_PER_COLUMN))
+    ]
+    assert not policy._is_blocked(policy.next_free_slot(occupied), occupied, policy._CROWDED_RADIUS)
 
 
 # ── the store-shaped entry point ─────────────────────────────────────────────

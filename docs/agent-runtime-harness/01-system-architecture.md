@@ -60,8 +60,8 @@ merging, so an agent and its desk travel together.
   steps (`agent_lifecycle/perform.py`).
 - The instance and its chat are written before the desk. A desk naming an agent nobody made could not be repaired;
   an agent without a desk gets one from the same press. A retry with the same key finishes what is missing.
-- Without a `position` the runtime picks the first free slot (`office/layout_policy.py`). Eternia predicts with the
-  same rule and both sides pin it with one fixture: change them together or not at all.
+- Without a `position` the runtime picks the first free slot (`office/layout_policy.py`); Eternia shows
+  the one it is told.
 - `runtime.agent.retire` archives the instance and every desk bound to it, and names each desk it did and did not
   archive (`agent_lifecycle/agent_retire.py`). A retry answers the same, archives any desk that came back, and shows
   the first call's result as `first_attempt`.

@@ -14,29 +14,7 @@ at the world origin and climbing. Pure —
 no store, no I/O, no clock — so the decision table is unit-testable directly
 and the caller decides which actor set to feed it.
 
-THE CROSS-REPO PIN, and why this module is a PORT rather than an invention
--------------------------------------------------------------------------
-The launcher shipped this policy first, as
-``lib/features/mission_control/office/mission_office_placement_policy.dart``
-(``MissionOfficePlacementPolicy``). Plan D2 moved the AUTHORITY here — one
-policy every door shares — while the launcher keeps its copy as a PREDICTION,
-because a pending chip and a staged scene node need a world position before the
-create's ack comes back.
-
-Two policies that can disagree are the defect that plan exists for, so the
-constants and the scan order below are the launcher's, value for value, and the
-agreement is pinned by a fixture committed byte-identical in both repos:
-``tests/fixtures/office_layout/cases.json`` here,
-``test/fixtures/harness_office_layout/cases.json`` there. Read that directory's
-README before changing ANY constant in this file — a change lands in both repos
-or in neither.
-
-One consequence of the port worth stating at the top, because it is the shape
-most likely to diverge in silence: ``Vector2`` on the launcher side stores
-**32-bit** floats, so ``6.4`` round-trips there as ``6.400000095…``. The
-fixture's tolerance is ``1e-4``, which is four orders of magnitude above that
-and four orders below the smallest gap this lattice produces. Never assert
-exact equality across the two sides.
+The cases in ``tests/fixtures/office_layout/cases.json`` pin the answers; its README says how to change them.
 """
 
 from __future__ import annotations
@@ -55,28 +33,39 @@ ORIGIN_X = 0.0
 #: First lattice row's world Y. World origin, same ruling.
 ORIGIN_Y = 0.0
 
-#: Horizontal gap between lattice columns. Mirrors the office scene adapter's
-#: agent fan-out spacing, so a placed row reads as a row rather than a clump.
-COLUMN_SPACING = 1.4
+# What Eternia's map draws, in the map's units: the tallest figure it accepts (character_bundle.dart
+# minimumCharacterArtFillFraction, 1.4732 / 0.67), the gap over it (avatar_component.dart nameplateGapMeters), and
+# one line of the name at normal text size (nameplate_component.dart worldFontSizeMeters 0.45, a line 1.33 as high).
+_FIGURE_HEIGHT = 2.2
+_NAME_GAP = 0.12
+_NAME_LINE = 0.6
 
-#: Vertical gap between lattice rows. Deliberately WIDER than
-#: :data:`COLUMN_SPACING`: agent sprites are taller than they are wide, so equal
-#: spacing reads as overlapping even when the anchor points do not.
-ROW_SPACING = 1.6
+#: Gap between lattice columns: two names of 18 letters side by side (4.2 at the name's size) and air between them.
+COLUMN_SPACING = 4.5
+
+#: Gap between lattice rows: a figure with its name under the feet of the one above it, rounded up to a number
+#: every 32- and 64-bit float holds exactly. It was 1.6, and a name lay over the next figure.
+ROW_SPACING = 3.0
 
 #: Slots per lattice COLUMN before wrapping to the next one.
 #:
 #: The scan fills a column upward before it moves sideways (operator ruling
 #: 2026-08-27: "if something is there it should move it up a bit higher so you
-#: can still see it"), so the wrap bound is per column, not per row.
-ROWS_PER_COLUMN = 8
+#: can still see it"), so the wrap bound is per column, not per row. Five reach
+#: 12 up: the map's floor ends at 14, and eight would stand beyond it.
+ROWS_PER_COLUMN = 5
 
-#: How close an existing item has to be for a slot to count as taken.
-#:
-#: Exactly half :data:`COLUMN_SPACING`: two items at the minimum separation this
-#: policy produces are never both "occupying" the same slot, and an item dropped
-#: anywhere between two lattice points blocks the one it is nearest.
-OCCUPANCY_RADIUS = COLUMN_SPACING / 2
+#: How close an existing item has to be for a slot to count as taken: anything nearer would have a name over a
+#: figure, so agents placed at the earlier 1.6 step keep a new one clear of them too. Below :data:`ROW_SPACING`, so
+#: neighbours on the lattice never block each other.
+OCCUPANCY_RADIUS = 2.75
+
+# The map's floor (Eternia's ``BuiltInMaps.floor``): this far to each side of the origin, and up and down.
+_FLOOR = (18.0, 14.0)
+# The closer look once no place on the floor has the full clearance: a step that halves a row and thirds a column, and
+# the clearance used before. Names may touch there; figures do not. 130 places, where the full clearance has 25.
+_CROWDED_STEP = 1.5
+_CROWDED_RADIUS = 0.7
 
 #: How far the DESK lattice sits diagonally off the AGENT lattice.
 #:
@@ -208,81 +197,58 @@ def next_free_slot(
     Deterministic — the same occupancy always yields the same slot, so the same
     operator gesture is reproducible and testable. Guaranteed to terminate and
     to return a genuinely free slot: the scan covers ``(occupied + 1) *
-    ROWS_PER_COLUMN`` candidates while at most ``occupied`` of them can be
-    blocked, so by pigeonhole a free one always exists inside the scan.
+    ROWS_PER_COLUMN`` candidates and one item blocks at most four (two rows of
+    two columns), so by pigeonhole a free one always exists inside the scan.
 
     ``lane_offset`` is applied INSIDE the scan, never to the result: shifting
     the winning slot afterwards would test occupancy at a point the placement
     never lands on, and could drop the item straight onto a neighbour.
+
+    A large team stays on the floor: when the first slot with the full
+    clearance is beyond its edge, the floor is looked over once more at
+    :data:`_CROWDED_STEP`, and only a floor full of those too sends it out.
     """
 
     lane = _lane(lane_offset)
     taken = list(occupied or ())
-    # +1 column so an empty floor still scans a full column, and so the
-    # pigeonhole bound holds for any number of blockers.
-    columns = len(taken) + 1
-    # COLUMN-MAJOR: the row is the inner loop, so the scan climbs a column
-    # before it steps sideways. That is the whole of the 2026-08-27 ruling —
-    # a blocked origin sends the next placement UP one full grid step, not
-    # across one.
+    # COLUMN-MAJOR: the scan climbs a column before it steps sideways. That is
+    # the whole of the 2026-08-27 ruling: a blocked origin sends the next
+    # placement UP one full grid step, not across one.
+    roomy = next(
+        slot
+        for column in range(len(taken) + 1)
+        for row in range(ROWS_PER_COLUMN)
+        if not _is_blocked(slot := slot_at(row, column, lane_offset=lane), taken, OCCUPANCY_RADIUS)
+    )
+    # MUTATION: return *roomy* always and test_a_large_team's 26th agent stands off the floor.
+    if _on_floor(roomy):
+        return roomy
+    columns, rows = (int(extent / _CROWDED_STEP) + 1 for extent in _FLOOR)
     for column in range(columns):
-        for row in range(ROWS_PER_COLUMN):
-            candidate = slot_at(row, column, lane_offset=lane)
-            if not _is_blocked(candidate, taken):
-                return candidate
-    # Unreachable by the pigeonhole argument above; falling through to a slot
-    # past every scanned column is still deterministic and still free, which is
-    # better than returning a knowingly-occupied point.
-    return slot_at(0, columns, lane_offset=lane)
+        for row in range(rows):
+            slot = (ORIGIN_X + column * _CROWDED_STEP + lane[0], ORIGIN_Y - row * _CROWDED_STEP + lane[1])
+            if _on_floor(slot) and not _is_blocked(slot, taken, _CROWDED_RADIUS):
+                return slot
+    return roomy
 
 
 # ── internals ────────────────────────────────────────────────────────────────
 
 
-def _is_blocked(candidate: Point, occupied: Sequence[Point]) -> bool:
-    """Whether ``candidate`` is within :data:`OCCUPANCY_RADIUS` of anything.
+def _on_floor(slot: Point) -> bool:
+    return abs(slot[0]) <= _FLOOR[0] and abs(slot[1]) <= _FLOOR[1]
 
-    STRICTLY within, matching the launcher's ``<``: an item at exactly the
-    radius does not block, which is what keeps two placements at the minimum
-    separation this policy produces from each declaring the other occupied.
 
-    That strictness is pinned at THIS predicate rather than through
-    :func:`next_free_slot` — see
-    ``test_an_item_exactly_at_the_occupancy_radius_does_not_block`` — because
-    the predicate is the DIRECT seam for it, NOT because the lattice cannot
-    reach the boundary. On this side it can.
+def _is_blocked(candidate: Point, occupied: Sequence[Point], radius: float) -> bool:
+    """Whether ``candidate`` is within ``radius`` of anything.
 
-    ONE-AXIS it cannot. A :func:`slot_at` point's coordinates (``-5.0``,
-    ``6.4``) have float64 neighbours ``2**-50`` apart, so a distance measured
-    along a single axis from one is an exact multiple of ``2**-50``, and
-    ``float64(0.7)`` is a multiple of ``2**-53`` and of no coarser power — the
-    obvious ``slot_at(0, 0) + (OCCUPANCY_RADIUS, 0)`` measures
-    ``0.7000000000000002``.
-
-    OFF-AXIS it can, and the old claim here that no lattice-shaped spelling
-    could reach the boundary was FALSE and is withdrawn (S9 review,
-    2026-08-27). The one-axis argument does not extend, because
-    ``dx*dx + dy*dy`` is not the exact ``(m*m + n*n) * 2**-100`` that both
-    squares would give: the sum is ROUNDED to float64, and the rounding can
-    land it on a square whose root rounds to exactly the radius. An item at
-    ``(-4.300000000000001, 6.400000029802323)`` — two ordinary float64s an
-    office store can hold — probed from ``slot_at(0, 0)`` sums to
-    ``0.4899999999999999``, BELOW both ``OCCUPANCY_RADIUS * OCCUPANCY_RADIUS``
-    (``0.48999999999999994``) and ``0.49``, and its root is EXACTLY
-    ``float64(0.7)``. So ``<`` frees that slot and ``<=`` takes it, on the real
-    scan. See ``test_an_off_axis_lattice_probe_can_measure_the_radius_exactly``.
-
-    The launcher's 32-bit width is a DIFFERENT question with a narrower answer:
-    an equivalent mutant AT THE LATTICE ORIGIN, which is where every cross-repo
-    fixture case sits. That fixture's README states the scope with the numbers
-    so nobody re-files it as a coverage gap, and so nobody reads it as an
-    impossibility.
+    STRICTLY within: an item at exactly the radius does not block.
     """
 
     for x, y in occupied:
         dx = candidate[0] - x
         dy = candidate[1] - y
-        if (dx * dx + dy * dy) ** 0.5 < OCCUPANCY_RADIUS:
+        if (dx * dx + dy * dy) ** 0.5 < radius:
             return True
     return False
 

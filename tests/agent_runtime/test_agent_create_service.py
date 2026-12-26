@@ -12,6 +12,7 @@ repo keeps re-discovering is a probe the mutated path also satisfies.
 
 from __future__ import annotations
 
+import math
 import pytest
 
 # Deliberately NOT importing ``agent_runtime.serve_methods.serve_rpc`` at module scope. The
@@ -633,6 +634,31 @@ def test_the_policy_scans_the_requests_folder_and_skips_the_occupied_slot(
     actors = _actors()
     assert [float(v) for v in actors[first.result["actor_key"]].items[0].position] == _policy_slot(0, 0)
     assert [float(v) for v in actors[second.result["actor_key"]].items[0].position] == _policy_slot(1, 0)
+
+
+def test_agents_placed_at_the_earlier_step_stay_and_a_new_one_stands_clear(qa_persona, isolate_agent_runtime_root):
+    """A workspace from before the step grew, or copied or synced from one: nobody is moved, and the new
+    agent's name lies on none of them. KILLING MUTATION: ``OCCUPANCY_RADIUS`` back to 0.7."""
+
+    store = _seed_workspace()
+    old = {f"personainst_qa_agent_{n}": [0.0, -1.6 * n] for n in range(3, 6)}
+    perform_agent_create(
+        _params(position=[0.0, -1.6], idempotency_key="old-1", placement_id="qa_old_agent_2"), persona=qa_persona)
+    for key, position in old.items():
+        store.upsert_actor(WORKSPACE, {"persona_id": "qa", "persona_instance_id": key, "items": [
+            {"item_id": key, "persona_id": "qa", "kind": "agent", "position": position, "folder": "Agents"}]})
+    before = {key: list(actor.items[0].position) for key, actor in _actors().items()}
+
+    new = perform_agent_create(
+        _no_position(idempotency_key="new-1", placement_id="qa_new_agent_2"), persona=qa_persona)
+    again = perform_agent_create(
+        _no_position(idempotency_key="old-2", placement_id="qa_old_agent_2"), persona=qa_persona)
+
+    after = {key: list(actor.items[0].position) for key, actor in _actors().items()}
+    assert {key: after[key] for key in before} == before
+    assert again.refusal.data["reason"] == "placement_conflict"
+    x, y = new.result["position"]
+    assert all(math.hypot(x - ox, y - oy) >= 2.75 for ox, oy in before.values())
 
 
 def test_a_different_folder_is_a_different_scan(qa_persona, isolate_agent_runtime_root):

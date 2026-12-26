@@ -155,8 +155,8 @@
       "path": "agent_runtime/office/layout_policy.py",
       "symbol": "_is_blocked",
       "operator": "relax-strict-inequality",
-      "find": "        if (dx * dx + dy * dy) ** 0.5 < OCCUPANCY_RADIUS:",
-      "replace": "        if (dx * dx + dy * dy) ** 0.5 <= OCCUPANCY_RADIUS:",
+      "find": "        if (dx * dx + dy * dy) ** 0.5 < radius:",
+      "replace": "        if (dx * dx + dy * dy) ** 0.5 <= radius:",
       "test": [
         "{python}",
         "-m",

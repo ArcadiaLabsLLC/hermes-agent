@@ -5,9 +5,7 @@
 `tests/agent_runtime/test_office_layout_policy.py` holds the policy to these cases and to `MANIFEST.sha256`, which pins
 the file's bytes.
 
-**Eternia has no such policy of its own any more**: its copy is deleted, and the byte-identical
-`cases.json` it still has under `test/fixtures/harness_office_layout/` is read by no policy test there. A change here
-therefore needs no change in Eternia, unless that copy is wanted again.
+Eternia keeps no copy: it sends no position and shows the one Hermes answers.
 
 ## Shape
 
@@ -27,7 +25,7 @@ therefore needs no change in Eternia, unless that copy is wanted again.
         { "item_id": "a0", "kind": "agent", "folder": "Agents",
           "position": [0.0, 0.0], "hidden": false }
       ],
-      "expected": [0.0, -1.6]                // the slot
+      "expected": [0.0, -3.0]                // the slot
     }
   ]
 }
@@ -44,9 +42,8 @@ free slot.
   or an actor file adopted from a teammate (`realm_families/office_sync.py::apply_office_pull`), can still hold `""`.
 - **Compare with the tolerance, never exactly**: the expected slots are rounded, and the grid's spacings add up in
   floating point.
-- **An item exactly at the occupancy radius does not block** (`<`, not `<=`). `boundary_item_at_exact_radius` sits a hair
-  outside it and so pins the radius, not the comparison; the comparison is held by
-  `test_an_item_exactly_at_the_occupancy_radius_does_not_block`.
+- **An item exactly at the occupancy radius does not block** (`<`, not `<=`): `boundary_item_at_exact_radius`.
+- **The two spacings come from what the map draws**, a figure with its name: the sums stand beside them in the policy.
 
 ## Changing it
 

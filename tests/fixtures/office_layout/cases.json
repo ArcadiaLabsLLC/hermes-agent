@@ -1,14 +1,14 @@
 {
   "schema_version": 1,
-  "purpose": "The cross-repo pin for the unaimed-placement lattice: hermes `agent_runtime/office_layout_policy.py` and the launcher's `MissionOfficePlacementPolicy` must resolve every case below to the same slot within 1e-4. Hand-maintained; see README.md for the update rule.",
+  "purpose": "Where an unaimed placement goes: agent_runtime/office/layout_policy.py must resolve every case below to its slot within 1e-4. Hand-maintained; see README.md for the update rule.",
   "tolerance": 0.0001,
   "constants": {
     "origin_x": 0.0,
     "origin_y": 0.0,
-    "column_spacing": 1.4,
-    "row_spacing": 1.6,
-    "rows_per_column": 8,
-    "occupancy_radius": 0.7,
+    "column_spacing": 4.5,
+    "row_spacing": 3.0,
+    "rows_per_column": 5,
+    "occupancy_radius": 2.75,
     "desk_lane_offset": 0.7
   },
   "cases": [
@@ -50,7 +50,7 @@
       ],
       "expected": [
         0.0,
-        -1.6
+        -3.0
       ]
     },
     {
@@ -79,19 +79,19 @@
           "folder": "Agents",
           "position": [
             0.0,
-            -3.2
+            -6.0
           ],
           "hidden": false
         }
       ],
       "expected": [
         0.0,
-        -1.6
+        -3.0
       ]
     },
     {
       "name": "full_first_column_wraps",
-      "why": "All eight rows of column 0 taken: the next slot wraps SIDEWAYS to column 1 row 0 instead of climbing off the top of the floor.",
+      "why": "All five rows of column 0 taken: the next slot wraps SIDEWAYS to column 1 row 0 instead of climbing off the top of the floor.",
       "kind": "agent",
       "folder": "Agents",
       "lane_offset": [
@@ -105,7 +105,7 @@
           "folder": "Agents",
           "position": [
             0.0,
-            0.0
+            -0.0
           ],
           "hidden": false
         },
@@ -115,7 +115,7 @@
           "folder": "Agents",
           "position": [
             0.0,
-            -1.6
+            -3.0
           ],
           "hidden": false
         },
@@ -125,7 +125,7 @@
           "folder": "Agents",
           "position": [
             0.0,
-            -3.2
+            -6.0
           ],
           "hidden": false
         },
@@ -135,7 +135,7 @@
           "folder": "Agents",
           "position": [
             0.0,
-            -4.800000000000001
+            -9.0
           ],
           "hidden": false
         },
@@ -145,43 +145,13 @@
           "folder": "Agents",
           "position": [
             0.0,
-            -6.4
-          ],
-          "hidden": false
-        },
-        {
-          "item_id": "a5",
-          "kind": "agent",
-          "folder": "Agents",
-          "position": [
-            0.0,
-            -8.0
-          ],
-          "hidden": false
-        },
-        {
-          "item_id": "a6",
-          "kind": "agent",
-          "folder": "Agents",
-          "position": [
-            0.0,
-            -9.600000000000001
-          ],
-          "hidden": false
-        },
-        {
-          "item_id": "a7",
-          "kind": "agent",
-          "folder": "Agents",
-          "position": [
-            0.0,
-            -11.200000000000001
+            -12.0
           ],
           "hidden": false
         }
       ],
       "expected": [
-        1.4,
+        4.5,
         0.0
       ]
     },
@@ -208,7 +178,7 @@
       ],
       "expected": [
         0.0,
-        -1.6
+        -3.0
       ]
     },
     {
@@ -260,7 +230,7 @@
       ],
       "expected": [
         0.0,
-        -1.6
+        -3.0
       ]
     },
     {
@@ -286,7 +256,7 @@
       ],
       "expected": [
         0.7,
-        -0.9000000000000001
+        -2.3
       ]
     },
     {
@@ -338,7 +308,53 @@
       ],
       "expected": [
         0.7,
-        -0.9000000000000001
+        -2.3
+      ]
+    },
+    {
+      "name": "agents_of_the_earlier_step_keep_a_new_one_clear",
+      "why": "Agents placed when a row was 1.6 stay where they are, and the next one stands clear of all of them.",
+      "kind": "agent",
+      "folder": "Agents",
+      "lane_offset": [
+        0.0,
+        0.0
+      ],
+      "items": [
+        {
+          "item_id": "a0",
+          "kind": "agent",
+          "folder": "Agents",
+          "position": [
+            0.0,
+            0.0
+          ],
+          "hidden": false
+        },
+        {
+          "item_id": "a1",
+          "kind": "agent",
+          "folder": "Agents",
+          "position": [
+            0.0,
+            -1.6
+          ],
+          "hidden": false
+        },
+        {
+          "item_id": "a2",
+          "kind": "agent",
+          "folder": "Agents",
+          "position": [
+            0.0,
+            -3.2
+          ],
+          "hidden": false
+        }
+      ],
+      "expected": [
+        0.0,
+        -6.0
       ]
     },
     {
@@ -364,12 +380,12 @@
       ],
       "expected": [
         0.0,
-        -1.6
+        -3.0
       ]
     },
     {
       "name": "boundary_item_at_exact_radius",
-      "why": "The ONE case whose verdict turns on the occupancy comparison. The x offset is 1468007 * 2**-21 = 0.700000286102294921875 — the nearest float32-representable point at or outside occupancy_radius. Spelled the obvious way (slot + 0.7) the two repos DISAGREE even at the world origin: the launcher stores 0.7 into a float32 Vector2 as 0.69999998807907104 and compares it against a float64 occupancyRadius of 0.7, so the item blocks there and stays free on hermes. Only Vector2 STORAGE is 32-bit; the constant is not. Measured 2026-08-27.",
+      "why": "The one case that turns on the occupancy comparison: an item at exactly occupancy_radius does not block.",
       "kind": "agent",
       "folder": "Agents",
       "lane_offset": [
@@ -382,7 +398,7 @@
           "kind": "agent",
           "folder": "Agents",
           "position": [
-            0.7000002861022949,
+            2.75,
             0.0
           ],
           "hidden": false
@@ -394,8 +410,8 @@
       ]
     },
     {
-      "name": "pigeonhole_200_occupied",
-      "why": "The termination bound, exercised: 25 full columns are taken, so the scan must return the first slot of column 25 rather than a knowingly-occupied point.",
+      "name": "a_full_floor_is_filled_closer_before_its_edge_is_passed",
+      "why": "Every place on the floor with the full clearance is taken: the next agent stands closer, still on the floor, and not in the column beyond its edge.",
       "kind": "agent",
       "folder": "Agents",
       "lane_offset": [
@@ -409,7 +425,7 @@
           "folder": "Agents",
           "position": [
             0.0,
-            0.0
+            -0.0
           ],
           "hidden": false
         },
@@ -419,7 +435,7 @@
           "folder": "Agents",
           "position": [
             0.0,
-            -1.6
+            -3.0
           ],
           "hidden": false
         },
@@ -429,7 +445,7 @@
           "folder": "Agents",
           "position": [
             0.0,
-            -3.2
+            -6.0
           ],
           "hidden": false
         },
@@ -439,7 +455,7 @@
           "folder": "Agents",
           "position": [
             0.0,
-            -4.800000000000001
+            -9.0
           ],
           "hidden": false
         },
@@ -449,37 +465,7 @@
           "folder": "Agents",
           "position": [
             0.0,
-            -6.4
-          ],
-          "hidden": false
-        },
-        {
-          "item_id": "a0_5",
-          "kind": "agent",
-          "folder": "Agents",
-          "position": [
-            0.0,
-            -8.0
-          ],
-          "hidden": false
-        },
-        {
-          "item_id": "a0_6",
-          "kind": "agent",
-          "folder": "Agents",
-          "position": [
-            0.0,
-            -9.600000000000001
-          ],
-          "hidden": false
-        },
-        {
-          "item_id": "a0_7",
-          "kind": "agent",
-          "folder": "Agents",
-          "position": [
-            0.0,
-            -11.200000000000001
+            -12.0
           ],
           "hidden": false
         },
@@ -488,8 +474,8 @@
           "kind": "agent",
           "folder": "Agents",
           "position": [
-            1.4,
-            0.0
+            4.5,
+            -0.0
           ],
           "hidden": false
         },
@@ -498,8 +484,8 @@
           "kind": "agent",
           "folder": "Agents",
           "position": [
-            1.4,
-            -1.6
+            4.5,
+            -3.0
           ],
           "hidden": false
         },
@@ -508,8 +494,8 @@
           "kind": "agent",
           "folder": "Agents",
           "position": [
-            1.4,
-            -3.2
+            4.5,
+            -6.0
           ],
           "hidden": false
         },
@@ -518,8 +504,8 @@
           "kind": "agent",
           "folder": "Agents",
           "position": [
-            1.4,
-            -4.800000000000001
+            4.5,
+            -9.0
           ],
           "hidden": false
         },
@@ -528,38 +514,8 @@
           "kind": "agent",
           "folder": "Agents",
           "position": [
-            1.4,
-            -6.4
-          ],
-          "hidden": false
-        },
-        {
-          "item_id": "a1_5",
-          "kind": "agent",
-          "folder": "Agents",
-          "position": [
-            1.4,
-            -8.0
-          ],
-          "hidden": false
-        },
-        {
-          "item_id": "a1_6",
-          "kind": "agent",
-          "folder": "Agents",
-          "position": [
-            1.4,
-            -9.600000000000001
-          ],
-          "hidden": false
-        },
-        {
-          "item_id": "a1_7",
-          "kind": "agent",
-          "folder": "Agents",
-          "position": [
-            1.4,
-            -11.200000000000001
+            4.5,
+            -12.0
           ],
           "hidden": false
         },
@@ -568,8 +524,8 @@
           "kind": "agent",
           "folder": "Agents",
           "position": [
-            2.8,
-            0.0
+            9.0,
+            -0.0
           ],
           "hidden": false
         },
@@ -578,8 +534,8 @@
           "kind": "agent",
           "folder": "Agents",
           "position": [
-            2.8,
-            -1.6
+            9.0,
+            -3.0
           ],
           "hidden": false
         },
@@ -588,8 +544,8 @@
           "kind": "agent",
           "folder": "Agents",
           "position": [
-            2.8,
-            -3.2
+            9.0,
+            -6.0
           ],
           "hidden": false
         },
@@ -598,8 +554,8 @@
           "kind": "agent",
           "folder": "Agents",
           "position": [
-            2.8,
-            -4.800000000000001
+            9.0,
+            -9.0
           ],
           "hidden": false
         },
@@ -608,38 +564,8 @@
           "kind": "agent",
           "folder": "Agents",
           "position": [
-            2.8,
-            -6.4
-          ],
-          "hidden": false
-        },
-        {
-          "item_id": "a2_5",
-          "kind": "agent",
-          "folder": "Agents",
-          "position": [
-            2.8,
-            -8.0
-          ],
-          "hidden": false
-        },
-        {
-          "item_id": "a2_6",
-          "kind": "agent",
-          "folder": "Agents",
-          "position": [
-            2.8,
-            -9.600000000000001
-          ],
-          "hidden": false
-        },
-        {
-          "item_id": "a2_7",
-          "kind": "agent",
-          "folder": "Agents",
-          "position": [
-            2.8,
-            -11.200000000000001
+            9.0,
+            -12.0
           ],
           "hidden": false
         },
@@ -648,8 +574,8 @@
           "kind": "agent",
           "folder": "Agents",
           "position": [
-            4.199999999999999,
-            0.0
+            13.5,
+            -0.0
           ],
           "hidden": false
         },
@@ -658,8 +584,8 @@
           "kind": "agent",
           "folder": "Agents",
           "position": [
-            4.199999999999999,
-            -1.6
+            13.5,
+            -3.0
           ],
           "hidden": false
         },
@@ -668,8 +594,8 @@
           "kind": "agent",
           "folder": "Agents",
           "position": [
-            4.199999999999999,
-            -3.2
+            13.5,
+            -6.0
           ],
           "hidden": false
         },
@@ -678,8 +604,8 @@
           "kind": "agent",
           "folder": "Agents",
           "position": [
-            4.199999999999999,
-            -4.800000000000001
+            13.5,
+            -9.0
           ],
           "hidden": false
         },
@@ -688,38 +614,8 @@
           "kind": "agent",
           "folder": "Agents",
           "position": [
-            4.199999999999999,
-            -6.4
-          ],
-          "hidden": false
-        },
-        {
-          "item_id": "a3_5",
-          "kind": "agent",
-          "folder": "Agents",
-          "position": [
-            4.199999999999999,
-            -8.0
-          ],
-          "hidden": false
-        },
-        {
-          "item_id": "a3_6",
-          "kind": "agent",
-          "folder": "Agents",
-          "position": [
-            4.199999999999999,
-            -9.600000000000001
-          ],
-          "hidden": false
-        },
-        {
-          "item_id": "a3_7",
-          "kind": "agent",
-          "folder": "Agents",
-          "position": [
-            4.199999999999999,
-            -11.200000000000001
+            13.5,
+            -12.0
           ],
           "hidden": false
         },
@@ -728,8 +624,8 @@
           "kind": "agent",
           "folder": "Agents",
           "position": [
-            5.6,
-            0.0
+            18.0,
+            -0.0
           ],
           "hidden": false
         },
@@ -738,8 +634,8 @@
           "kind": "agent",
           "folder": "Agents",
           "position": [
-            5.6,
-            -1.6
+            18.0,
+            -3.0
           ],
           "hidden": false
         },
@@ -748,8 +644,8 @@
           "kind": "agent",
           "folder": "Agents",
           "position": [
-            5.6,
-            -3.2
+            18.0,
+            -6.0
           ],
           "hidden": false
         },
@@ -758,8 +654,8 @@
           "kind": "agent",
           "folder": "Agents",
           "position": [
-            5.6,
-            -4.800000000000001
+            18.0,
+            -9.0
           ],
           "hidden": false
         },
@@ -768,38 +664,1324 @@
           "kind": "agent",
           "folder": "Agents",
           "position": [
-            5.6,
-            -6.4
+            18.0,
+            -12.0
+          ],
+          "hidden": false
+        }
+      ],
+      "expected": [
+        0.0,
+        -1.5
+      ]
+    },
+    {
+      "name": "pigeonhole_200_occupied",
+      "why": "The termination bound, exercised: every place on the floor is taken, the closer ones too, and then the columns beyond its edge; the scan must return the first free slot after them rather than a knowingly-occupied point.",
+      "kind": "agent",
+      "folder": "Agents",
+      "lane_offset": [
+        0.0,
+        0.0
+      ],
+      "items": [
+        {
+          "item_id": "f0_0",
+          "kind": "agent",
+          "folder": "Agents",
+          "position": [
+            0.0,
+            -0.0
           ],
           "hidden": false
         },
         {
-          "item_id": "a4_5",
+          "item_id": "f0_1",
           "kind": "agent",
           "folder": "Agents",
           "position": [
-            5.6,
-            -8.0
+            0.0,
+            -1.5
           ],
           "hidden": false
         },
         {
-          "item_id": "a4_6",
+          "item_id": "f0_2",
           "kind": "agent",
           "folder": "Agents",
           "position": [
-            5.6,
-            -9.600000000000001
+            0.0,
+            -3.0
           ],
           "hidden": false
         },
         {
-          "item_id": "a4_7",
+          "item_id": "f0_3",
           "kind": "agent",
           "folder": "Agents",
           "position": [
-            5.6,
-            -11.200000000000001
+            0.0,
+            -4.5
+          ],
+          "hidden": false
+        },
+        {
+          "item_id": "f0_4",
+          "kind": "agent",
+          "folder": "Agents",
+          "position": [
+            0.0,
+            -6.0
+          ],
+          "hidden": false
+        },
+        {
+          "item_id": "f0_5",
+          "kind": "agent",
+          "folder": "Agents",
+          "position": [
+            0.0,
+            -7.5
+          ],
+          "hidden": false
+        },
+        {
+          "item_id": "f0_6",
+          "kind": "agent",
+          "folder": "Agents",
+          "position": [
+            0.0,
+            -9.0
+          ],
+          "hidden": false
+        },
+        {
+          "item_id": "f0_7",
+          "kind": "agent",
+          "folder": "Agents",
+          "position": [
+            0.0,
+            -10.5
+          ],
+          "hidden": false
+        },
+        {
+          "item_id": "f0_8",
+          "kind": "agent",
+          "folder": "Agents",
+          "position": [
+            0.0,
+            -12.0
+          ],
+          "hidden": false
+        },
+        {
+          "item_id": "f0_9",
+          "kind": "agent",
+          "folder": "Agents",
+          "position": [
+            0.0,
+            -13.5
+          ],
+          "hidden": false
+        },
+        {
+          "item_id": "f1_0",
+          "kind": "agent",
+          "folder": "Agents",
+          "position": [
+            1.5,
+            -0.0
+          ],
+          "hidden": false
+        },
+        {
+          "item_id": "f1_1",
+          "kind": "agent",
+          "folder": "Agents",
+          "position": [
+            1.5,
+            -1.5
+          ],
+          "hidden": false
+        },
+        {
+          "item_id": "f1_2",
+          "kind": "agent",
+          "folder": "Agents",
+          "position": [
+            1.5,
+            -3.0
+          ],
+          "hidden": false
+        },
+        {
+          "item_id": "f1_3",
+          "kind": "agent",
+          "folder": "Agents",
+          "position": [
+            1.5,
+            -4.5
+          ],
+          "hidden": false
+        },
+        {
+          "item_id": "f1_4",
+          "kind": "agent",
+          "folder": "Agents",
+          "position": [
+            1.5,
+            -6.0
+          ],
+          "hidden": false
+        },
+        {
+          "item_id": "f1_5",
+          "kind": "agent",
+          "folder": "Agents",
+          "position": [
+            1.5,
+            -7.5
+          ],
+          "hidden": false
+        },
+        {
+          "item_id": "f1_6",
+          "kind": "agent",
+          "folder": "Agents",
+          "position": [
+            1.5,
+            -9.0
+          ],
+          "hidden": false
+        },
+        {
+          "item_id": "f1_7",
+          "kind": "agent",
+          "folder": "Agents",
+          "position": [
+            1.5,
+            -10.5
+          ],
+          "hidden": false
+        },
+        {
+          "item_id": "f1_8",
+          "kind": "agent",
+          "folder": "Agents",
+          "position": [
+            1.5,
+            -12.0
+          ],
+          "hidden": false
+        },
+        {
+          "item_id": "f1_9",
+          "kind": "agent",
+          "folder": "Agents",
+          "position": [
+            1.5,
+            -13.5
+          ],
+          "hidden": false
+        },
+        {
+          "item_id": "f2_0",
+          "kind": "agent",
+          "folder": "Agents",
+          "position": [
+            3.0,
+            -0.0
+          ],
+          "hidden": false
+        },
+        {
+          "item_id": "f2_1",
+          "kind": "agent",
+          "folder": "Agents",
+          "position": [
+            3.0,
+            -1.5
+          ],
+          "hidden": false
+        },
+        {
+          "item_id": "f2_2",
+          "kind": "agent",
+          "folder": "Agents",
+          "position": [
+            3.0,
+            -3.0
+          ],
+          "hidden": false
+        },
+        {
+          "item_id": "f2_3",
+          "kind": "agent",
+          "folder": "Agents",
+          "position": [
+            3.0,
+            -4.5
+          ],
+          "hidden": false
+        },
+        {
+          "item_id": "f2_4",
+          "kind": "agent",
+          "folder": "Agents",
+          "position": [
+            3.0,
+            -6.0
+          ],
+          "hidden": false
+        },
+        {
+          "item_id": "f2_5",
+          "kind": "agent",
+          "folder": "Agents",
+          "position": [
+            3.0,
+            -7.5
+          ],
+          "hidden": false
+        },
+        {
+          "item_id": "f2_6",
+          "kind": "agent",
+          "folder": "Agents",
+          "position": [
+            3.0,
+            -9.0
+          ],
+          "hidden": false
+        },
+        {
+          "item_id": "f2_7",
+          "kind": "agent",
+          "folder": "Agents",
+          "position": [
+            3.0,
+            -10.5
+          ],
+          "hidden": false
+        },
+        {
+          "item_id": "f2_8",
+          "kind": "agent",
+          "folder": "Agents",
+          "position": [
+            3.0,
+            -12.0
+          ],
+          "hidden": false
+        },
+        {
+          "item_id": "f2_9",
+          "kind": "agent",
+          "folder": "Agents",
+          "position": [
+            3.0,
+            -13.5
+          ],
+          "hidden": false
+        },
+        {
+          "item_id": "f3_0",
+          "kind": "agent",
+          "folder": "Agents",
+          "position": [
+            4.5,
+            -0.0
+          ],
+          "hidden": false
+        },
+        {
+          "item_id": "f3_1",
+          "kind": "agent",
+          "folder": "Agents",
+          "position": [
+            4.5,
+            -1.5
+          ],
+          "hidden": false
+        },
+        {
+          "item_id": "f3_2",
+          "kind": "agent",
+          "folder": "Agents",
+          "position": [
+            4.5,
+            -3.0
+          ],
+          "hidden": false
+        },
+        {
+          "item_id": "f3_3",
+          "kind": "agent",
+          "folder": "Agents",
+          "position": [
+            4.5,
+            -4.5
+          ],
+          "hidden": false
+        },
+        {
+          "item_id": "f3_4",
+          "kind": "agent",
+          "folder": "Agents",
+          "position": [
+            4.5,
+            -6.0
+          ],
+          "hidden": false
+        },
+        {
+          "item_id": "f3_5",
+          "kind": "agent",
+          "folder": "Agents",
+          "position": [
+            4.5,
+            -7.5
+          ],
+          "hidden": false
+        },
+        {
+          "item_id": "f3_6",
+          "kind": "agent",
+          "folder": "Agents",
+          "position": [
+            4.5,
+            -9.0
+          ],
+          "hidden": false
+        },
+        {
+          "item_id": "f3_7",
+          "kind": "agent",
+          "folder": "Agents",
+          "position": [
+            4.5,
+            -10.5
+          ],
+          "hidden": false
+        },
+        {
+          "item_id": "f3_8",
+          "kind": "agent",
+          "folder": "Agents",
+          "position": [
+            4.5,
+            -12.0
+          ],
+          "hidden": false
+        },
+        {
+          "item_id": "f3_9",
+          "kind": "agent",
+          "folder": "Agents",
+          "position": [
+            4.5,
+            -13.5
+          ],
+          "hidden": false
+        },
+        {
+          "item_id": "f4_0",
+          "kind": "agent",
+          "folder": "Agents",
+          "position": [
+            6.0,
+            -0.0
+          ],
+          "hidden": false
+        },
+        {
+          "item_id": "f4_1",
+          "kind": "agent",
+          "folder": "Agents",
+          "position": [
+            6.0,
+            -1.5
+          ],
+          "hidden": false
+        },
+        {
+          "item_id": "f4_2",
+          "kind": "agent",
+          "folder": "Agents",
+          "position": [
+            6.0,
+            -3.0
+          ],
+          "hidden": false
+        },
+        {
+          "item_id": "f4_3",
+          "kind": "agent",
+          "folder": "Agents",
+          "position": [
+            6.0,
+            -4.5
+          ],
+          "hidden": false
+        },
+        {
+          "item_id": "f4_4",
+          "kind": "agent",
+          "folder": "Agents",
+          "position": [
+            6.0,
+            -6.0
+          ],
+          "hidden": false
+        },
+        {
+          "item_id": "f4_5",
+          "kind": "agent",
+          "folder": "Agents",
+          "position": [
+            6.0,
+            -7.5
+          ],
+          "hidden": false
+        },
+        {
+          "item_id": "f4_6",
+          "kind": "agent",
+          "folder": "Agents",
+          "position": [
+            6.0,
+            -9.0
+          ],
+          "hidden": false
+        },
+        {
+          "item_id": "f4_7",
+          "kind": "agent",
+          "folder": "Agents",
+          "position": [
+            6.0,
+            -10.5
+          ],
+          "hidden": false
+        },
+        {
+          "item_id": "f4_8",
+          "kind": "agent",
+          "folder": "Agents",
+          "position": [
+            6.0,
+            -12.0
+          ],
+          "hidden": false
+        },
+        {
+          "item_id": "f4_9",
+          "kind": "agent",
+          "folder": "Agents",
+          "position": [
+            6.0,
+            -13.5
+          ],
+          "hidden": false
+        },
+        {
+          "item_id": "f5_0",
+          "kind": "agent",
+          "folder": "Agents",
+          "position": [
+            7.5,
+            -0.0
+          ],
+          "hidden": false
+        },
+        {
+          "item_id": "f5_1",
+          "kind": "agent",
+          "folder": "Agents",
+          "position": [
+            7.5,
+            -1.5
+          ],
+          "hidden": false
+        },
+        {
+          "item_id": "f5_2",
+          "kind": "agent",
+          "folder": "Agents",
+          "position": [
+            7.5,
+            -3.0
+          ],
+          "hidden": false
+        },
+        {
+          "item_id": "f5_3",
+          "kind": "agent",
+          "folder": "Agents",
+          "position": [
+            7.5,
+            -4.5
+          ],
+          "hidden": false
+        },
+        {
+          "item_id": "f5_4",
+          "kind": "agent",
+          "folder": "Agents",
+          "position": [
+            7.5,
+            -6.0
+          ],
+          "hidden": false
+        },
+        {
+          "item_id": "f5_5",
+          "kind": "agent",
+          "folder": "Agents",
+          "position": [
+            7.5,
+            -7.5
+          ],
+          "hidden": false
+        },
+        {
+          "item_id": "f5_6",
+          "kind": "agent",
+          "folder": "Agents",
+          "position": [
+            7.5,
+            -9.0
+          ],
+          "hidden": false
+        },
+        {
+          "item_id": "f5_7",
+          "kind": "agent",
+          "folder": "Agents",
+          "position": [
+            7.5,
+            -10.5
+          ],
+          "hidden": false
+        },
+        {
+          "item_id": "f5_8",
+          "kind": "agent",
+          "folder": "Agents",
+          "position": [
+            7.5,
+            -12.0
+          ],
+          "hidden": false
+        },
+        {
+          "item_id": "f5_9",
+          "kind": "agent",
+          "folder": "Agents",
+          "position": [
+            7.5,
+            -13.5
+          ],
+          "hidden": false
+        },
+        {
+          "item_id": "f6_0",
+          "kind": "agent",
+          "folder": "Agents",
+          "position": [
+            9.0,
+            -0.0
+          ],
+          "hidden": false
+        },
+        {
+          "item_id": "f6_1",
+          "kind": "agent",
+          "folder": "Agents",
+          "position": [
+            9.0,
+            -1.5
+          ],
+          "hidden": false
+        },
+        {
+          "item_id": "f6_2",
+          "kind": "agent",
+          "folder": "Agents",
+          "position": [
+            9.0,
+            -3.0
+          ],
+          "hidden": false
+        },
+        {
+          "item_id": "f6_3",
+          "kind": "agent",
+          "folder": "Agents",
+          "position": [
+            9.0,
+            -4.5
+          ],
+          "hidden": false
+        },
+        {
+          "item_id": "f6_4",
+          "kind": "agent",
+          "folder": "Agents",
+          "position": [
+            9.0,
+            -6.0
+          ],
+          "hidden": false
+        },
+        {
+          "item_id": "f6_5",
+          "kind": "agent",
+          "folder": "Agents",
+          "position": [
+            9.0,
+            -7.5
+          ],
+          "hidden": false
+        },
+        {
+          "item_id": "f6_6",
+          "kind": "agent",
+          "folder": "Agents",
+          "position": [
+            9.0,
+            -9.0
+          ],
+          "hidden": false
+        },
+        {
+          "item_id": "f6_7",
+          "kind": "agent",
+          "folder": "Agents",
+          "position": [
+            9.0,
+            -10.5
+          ],
+          "hidden": false
+        },
+        {
+          "item_id": "f6_8",
+          "kind": "agent",
+          "folder": "Agents",
+          "position": [
+            9.0,
+            -12.0
+          ],
+          "hidden": false
+        },
+        {
+          "item_id": "f6_9",
+          "kind": "agent",
+          "folder": "Agents",
+          "position": [
+            9.0,
+            -13.5
+          ],
+          "hidden": false
+        },
+        {
+          "item_id": "f7_0",
+          "kind": "agent",
+          "folder": "Agents",
+          "position": [
+            10.5,
+            -0.0
+          ],
+          "hidden": false
+        },
+        {
+          "item_id": "f7_1",
+          "kind": "agent",
+          "folder": "Agents",
+          "position": [
+            10.5,
+            -1.5
+          ],
+          "hidden": false
+        },
+        {
+          "item_id": "f7_2",
+          "kind": "agent",
+          "folder": "Agents",
+          "position": [
+            10.5,
+            -3.0
+          ],
+          "hidden": false
+        },
+        {
+          "item_id": "f7_3",
+          "kind": "agent",
+          "folder": "Agents",
+          "position": [
+            10.5,
+            -4.5
+          ],
+          "hidden": false
+        },
+        {
+          "item_id": "f7_4",
+          "kind": "agent",
+          "folder": "Agents",
+          "position": [
+            10.5,
+            -6.0
+          ],
+          "hidden": false
+        },
+        {
+          "item_id": "f7_5",
+          "kind": "agent",
+          "folder": "Agents",
+          "position": [
+            10.5,
+            -7.5
+          ],
+          "hidden": false
+        },
+        {
+          "item_id": "f7_6",
+          "kind": "agent",
+          "folder": "Agents",
+          "position": [
+            10.5,
+            -9.0
+          ],
+          "hidden": false
+        },
+        {
+          "item_id": "f7_7",
+          "kind": "agent",
+          "folder": "Agents",
+          "position": [
+            10.5,
+            -10.5
+          ],
+          "hidden": false
+        },
+        {
+          "item_id": "f7_8",
+          "kind": "agent",
+          "folder": "Agents",
+          "position": [
+            10.5,
+            -12.0
+          ],
+          "hidden": false
+        },
+        {
+          "item_id": "f7_9",
+          "kind": "agent",
+          "folder": "Agents",
+          "position": [
+            10.5,
+            -13.5
+          ],
+          "hidden": false
+        },
+        {
+          "item_id": "f8_0",
+          "kind": "agent",
+          "folder": "Agents",
+          "position": [
+            12.0,
+            -0.0
+          ],
+          "hidden": false
+        },
+        {
+          "item_id": "f8_1",
+          "kind": "agent",
+          "folder": "Agents",
+          "position": [
+            12.0,
+            -1.5
+          ],
+          "hidden": false
+        },
+        {
+          "item_id": "f8_2",
+          "kind": "agent",
+          "folder": "Agents",
+          "position": [
+            12.0,
+            -3.0
+          ],
+          "hidden": false
+        },
+        {
+          "item_id": "f8_3",
+          "kind": "agent",
+          "folder": "Agents",
+          "position": [
+            12.0,
+            -4.5
+          ],
+          "hidden": false
+        },
+        {
+          "item_id": "f8_4",
+          "kind": "agent",
+          "folder": "Agents",
+          "position": [
+            12.0,
+            -6.0
+          ],
+          "hidden": false
+        },
+        {
+          "item_id": "f8_5",
+          "kind": "agent",
+          "folder": "Agents",
+          "position": [
+            12.0,
+            -7.5
+          ],
+          "hidden": false
+        },
+        {
+          "item_id": "f8_6",
+          "kind": "agent",
+          "folder": "Agents",
+          "position": [
+            12.0,
+            -9.0
+          ],
+          "hidden": false
+        },
+        {
+          "item_id": "f8_7",
+          "kind": "agent",
+          "folder": "Agents",
+          "position": [
+            12.0,
+            -10.5
+          ],
+          "hidden": false
+        },
+        {
+          "item_id": "f8_8",
+          "kind": "agent",
+          "folder": "Agents",
+          "position": [
+            12.0,
+            -12.0
+          ],
+          "hidden": false
+        },
+        {
+          "item_id": "f8_9",
+          "kind": "agent",
+          "folder": "Agents",
+          "position": [
+            12.0,
+            -13.5
+          ],
+          "hidden": false
+        },
+        {
+          "item_id": "f9_0",
+          "kind": "agent",
+          "folder": "Agents",
+          "position": [
+            13.5,
+            -0.0
+          ],
+          "hidden": false
+        },
+        {
+          "item_id": "f9_1",
+          "kind": "agent",
+          "folder": "Agents",
+          "position": [
+            13.5,
+            -1.5
+          ],
+          "hidden": false
+        },
+        {
+          "item_id": "f9_2",
+          "kind": "agent",
+          "folder": "Agents",
+          "position": [
+            13.5,
+            -3.0
+          ],
+          "hidden": false
+        },
+        {
+          "item_id": "f9_3",
+          "kind": "agent",
+          "folder": "Agents",
+          "position": [
+            13.5,
+            -4.5
+          ],
+          "hidden": false
+        },
+        {
+          "item_id": "f9_4",
+          "kind": "agent",
+          "folder": "Agents",
+          "position": [
+            13.5,
+            -6.0
+          ],
+          "hidden": false
+        },
+        {
+          "item_id": "f9_5",
+          "kind": "agent",
+          "folder": "Agents",
+          "position": [
+            13.5,
+            -7.5
+          ],
+          "hidden": false
+        },
+        {
+          "item_id": "f9_6",
+          "kind": "agent",
+          "folder": "Agents",
+          "position": [
+            13.5,
+            -9.0
+          ],
+          "hidden": false
+        },
+        {
+          "item_id": "f9_7",
+          "kind": "agent",
+          "folder": "Agents",
+          "position": [
+            13.5,
+            -10.5
+          ],
+          "hidden": false
+        },
+        {
+          "item_id": "f9_8",
+          "kind": "agent",
+          "folder": "Agents",
+          "position": [
+            13.5,
+            -12.0
+          ],
+          "hidden": false
+        },
+        {
+          "item_id": "f9_9",
+          "kind": "agent",
+          "folder": "Agents",
+          "position": [
+            13.5,
+            -13.5
+          ],
+          "hidden": false
+        },
+        {
+          "item_id": "f10_0",
+          "kind": "agent",
+          "folder": "Agents",
+          "position": [
+            15.0,
+            -0.0
+          ],
+          "hidden": false
+        },
+        {
+          "item_id": "f10_1",
+          "kind": "agent",
+          "folder": "Agents",
+          "position": [
+            15.0,
+            -1.5
+          ],
+          "hidden": false
+        },
+        {
+          "item_id": "f10_2",
+          "kind": "agent",
+          "folder": "Agents",
+          "position": [
+            15.0,
+            -3.0
+          ],
+          "hidden": false
+        },
+        {
+          "item_id": "f10_3",
+          "kind": "agent",
+          "folder": "Agents",
+          "position": [
+            15.0,
+            -4.5
+          ],
+          "hidden": false
+        },
+        {
+          "item_id": "f10_4",
+          "kind": "agent",
+          "folder": "Agents",
+          "position": [
+            15.0,
+            -6.0
+          ],
+          "hidden": false
+        },
+        {
+          "item_id": "f10_5",
+          "kind": "agent",
+          "folder": "Agents",
+          "position": [
+            15.0,
+            -7.5
+          ],
+          "hidden": false
+        },
+        {
+          "item_id": "f10_6",
+          "kind": "agent",
+          "folder": "Agents",
+          "position": [
+            15.0,
+            -9.0
+          ],
+          "hidden": false
+        },
+        {
+          "item_id": "f10_7",
+          "kind": "agent",
+          "folder": "Agents",
+          "position": [
+            15.0,
+            -10.5
+          ],
+          "hidden": false
+        },
+        {
+          "item_id": "f10_8",
+          "kind": "agent",
+          "folder": "Agents",
+          "position": [
+            15.0,
+            -12.0
+          ],
+          "hidden": false
+        },
+        {
+          "item_id": "f10_9",
+          "kind": "agent",
+          "folder": "Agents",
+          "position": [
+            15.0,
+            -13.5
+          ],
+          "hidden": false
+        },
+        {
+          "item_id": "f11_0",
+          "kind": "agent",
+          "folder": "Agents",
+          "position": [
+            16.5,
+            -0.0
+          ],
+          "hidden": false
+        },
+        {
+          "item_id": "f11_1",
+          "kind": "agent",
+          "folder": "Agents",
+          "position": [
+            16.5,
+            -1.5
+          ],
+          "hidden": false
+        },
+        {
+          "item_id": "f11_2",
+          "kind": "agent",
+          "folder": "Agents",
+          "position": [
+            16.5,
+            -3.0
+          ],
+          "hidden": false
+        },
+        {
+          "item_id": "f11_3",
+          "kind": "agent",
+          "folder": "Agents",
+          "position": [
+            16.5,
+            -4.5
+          ],
+          "hidden": false
+        },
+        {
+          "item_id": "f11_4",
+          "kind": "agent",
+          "folder": "Agents",
+          "position": [
+            16.5,
+            -6.0
+          ],
+          "hidden": false
+        },
+        {
+          "item_id": "f11_5",
+          "kind": "agent",
+          "folder": "Agents",
+          "position": [
+            16.5,
+            -7.5
+          ],
+          "hidden": false
+        },
+        {
+          "item_id": "f11_6",
+          "kind": "agent",
+          "folder": "Agents",
+          "position": [
+            16.5,
+            -9.0
+          ],
+          "hidden": false
+        },
+        {
+          "item_id": "f11_7",
+          "kind": "agent",
+          "folder": "Agents",
+          "position": [
+            16.5,
+            -10.5
+          ],
+          "hidden": false
+        },
+        {
+          "item_id": "f11_8",
+          "kind": "agent",
+          "folder": "Agents",
+          "position": [
+            16.5,
+            -12.0
+          ],
+          "hidden": false
+        },
+        {
+          "item_id": "f11_9",
+          "kind": "agent",
+          "folder": "Agents",
+          "position": [
+            16.5,
+            -13.5
+          ],
+          "hidden": false
+        },
+        {
+          "item_id": "f12_0",
+          "kind": "agent",
+          "folder": "Agents",
+          "position": [
+            18.0,
+            -0.0
+          ],
+          "hidden": false
+        },
+        {
+          "item_id": "f12_1",
+          "kind": "agent",
+          "folder": "Agents",
+          "position": [
+            18.0,
+            -1.5
+          ],
+          "hidden": false
+        },
+        {
+          "item_id": "f12_2",
+          "kind": "agent",
+          "folder": "Agents",
+          "position": [
+            18.0,
+            -3.0
+          ],
+          "hidden": false
+        },
+        {
+          "item_id": "f12_3",
+          "kind": "agent",
+          "folder": "Agents",
+          "position": [
+            18.0,
+            -4.5
+          ],
+          "hidden": false
+        },
+        {
+          "item_id": "f12_4",
+          "kind": "agent",
+          "folder": "Agents",
+          "position": [
+            18.0,
+            -6.0
+          ],
+          "hidden": false
+        },
+        {
+          "item_id": "f12_5",
+          "kind": "agent",
+          "folder": "Agents",
+          "position": [
+            18.0,
+            -7.5
+          ],
+          "hidden": false
+        },
+        {
+          "item_id": "f12_6",
+          "kind": "agent",
+          "folder": "Agents",
+          "position": [
+            18.0,
+            -9.0
+          ],
+          "hidden": false
+        },
+        {
+          "item_id": "f12_7",
+          "kind": "agent",
+          "folder": "Agents",
+          "position": [
+            18.0,
+            -10.5
+          ],
+          "hidden": false
+        },
+        {
+          "item_id": "f12_8",
+          "kind": "agent",
+          "folder": "Agents",
+          "position": [
+            18.0,
+            -12.0
+          ],
+          "hidden": false
+        },
+        {
+          "item_id": "f12_9",
+          "kind": "agent",
+          "folder": "Agents",
+          "position": [
+            18.0,
+            -13.5
           ],
           "hidden": false
         },
@@ -808,8 +1990,8 @@
           "kind": "agent",
           "folder": "Agents",
           "position": [
-            7.0,
-            0.0
+            22.5,
+            -0.0
           ],
           "hidden": false
         },
@@ -818,8 +2000,8 @@
           "kind": "agent",
           "folder": "Agents",
           "position": [
-            7.0,
-            -1.6
+            22.5,
+            -3.0
           ],
           "hidden": false
         },
@@ -828,8 +2010,8 @@
           "kind": "agent",
           "folder": "Agents",
           "position": [
-            7.0,
-            -3.2
+            22.5,
+            -6.0
           ],
           "hidden": false
         },
@@ -838,8 +2020,8 @@
           "kind": "agent",
           "folder": "Agents",
           "position": [
-            7.0,
-            -4.800000000000001
+            22.5,
+            -9.0
           ],
           "hidden": false
         },
@@ -848,38 +2030,8 @@
           "kind": "agent",
           "folder": "Agents",
           "position": [
-            7.0,
-            -6.4
-          ],
-          "hidden": false
-        },
-        {
-          "item_id": "a5_5",
-          "kind": "agent",
-          "folder": "Agents",
-          "position": [
-            7.0,
-            -8.0
-          ],
-          "hidden": false
-        },
-        {
-          "item_id": "a5_6",
-          "kind": "agent",
-          "folder": "Agents",
-          "position": [
-            7.0,
-            -9.600000000000001
-          ],
-          "hidden": false
-        },
-        {
-          "item_id": "a5_7",
-          "kind": "agent",
-          "folder": "Agents",
-          "position": [
-            7.0,
-            -11.200000000000001
+            22.5,
+            -12.0
           ],
           "hidden": false
         },
@@ -888,8 +2040,8 @@
           "kind": "agent",
           "folder": "Agents",
           "position": [
-            8.399999999999999,
-            0.0
+            27.0,
+            -0.0
           ],
           "hidden": false
         },
@@ -898,8 +2050,8 @@
           "kind": "agent",
           "folder": "Agents",
           "position": [
-            8.399999999999999,
-            -1.6
+            27.0,
+            -3.0
           ],
           "hidden": false
         },
@@ -908,8 +2060,8 @@
           "kind": "agent",
           "folder": "Agents",
           "position": [
-            8.399999999999999,
-            -3.2
+            27.0,
+            -6.0
           ],
           "hidden": false
         },
@@ -918,8 +2070,8 @@
           "kind": "agent",
           "folder": "Agents",
           "position": [
-            8.399999999999999,
-            -4.800000000000001
+            27.0,
+            -9.0
           ],
           "hidden": false
         },
@@ -928,38 +2080,8 @@
           "kind": "agent",
           "folder": "Agents",
           "position": [
-            8.399999999999999,
-            -6.4
-          ],
-          "hidden": false
-        },
-        {
-          "item_id": "a6_5",
-          "kind": "agent",
-          "folder": "Agents",
-          "position": [
-            8.399999999999999,
-            -8.0
-          ],
-          "hidden": false
-        },
-        {
-          "item_id": "a6_6",
-          "kind": "agent",
-          "folder": "Agents",
-          "position": [
-            8.399999999999999,
-            -9.600000000000001
-          ],
-          "hidden": false
-        },
-        {
-          "item_id": "a6_7",
-          "kind": "agent",
-          "folder": "Agents",
-          "position": [
-            8.399999999999999,
-            -11.200000000000001
+            27.0,
+            -12.0
           ],
           "hidden": false
         },
@@ -968,8 +2090,8 @@
           "kind": "agent",
           "folder": "Agents",
           "position": [
-            9.799999999999999,
-            0.0
+            31.5,
+            -0.0
           ],
           "hidden": false
         },
@@ -978,8 +2100,8 @@
           "kind": "agent",
           "folder": "Agents",
           "position": [
-            9.799999999999999,
-            -1.6
+            31.5,
+            -3.0
           ],
           "hidden": false
         },
@@ -988,8 +2110,8 @@
           "kind": "agent",
           "folder": "Agents",
           "position": [
-            9.799999999999999,
-            -3.2
+            31.5,
+            -6.0
           ],
           "hidden": false
         },
@@ -998,8 +2120,8 @@
           "kind": "agent",
           "folder": "Agents",
           "position": [
-            9.799999999999999,
-            -4.800000000000001
+            31.5,
+            -9.0
           ],
           "hidden": false
         },
@@ -1008,38 +2130,8 @@
           "kind": "agent",
           "folder": "Agents",
           "position": [
-            9.799999999999999,
-            -6.4
-          ],
-          "hidden": false
-        },
-        {
-          "item_id": "a7_5",
-          "kind": "agent",
-          "folder": "Agents",
-          "position": [
-            9.799999999999999,
-            -8.0
-          ],
-          "hidden": false
-        },
-        {
-          "item_id": "a7_6",
-          "kind": "agent",
-          "folder": "Agents",
-          "position": [
-            9.799999999999999,
-            -9.600000000000001
-          ],
-          "hidden": false
-        },
-        {
-          "item_id": "a7_7",
-          "kind": "agent",
-          "folder": "Agents",
-          "position": [
-            9.799999999999999,
-            -11.200000000000001
+            31.5,
+            -12.0
           ],
           "hidden": false
         },
@@ -1048,8 +2140,8 @@
           "kind": "agent",
           "folder": "Agents",
           "position": [
-            11.2,
-            0.0
+            36.0,
+            -0.0
           ],
           "hidden": false
         },
@@ -1058,8 +2150,8 @@
           "kind": "agent",
           "folder": "Agents",
           "position": [
-            11.2,
-            -1.6
+            36.0,
+            -3.0
           ],
           "hidden": false
         },
@@ -1068,8 +2160,8 @@
           "kind": "agent",
           "folder": "Agents",
           "position": [
-            11.2,
-            -3.2
+            36.0,
+            -6.0
           ],
           "hidden": false
         },
@@ -1078,8 +2170,8 @@
           "kind": "agent",
           "folder": "Agents",
           "position": [
-            11.2,
-            -4.800000000000001
+            36.0,
+            -9.0
           ],
           "hidden": false
         },
@@ -1088,38 +2180,8 @@
           "kind": "agent",
           "folder": "Agents",
           "position": [
-            11.2,
-            -6.4
-          ],
-          "hidden": false
-        },
-        {
-          "item_id": "a8_5",
-          "kind": "agent",
-          "folder": "Agents",
-          "position": [
-            11.2,
-            -8.0
-          ],
-          "hidden": false
-        },
-        {
-          "item_id": "a8_6",
-          "kind": "agent",
-          "folder": "Agents",
-          "position": [
-            11.2,
-            -9.600000000000001
-          ],
-          "hidden": false
-        },
-        {
-          "item_id": "a8_7",
-          "kind": "agent",
-          "folder": "Agents",
-          "position": [
-            11.2,
-            -11.200000000000001
+            36.0,
+            -12.0
           ],
           "hidden": false
         },
@@ -1128,8 +2190,8 @@
           "kind": "agent",
           "folder": "Agents",
           "position": [
-            12.6,
-            0.0
+            40.5,
+            -0.0
           ],
           "hidden": false
         },
@@ -1138,8 +2200,8 @@
           "kind": "agent",
           "folder": "Agents",
           "position": [
-            12.6,
-            -1.6
+            40.5,
+            -3.0
           ],
           "hidden": false
         },
@@ -1148,8 +2210,8 @@
           "kind": "agent",
           "folder": "Agents",
           "position": [
-            12.6,
-            -3.2
+            40.5,
+            -6.0
           ],
           "hidden": false
         },
@@ -1158,8 +2220,8 @@
           "kind": "agent",
           "folder": "Agents",
           "position": [
-            12.6,
-            -4.800000000000001
+            40.5,
+            -9.0
           ],
           "hidden": false
         },
@@ -1168,38 +2230,8 @@
           "kind": "agent",
           "folder": "Agents",
           "position": [
-            12.6,
-            -6.4
-          ],
-          "hidden": false
-        },
-        {
-          "item_id": "a9_5",
-          "kind": "agent",
-          "folder": "Agents",
-          "position": [
-            12.6,
-            -8.0
-          ],
-          "hidden": false
-        },
-        {
-          "item_id": "a9_6",
-          "kind": "agent",
-          "folder": "Agents",
-          "position": [
-            12.6,
-            -9.600000000000001
-          ],
-          "hidden": false
-        },
-        {
-          "item_id": "a9_7",
-          "kind": "agent",
-          "folder": "Agents",
-          "position": [
-            12.6,
-            -11.200000000000001
+            40.5,
+            -12.0
           ],
           "hidden": false
         },
@@ -1208,8 +2240,8 @@
           "kind": "agent",
           "folder": "Agents",
           "position": [
-            14.0,
-            0.0
+            45.0,
+            -0.0
           ],
           "hidden": false
         },
@@ -1218,8 +2250,8 @@
           "kind": "agent",
           "folder": "Agents",
           "position": [
-            14.0,
-            -1.6
+            45.0,
+            -3.0
           ],
           "hidden": false
         },
@@ -1228,8 +2260,8 @@
           "kind": "agent",
           "folder": "Agents",
           "position": [
-            14.0,
-            -3.2
+            45.0,
+            -6.0
           ],
           "hidden": false
         },
@@ -1238,8 +2270,8 @@
           "kind": "agent",
           "folder": "Agents",
           "position": [
-            14.0,
-            -4.800000000000001
+            45.0,
+            -9.0
           ],
           "hidden": false
         },
@@ -1248,38 +2280,8 @@
           "kind": "agent",
           "folder": "Agents",
           "position": [
-            14.0,
-            -6.4
-          ],
-          "hidden": false
-        },
-        {
-          "item_id": "a10_5",
-          "kind": "agent",
-          "folder": "Agents",
-          "position": [
-            14.0,
-            -8.0
-          ],
-          "hidden": false
-        },
-        {
-          "item_id": "a10_6",
-          "kind": "agent",
-          "folder": "Agents",
-          "position": [
-            14.0,
-            -9.600000000000001
-          ],
-          "hidden": false
-        },
-        {
-          "item_id": "a10_7",
-          "kind": "agent",
-          "folder": "Agents",
-          "position": [
-            14.0,
-            -11.200000000000001
+            45.0,
+            -12.0
           ],
           "hidden": false
         },
@@ -1288,8 +2290,8 @@
           "kind": "agent",
           "folder": "Agents",
           "position": [
-            15.399999999999999,
-            0.0
+            49.5,
+            -0.0
           ],
           "hidden": false
         },
@@ -1298,8 +2300,8 @@
           "kind": "agent",
           "folder": "Agents",
           "position": [
-            15.399999999999999,
-            -1.6
+            49.5,
+            -3.0
           ],
           "hidden": false
         },
@@ -1308,8 +2310,8 @@
           "kind": "agent",
           "folder": "Agents",
           "position": [
-            15.399999999999999,
-            -3.2
+            49.5,
+            -6.0
           ],
           "hidden": false
         },
@@ -1318,8 +2320,8 @@
           "kind": "agent",
           "folder": "Agents",
           "position": [
-            15.399999999999999,
-            -4.800000000000001
+            49.5,
+            -9.0
           ],
           "hidden": false
         },
@@ -1328,38 +2330,8 @@
           "kind": "agent",
           "folder": "Agents",
           "position": [
-            15.399999999999999,
-            -6.4
-          ],
-          "hidden": false
-        },
-        {
-          "item_id": "a11_5",
-          "kind": "agent",
-          "folder": "Agents",
-          "position": [
-            15.399999999999999,
-            -8.0
-          ],
-          "hidden": false
-        },
-        {
-          "item_id": "a11_6",
-          "kind": "agent",
-          "folder": "Agents",
-          "position": [
-            15.399999999999999,
-            -9.600000000000001
-          ],
-          "hidden": false
-        },
-        {
-          "item_id": "a11_7",
-          "kind": "agent",
-          "folder": "Agents",
-          "position": [
-            15.399999999999999,
-            -11.200000000000001
+            49.5,
+            -12.0
           ],
           "hidden": false
         },
@@ -1368,8 +2340,8 @@
           "kind": "agent",
           "folder": "Agents",
           "position": [
-            16.799999999999997,
-            0.0
+            54.0,
+            -0.0
           ],
           "hidden": false
         },
@@ -1378,8 +2350,8 @@
           "kind": "agent",
           "folder": "Agents",
           "position": [
-            16.799999999999997,
-            -1.6
+            54.0,
+            -3.0
           ],
           "hidden": false
         },
@@ -1388,8 +2360,8 @@
           "kind": "agent",
           "folder": "Agents",
           "position": [
-            16.799999999999997,
-            -3.2
+            54.0,
+            -6.0
           ],
           "hidden": false
         },
@@ -1398,8 +2370,8 @@
           "kind": "agent",
           "folder": "Agents",
           "position": [
-            16.799999999999997,
-            -4.800000000000001
+            54.0,
+            -9.0
           ],
           "hidden": false
         },
@@ -1408,38 +2380,8 @@
           "kind": "agent",
           "folder": "Agents",
           "position": [
-            16.799999999999997,
-            -6.4
-          ],
-          "hidden": false
-        },
-        {
-          "item_id": "a12_5",
-          "kind": "agent",
-          "folder": "Agents",
-          "position": [
-            16.799999999999997,
-            -8.0
-          ],
-          "hidden": false
-        },
-        {
-          "item_id": "a12_6",
-          "kind": "agent",
-          "folder": "Agents",
-          "position": [
-            16.799999999999997,
-            -9.600000000000001
-          ],
-          "hidden": false
-        },
-        {
-          "item_id": "a12_7",
-          "kind": "agent",
-          "folder": "Agents",
-          "position": [
-            16.799999999999997,
-            -11.200000000000001
+            54.0,
+            -12.0
           ],
           "hidden": false
         },
@@ -1448,8 +2390,8 @@
           "kind": "agent",
           "folder": "Agents",
           "position": [
-            18.2,
-            0.0
+            58.5,
+            -0.0
           ],
           "hidden": false
         },
@@ -1458,8 +2400,8 @@
           "kind": "agent",
           "folder": "Agents",
           "position": [
-            18.2,
-            -1.6
+            58.5,
+            -3.0
           ],
           "hidden": false
         },
@@ -1468,8 +2410,8 @@
           "kind": "agent",
           "folder": "Agents",
           "position": [
-            18.2,
-            -3.2
+            58.5,
+            -6.0
           ],
           "hidden": false
         },
@@ -1478,8 +2420,8 @@
           "kind": "agent",
           "folder": "Agents",
           "position": [
-            18.2,
-            -4.800000000000001
+            58.5,
+            -9.0
           ],
           "hidden": false
         },
@@ -1488,38 +2430,8 @@
           "kind": "agent",
           "folder": "Agents",
           "position": [
-            18.2,
-            -6.4
-          ],
-          "hidden": false
-        },
-        {
-          "item_id": "a13_5",
-          "kind": "agent",
-          "folder": "Agents",
-          "position": [
-            18.2,
-            -8.0
-          ],
-          "hidden": false
-        },
-        {
-          "item_id": "a13_6",
-          "kind": "agent",
-          "folder": "Agents",
-          "position": [
-            18.2,
-            -9.600000000000001
-          ],
-          "hidden": false
-        },
-        {
-          "item_id": "a13_7",
-          "kind": "agent",
-          "folder": "Agents",
-          "position": [
-            18.2,
-            -11.200000000000001
+            58.5,
+            -12.0
           ],
           "hidden": false
         },
@@ -1528,8 +2440,8 @@
           "kind": "agent",
           "folder": "Agents",
           "position": [
-            19.599999999999998,
-            0.0
+            63.0,
+            -0.0
           ],
           "hidden": false
         },
@@ -1538,8 +2450,8 @@
           "kind": "agent",
           "folder": "Agents",
           "position": [
-            19.599999999999998,
-            -1.6
+            63.0,
+            -3.0
           ],
           "hidden": false
         },
@@ -1548,8 +2460,8 @@
           "kind": "agent",
           "folder": "Agents",
           "position": [
-            19.599999999999998,
-            -3.2
+            63.0,
+            -6.0
           ],
           "hidden": false
         },
@@ -1558,8 +2470,8 @@
           "kind": "agent",
           "folder": "Agents",
           "position": [
-            19.599999999999998,
-            -4.800000000000001
+            63.0,
+            -9.0
           ],
           "hidden": false
         },
@@ -1568,38 +2480,8 @@
           "kind": "agent",
           "folder": "Agents",
           "position": [
-            19.599999999999998,
-            -6.4
-          ],
-          "hidden": false
-        },
-        {
-          "item_id": "a14_5",
-          "kind": "agent",
-          "folder": "Agents",
-          "position": [
-            19.599999999999998,
-            -8.0
-          ],
-          "hidden": false
-        },
-        {
-          "item_id": "a14_6",
-          "kind": "agent",
-          "folder": "Agents",
-          "position": [
-            19.599999999999998,
-            -9.600000000000001
-          ],
-          "hidden": false
-        },
-        {
-          "item_id": "a14_7",
-          "kind": "agent",
-          "folder": "Agents",
-          "position": [
-            19.599999999999998,
-            -11.200000000000001
+            63.0,
+            -12.0
           ],
           "hidden": false
         },
@@ -1608,8 +2490,8 @@
           "kind": "agent",
           "folder": "Agents",
           "position": [
-            21.0,
-            0.0
+            67.5,
+            -0.0
           ],
           "hidden": false
         },
@@ -1618,8 +2500,8 @@
           "kind": "agent",
           "folder": "Agents",
           "position": [
-            21.0,
-            -1.6
+            67.5,
+            -3.0
           ],
           "hidden": false
         },
@@ -1628,8 +2510,8 @@
           "kind": "agent",
           "folder": "Agents",
           "position": [
-            21.0,
-            -3.2
+            67.5,
+            -6.0
           ],
           "hidden": false
         },
@@ -1638,8 +2520,8 @@
           "kind": "agent",
           "folder": "Agents",
           "position": [
-            21.0,
-            -4.800000000000001
+            67.5,
+            -9.0
           ],
           "hidden": false
         },
@@ -1648,38 +2530,8 @@
           "kind": "agent",
           "folder": "Agents",
           "position": [
-            21.0,
-            -6.4
-          ],
-          "hidden": false
-        },
-        {
-          "item_id": "a15_5",
-          "kind": "agent",
-          "folder": "Agents",
-          "position": [
-            21.0,
-            -8.0
-          ],
-          "hidden": false
-        },
-        {
-          "item_id": "a15_6",
-          "kind": "agent",
-          "folder": "Agents",
-          "position": [
-            21.0,
-            -9.600000000000001
-          ],
-          "hidden": false
-        },
-        {
-          "item_id": "a15_7",
-          "kind": "agent",
-          "folder": "Agents",
-          "position": [
-            21.0,
-            -11.200000000000001
+            67.5,
+            -12.0
           ],
           "hidden": false
         },
@@ -1688,8 +2540,8 @@
           "kind": "agent",
           "folder": "Agents",
           "position": [
-            22.4,
-            0.0
+            72.0,
+            -0.0
           ],
           "hidden": false
         },
@@ -1698,8 +2550,8 @@
           "kind": "agent",
           "folder": "Agents",
           "position": [
-            22.4,
-            -1.6
+            72.0,
+            -3.0
           ],
           "hidden": false
         },
@@ -1708,8 +2560,8 @@
           "kind": "agent",
           "folder": "Agents",
           "position": [
-            22.4,
-            -3.2
+            72.0,
+            -6.0
           ],
           "hidden": false
         },
@@ -1718,8 +2570,8 @@
           "kind": "agent",
           "folder": "Agents",
           "position": [
-            22.4,
-            -4.800000000000001
+            72.0,
+            -9.0
           ],
           "hidden": false
         },
@@ -1728,38 +2580,8 @@
           "kind": "agent",
           "folder": "Agents",
           "position": [
-            22.4,
-            -6.4
-          ],
-          "hidden": false
-        },
-        {
-          "item_id": "a16_5",
-          "kind": "agent",
-          "folder": "Agents",
-          "position": [
-            22.4,
-            -8.0
-          ],
-          "hidden": false
-        },
-        {
-          "item_id": "a16_6",
-          "kind": "agent",
-          "folder": "Agents",
-          "position": [
-            22.4,
-            -9.600000000000001
-          ],
-          "hidden": false
-        },
-        {
-          "item_id": "a16_7",
-          "kind": "agent",
-          "folder": "Agents",
-          "position": [
-            22.4,
-            -11.200000000000001
+            72.0,
+            -12.0
           ],
           "hidden": false
         },
@@ -1768,8 +2590,8 @@
           "kind": "agent",
           "folder": "Agents",
           "position": [
-            23.799999999999997,
-            0.0
+            76.5,
+            -0.0
           ],
           "hidden": false
         },
@@ -1778,8 +2600,8 @@
           "kind": "agent",
           "folder": "Agents",
           "position": [
-            23.799999999999997,
-            -1.6
+            76.5,
+            -3.0
           ],
           "hidden": false
         },
@@ -1788,8 +2610,8 @@
           "kind": "agent",
           "folder": "Agents",
           "position": [
-            23.799999999999997,
-            -3.2
+            76.5,
+            -6.0
           ],
           "hidden": false
         },
@@ -1798,8 +2620,8 @@
           "kind": "agent",
           "folder": "Agents",
           "position": [
-            23.799999999999997,
-            -4.800000000000001
+            76.5,
+            -9.0
           ],
           "hidden": false
         },
@@ -1808,38 +2630,8 @@
           "kind": "agent",
           "folder": "Agents",
           "position": [
-            23.799999999999997,
-            -6.4
-          ],
-          "hidden": false
-        },
-        {
-          "item_id": "a17_5",
-          "kind": "agent",
-          "folder": "Agents",
-          "position": [
-            23.799999999999997,
-            -8.0
-          ],
-          "hidden": false
-        },
-        {
-          "item_id": "a17_6",
-          "kind": "agent",
-          "folder": "Agents",
-          "position": [
-            23.799999999999997,
-            -9.600000000000001
-          ],
-          "hidden": false
-        },
-        {
-          "item_id": "a17_7",
-          "kind": "agent",
-          "folder": "Agents",
-          "position": [
-            23.799999999999997,
-            -11.200000000000001
+            76.5,
+            -12.0
           ],
           "hidden": false
         },
@@ -1848,8 +2640,8 @@
           "kind": "agent",
           "folder": "Agents",
           "position": [
-            25.2,
-            0.0
+            81.0,
+            -0.0
           ],
           "hidden": false
         },
@@ -1858,8 +2650,8 @@
           "kind": "agent",
           "folder": "Agents",
           "position": [
-            25.2,
-            -1.6
+            81.0,
+            -3.0
           ],
           "hidden": false
         },
@@ -1868,8 +2660,8 @@
           "kind": "agent",
           "folder": "Agents",
           "position": [
-            25.2,
-            -3.2
+            81.0,
+            -6.0
           ],
           "hidden": false
         },
@@ -1878,8 +2670,8 @@
           "kind": "agent",
           "folder": "Agents",
           "position": [
-            25.2,
-            -4.800000000000001
+            81.0,
+            -9.0
           ],
           "hidden": false
         },
@@ -1888,524 +2680,14 @@
           "kind": "agent",
           "folder": "Agents",
           "position": [
-            25.2,
-            -6.4
-          ],
-          "hidden": false
-        },
-        {
-          "item_id": "a18_5",
-          "kind": "agent",
-          "folder": "Agents",
-          "position": [
-            25.2,
-            -8.0
-          ],
-          "hidden": false
-        },
-        {
-          "item_id": "a18_6",
-          "kind": "agent",
-          "folder": "Agents",
-          "position": [
-            25.2,
-            -9.600000000000001
-          ],
-          "hidden": false
-        },
-        {
-          "item_id": "a18_7",
-          "kind": "agent",
-          "folder": "Agents",
-          "position": [
-            25.2,
-            -11.200000000000001
-          ],
-          "hidden": false
-        },
-        {
-          "item_id": "a19_0",
-          "kind": "agent",
-          "folder": "Agents",
-          "position": [
-            26.599999999999998,
-            0.0
-          ],
-          "hidden": false
-        },
-        {
-          "item_id": "a19_1",
-          "kind": "agent",
-          "folder": "Agents",
-          "position": [
-            26.599999999999998,
-            -1.6
-          ],
-          "hidden": false
-        },
-        {
-          "item_id": "a19_2",
-          "kind": "agent",
-          "folder": "Agents",
-          "position": [
-            26.599999999999998,
-            -3.2
-          ],
-          "hidden": false
-        },
-        {
-          "item_id": "a19_3",
-          "kind": "agent",
-          "folder": "Agents",
-          "position": [
-            26.599999999999998,
-            -4.800000000000001
-          ],
-          "hidden": false
-        },
-        {
-          "item_id": "a19_4",
-          "kind": "agent",
-          "folder": "Agents",
-          "position": [
-            26.599999999999998,
-            -6.4
-          ],
-          "hidden": false
-        },
-        {
-          "item_id": "a19_5",
-          "kind": "agent",
-          "folder": "Agents",
-          "position": [
-            26.599999999999998,
-            -8.0
-          ],
-          "hidden": false
-        },
-        {
-          "item_id": "a19_6",
-          "kind": "agent",
-          "folder": "Agents",
-          "position": [
-            26.599999999999998,
-            -9.600000000000001
-          ],
-          "hidden": false
-        },
-        {
-          "item_id": "a19_7",
-          "kind": "agent",
-          "folder": "Agents",
-          "position": [
-            26.599999999999998,
-            -11.200000000000001
-          ],
-          "hidden": false
-        },
-        {
-          "item_id": "a20_0",
-          "kind": "agent",
-          "folder": "Agents",
-          "position": [
-            28.0,
-            0.0
-          ],
-          "hidden": false
-        },
-        {
-          "item_id": "a20_1",
-          "kind": "agent",
-          "folder": "Agents",
-          "position": [
-            28.0,
-            -1.6
-          ],
-          "hidden": false
-        },
-        {
-          "item_id": "a20_2",
-          "kind": "agent",
-          "folder": "Agents",
-          "position": [
-            28.0,
-            -3.2
-          ],
-          "hidden": false
-        },
-        {
-          "item_id": "a20_3",
-          "kind": "agent",
-          "folder": "Agents",
-          "position": [
-            28.0,
-            -4.800000000000001
-          ],
-          "hidden": false
-        },
-        {
-          "item_id": "a20_4",
-          "kind": "agent",
-          "folder": "Agents",
-          "position": [
-            28.0,
-            -6.4
-          ],
-          "hidden": false
-        },
-        {
-          "item_id": "a20_5",
-          "kind": "agent",
-          "folder": "Agents",
-          "position": [
-            28.0,
-            -8.0
-          ],
-          "hidden": false
-        },
-        {
-          "item_id": "a20_6",
-          "kind": "agent",
-          "folder": "Agents",
-          "position": [
-            28.0,
-            -9.600000000000001
-          ],
-          "hidden": false
-        },
-        {
-          "item_id": "a20_7",
-          "kind": "agent",
-          "folder": "Agents",
-          "position": [
-            28.0,
-            -11.200000000000001
-          ],
-          "hidden": false
-        },
-        {
-          "item_id": "a21_0",
-          "kind": "agent",
-          "folder": "Agents",
-          "position": [
-            29.4,
-            0.0
-          ],
-          "hidden": false
-        },
-        {
-          "item_id": "a21_1",
-          "kind": "agent",
-          "folder": "Agents",
-          "position": [
-            29.4,
-            -1.6
-          ],
-          "hidden": false
-        },
-        {
-          "item_id": "a21_2",
-          "kind": "agent",
-          "folder": "Agents",
-          "position": [
-            29.4,
-            -3.2
-          ],
-          "hidden": false
-        },
-        {
-          "item_id": "a21_3",
-          "kind": "agent",
-          "folder": "Agents",
-          "position": [
-            29.4,
-            -4.800000000000001
-          ],
-          "hidden": false
-        },
-        {
-          "item_id": "a21_4",
-          "kind": "agent",
-          "folder": "Agents",
-          "position": [
-            29.4,
-            -6.4
-          ],
-          "hidden": false
-        },
-        {
-          "item_id": "a21_5",
-          "kind": "agent",
-          "folder": "Agents",
-          "position": [
-            29.4,
-            -8.0
-          ],
-          "hidden": false
-        },
-        {
-          "item_id": "a21_6",
-          "kind": "agent",
-          "folder": "Agents",
-          "position": [
-            29.4,
-            -9.600000000000001
-          ],
-          "hidden": false
-        },
-        {
-          "item_id": "a21_7",
-          "kind": "agent",
-          "folder": "Agents",
-          "position": [
-            29.4,
-            -11.200000000000001
-          ],
-          "hidden": false
-        },
-        {
-          "item_id": "a22_0",
-          "kind": "agent",
-          "folder": "Agents",
-          "position": [
-            30.799999999999997,
-            0.0
-          ],
-          "hidden": false
-        },
-        {
-          "item_id": "a22_1",
-          "kind": "agent",
-          "folder": "Agents",
-          "position": [
-            30.799999999999997,
-            -1.6
-          ],
-          "hidden": false
-        },
-        {
-          "item_id": "a22_2",
-          "kind": "agent",
-          "folder": "Agents",
-          "position": [
-            30.799999999999997,
-            -3.2
-          ],
-          "hidden": false
-        },
-        {
-          "item_id": "a22_3",
-          "kind": "agent",
-          "folder": "Agents",
-          "position": [
-            30.799999999999997,
-            -4.800000000000001
-          ],
-          "hidden": false
-        },
-        {
-          "item_id": "a22_4",
-          "kind": "agent",
-          "folder": "Agents",
-          "position": [
-            30.799999999999997,
-            -6.4
-          ],
-          "hidden": false
-        },
-        {
-          "item_id": "a22_5",
-          "kind": "agent",
-          "folder": "Agents",
-          "position": [
-            30.799999999999997,
-            -8.0
-          ],
-          "hidden": false
-        },
-        {
-          "item_id": "a22_6",
-          "kind": "agent",
-          "folder": "Agents",
-          "position": [
-            30.799999999999997,
-            -9.600000000000001
-          ],
-          "hidden": false
-        },
-        {
-          "item_id": "a22_7",
-          "kind": "agent",
-          "folder": "Agents",
-          "position": [
-            30.799999999999997,
-            -11.200000000000001
-          ],
-          "hidden": false
-        },
-        {
-          "item_id": "a23_0",
-          "kind": "agent",
-          "folder": "Agents",
-          "position": [
-            32.199999999999996,
-            0.0
-          ],
-          "hidden": false
-        },
-        {
-          "item_id": "a23_1",
-          "kind": "agent",
-          "folder": "Agents",
-          "position": [
-            32.199999999999996,
-            -1.6
-          ],
-          "hidden": false
-        },
-        {
-          "item_id": "a23_2",
-          "kind": "agent",
-          "folder": "Agents",
-          "position": [
-            32.199999999999996,
-            -3.2
-          ],
-          "hidden": false
-        },
-        {
-          "item_id": "a23_3",
-          "kind": "agent",
-          "folder": "Agents",
-          "position": [
-            32.199999999999996,
-            -4.800000000000001
-          ],
-          "hidden": false
-        },
-        {
-          "item_id": "a23_4",
-          "kind": "agent",
-          "folder": "Agents",
-          "position": [
-            32.199999999999996,
-            -6.4
-          ],
-          "hidden": false
-        },
-        {
-          "item_id": "a23_5",
-          "kind": "agent",
-          "folder": "Agents",
-          "position": [
-            32.199999999999996,
-            -8.0
-          ],
-          "hidden": false
-        },
-        {
-          "item_id": "a23_6",
-          "kind": "agent",
-          "folder": "Agents",
-          "position": [
-            32.199999999999996,
-            -9.600000000000001
-          ],
-          "hidden": false
-        },
-        {
-          "item_id": "a23_7",
-          "kind": "agent",
-          "folder": "Agents",
-          "position": [
-            32.199999999999996,
-            -11.200000000000001
-          ],
-          "hidden": false
-        },
-        {
-          "item_id": "a24_0",
-          "kind": "agent",
-          "folder": "Agents",
-          "position": [
-            33.599999999999994,
-            0.0
-          ],
-          "hidden": false
-        },
-        {
-          "item_id": "a24_1",
-          "kind": "agent",
-          "folder": "Agents",
-          "position": [
-            33.599999999999994,
-            -1.6
-          ],
-          "hidden": false
-        },
-        {
-          "item_id": "a24_2",
-          "kind": "agent",
-          "folder": "Agents",
-          "position": [
-            33.599999999999994,
-            -3.2
-          ],
-          "hidden": false
-        },
-        {
-          "item_id": "a24_3",
-          "kind": "agent",
-          "folder": "Agents",
-          "position": [
-            33.599999999999994,
-            -4.800000000000001
-          ],
-          "hidden": false
-        },
-        {
-          "item_id": "a24_4",
-          "kind": "agent",
-          "folder": "Agents",
-          "position": [
-            33.599999999999994,
-            -6.4
-          ],
-          "hidden": false
-        },
-        {
-          "item_id": "a24_5",
-          "kind": "agent",
-          "folder": "Agents",
-          "position": [
-            33.599999999999994,
-            -8.0
-          ],
-          "hidden": false
-        },
-        {
-          "item_id": "a24_6",
-          "kind": "agent",
-          "folder": "Agents",
-          "position": [
-            33.599999999999994,
-            -9.600000000000001
-          ],
-          "hidden": false
-        },
-        {
-          "item_id": "a24_7",
-          "kind": "agent",
-          "folder": "Agents",
-          "position": [
-            33.599999999999994,
-            -11.200000000000001
+            81.0,
+            -12.0
           ],
           "hidden": false
         }
       ],
       "expected": [
-        35.0,
+        85.5,
         0.0
       ]
     }
