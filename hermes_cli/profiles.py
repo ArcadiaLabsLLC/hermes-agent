@@ -1783,7 +1783,9 @@ def delete_profile(name: str, yes: bool = False) -> Path:
         # a live runtime owns (its writers would recreate the tree under the tombstone).
         if not wait_profile_unowned(profile_dir):
             raise RuntimeError("a running gateway still owns this profile; retry the delete once it settles")
-        _rmtree_with_retry(profile_dir, _rmtree_make_writable)
+        from agent_runtime.secret_files import secret_files as _host_secrets  # fork seam: the key file may be kept in the system store
+        with _host_secrets.removing(profile_dir):
+            _rmtree_with_retry(profile_dir, _rmtree_make_writable)
         record_delete_finished(profile_dir)
         print(f"✓ Removed {profile_dir}")
     except Exception as e:

@@ -12,6 +12,7 @@ import hashlib
 import json
 import os
 import time
+import zipfile
 from pathlib import Path
 
 import pytest
@@ -304,15 +305,180 @@ def test_a_very_long_sign_in_fits(root):
     assert leaks(root) == []
 
 
-def test_contents_no_file_names_go_after_a_while(root):
+def contents(root: Path) -> set[str]:
+    return {blob.name for blob in opened(root).contents.blobs()}
+
+
+def opened(root: Path) -> kept_files.KeptFiles:
+    return bind.KeptInStore(root, root / "namespace.json").files()
+
+
+def seen_long_ago(root: Path) -> None:
+    """As if an earlier start had written down every content as unused two months ago."""
+    (root / "secure-store" / "unused.json").write_text(json.dumps(dict.fromkeys(contents(root), time.time() - 60 * 86400.0)))
+
+
+def test_a_content_goes_a_month_after_a_start_first_saw_it_unused(root):
+    """However long ago it was saved. MUTATION: delete by the content's own age, or what is only now written down."""
     start()
+    before, env = contents(root), root / "profiles/base/.env"
+    away = root / "profiles/neko"
+    for blob in opened(root).contents.blobs():
+        os.utime(blob, (0, 0))  # saved long ago
+    away.rename(root / "put-away")
+    secret_files.write_bytes(env, b"OPENROUTER_API_KEY=x\n")
+    start()
+    assert before < contents(root)  # nothing went: first seen just now
+
+    (root / "put-away").rename(away)
+    now, month = time.time(), kept_files.UNUSED_FOR_S
+    assert opened(root).drop_unused(now=now + month - 60) == 0  # and the profile's contents are forgotten here
+    away.rename(root / "put-away")
+    assert opened(root).drop_unused(now=now + month + 60) == 1 and len(contents(root)) == len(before)  # the old .env alone
+    (root / "put-away").rename(away)
+    assert read(root) == {**files(), "profiles/base/.env": b"OPENROUTER_API_KEY=x\n"}
+
+    env.write_bytes(b"GROQ_API_KEY=old\n")  # a whole file of another program: what is remembered still counts
+    assert opened(root).drop_unused(now=now + month) == 0 and secret_files.read_bytes(env) == b"OPENROUTER_API_KEY=x\n"
+    assert opened(root).drop_unused(now=now + 3 * month) == 0
+
+    (root / "secure-store" / "unused.json").write_text("[broken")
+    assert opened(root).drop_unused(now=now + 9 * month) == 0
+
+
+def test_a_look_that_fails_deletes_nothing(root, monkeypatch):
+    start()
+    before = contents(root)
+    listing, reading = os.scandir, Path.read_bytes
+    neko = root / "profiles/neko/.env"
+
+    def no_listing(folder):
+        if Path(folder).name == "profiles":
+            raise PermissionError("held by a scanner")
+        return listing(folder)
+
+    def no_reading(path):
+        if path == neko:
+            raise PermissionError("held by a scanner")
+        return reading(path)
+
+    for target, name, failing in ((os, "scandir", no_listing), (Path, "read_bytes", no_reading)):
+        seen_long_ago(root)
+        with monkeypatch.context() as held:
+            held.setattr(target, name, failing)
+            with pytest.raises(PermissionError):
+                opened(root).drop_unused()
+            assert start()["place"] == "system_store" and contents(root) == before, name
+            shared = root / "shared/nous_auth.json"
+            secret_files.view(shared).unlink()  # gone for the person; its content waits
+            assert not shared.exists() and contents(root) == before, name
+            secret_files.write_bytes(shared, files()["shared/nous_auth.json"])
+        before = contents(root)
+    assert read(root) == files()
+
+
+def test_a_failed_clean_up_fails_neither_a_write_nor_the_start(root, monkeypatch, caplog):
+    start()
+    monkeypatch.setattr(kept_files.KeptFiles, "used", lambda *_args: (_ for _ in ()).throw(PermissionError(WORD)))
     env = root / "profiles/base/.env"
-    kept = bind.KeptInStore(root, root / "namespace.json").files()
-    before = len(kept.contents.blobs())
-    kept.write(env, b"OPENROUTER_API_KEY=x\n")
-    assert kept.drop_unused() == 0 and len(kept.contents.blobs()) == before + 1  # another process may be at it
-    assert kept.drop_unused(now=time.time() + 2 * kept_files.UNUSED_AFTER_S) == 1
-    assert kept.read(env) == b"OPENROUTER_API_KEY=x\n" and kept.read(root / "auth.json") == files()["auth.json"]
+    secret_files.write_bytes(env, b"OPENROUTER_API_KEY=x\n")
+    assert secret_files.read_bytes(env) == b"OPENROUTER_API_KEY=x\n"
+    assert start() == {"place": "system_store", "reason": None, "set_aside": []}
+    assert "PermissionError" in caplog.text and WORD not in caplog.text
+    monkeypatch.setattr(kept_files.KeptFiles, "_remember", lambda *_args: (_ for _ in ()).throw(OSError("full")))
+    secret_files.write_bytes(env, b"OPENROUTER_API_KEY=y\n")
+    assert secret_files.read_bytes(env) == b"OPENROUTER_API_KEY=y\n"
+
+
+def test_a_disk_that_does_not_number_its_folders_is_not_taken_in(root, monkeypatch):
+    whole = Path.stat
+
+    def unnumbered(path, **kwargs):
+        found = whole(path, **kwargs)
+        return os.stat_result((found.st_mode, 0, *found[2:])) if path.is_relative_to(root) else found
+
+    monkeypatch.setattr(Path, "stat", unnumbered)
+    assert start() == {"place": "file", "reason": "failed", "set_aside": []}
+    assert not contents_folder(root) and {name: (root / name).read_bytes() for name in files()} == files()
+
+
+def contents_folder(root: Path) -> list[Path]:
+    return list((root / "secure-store" / "contents").glob("*"))
+
+
+def test_an_agent_put_away_keeps_its_keys_and_a_deleted_profile_takes_its_own_along(root, monkeypatch):
+    from agent_runtime.agent_lifecycle.agent_copy_delete import _PROFILE_ARCHIVE
+
+    monkeypatch.setattr(profiles, "_stop_profile_backends", lambda *_args: None)  # looks at this computer's processes
+    monkeypatch.setattr(profiles, "_stop_bot_desktop", lambda *_args: None)
+    start()
+    away = root / "profiles" / _PROFILE_ARCHIVE / "0a" / "profile"
+    away.parent.mkdir(parents=True)
+    os.replace(root / "profiles/neko", away)
+    seen_long_ago(root)
+    before = contents(root)
+    start()
+    assert contents(root) == before and secret_files.read_bytes(away / ".env") == files()["profiles/neko/.env"]
+
+    os.replace(away, root / "profiles/neko")
+    (root / "profiles/other").mkdir()
+    (root / "profiles/other/.env").write_bytes((root / "profiles/neko/.env").read_bytes())  # a copy names it too
+    profiles.delete_profile("neko", yes=True)
+    assert len(contents(root)) == len(before) - 3 and secret_files.read_bytes(root / "profiles/other/.env") == files()["profiles/neko/.env"]
+
+
+def test_signing_in_again_counts_for_every_kind(root):
+    """Each through the code that saves it, over a file the store has already. MUTATION: write one of the files plainly
+    and the old value answers."""
+    import asyncio
+
+    from mcp.shared.auth import OAuthToken
+
+    from agent.anthropic_credentials import _write_hermes_oauth_credentials, read_hermes_oauth_credentials
+    from gateway.pairing import _save_json_file
+    from hermes_cli import auth, config, webhook
+
+    base = root / "profiles/base"
+    (base / ".anthropic_oauth.json").write_bytes(files()["profiles/neko/.anthropic_oauth.json"])
+    (base / "webhook_subscriptions.json").write_bytes(files()["profiles/neko/webhook_subscriptions.json"])
+    start()
+    auth._save_active_provider_state("nous", {"access_token": WORD + "again"})
+    auth.write_credential_pool("openai-codex", [{"id": "base", "access_token": WORD + "again"}])
+    config.save_env_value("OPENROUTER_API_KEY", WORD + "again")
+    _write_hermes_oauth_credentials(WORD + "again", None, None)
+    asyncio.run(HermesTokenStorage("srv").set_tokens(OAuthToken(access_token=WORD + "again", token_type="Bearer")))
+    webhook._mutate_subscriptions(lambda held: held.update(r={"secret": WORD + "again"}))
+    _save_json_file(base / "platforms/pairing/telegram-approved.json", {"77": {"user_name": "Eve"}})
+
+    for _ in range(2):
+        assert auth.get_provider_auth_state("nous")["access_token"] == WORD + "again"
+        assert auth.read_credential_pool("openai-codex")[0]["access_token"] == WORD + "again"
+        assert config.load_env()["OPENROUTER_API_KEY"] == WORD + "again"
+        assert read_hermes_oauth_credentials()["accessToken"] == WORD + "again"
+        assert asyncio.run(HermesTokenStorage("srv").get_tokens()).access_token == WORD + "again"
+        assert webhook._load_subscriptions()["r"]["secret"] == WORD + "again"
+        assert PairingStore().list_approved("telegram")[0]["user_name"] == "Eve"
+        assert leaks(root) == [] and start()["set_aside"] == []
+
+
+def test_a_backup_and_a_snapshot_bring_their_keys_back(root, tmp_path):
+    from hermes_cli import backup
+
+    start()
+    base = root / "profiles/base"
+    snapshot = backup.create_quick_snapshot(hermes_home=base)
+    for name in ("auth.json", ".env"):
+        secret_files.view(base / name).unlink()
+    assert backup.restore_quick_snapshot(snapshot, hermes_home=base)
+    assert WORD + "base" in secret_files.view(base / "auth.json").read_text()
+    assert secret_files.read_bytes(base / ".env") == files()["profiles/base/.env"]
+
+    plain, archive = f"OPENROUTER_API_KEY={WORD}brought\n", tmp_path / "other-install.zip"
+    with zipfile.ZipFile(archive, "w") as held:
+        held.writestr("profiles/base/.env", plain)
+    with zipfile.ZipFile(archive) as held:
+        errors = backup._import_members_exclusive(held, held.namelist(), "", root, 1, external=None)[2]
+    assert errors == [] and secret_files.read_bytes(base / ".env") == plain.encode() and leaks(root) == []
 
 
 def test_a_store_of_another_windows_user_ends_the_start_and_only_starting_over_goes_on(root, monkeypatch, capsys):

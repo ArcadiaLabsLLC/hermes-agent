@@ -151,6 +151,7 @@ _HOST_ROOT_FILES = frozenset({"install_id"})
 # The Webapp's sign-in state (its browser credential, native grants, the Portal callback): the
 # host's Web Access, like the ``webapp`` config section.
 _HOST_ROOT_DIRS = frozenset({"webapp"})
+_HOST_ROOT_DIRS |= {"secure-store"}  # fork seam: what this computer's system store keeps stays, and another's does not open here
 # Written by the host's running services, so a replace leaves them.
 _RUNTIME_ENTRIES = frozenset({
     "logs", "state", "runtime", ".local", "spawn-ledger.json", "channel_directory.json",
@@ -227,8 +228,9 @@ def _auth_store(raw: bytes) -> dict[str, Any]:
 
 
 def _live(path: Path) -> bytes:
+    from agent_runtime.secret_files import secret_files as _host_secrets  # fork seam: the key file may be kept in the system store
     try:
-        return path.read_bytes()
+        return _host_secrets.view(path).read_bytes()
     except FileNotFoundError:
         return b""
 

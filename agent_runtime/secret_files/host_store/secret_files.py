@@ -16,6 +16,7 @@ unlinks a plaintext file left at the disk path, so a bound store never leaves on
 
 from __future__ import annotations
 
+import contextlib
 import json
 import logging
 import os
@@ -100,6 +101,26 @@ def delete(path: PathLike) -> bool:
     return present
 
 
+def _kept_files(path: PathLike) -> Any:
+    current = _binding.current()
+    return current.files() if current is not None and current.files is not None and current.contains(path) else None
+
+
+def came_in(path: PathLike) -> None:
+    """After a restore wrote a whole file to *path*: where the store keeps the files, it is the new value. Else nothing."""
+    if (kept := _kept_files(path)) is not None:
+        try:
+            kept.came_in(Path(os.fspath(path)))
+        except HostStoreError as exc:  # the restore's own report has the errors of the disk
+            raise OSError(str(exc)) from exc
+
+
+def removing(folder: PathLike) -> Any:
+    """Around the person's removal of a whole profile: what the store keeps for it goes too. Else nothing."""
+    kept = _kept_files(folder)
+    return contextlib.nullcontext() if kept is None else kept.removing(Path(os.fspath(folder)))
+
+
 class HostSecretFile:
     """A secret file answered by the host store (the reader-side view of one path)."""
 
@@ -180,8 +201,6 @@ def _known_platform_names() -> set:
     """Every platform value this process can name: the built-in ``Platform`` members, the bundled
     platform plugins and the plugins registered at run time (a user plugin never loaded here is
     listed by name only)."""
-    import contextlib
-
     from gateway.config import Platform
 
     names = {member.value for member in Platform}

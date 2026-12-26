@@ -4,7 +4,7 @@ Only the Hermes that comes with Eternia does it, at the start of its service, in
 root. The steps, each on disk before the next: every plain key file is copied into the store; the copies are read back
 through a store opened anew; the namespace says that the store keeps them (``namespace_manifest.KEPT_FILES``); each file
 is replaced by the note that names its copy. Stopped before the third step the files count and the copies are left to
-``drop_unused``; stopped after it a file that is still plain counts until :meth:`KeptFiles.settle` takes it in at the next
+``KeptFiles.drop_unused``; stopped after it a file that is still plain counts until :meth:`KeptFiles.settle` takes it in at the next
 start. While another service or a working session owner runs on the namespace nothing is begun; an idle owner is ended
 as an update ends it, and none starts until it is done.
 
@@ -44,11 +44,15 @@ def keep_the_key_files(nobody_else: Callable[[], AbstractContextManager[Any]], *
     if (manifest := _bind.windows_namespace()) is None:
         return _kept.tell("file")
     kept = _bind.KeptInStore(Path(os.path.abspath(get_default_hermes_root())), manifest, open_store)
+    aside: list[str] = []
     try:
         if kept.awake():
-            aside = kept.files().settle()
-            for name in aside:
-                logger.warning("key files: %s was changed by another program; its content was put aside, the store's stays", name)
+            try:
+                kept.files().settle(aside)
+            finally:
+                for name in aside:
+                    logger.warning("key files: %s was changed by another program; its content was put aside, the store's stays", name)
+            _clean_up(kept.files())
             return _kept.tell("system_store", set_aside=aside)
         if not config_switch(*_bind.SWITCH, default=install_is_bundled()):
             return _kept.tell("file")
@@ -62,11 +66,20 @@ def keep_the_key_files(nobody_else: Callable[[], AbstractContextManager[Any]], *
     except (HostStoreError, OSError) as exc:
         # The kind only: an error's own words may name what it was handed.
         logger.warning("key files: not taken into the store (%s)", type(exc).__name__)
-        return _kept.tell("system_store" if kept.awake() else "file", "failed")
+        return _kept.tell("system_store" if kept.awake() else "file", "failed", aside)
+
+
+def _clean_up(files: _kept.KeptFiles) -> None:
+    """Says nothing of the keys, so its failure is only logged: the next start looks again."""
+    try:
+        files.drop_unused()
+    except (HostStoreError, OSError) as exc:
+        logger.warning("key files: unused contents were not cleaned up (%s)", type(exc).__name__)
 
 
 def _take_in(kept: _bind.KeptInStore) -> None:
     files = kept.fresh()
+    files.folders_told_apart()
     copies = [(path, raw, files.keep_content(raw)) for path, raw in files.plain()]
     files.write_check()
     again = kept.fresh()

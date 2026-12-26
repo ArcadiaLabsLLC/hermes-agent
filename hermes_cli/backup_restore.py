@@ -133,8 +133,9 @@ def _restore_auth_json(src: Path, dst: Path) -> bool:
     The live read and final write share the canonical auth-store lock, so a concurrent refresh
     cannot land between preservation and publish.
     """
+    from agent_runtime.secret_files import secret_files as _host_secrets  # fork seam: the key file may be kept in the system store
     try:
-        snapshot_store = json.loads(src.read_text(encoding="utf-8-sig"))
+        snapshot_store = json.loads(_host_secrets.view(src).read_text(encoding="utf-8-sig"))
     except (OSError, ValueError, UnicodeError) as exc:
         logger.error("Refusing auth.json restore from %s: %s", src, exc)
         return False

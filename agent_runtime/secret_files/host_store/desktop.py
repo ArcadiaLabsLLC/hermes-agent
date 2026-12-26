@@ -121,7 +121,9 @@ class DpapiHostSecureStore(_SecureStoreBase):
         return self.blob_dir / (hashlib.sha256(slot.encode("utf-8")).hexdigest() + BLOB_SUFFIX)
 
     def blobs(self) -> list[Path]:
-        return list(self.blob_dir.glob(f"*{BLOB_SUFFIX}"))
+        """Raises what the disk answers: a list cut short would look like contents that are gone."""
+        with os.scandir(self.blob_dir) as found:
+            return [Path(entry.path) for entry in found if entry.name.endswith(BLOB_SUFFIX)]
 
     def _protect(self, slot: str, value: bytes) -> bytes:
         return bytes(self._crypt.CryptProtectData(

@@ -11,11 +11,17 @@ it and a new profile of an old name does not) the id last written, or that it wa
 up where one is known tells no time of its own, so the store's value stays the answer (:meth:`read`) and
 :meth:`settle` puts the file's content under ``set-aside``. One that is not known was never kept: it counts until the
 agent service takes it in. Lines added below the note of an ``.env`` are newer than the note by their place, and count.
+
+A content no file names is deleted at once only where the person removed it here (:meth:`delete`, :meth:`removing`).
+Every other one waits: :meth:`drop_unused` writes down when it first saw it unused and deletes it at a later start of the
+agent service, 30 days after that. A look that could not see everything deletes nothing.
 """
 
 from __future__ import annotations
 
+import contextlib
 import json
+import logging
 import os
 import re
 import tempfile
@@ -32,15 +38,18 @@ from utils import atomic_replace
 
 __layer__ = "stores"
 
+logger = logging.getLogger(__name__)
+
 STORE_DIR = "secure-store"
 CHECK, CHECK_VALUE = "check", b"hermes"
 #: A home's key files, and the folders whose ``*.json`` are key files.
 HOME_FILES = ("auth.json", ".env", ".anthropic_oauth.json", "webhook_subscriptions.json")
 HOME_FOLDERS = ("mcp-tokens", "pairing", "platforms/pairing")
 SHARED_FILE = "shared/nous_auth.json"
-#: An unreferenced content younger than this may belong to a write or a copy under way in another process.
-UNUSED_AFTER_S = 3600.0
-_LOOK_EVERY_S = 600.0
+#: Where the profile of a removed or half-made agent is put away, never erased (``agent_lifecycle``): ``<id>/profile``.
+RETIRED = ".retired-independent-agents"
+#: How long a content stays that no file names: its file may be away for a moment, or in a place not looked at.
+UNUSED_FOR_S = 30 * 86400.0
 _READ_MAX = 64
 
 _REF = rb"([0-9a-f]{32})"
@@ -101,8 +110,8 @@ class KeptFiles:
         folder = self.root / STORE_DIR
         self.contents = open_store(folder / "contents")
         self.known_files, self.set_aside = open_store(folder / "known"), open_store(folder / "set-aside")
+        self._unused = folder / "unused.json"
         self._read: dict[str, bytes] = {}
-        self._looked = time.monotonic()
 
     # -- the one test entry -----------------------------------------------------------------------------------------
     def write_check(self) -> None:
@@ -141,9 +150,12 @@ class KeptFiles:
     def write(self, path: Path, data: bytes) -> str:
         path = canonical_path(path)
         ref = self.keep_content(data)
-        self.put_note(path, ref)
-        if time.monotonic() - self._looked > _LOOK_EVERY_S:
-            self.drop_unused()
+        path.parent.mkdir(parents=True, exist_ok=True)
+        _put_in_place(path, note(path, ref))
+        try:
+            self._remember(path, ref)
+        except (HostStoreError, OSError) as exc:  # the note counts already; ``settle`` remembers it
+            logger.warning("key files: %s was written and not remembered (%s)", path.name, type(exc).__name__)
         return ref
 
     def keep_content(self, data: bytes) -> str:
@@ -164,31 +176,79 @@ class KeptFiles:
         if path.parent.is_dir() and (raw is not None or known is not None):
             self._remember(path, None)
         path.unlink(missing_ok=True)
-        refs = {ref for ref in ((parse(path, raw)[0] if raw is not None else None), known and known.ref) if ref}
-        for ref in refs - self.used():
-            self.contents.delete(ref)
-            self._read.pop(ref, None)
+        self._let_go({ref for ref in ((parse(path, raw)[0] if raw is not None else None), known and known.ref) if ref})
         return present
+
+    def _let_go(self, refs: set[str]) -> None:
+        """Delete what the person removed, but for what another file names. The file itself is gone already, so a look
+        that fails says nothing of it: the content is then left to :meth:`drop_unused`."""
+        try:
+            # MUTATION: take a look that failed for an empty one and test_a_look_that_fails_deletes_nothing reddens.
+            for ref in refs - self.used():
+                self.contents.delete(ref)
+                self._read.pop(ref, None)
+        except (HostStoreError, OSError) as exc:
+            logger.warning("key files: a removed content stays for now (%s)", type(exc).__name__)
+
+    @contextlib.contextmanager
+    def removing(self, folder: Path) -> Iterator[None]:
+        """Around the removal of a whole profile by the person: what only its files named goes with it."""
+        folder = canonical_path(folder)
+        refs: set[str] = set()
+        with contextlib.suppress(OSError):
+            refs = self.used(folder)
+        yield
+        self._let_go(refs)
+
+    def came_in(self, path: Path) -> None:
+        """A program of ours put a whole plain file at *path* (a backup's): that is the newer one."""
+        path = canonical_path(path)
+        home, rel = self.root, path.relative_to(self.root)
+        if len(rel.parts) > 2 and rel.parts[0] == "profiles":
+            home = self.root.joinpath(*rel.parts[:2])
+        within = path.relative_to(home)
+        if within.as_posix() in HOME_FILES or rel.as_posix() == SHARED_FILE or (
+                within.parent.as_posix() in HOME_FOLDERS and path.suffix == ".json"):
+            if (raw := _bytes(path)) is not None and parse(path, raw)[0] is None:
+                self.take_in(path, raw)
 
     # -- what is known of a file ------------------------------------------------------------------------------------
     @staticmethod
-    def _key(path: Path) -> str:
-        return f"{path.parent.stat().st_ino}/{os.path.normcase(path.name)}"
+    def _key(path: Path) -> Optional[str]:
+        folder = path.parent.stat()
+        # MUTATION: use a number of 0 and test_a_disk_that_does_not_number_its_folders_is_not_taken_in reddens.
+        return f"{folder.st_dev:x}-{folder.st_ino:x}/{os.path.normcase(path.name)}" if folder.st_ino else None
 
     def known(self, path: Path) -> Optional[Known]:
         try:
-            held = self.known_files.read(self._key(path))
-        except FileNotFoundError:
+            key = self._key(path)
+        except (FileNotFoundError, NotADirectoryError):
             return None
+        held = None if key is None else self.known_files.read(key)
         return None if held is None else Known(held.decode() or None)
 
     def _remember(self, path: Path, ref: Optional[str]) -> None:
-        self.known_files.write(self._key(path), (ref or "").encode())
+        if (key := self._key(path)) is not None:
+            self.known_files.write(key, (ref or "").encode())
+
+    def folders_told_apart(self) -> None:
+        """Raises where the disk gives folders no number of their own (some network and FAT disks): what is known of one
+        file would be taken for another's."""
+        seen: dict[tuple[int, int], Path] = {}
+        for folder in {canonical_path(path).parent for path in self.paths()}:
+            try:
+                found = folder.stat()
+            except (FileNotFoundError, NotADirectoryError):
+                continue
+            if not found.st_ino or seen.setdefault((found.st_dev, found.st_ino), folder) != folder:
+                raise HostStoreError("this disk does not number its folders; the files stay")
 
     # -- all of them ------------------------------------------------------------------------------------------------
+    # Every look raises what the disk answers, but for "there is no such folder": an empty answer deletes keys.
     def homes(self) -> Iterator[Path]:
-        """The root, its profiles (one still being made too) and the snapshots each of them holds."""
-        for home in (self.root, *_folders_of(self.root / "profiles")):
+        """The root, its profiles (one still being made too), those put away, and the snapshots each of them holds."""
+        profiles = self.root / "profiles"
+        for home in (self.root, *_folders_of(profiles), *(kept / "profile" for kept in _folders_of(profiles / RETIRED))):
             yield home
             yield from _folders_of(home / "state-snapshots")
 
@@ -197,7 +257,7 @@ class KeptFiles:
         for home in self.homes():
             yield from (home / name for name in HOME_FILES)
             for folder in HOME_FOLDERS:
-                yield from sorted((home / folder).glob("*.json"))
+                yield from (Path(found.path) for found in _listed(home / folder) if found.name.lower().endswith(".json"))
         yield self.root / SHARED_FILE
 
     def plain(self) -> Iterator[tuple[Path, bytes]]:
@@ -207,28 +267,49 @@ class KeptFiles:
                 if parse(path, raw)[0] is None and not holds_nothing(path, raw):
                     yield path, raw
 
-    def used(self) -> set[str]:
-        raws = ((path, _bytes(path)) for path in map(canonical_path, self.paths()))
-        return {ref for path, raw in raws if raw is not None and (ref := parse(path, raw)[0])}
+    def used(self, within: Optional[Path] = None) -> set[str]:
+        """The ids the files name, all of them or those of one folder. Raises when one of them could not be looked at."""
+        ids: set[str] = set()
+        for path in map(canonical_path, self.paths()):
+            if (within is None or path.is_relative_to(within)) and (raw := _bytes(path)) is not None:
+                # Under a plain file it is the remembered one that counts, as :meth:`read` has it.
+                ids.add(parse(path, raw)[0] or ((known := self.known(path)) and known.ref) or "")
+        return ids - {""}
 
     def drop_unused(self, *, now: Optional[float] = None) -> int:
-        """Delete the contents no file names any more. Returns how many."""
-        self._looked = time.monotonic()
-        keep = {self.contents.blob_path(ref).name for ref in (*self.used(), CHECK)}
-        before, dropped = (now or time.time()) - UNUSED_AFTER_S, 0
-        for blob in self.contents.blobs():
+        """The agent service's, once at its start: write down which contents no file names, forget those named again, and
+        delete the ones that were written down 30 days ago at an earlier start. Returns how many went."""
+        now = time.time() if now is None else now
+        blobs = {blob.name: blob for blob in self.contents.blobs()}
+        unused = blobs.keys() - self._named()
+        before = self._seen_unused()
+        # A date in the future is a clock that was wrong: it starts anew.
+        seen = {name: date if (date := before.get(name, now)) <= now else now for name in unused}
+        _put_in_place(self._unused, json.dumps(seen, sort_keys=True).encode())
+        due = {name for name, date in seen.items() if date <= now - UNUSED_FOR_S}
+        dropped = 0
+        for name in due - self._named() if due else ():  # looked at again: a file may be back
             try:
-                if blob.name not in keep and blob.stat().st_mtime < before:
-                    blob.unlink()
-                    dropped += 1
-            except OSError:  # taken by another process's look, or held for a moment
+                blobs[name].unlink()
+                dropped += 1
+            except OSError:  # held for a moment; the next start has it
                 continue
         return dropped
 
-    def settle(self) -> list[str]:
-        """Put right what other programs did to the files since the last start of the agent service. Returns the names,
-        relative to the root, of files whose content was put aside."""
-        aside: list[str] = []
+    def _named(self) -> set[str]:
+        return {self.contents.blob_path(ref).name for ref in (*self.used(), CHECK)}
+
+    def _seen_unused(self) -> dict[str, float]:
+        """An unreadable list starts anew: each content then waits its whole time again."""
+        try:
+            held = json.loads(_bytes(self._unused) or b"{}")
+            return {str(name): float(date) for name, date in held.items()}
+        except (AttributeError, TypeError, ValueError):
+            return {}
+
+    def settle(self, aside: list[str]) -> None:
+        """Put right what other programs did to the files since the last start of the agent service. *aside* gets the
+        names, relative to the root, of files whose content was put aside, each as it happens."""
         for path in map(canonical_path, self.paths()):
             if not path.is_relative_to(self.root) or not path.parent.is_dir():
                 continue
@@ -250,15 +331,13 @@ class KeptFiles:
                     self.take_in(path, raw)
                 continue
             if raw != held and not holds_nothing(path, raw):
-                # MUTATION: leave the copy out and test_a_file_that_differs_is_put_aside_once reddens.
+                # MUTATION: leave the copy out and test_an_old_file_never_brings_back_what_was_removed reddens.
                 self._put_aside(path, raw)
                 aside.append(path.relative_to(self.root).as_posix())
             if known.ref:
                 self.put_note(path, known.ref)
             else:
                 path.unlink(missing_ok=True)
-        self.drop_unused()
-        return aside
 
     def take_in(self, path: Path, raw: bytes) -> None:
         """Copy, read the copy back, and only then replace the file."""
@@ -277,8 +356,12 @@ class KeptFiles:
 def _bytes(path: Path) -> Optional[bytes]:
     try:
         return path.read_bytes()
-    except (FileNotFoundError, NotADirectoryError, IsADirectoryError):
+    except (FileNotFoundError, NotADirectoryError):
         return None
+    except (IsADirectoryError, PermissionError):  # Windows refuses to open a folder with the second
+        if path.is_dir():
+            return None
+        raise
 
 
 def _put_in_place(path: Path, data: bytes) -> None:
@@ -301,8 +384,14 @@ def look(root: Path, open_store: Callable[[Path], Any]) -> None:
     KeptFiles(root, open_store).check()
 
 
-def _folders_of(folder: Path) -> list[Path]:
+def _listed(folder: Path) -> list[os.DirEntry[str]]:
     try:
-        return [home for home in sorted(folder.iterdir()) if home.is_dir()]
-    except OSError:
+        with os.scandir(folder) as found:
+            return sorted(found, key=lambda entry: entry.name)
+    # MUTATION: catch OSError and test_a_look_that_fails_deletes_nothing reddens.
+    except (FileNotFoundError, NotADirectoryError):
         return []
+
+
+def _folders_of(folder: Path) -> list[Path]:
+    return [Path(found.path) for found in _listed(folder) if found.is_dir()]

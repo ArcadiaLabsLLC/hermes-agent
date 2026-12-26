@@ -5,6 +5,7 @@ mode. The predicates and the migrator read a home only through these.
 
 from __future__ import annotations
 
+import json
 import logging
 import os
 from pathlib import Path
@@ -116,8 +117,12 @@ def _toolset_listed(config: dict, names: frozenset[str], *, own_platform: str = 
 
 def _auth_store(home: Path) -> dict:
     """*home*'s ``auth.json``; ``{}`` when missing, unreadable or invalid (no login we can see)."""
-    from utils import read_json_or_empty
-    return read_json_or_empty(home / "auth.json")
+    from agent_runtime.secret_files import secret_files as _host_secrets  # fork seam: the key file may be kept in the system store
+    try:
+        store = json.loads(_host_secrets.view(home / "auth.json").read_text(encoding="utf-8-sig"))
+    except (OSError, ValueError):
+        return {}
+    return store if isinstance(store, dict) else {}
 
 
 def _plugins_listed(home: Path, identity) -> tuple[bool, bool]:
