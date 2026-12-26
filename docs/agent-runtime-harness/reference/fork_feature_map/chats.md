@@ -24,7 +24,7 @@ Extraction: done (`RT-PKG-SAVED-CHATS-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave
 - Waits on: install-roots, providers, store, upstream-doors, vocabulary.
 - Waited on by: agent-actions, agent-edits, agent-lifecycle, agent-requests, agent-views, agents, chat-binding, chat-history, chat-settings, chat-tools, chat-turn, chat-undo, chat-verbs, devices, discussions, harness-cli, lens, messaging, old-chats, prompt-observability, realm-sync, rpc-methods, running-work, serve, serve-methods, serve-process, shared-chats, turn-run, work.
 - Uses (links): vocabulary (31), upstream-doors (19), install-roots (9), store (4), providers (1).
-- Used by (links): chat-history (66), chat-binding (62), old-chats (21), rpc-methods (20), chat-verbs (19), chat-undo (14), discussions (13), serve (10), agents (9), serve-methods (9), chat-settings (8), work (8), devices (7), turn-run (7), agent-lifecycle (6), agent-requests (6), agent-views (6), harness-cli (6), serve-process (6), messaging (5), shared-chats (5), agent-actions (3), prompt-observability (3), chat-tools (2), chat-turn (2), running-work (2), agent-edits (1), lens (1), realm-sync (1).
+- Used by (links): chat-history (66), chat-binding (62), old-chats (21), rpc-methods (20), chat-verbs (19), chat-undo (14), discussions (13), serve (11), agents (9), serve-methods (9), chat-settings (8), work (8), devices (7), turn-run (7), agent-lifecycle (6), agent-requests (6), agent-views (6), harness-cli (6), serve-process (6), messaging (5), shared-chats (5), agent-actions (3), prompt-observability (3), chat-tools (2), chat-turn (2), running-work (2), agent-edits (1), lens (1), realm-sync (1).
 
 ### Upward edges it owns
 
