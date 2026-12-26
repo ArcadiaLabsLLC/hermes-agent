@@ -22,12 +22,23 @@ from agent_runtime.serve_methods import method
 from agent_runtime.work import Reason, WorkRefused
 
 __layer__ = "lanes"
-__all__ = ["GOAL_METHOD_PREFIX"]
+__all__ = ["GOAL_METHOD_PREFIX", "note_who_asked"]
 
 GOAL_METHOD_PREFIX = "runtime.chat.goal."
 
 
-def _goal_reply(rid: Any, op: str, params: dict) -> dict:
+def note_who_asked(context: Any, session_id: str) -> None:
+    """A paired device's goal is noted as its own (``devices.device_goals``), so it stops with the device."""
+    from agent_runtime.chat_settings import chat_goal
+    from agent_runtime.devices import note_a_devices_goal
+    from agent_runtime.vocabulary import CALLER_DEVICE
+
+    caller = context.caller if context is not None else None
+    if getattr(caller, "kind", None) == CALLER_DEVICE and (state := chat_goal.manager(session_id).state) is not None:
+        note_a_devices_goal(caller.device_id, state)
+
+
+def _goal_reply(rid: Any, op: str, params: dict, context: Any = None) -> dict:
     from agent_runtime.chat_settings import execute
     from agent_runtime.chats import request_client_scope
     from agent_runtime.chat_start import chat_refusal_code
@@ -40,13 +51,16 @@ def _goal_reply(rid: Any, op: str, params: dict) -> dict:
         if not placed["ok"]:
             reason = str(placed["error_kind"])
             return err(rid, chat_refusal_code(reason), "This chat could not be used.", {"reason": reason})
-    return ok(rid, execute(op, params, refused=lambda kind, detail: WorkRefused(Reason(kind), detail)))
+    answer = execute(op, params, refused=lambda kind, detail: WorkRefused(Reason(kind), detail))
+    if op in (GoalOp.SET, GoalOp.RESUME):
+        note_who_asked(context, session_id)
+    return ok(rid, answer)
 
 
 def _goal_method(op: str):
     def handle(rid, params, context):
         return defer_or_refuse(rid, GOAL_METHOD_PREFIX + op, context,
-                               lambda: _goal_reply(rid, op, dict(params or {})))
+                               lambda: _goal_reply(rid, op, dict(params or {}), context))
     return handle
 
 

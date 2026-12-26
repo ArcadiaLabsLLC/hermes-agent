@@ -4,6 +4,8 @@ of it afterwards, an owner that dies and comes back, and the skills lent with it
 
 from __future__ import annotations
 
+import threading
+
 import pytest
 
 from tests.agent_runtime.one_owner import world  # noqa: F401  (the fixture)
@@ -86,6 +88,30 @@ def test_a_run_that_keeps_going_is_cancelled_whole_and_a_dead_owners_is_not_runn
     board.release("r3")
     board.claim("c4", goal_mode="until_done")
     _until(lambda: len(model.requests) == asked + 4)
+
+
+def test_a_run_a_removed_device_told_to_keep_going_ends_with_its_round(board):  # noqa: F811
+    from agent_runtime.chat_settings import chat_goal
+    from agent_runtime.devices import peer_store_root, remove_device
+    from agent_runtime.serve_methods import RpcContext, serve_rpc
+
+    board, model, _owner, _start_owner = board  # noqa: F811
+    answer = threading.Event()
+    model.script = [{"held": answer, "text": "working on it"}, {"text": "working on"}]
+    asked, row = len(model.requests), board.row()
+    scope = {key: value for key, value in board.work.scope.items() if key != "client_scope"}
+    claim = {**scope, "request_id": "d1", "slot": row["slot"], "task_id": row["id"], "who": f"persona:{board.agent}",
+             "goal_mode": "until_done"}
+    claimed = []
+    serve_rpc.handle_request({"jsonrpc": "2.0", "id": 1, "method": "runtime.work.claim", "params": claim}, RpcContext(
+        caller=board.mine, work_executor=lambda: board.work.executor,
+        spawn_reply=lambda reply: claimed.append(reply()) or True))
+    assert claimed[0]["result"]["goal_mode"] == "until_done"
+    _until(lambda: len(model.requests) == asked + 1)
+    assert remove_device(peer_store_root(), board.mine.device_id).devices == 1
+    answer.set()
+    _until(lambda: chat_goal.manager(board.root).state.status == "paused")
+    assert len(model.requests) == asked + 1
 
 
 def test_a_row_lent_the_agents_own_skills_runs_with_them_and_another_is_refused_by_name(board, tmp_path):  # noqa: F811

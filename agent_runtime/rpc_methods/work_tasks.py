@@ -7,6 +7,7 @@ things (RT-WORK-WORD-MEANS-TASKS-AND-RUNNING-THINGS).
 """
 from agent_runtime.vocabulary import TIER_CONSOLE
 from agent_runtime.rpc_methods.account_fence import workspace_reader
+from agent_runtime.rpc_methods.chat_goal import note_who_asked
 from agent_runtime.rpc_methods.work import seen_by
 from agent_runtime.work import WORK_METHODS, Reason, WorkRefused, conversation_targets, work_request
 from agent_runtime.serve_methods import defer_or_refuse, err, ok
@@ -14,15 +15,26 @@ from agent_runtime.serve_methods import defer_or_refuse, err, ok
 __layer__ = "lanes"
 
 
-def _work_reply(rid, operation, params, authority, executor=None, sees=None, reads=None):
+def _work_reply(rid, operation, params, authority, executor=None, sees=None, reads=None, context=None):
     try:
         if operation == "targets":
             return ok(rid, conversation_targets(params, authority, reads=reads))
-        return ok(rid, work_request(operation, params, authority, executor=executor, sees=sees, reads=reads))
+        answer = work_request(operation, params, authority, executor=executor, sees=sees, reads=reads)
+        if answer.get("goal_mode") == "until_done":
+            _note_whose_goal(context, answer["task"])
+        return ok(rid, answer)
     except WorkRefused:
         raise
     except (KeyError, TypeError, ValueError):
         return err(rid, -32602, "Invalid task request.", {"reason": Reason.INVALID})
+
+
+def _note_whose_goal(context, task):
+    """The claimed task's run goes on by the goal it set on the agent's chat."""
+    from agent_runtime.agents import PersonaInstanceStore
+
+    agent = PersonaInstanceStore().get(task["taken"]["persona_instance_id"])
+    note_who_asked(context, agent.default_chat_session_id)
 
 
 def _work_method(operation, name):
@@ -30,7 +42,8 @@ def _work_method(operation, name):
         return defer_or_refuse(rid, name, context,
                                lambda: _work_reply(rid, operation, params, context.authority,
                                                    executor=context.work_executor() if context.work_executor else None,
-                                                   sees=seen_by(context), reads=workspace_reader(context)))
+                                                   sees=seen_by(context), reads=workspace_reader(context),
+                                                   context=context))
     return handle
 
 

@@ -802,3 +802,38 @@ def test_a_device_reads_a_failed_helpers_report_by_its_line_alone():
     assert opened["messages"][0]["content"] == live[0]["payload"]["text"] == transcript["rows"][0]["text"] == told
     assert opened["messages"][0]["display_metadata"]["display_text"] == "Subagent Task Failed: Read the plan"
     assert live[1]["payload"] == {"subagent_id": "sa-1", "status": "error"}
+
+
+@pytest.mark.timeout(90)  # a real gateway start and four turns
+def test_a_removed_devices_goal_ends_with_its_round(persona_turns, seat):  # noqa: F811
+    from agent_runtime.chat_settings import chat_goal
+    from agent_runtime.devices import remove_device
+    from agent_runtime.serve_methods import RpcContext, serve_rpc
+    from agent_runtime.vocabulary import LOCAL_CONSOLE
+
+    authority, model, _persona = persona_turns
+    phone, answer = _Link(authority, MINE), threading.Event()
+    chat = phone.chat(seat)
+
+    def goal(caller, verb, **params):
+        built, asked = [], {"jsonrpc": "2.0", "id": 1, "method": f"runtime.chat.goal.{verb}",
+                            "params": {"session_id": chat, **params}}
+        context = RpcContext(caller=caller, spawn_reply=lambda reply: built.append(reply()) or True)
+        serve_rpc.handle_request(asked, context)
+        return built[0]["result"]["goal"]
+
+    assert goal(phone.gate._caller, "set", goal="find the lighthouse")["status"] == "active"
+    model.script = [{"text": "looking"}, {"text": "still looking", "held": answer}]
+    phone.ask("prompt.submit", session_id=chat, text="find the lighthouse", submission_id="g1")
+    wait_until(lambda: len(model.requests) == 2, what="the goal's own next round", timeout=30)
+    assert remove_device(_store_root(), phone.gate._caller.device_id).devices == 1
+    answer.set()
+    wait_until(lambda: chat_goal.manager(chat).state.status == "paused", what="the goal to pause", timeout=30)
+    assert "removed" in chat_goal.manager(chat).state.paused_reason and len(model.requests) == 2
+    # Resumed here it is this computer's: its next round is followed by another.
+    model.script = [{"text": "looking again"}, {"text": "found", "held": (last := threading.Event())}]
+    assert goal(LOCAL_CONSOLE, "resume")["status"] == "active"
+    authority.turn("go on", session_id=chat)
+    wait_until(lambda: len(model.requests) == 4, what="the round after it", timeout=30)
+    goal(LOCAL_CONSOLE, "clear")
+    last.set()
