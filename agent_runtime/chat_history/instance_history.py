@@ -15,7 +15,7 @@ from agent_runtime.chats import instance_session_clause
 from agent_runtime.agents import AgentStore, PersonaInstanceStore
 from agent_runtime.vocabulary import Refusal, chat_session_owner_instance_id
 from agent_runtime.agents import normalize_persona_or_template_id
-from agent_runtime.chats import ChatNotFound, agent_chat_sql, chat_holder, open_chat, open_chat_stores
+from agent_runtime.chats import ChatNotFound, agent_chat_sql, chat_holder, open_chat, open_chat_stores, profile_at
 from agent_runtime.chat_history.chat_list import chat_list_row
 from agent_runtime.chat_history.history_rows import chat_history_row, _model_config
 from agent_runtime.chat_history.live_chats import live_chats
@@ -163,7 +163,10 @@ def read_persona_chat(session_id: str, *, client_scope: str | None = None) -> di
 
     ``None`` when no agent's chat has that id, or when *client_scope* (the account a paired device acts as) may not
     open it under the one owner rule: both answer alike, so a device learns nothing of another account's chats.
-    ``workspace_id`` is the holding agent's placement, a retired holder's from the archive."""
+    ``workspace_id`` is the holding agent's placement, a retired holder's from the archive. ``profile`` names the store
+    the chat is in, so a chat whose agent is gone can still be changed there; ``has_files`` says whether its own folder
+    holds anything, for the question before it is deleted (``chat_files``)."""
+    from agent_runtime.chat_turn import has_chat_files
 
     try:
         with open_chat(session_id) as (chat, db):
@@ -174,6 +177,7 @@ def read_persona_chat(session_id: str, *, client_scope: str | None = None) -> di
             if not rows:
                 return None
             row, = rows
+            home = chat.scope.head_home
     # MUTATION: skip ``require_owner`` and test_a_chat_is_found_by_its_id_alone's other-account read answers its row.
     except ConversationOwnerError:
         return None
@@ -184,7 +188,8 @@ def read_persona_chat(session_id: str, *, client_scope: str | None = None) -> di
     # The account that owns it, as the full list row says it: absent when none is recorded, never the asker's.
     # MUTATION: name *client_scope* and test_a_chat_is_found_by_its_id_alone's untagged chat has account B for owner.
     owner = {"client_scope": row["client_scope"]} if "client_scope" in row else {}
-    return {**chat_list_row(row), **owner, "persona_id": row["persona_id"], "workspace_id": row["workspace_id"]}
+    return {**chat_list_row(row), **owner, "persona_id": row["persona_id"], "workspace_id": row["workspace_id"],
+            "profile": profile_at(home), "has_files": has_chat_files(session_id)}
 
 
 def _account_page(install_id, *, asker, limit, persona_id=None, live=None, **page):

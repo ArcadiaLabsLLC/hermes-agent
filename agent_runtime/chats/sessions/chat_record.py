@@ -12,6 +12,7 @@ from collections.abc import Iterator, Mapping
 from contextlib import ExitStack, contextmanager
 from dataclasses import dataclass
 import json
+from pathlib import Path
 from typing import Any
 
 from agent_runtime.chats.sessions import chat_session_db
@@ -40,6 +41,7 @@ __all__ = [
     "open_chat",
     "open_chat_stores",
     "open_chat_writer",
+    "profile_at",
     "recorded_chat_holder",
     "row_metadata",
 ]
@@ -161,6 +163,14 @@ def _profile_store_scopes() -> list[ChatSessionScope]:
     head = chat_session_db.chat_session_db_path().parent
     homes = [home for name in list_profile_names() if not same_path(home := get_profile_dir(name), head)]
     return [ChatSessionScope(home, ChatHeadSource.INSTANCE_RECORDED) for home in (*homes, head)]
+
+
+def profile_at(home: Path) -> str | None:
+    """The profile whose home is *home*, by the name a client asks for it with; None when no profile's is."""
+
+    from hermes_cli.profiles import get_profile_dir, list_profile_names
+
+    return next((name for name in list_profile_names() if same_path(get_profile_dir(name), home)), None)
 
 
 @contextmanager

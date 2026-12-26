@@ -37,6 +37,8 @@ _LAZY_EXPORTS: dict[str, str] = {
     "leave_remote_writes_to_the_owners_answer": "agent_runtime.chat_turn.engine.turn_attendance",
     "bind_turn_outcome": "agent_runtime.chat_turn.record.turn_outcome",
     "bind_usage_ledger": "agent_runtime.chat_turn.record.usage_ledger",
+    "delete_chat_files": "agent_runtime.chat_turn.engine.chat_files",
+    "has_chat_files": "agent_runtime.chat_turn.engine.chat_files",
     "chat_folder_path_for": "agent_runtime.chat_turn.engine.mission_chat_workdir",
     "chosen_folder": "agent_runtime.chat_turn.engine.mission_chat_workdir",
     "folder_a_chat_works_in": "agent_runtime.chat_turn.engine.mission_chat_workdir",

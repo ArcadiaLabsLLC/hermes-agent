@@ -11,6 +11,7 @@ budgets it, and pushes when it settles. Its modules:
   interrupt seam.
 - ``mission_chat_outcome``: the words a refused chat request answers with (``execution_state``, ``error_kind``).
 - ``chat_folder_choice``: which folder a chat works in: its short one, or the one it had before the short names.
+- ``chat_files``: whether a chat's own folder holds files, and deleting it after its chat when the person said so.
 - ``mission_chat_workdir``: Repo grounding for a mission-chat turn — which directory the turn runs in.
 - ``mission_chat_workdir_words``: The words a mission-chat workdir receipt speaks: its rungs, its refusal reasons, its
   issue code.

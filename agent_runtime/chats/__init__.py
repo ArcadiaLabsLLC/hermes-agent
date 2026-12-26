@@ -83,6 +83,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "chat_in": "agent_runtime.chats.sessions.chat_record",
     "open_chat": "agent_runtime.chats.sessions.chat_record",
     "open_chat_stores": "agent_runtime.chats.sessions.chat_record",
+    "profile_at": "agent_runtime.chats.sessions.chat_record",
     "ChatNotFound": "agent_runtime.chats.sessions.chat_record",
     "open_chat_session_db": "agent_runtime.chats.sessions.chat_session_db",
     "owner_admits": "agent_runtime.chats.sessions.conversation_owner",

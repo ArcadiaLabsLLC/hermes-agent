@@ -1,4 +1,5 @@
-"""A chat renamed, archived or deleted on the session owner, told as the serve's own verbs tell it.
+"""A chat renamed, archived or deleted on the session owner, told as the serve's own verbs tell it; a deleted one's own
+folder goes with it when the client asked for that.
 
 There the app sends upstream's ``session.mutate``, which knows no agent's chat. Every such change is one write
 (``gateway.session_mutations.write_mutation``), so the owner's process says it from there: the one line of
@@ -29,16 +30,36 @@ def tell_chat_moves() -> None:
 
     @functools.wraps(write)
     async def write_and_tell(authority: Any, ref: Any, params: Mapping[str, Any], *args: Any, **kwargs: Any) -> Any:
+        params, files_too = _files_asked(params)
         moves = _moves(params["operation"], params["payload"])
         # A deleted chat's row says whose it was only until then.
         chat = await asyncio.to_thread(_moved_chat, authority, ref.session_id) if moves else None
         result = await write(authority, ref, params, *args, **kwargs)
         if chat is not None:
             await asyncio.to_thread(_tell_moves, *chat, moves)
+            # MUTATION: do it before the write and test_a_deleted_chats_own_folder_goes_when_the_client_says_so loses a refused chat's.
+            if files_too:
+                from agent_runtime.chat_turn import delete_chat_files
+
+                gone = await asyncio.to_thread(delete_chat_files, chat[0])
+                result = {**result, "chat_files": "deleted" if gone else "some_left"}
         return result
 
     write_and_tell.tells_chat_moves = True
     session_mutations.write_mutation = write_and_tell
+
+
+def _files_asked(params: Mapping[str, Any]) -> tuple[Mapping[str, Any], bool]:
+    """``(params as upstream takes them, whether the chat's own folder goes too)``: a delete's payload may say
+    ``chat_files: "delete"``. One that says nothing keeps them: that client's question did not name them."""
+    from persistence.core.errors import AuthorityRefusal
+
+    payload = params["payload"]
+    if params["operation"] != "delete" or "chat_files" not in payload:
+        return params, False
+    if payload["chat_files"] != "delete":
+        raise AuthorityRefusal("invalid_params")
+    return {**params, "payload": {key: value for key, value in payload.items() if key != "chat_files"}}, True
 
 
 def _moves(operation: str, payload: Mapping[str, Any]) -> list[str]:
