@@ -11,6 +11,7 @@ from __future__ import annotations
 import asyncio
 import functools
 import logging
+import threading
 from collections.abc import Mapping
 from typing import Any
 
@@ -34,7 +35,18 @@ def tell_chat_moves() -> None:
         moves = _moves(params["operation"], params["payload"])
         # A deleted chat's row says whose it was only until then.
         chat = await asyncio.to_thread(_moved_chat, authority, ref.session_id) if moves else None
-        result = await write(authority, ref, params, *args, **kwargs)
+        if chat is not None and moves == ["deleted"]:
+            from agent_runtime.chat_turn import files_go_with, files_stay_of
+
+            # MUTATION: note it after the write and test_an_owner_stopped_after_a_delete_finishes_it_at_its_next_start
+            # reddens. An older note of a chat whose files now stay goes.
+            await asyncio.to_thread(files_go_with if files_too else files_stay_of, chat[0])
+        try:
+            result = await write(authority, ref, params, *args, **kwargs)
+        except Exception:
+            if chat is not None and files_too:
+                await asyncio.to_thread(files_stay_of, chat[0])
+            raise
         if chat is not None:
             await asyncio.to_thread(_tell_moves, *chat, moves)
             # MUTATION: do it before the write and test_a_deleted_chats_own_folder_goes_when_the_client_says_so loses a refused chat's.
@@ -47,6 +59,31 @@ def tell_chat_moves() -> None:
 
     write_and_tell.tells_chat_moves = True
     session_mutations.write_mutation = write_and_tell
+    _finish_deletes()
+
+
+def _finish_deletes() -> None:
+    """Delete the files of the chats whose delete was written just before the last owner stopped, beside the start."""
+    from agent_runtime.chat_turn import noted_chats
+
+    if noted := noted_chats():
+        threading.Thread(target=_delete_noted, args=(noted,), name="deleted-chats-files", daemon=True).start()
+
+
+def _delete_noted(noted: list[str]) -> None:
+    from agent_runtime.chat_turn import delete_chat_files, files_stay_of
+    from agent_runtime.chats import ChatNotFound, open_chat
+
+    for session_id in noted:
+        try:
+            with open_chat(session_id):
+                files_stay_of(session_id)  # the delete was never written
+        except ChatNotFound as exc:
+            # MUTATION: ask no reason and test_files_noted_for_a_chat_that_may_still_be_there_stay reddens.
+            if exc.reason == "session_not_found":
+                delete_chat_files(session_id)
+        except Exception:
+            logger.warning("whether a chat is deleted could not be read; its files stay for now", exc_info=True)
 
 
 def _files_asked(params: Mapping[str, Any]) -> tuple[Mapping[str, Any], bool]:

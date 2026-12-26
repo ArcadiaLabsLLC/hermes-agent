@@ -14,10 +14,10 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-from agent_runtime.chat_turn.locations import chat_folder, former_chat_folder
+from agent_runtime.chat_turn.locations import chat_folder, files_to_delete, former_chat_folder
 
 __layer__ = "stores"
-__all__ = ["delete_chat_files", "has_chat_files"]
+__all__ = ["delete_chat_files", "files_go_with", "files_stay_of", "has_chat_files", "noted_chats"]
 
 _log = logging.getLogger(__name__)
 
@@ -34,7 +34,8 @@ def has_chat_files(session_id: str) -> bool:
 
 def delete_chat_files(session_id: str) -> bool:
     """Delete the folders of chat *session_id* (its root's whole id). False when something of them is still there: a
-    program may hold a file open. The chat is gone by then, so this never raises."""
+    program may hold a file open, and the next start of the session owner tries again. The chat is gone by then, so
+    this never raises."""
 
     left = False
     for folder in _own_folders(session_id):
@@ -44,7 +45,42 @@ def delete_chat_files(session_id: str) -> bool:
             left = True
             _log.warning("a deleted chat's folder %s/%s is not wholly deleted: %s", folder.parent.name, folder.name,
                          type(exc).__name__)
+    if not left:
+        files_stay_of(session_id)
     return not left
+
+
+def files_go_with(session_id: str) -> None:
+    """Note before the chat's delete is written that its files go too: whoever is stopped in between leaves the note, and
+    ``chat_binding.owner_chat_moves`` finishes it. Never raises: without a note the files go as long as nothing stops."""
+
+    note = files_to_delete() / chat_folder(session_id).name
+    try:
+        note.parent.mkdir(parents=True, exist_ok=True)
+        note.write_text(session_id, encoding="utf-8")
+    except OSError as exc:
+        _log.warning("that a chat's files go with it is not noted: %s", type(exc).__name__)
+
+
+def files_stay_of(session_id: str) -> None:
+    """Take the note back: the files are gone, or they stay after all. Never raises."""
+
+    try:
+        (files_to_delete() / chat_folder(session_id).name).unlink(missing_ok=True)
+    except OSError as exc:
+        _log.warning("a note that a chat's files go is still there: %s", type(exc).__name__)
+
+
+def noted_chats() -> list[str]:
+    """The chats a note names. Never raises."""
+
+    try:
+        return [note.read_text(encoding="utf-8") for note in files_to_delete().iterdir()]
+    except FileNotFoundError:
+        return []
+    except (OSError, UnicodeDecodeError) as exc:
+        _log.warning("which chats' files were to go could not be read: %s", type(exc).__name__)
+        return []
 
 
 def _own_folders(session_id: str) -> list[Path]:

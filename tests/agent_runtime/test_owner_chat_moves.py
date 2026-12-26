@@ -93,6 +93,7 @@ def _working(folder, project):
         (folder / "project").symlink_to(project, target_is_directory=True)
         (folder / "one.md").symlink_to(project / "mine.md")
         (project / "mine.md").chmod(0o444)
+        (folder / "notes" / ".git" / "one.md").symlink_to(project / "mine.md")
         (folder / "notes" / ".git").chmod(0o555)
     return folder
 
@@ -150,3 +151,79 @@ def test_a_deleted_chats_own_folder_goes_when_the_client_says_so(persona_turns, 
     assert not folder.exists() and not before_the_short_names.exists()
     assert (another / "notes" / "draft.md").is_file()
     assert (project / "mine.md").read_text(encoding="utf-8") == "a person's"
+    import os
+
+    if os.name != "nt":  # a second try on what is read-only changes the mode of no link's target
+        assert (project / "mine.md").stat().st_mode & 0o777 == 0o444
+
+
+def _started_again(until):
+    """The owner's start: its part is put on a fresh ``write_mutation``."""
+    import time
+
+    from agent_runtime.chat_binding import tell_chat_moves
+    from gateway import session_mutations
+
+    with pytest.MonkeyPatch.context() as patched:
+        patched.setattr(session_mutations, "write_mutation", session_mutations.write_mutation.__wrapped__)
+        tell_chat_moves()
+        end = time.monotonic() + 10
+        while not until() and time.monotonic() < end:
+            time.sleep(0.02)
+
+
+def test_an_owner_stopped_after_a_delete_finishes_it_at_its_next_start(persona_turns, chat, monkeypatch):  # noqa: F811
+    from agent_runtime import chat_turn
+    from agent_runtime.chat_turn import chat_folder, noted_chats
+
+    authority, model, _persona = persona_turns
+    model.script = [{"text": "hello"}]
+
+    async def stamp(session_id):
+        rpc, _ = await authority.client()
+        await rpc("plugin.eternia-harness.chat_owner.stamp", session_id=session_id, client_scope=MINE,
+                  persona_instance_id=chat["persona_instance_id"])
+
+    async def delete(session_id):
+        rpc, _ = await authority.client()
+        now = await rpc("session.resume", session_id=session_id)
+        await rpc("session.mutate", session_id=session_id, request_id=uuid.uuid4().hex, operation="delete",
+                  payload={"chat_files": "delete"}, expected_generation=now["execution_generation"],
+                  expected_revision=now["revision"])
+
+    def stopped(_session_id):
+        raise RuntimeError("the owner stopped here")
+
+    gone = authority.turn("hi", before=stamp).session_id
+    folder = chat_folder(gone)
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / "draft.md").write_text("made here", encoding="utf-8")
+    with monkeypatch.context() as patched:
+        patched.setattr(chat_turn, "delete_chat_files", stopped)
+        with pytest.raises(Exception):  # noqa: B017 - the wire's own error
+            authority.run(delete(gone))
+    assert (folder / "draft.md").is_file() and noted_chats() == [gone]
+    _started_again(lambda: not noted_chats())
+    assert not folder.exists() and noted_chats() == []
+
+
+@pytest.mark.parametrize("answer, left", [(None, []), ("session_db_unavailable", ["mine"])])
+def test_files_noted_for_a_chat_that_may_still_be_there_stay(monkeypatch, answer, left):
+    """Stopped before the delete was written, or a store that does not open: the files are not touched."""
+    import contextlib
+
+    from agent_runtime import chats
+    from agent_runtime.chat_binding.owner_chat_moves import _delete_noted
+    from agent_runtime.chat_turn import chat_folder, files_go_with, noted_chats
+
+    def open_chat(_session_id):
+        if answer:
+            raise chats.ChatNotFound(answer)
+        return contextlib.nullcontext()
+
+    folder = chat_folder("mine")
+    folder.mkdir(parents=True)
+    files_go_with("mine")
+    monkeypatch.setattr(chats, "open_chat", open_chat)
+    _delete_noted(noted_chats())
+    assert folder.is_dir() and noted_chats() == left

@@ -17,6 +17,7 @@ __layer__ = "models"
 __all__ = [
     "CHAT_FOLDERS_DIRNAME",
     "chat_folder",
+    "files_to_delete",
     "former_chat_folder",
     "short_names_since_path",
 ]
@@ -44,6 +45,12 @@ def former_chat_folder(instance_id: str, session_id: str) -> Path:
 
     token = install_roots.safe_path_token
     return install_roots.store_root() / CHAT_FOLDERS_DIRNAME / token(instance_id) / token(session_id)
+
+
+def files_to_delete() -> Path:
+    """One small file for each chat whose files are being deleted, its text the chat's whole id."""
+
+    return install_roots.store_root() / CHAT_FOLDERS_DIRNAME / ".to-delete"
 
 
 def short_names_since_path() -> Path:
