@@ -5,6 +5,9 @@ none: the provider, or the key's name, is held back from that agent, and what it
 Two checks. What the agent's setup says when a run reads it decides which keys it sees at all, so that it goes on with its
 own (``provider_kept``). Where a client is made, its address and key are looked at as they are then (``key_may_go``),
 wherever the address came from.
+
+Its limit: a key that is written down is known by its value, so one that was replaced in Connections during a chat counts as
+the agent's own until that chat reads its setup again.
 """
 from __future__ import annotations
 
