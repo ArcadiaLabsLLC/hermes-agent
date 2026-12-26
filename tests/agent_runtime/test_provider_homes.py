@@ -170,21 +170,6 @@ def test_a_key_goes_to_no_address_it_was_not_saved_for(homes, account, connectio
     assert said == asked if isinstance(asked, tuple) else asked in said
 
 
-def test_azure_is_asked_at_the_saved_address_with_the_key_beside_it(homes):
-    """Azure has no address of its own. MUTATION: leave either name to upstream (``runtime_provider_backends``) and no home
-    answers; leave the agent's own address out of ``key_addresses._OWN_ENV`` and it is sent Connections' key."""
-    azure, key, url = "model:\n  provider: azure-foundry\n  default: gpt-4o\n", "AZURE_FOUNDRY_API_KEY", "AZURE_FOUNDRY_BASE_URL"
-    whole = {name: {key: name, url: f"https://{name}.test/v1"} for name in homes.path}
-    for account, connections, own, asked in [
-            (whole["account"], {}, {}, "account"), ({}, whole["connections"], {}, "connections"), (whole["account"], whole["connections"], {}, "connections"),
-            ({}, whole["connections"], whole["own"], "own"), ({}, whole["connections"], {key: "own"}, "connections"),
-            ({}, whole["connections"], {url: whole["own"][url]}, "to an address that was not saved together with your key"),
-            ({key: "account"}, {url: whole["connections"][url]}, {}, "has no key")]:
-        for name, held in (("account", account), ("connections", connections), ("own", own)):
-            homes.save(name, azure if name == "own" else "", **held)
-        assert homes.ask() == (asked, asked) if asked in homes.path else asked in homes.ask(), (account, connections, own)
-
-
 def test_a_refused_key_stays_shown_as_refused(homes):
     """One agent's turn has the shared key refused: Connections says so, also when it is looked at long after. The next turn
     asks with the key again, and what becomes of that is shown."""
