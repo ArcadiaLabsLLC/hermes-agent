@@ -397,6 +397,10 @@ def generated_tree_result(**kwargs):
 
 def guests_words_result(**kwargs):
     """``transform_tool_result`` hook: words ``session_search`` found in a guest's chat are said to be a guest's."""
+    from agent_runtime.plugin_doors.harness import runs_here
+
+    if not runs_here("agent_runtime.messaging.platforms"):  # no phone connects a bot, so none has a guest's chat
+        return None
     from agent_runtime.plugin_doors.harness import guests_words_found
 
     return guests_words_found(**kwargs)

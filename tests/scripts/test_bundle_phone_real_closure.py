@@ -87,13 +87,17 @@ def test_no_phone_target_refuses_its_closure(phone_gate):
 
 
 def test_no_phone_ships_the_bots_part_nor_the_library_it_talks_to_telegram_with(phone_gate):
-    """python-telegram-bot is LGPL: the owner's ruling is for desktop installs only. MUTATION: take
-    ``agent_runtime.rpc_methods.messaging`` off the phone's switched-off modules -> red."""
-    bots = ("telegram", "plugins.platforms", "agent_runtime.messaging.platforms", "agent_runtime.rpc_methods.messaging")
+    """python-telegram-bot is LGPL: the owner's ruling is for desktop installs only. MUTATION: take the ``runs_here``
+    question out of the harness plugin's ``guests_words_result`` -> red."""
+    from scripts import bundle_profile_closure as closure
+    from scripts.bundles.absence_check import never_on_a_phone
+    from scripts.bundles.kept_reads import kept_reads
+
+    manifest = load_profile(PROFILE)
+    with kept_reads(), closure.walking_for(manifest.packaging_targets):
+        assert never_on_a_phone(*closure.profile_walk(manifest, parents=True)) == []
     for row in phone_gate["targets_detail"].values():
         assert "httpx" in row["shipped"] and "python-telegram-bot" not in row["shipped"]
-        shipped = {*phone_gate["kept"], *row["pinned_switched_off_modules"]}
-        assert not [m for m in shipped if m.startswith(bots)]
 
 
 def test_the_gates_findings_stay_under_their_shrink_only_ceiling(phone_gate):

@@ -120,7 +120,14 @@ def test_a_realm_gets_only_the_maps_its_levels_name(team):
         DocumentStore(LEVEL_FAMILY).write(room, json.dumps({"version": 11, "map": named}).encode())
     publish_realm_sync(team.realm)
     assert _published(team.realm, "maps") == {"used"}
+    # The realm's sheet and the automatic publish ask the status whether something waits: a map no room uses does not, a
+    # changed one a room uses does. MUTATION: leave ``map_row`` out of the status's unpublished rows and the second reddens.
+    for token, waits in (("spare", False), ("used", True)):
+        MapStore().write(token, _map(f"{token} again"))
+        status = realm_sync_status(team.realm)
+        assert (status["maps"]["unpublished"], status["unpublished_changes"]) == (int(waits), waits)
 
+    publish_realm_sync(team.realm)
     team.be("bob")
     pull_realm_sync(team.realm)
     assert MapStore().list_tokens() == ["used"]

@@ -429,6 +429,11 @@ try:
 except ModuleNotFoundError:
     pass
 
+# A phone is asked what its profile runs, never only what it ships: ``runs_here`` answers here as on a device.
+from agent_runtime.install_roots import installed_profile
+
+installed_profile.PHONE_PLATFORMS = frozenset({sys.platform})
+
 scanned = []
 # What upstream's directory scan imported (model_tools calls it at its import).
 import tools.registry as _registry
