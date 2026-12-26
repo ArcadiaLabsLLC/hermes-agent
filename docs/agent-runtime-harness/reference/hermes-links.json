@@ -891,9 +891,7 @@
     "runtime.schedule.resume"
    ],
    "commands": [],
-   "pushes": [
-    "runtime.schedule"
-   ]
+   "pushes": []
   },
   "lens": {
    "package": "agent_runtime",
@@ -1039,7 +1037,6 @@
     "runtime.gateway.peers.list",
     "runtime.gateway.peers.roster",
     "runtime.gateway.peers.subscribe",
-    "runtime.gateway.turn_chat",
     "runtime.gateway.turn_token"
    ],
    "commands": [
