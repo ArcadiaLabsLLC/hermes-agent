@@ -9,7 +9,8 @@ once every file it names is whole here; until then the list before it, and all i
 A copy never shrinks because something is missing on the phone, whose store may be empty or damaged: a key of the last
 list may be left out only when ``removed`` names it. A damaged phone can also keep every key and send emptied chats, so
 a file less than half its old size counts as lost too, and when more than half would be lost the phone's person is asked
-first (``would_shrink``). Nothing is deleted by age. The copy is plain files, readable by whoever can read this computer's
+first (``would_shrink``); the pictures and files of the chats count for nothing there, being many and going only with
+their chats. Nothing is deleted by age. The copy is plain files, readable by whoever can read this computer's
 own chats, and it goes with the namespace. ``hermes backup`` leaves the ``backups`` folder out.
 """
 
@@ -22,7 +23,7 @@ import re
 import shutil
 import stat
 from collections import Counter
-from collections.abc import Collection, Iterator
+from collections.abc import Collection, Iterator, Mapping
 from contextlib import contextmanager
 from datetime import UTC, datetime
 from pathlib import Path
@@ -31,8 +32,8 @@ from typing import Any
 from agent_runtime.vocabulary import ERR_HANDLER_FAILED, HarnessLockUnavailable, Refusal, hold_file_lock
 
 __layer__ = "stores"
-__all__ = ["COPY_PIECE_BYTES", "OWN_PACK", "DeviceCopyRefused", "clear_pack", "delete_copy", "finish_copy", "list_copies",
-           "pack_items", "pack_note", "put_file", "put_piece", "read_pack_piece", "read_piece", "write_pack_note"]
+__all__ = ["COPY_PIECE_BYTES", "MAX_COPY_BYTES", "MAX_FILE_BYTES", "OWN_PACK", "PACK_SPARE_BYTES", "DeviceCopyRefused", "clear_pack", "delete_copy", "finish_copy", "list_copies",
+           "pack_items", "pack_note", "put_file", "put_piece", "put_sources", "read_pack_piece", "read_piece", "write_pack_note"]
 
 FOLDER = Path("backups") / "devices"
 #: One piece on the wire: with base64 and its frame it stays under the 1 MiB a request may hold.
@@ -269,14 +270,16 @@ def finish_copy(account_device_id: str, name: str, list_sha256: Any, confirm_los
         before = _finished_note(folder)
         held = _last_held(folder, before["list"]) if before else {}
         gone = held.keys() - items.keys()
+        # MUTATION: count the files too and test_a_chats_many_pictures_do_not_hide_what_is_lost is not asked.
+        counted = {key for key, item in held.items() if item["kind"] != "media"}
         # MUTATION: drop this and test_a_phone_that_lost_its_store_cannot_shrink_the_copy loses the chats.
         if gone - removed:
             raise DeviceCopyRefused("left_out", held=len(held), left_out=len(gone - removed))
-        shrunken = [key for key in held.keys() & items.keys()
+        shrunken = [key for key in counted & items.keys()
                     if held[key]["size"] > SMALL_BYTES and 2 * items[key]["size"] < held[key]["size"]]
-        lost = len(gone) + len(shrunken)
-        if 2 * lost > len(held) and confirm_lost != lost:
-            raise DeviceCopyRefused("would_shrink", held=len(held), gone=len(gone), shrunken=len(shrunken), lost=lost)
+        lost = len(gone & counted) + len(shrunken)
+        if 2 * lost > len(counted) and confirm_lost != lost:
+            raise DeviceCopyRefused("would_shrink", held=len(counted), gone=len(gone & counted), shrunken=len(shrunken), lost=lost)
         wanted = {item["sha256"]: item["size"] for item in items.values()}
         if missing := [sha for sha, size in wanted.items() if _file_size(files / sha) != size]:
             return _missing(files, missing)
@@ -359,11 +362,24 @@ def put_file(data: bytes) -> str:
     return sha256
 
 
+def put_sources(sources: Mapping[str, str]) -> None:
+    """Where files of the pack are read from as they are sent, by their hash, so that this device never holds its
+    pictures twice. One that changed in between does not fit its hash, and the computer refuses it."""
+
+    copy_id = _copy_id(OWN_PACK)
+    with _copy_held(copy_id):
+        _write_whole(_folder(copy_id, make=True) / "sources.json", json.dumps(sources).encode())
+
+
 def read_pack_piece(sha256: Any, offset: Any) -> tuple[bytes, int]:
     """As :func:`read_piece`, of this device's own pack."""
 
     folder = _folder(_copy_id(OWN_PACK))
-    return _piece(folder / "files" / _hash(sha256) if folder else None, offset)
+    path = folder / "files" / _hash(sha256) if folder else None
+    if path is not None and _file_size(path) is None and _file_size(folder / "sources.json") is not None:
+        with open(_open(folder / "sources.json", os.O_RDONLY), "rb") as handle:
+            path = Path(json.loads(handle.read()).get(sha256, path))
+    return _piece(path, offset)
 
 
 def pack_items(list_sha256: Any) -> tuple[dict[str, dict[str, Any]], set[str]]:
@@ -400,6 +416,7 @@ def clear_pack(keep: Collection[str] = ()) -> None:
     with _copy_held(copy_id):
         folder = _folder(copy_id)
         if folder is not None:
+            (folder / "sources.json").unlink(missing_ok=True)
             for entry in list(os.scandir(folder / "files")):
                 if entry.name not in keep:
                     Path(entry.path).unlink()

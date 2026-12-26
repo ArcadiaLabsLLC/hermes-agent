@@ -15,7 +15,7 @@ Extraction: done; wave 6 of the [extraction order](../fork-feature-map.md#extrac
 - Waits on: install-roots, store, vocabulary.
 - Waited on by: agent-actions, agent-edits, agent-lifecycle, agents, course, harness-cli, lens, office, phone-copies, project-files, realm-families, realm-git, realm-membership, realm-publishing, realm-rekey, realm-revert, realm-sync, realms, rpc-methods, shared-chats, skill-review, skills, work, workspace-access, workspace-admin, workspaces.
 - Uses (links): vocabulary (24), install-roots (10), store (10).
-- Used by (links): realm-sync (128), realm-families (106), realms (43), realm-rekey (20), lens (18), realm-revert (17), office (16), realm-git (10), realm-membership (10), phone-copies (8), skill-review (7), realm-publishing (6), workspaces (4), workspace-access (3), workspace-admin (3), agent-lifecycle (2), rpc-methods (2), skills (2), work (2), agent-actions (1), agent-edits (1), agents (1), course (1), harness-cli (1), project-files (1), shared-chats (1).
+- Used by (links): realm-sync (128), realm-families (106), realms (43), realm-rekey (20), lens (18), realm-revert (17), office (16), realm-git (10), realm-membership (10), phone-copies (9), skill-review (7), realm-publishing (6), workspaces (4), workspace-access (3), workspace-admin (3), agent-lifecycle (2), rpc-methods (2), skills (2), work (2), agent-actions (1), agent-edits (1), agents (1), course (1), harness-cli (1), project-files (1), shared-chats (1).
 
 ### Upward edges it owns
 

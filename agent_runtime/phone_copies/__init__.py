@@ -8,6 +8,7 @@ modules:
 - ``pieces``: the packed file, what was left out of a copy, and the refusal when this phone's own store is damaged.
 - ``agents``: packs each agent, workspace and own skill, says which were deleted, and takes them back beside what is there.
 - ``chats``: packs each chat whole, says which were deleted, and takes them back through the store's own import.
+- ``chat_files``: packs the pictures and files the chats name, and puts them back where a chat looks for them.
 - ``clean_chats``: which chats were found without a key, so that an unchanged one is not looked through again.
 - ``packing``: one pack of everything, kept ready to send, and one bringing back, which can stop and go on.
 """

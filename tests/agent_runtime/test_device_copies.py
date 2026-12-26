@@ -89,6 +89,16 @@ def test_a_copy_is_whole_or_the_one_before_it(phone):
         assert (kept.stat().st_mode & 0o777, (kept / "files" / _sha(b"two")).stat().st_mode & 0o777) == (0o700, 0o600)
 
 
+def test_a_chats_many_pictures_do_not_hide_what_is_lost(phone):
+    files = {**CHATS, **{f"media:1:{number}": b"%d" % number for number in range(9)}}
+    assert _copy(phone, files)["media"] == 9
+    left = {key: data for key, data in files.items() if not key.startswith("chat:")}
+    asked = _copy(phone, left, removed=["chat:1", "chat:2", "chat:3"])
+    assert (asked["reason"], asked["lost"], asked["held"]) == ("would_shrink", 3, 4)
+    # And they are no loss of their own: they go with their one chat.
+    assert _copy(phone, {key: CHATS[key] for key in list(CHATS)[:-1]}, removed=files.keys() - set(list(CHATS)[:-1]))["finished"]
+
+
 def test_a_phone_that_lost_its_store_cannot_shrink_the_copy(phone):
     copy_id = _copy(phone, CHATS)["copy_id"]
     empty, half = _copy(phone, {}), _copy(phone, {"agent:ada": b"ada", "chat:1": b"one"})
