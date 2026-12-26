@@ -15,7 +15,7 @@ from agent_runtime.chats import ChatPrincipal
 from agent_runtime.vocabulary import STDIO_OWNER
 from agent_runtime.rpc_methods import discussion as discussion_methods
 from agent_runtime.serve_methods import RpcContext, handle_request
-from agent_runtime.serve import DISCUSSION_CHANGED_METHOD, DISCUSSION_SUBSCRIPTIONS
+from agent_runtime.serve import DISCUSSION_CHANGED_METHOD, DISCUSSION_PUSHES, DISCUSSION_SUBSCRIPTIONS
 from tests.agent_runtime.test_discussion_definitions import table_value
 from tests.agent_runtime.test_discussion_runtime import (
     ExecutionContext,
@@ -34,7 +34,7 @@ pytestmark = pytest.mark.timeout(180)
 @pytest.fixture
 def engine(tmp_path):
     context = ExecutionContext(tmp_path)
-    service = room_service(context, feed=DISCUSSION_SUBSCRIPTIONS)
+    service = room_service(context, feed=DISCUSSION_PUSHES)
     service.start()
     yield service, context
     service.close()

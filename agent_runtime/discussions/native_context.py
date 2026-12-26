@@ -92,6 +92,11 @@ class NativeContext:
                 raise DiscussionError("workspace_catalog_limit")
             return {key: row for key, row in rows.items() if not row.archived}, complete, unchecked
 
+    def push_access(self, check, workspace_id: str):
+        """The rule's answer, from a *check* already begun, for telling its reader of a change in the workspace."""
+        with self.scope():
+            return check.workspace(workspace_id)
+
     def workspace_current(self, reviewed, *, write):
         with self.scope():
             return reviewed.current(write=write)

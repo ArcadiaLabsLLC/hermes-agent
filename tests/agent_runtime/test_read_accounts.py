@@ -25,7 +25,7 @@ from tests.agent_runtime.realm_reviews import reviewed
 from tests.agent_runtime.test_persona_instance_identity import _seed_row
 from tests.agent_runtime.test_serve_rpc_agent_create import WORKSPACE, _seed_workspace
 from agent_runtime.serve_methods.serve_rpc import method_names, method_tier
-from tests.waiting import wait_until
+from tests.agent_runtime.asked_lanes import all_told
 from tests.agent_runtime.test_serve_rpc_agent_create import dev_persona, qa_persona  # noqa: F401 - fixtures
 
 MEMBER, STRANGER = "a" * 64, "b" * 64
@@ -57,8 +57,11 @@ def world(tmp_path, monkeypatch, qa_persona, dev_persona):
     """A local workspace with ``local`` (steered by ``team``), and the server realm's workspace with ``team``."""
 
     from agent_runtime.agents import PersonaInstanceStore
+    from agent_runtime.serve.socket import list_changes
     from agent_runtime.store import RealmStore, WorkspaceStore
 
+    # These tests publish themselves; the thread that follows the event log would outlive them.
+    monkeypatch.setattr(list_changes, "follow_list_moves", lambda: None)
     monkeypatch.setattr(caller_scope, "device_identity", lambda device_id: ("device", device_id))
     _seed_workspace()
     _seed_workspace(TEAM)
@@ -385,6 +388,7 @@ def test_a_stranger_hears_no_notice_of_another_accounts_workspace(world):
         publish_list_change(ListKind.WORKSPACES, {"workspace_id": WORKSPACE, "change": "workspace.updated"})
         # An agent placed in no workspace is every paired account's, so every one hears it.
         publish_list_change(ListKind.AGENTS, {"persona_instance_id": world["loose"], "workspace_ids": []})
+        all_told()
     finally:
         for account in heard:
             call(account, "runtime.lists.subscribe", watch=False)
@@ -409,6 +413,7 @@ def test_only_its_readers_hear_a_realm_archived(world, backend_up, hears):
     try:
         publish_list_change(ListKind.REALMS, {"realm_id": world["realm"], "change": "realm.archived"})
         publish_list_change(ListKind.REALMS, {"realm_id": world["realm"], "change": "realm.updated"})
+        all_told()
     finally:
         for account in heard:
             call(account, "runtime.lists.subscribe", watch=False)
@@ -427,7 +432,7 @@ def test_a_stranger_cannot_watch_another_accounts_office(world):
                for account, sink in heard.items()}
     try:
         publish_office_change(TEAM)
-        wait_until(lambda: heard[MEMBER], timeout=5)
+        all_told()
     finally:
         for account in heard:
             release_all(account)

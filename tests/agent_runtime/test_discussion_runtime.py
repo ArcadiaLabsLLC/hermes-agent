@@ -21,7 +21,7 @@ from agent_runtime.discussions import DiscussionService
 from agent_runtime.discussions import DefinitionError, ParticipantRef
 from tests.agent_runtime.discussion_principal import call as execute
 from gateway import hosted_rooms
-from agent_runtime.serve import DISCUSSION_SUBSCRIPTIONS
+from agent_runtime.serve import DISCUSSION_PUSHES, DISCUSSION_SUBSCRIPTIONS
 from tests.agent_runtime.test_discussion_definition_store import access, write_definition
 from tests._downstream.load_wait import wait_for
 from tests.agent_runtime.test_discussion_definitions import table_value
@@ -201,6 +201,10 @@ class ExecutionContext(NativeContext):
     def authorized_workspaces(self, owner, *, intent=None, workspace_id=None):
         return {key: self.workspace(key) for key in ([workspace_id] if workspace_id else ["ws"])}
 
+    def push_access(self, check, workspace_id):
+        from agent_runtime.workspace_access import Access
+        return Access.ALLOWED if self.authorized_workspaces(check.reader, workspace_id=workspace_id) else Access.DENIED
+
     def listed_workspaces(self, reader):
         return self.authorized_workspaces(reader), True, frozenset()
 
@@ -266,7 +270,7 @@ def room_service(context, **options) -> DiscussionService:
 @pytest.fixture
 def engine(tmp_path):
     context = ExecutionContext(tmp_path)
-    service = room_service(context, feed=DISCUSSION_SUBSCRIPTIONS)
+    service = room_service(context, feed=DISCUSSION_PUSHES)
     service.start()
     yield service, context
     context.hold.clear()

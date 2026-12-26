@@ -37,11 +37,11 @@ The feeds:
   "unknown workspace" because the workspace was not there yet, so its first agent is heard; at most
   :data:`MOST_OFFICES_TO_COME` a connection.
 
-A paired caller's office or agents watch asks the account rule again at each push (``asked_pushes``).
+An account's office, agents, lists or discussions watch asks its right again at each push (``asked_pushes``).
 
 WHO hears a notice (row RT-PKG-A-SUBSCRIBED-CONNECTION-HEARS-ONLY-OF-WHAT-ITS-ACCOUNT-MAY-READ): a notice that
 names an account-owned thing (a chat, a Lens monitor) carries its recorded owner in the publish's ``facts``
-under :data:`OWNER_FACT`, and a connection subscribed through :func:`watch_as_account` hears it only when the
+under :data:`OWNER_FACT`, and a lists watch (:func:`account_accepts`) hears it only when the
 one owner rule (``conversation_owner.owner_admits``) would let its account read that thing: an unscoped
 operator hears everything, a scoped connection its own account's and the untagged ones. An owner the
 publisher could not read (any value that is not an account scope) reaches only unscoped connections. A
@@ -50,6 +50,7 @@ notice with no owner fact names nothing account-owned and reaches every subscrib
 
 from __future__ import annotations
 
+import json
 from typing import Any, Callable
 
 from agent_runtime.chats import ConversationOwnerError, owner_admits
@@ -71,7 +72,10 @@ __all__ = [
     "MOST_OFFICES_TO_COME",
     "OFFICES_TO_COME",
     "OFFICE_PATCH_METHOD",
+    "DISCUSSION_PUSHES",
+    "LIST_PUSHES",
     "OFFICE_PUSHES",
+    "account_accepts",
     "OFFICE_SUBSCRIPTIONS",
     "OWNER_FACT",
     "PERSONA_INSTANCE_CHANGED_METHOD",
@@ -79,7 +83,6 @@ __all__ = [
     "publish_lens_change",
     "publish_office_change",
     "release_all",
-    "watch_as_account",
 ]
 
 DISCUSSION_CHANGED_METHOD = "runtime.discussion.changed"
@@ -100,7 +103,13 @@ OFFICE_SUBSCRIPTIONS = WorkspaceSubscriptions(OFFICE_PATCH_METHOD)
 OFFICES_TO_COME = WorkspaceSubscriptions(OFFICE_PATCH_METHOD)
 #: Anyone may name a workspace that never comes to be: how many such watches one connection keeps.
 MOST_OFFICES_TO_COME = 32
-OFFICE_PUSHES = AskedFeed((OFFICE_SUBSCRIPTIONS, OFFICES_TO_COME), now=lambda workspace_id: {"workspace_id": workspace_id})
+OFFICE_PUSHES = AskedFeed((OFFICE_SUBSCRIPTIONS, OFFICES_TO_COME), subject=lambda params: params["workspace_id"])
+#: Every id and the change: a chat's "deleted" is no older word for its "turn_ended".
+LIST_PUSHES = AskedFeed((LIST_SUBSCRIPTIONS,), subject=lambda params: json.dumps(
+    {key: value for key, value in params.items() if key != "revision"}, sort_keys=True, default=str))
+#: A run's change, or that a table or preset of the workspace moved.
+DISCUSSION_PUSHES = AskedFeed((DISCUSSION_SUBSCRIPTIONS,), subject=lambda params: params["workspace_id"] + "/" + str(
+    params.get("run_id") or ""))
 _ALL = (DISCUSSION_SUBSCRIPTIONS, PERSONA_INSTANCE_SUBSCRIPTIONS, CHAT_APPROVAL_SUBSCRIPTIONS, LENS_SUBSCRIPTIONS,
         LIST_SUBSCRIPTIONS, OFFICE_SUBSCRIPTIONS, OFFICES_TO_COME)
 
@@ -134,18 +143,12 @@ def publish_office_change(workspace_id: str) -> int:
     with nobody watching it nothing is built. The office's change listener: the serve registers it on the office's
     listener list (``runtime.office.subscribe``), so the office imports nothing above it."""
 
-    return OFFICE_PUSHES.publish(workspace_id, workspace_id, {"workspace_id": workspace_id})
+    return OFFICE_PUSHES.publish(workspace_id, {"workspace_id": workspace_id})
 
 
-def watch_as_account(subscriptions: WorkspaceSubscriptions, key: Any, emit: Callable[[dict], None] | None,
-                     watch_key: str, client_scope: str | None) -> bool:
-    """Subscribe a connection acting as ``client_scope`` (the caller's checked account,
-    ``serve_rpc.caller_scope.caller_client_scope``); ``False`` when it has no push channel."""
+def account_accepts(client_scope: str | None) -> Callable[[Any], bool] | None:
+    """Which notices a connection acting as ``client_scope`` may hear by their recorded owner (None: all)."""
 
-    return subscriptions.register(key, emit, watch_key, _account_accepts(client_scope))
-
-
-def _account_accepts(client_scope: str | None) -> Callable[[Any], bool] | None:
     if client_scope is None:
         return None
 

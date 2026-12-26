@@ -14,7 +14,7 @@ from gateway.hosted_room_discussion import DiscussionPolicyError, DiscussionReco
 from gateway.hosted_rooms import HostedRoomError
 from persistence.gateway.hosted_rooms import DriverStateError
 
-from agent_runtime.serve_methods import authorize_call
+from agent_runtime.serve_methods import authorize_call, is_machine_owner
 from agent_runtime.chats import ConversationError
 from agent_runtime.discussions import (
     DISCUSSION_CONTRACT_VERSION,
@@ -27,7 +27,8 @@ from agent_runtime.discussions import (
     execute_discussion,
     requesting_launcher,
 )
-from agent_runtime.serve import DISCUSSION_SUBSCRIPTIONS
+from agent_runtime.rpc_methods.account_fence import push_lane
+from agent_runtime.serve import DISCUSSION_SUBSCRIPTIONS, AskedWatch
 from agent_runtime.vocabulary import ACCOUNT_WATCH, TIER_CONSOLE
 
 __layer__ = "lanes"
@@ -56,11 +57,14 @@ def _subscribe_discussion(rid, params, context, granted, ok, err):
         return err(rid, -32000, "A push channel is required.", {"reason": "no_push_channel"})
     watch = discussion_subscription(_service(context), params, principal=context.principal, granted=granted)
     watched = ACCOUNT_WATCH if watch.workspace_id is None else watch.workspace_id
-    DISCUSSION_SUBSCRIPTIONS.register(context.connection_key, context.emit, watched, watch.accepts)
+    asked = AskedWatch(context.connection_key, watched, push_lane({"client_scope": context.principal.client_scope}, context),
+                       watch.reader, hears=watch.hears, ends=watch.workspace_id is not None, wants=watch.wants,
+                       console=is_machine_owner(context.caller))
+    DISCUSSION_SUBSCRIPTIONS.register(context.connection_key, context.emit, watched, asked)
     try:
         snapshot = watch.baseline()
     except Exception:
-        DISCUSSION_SUBSCRIPTIONS.unwatch(context.connection_key, watched, expected=watch.accepts)
+        DISCUSSION_SUBSCRIPTIONS.unwatch(context.connection_key, watched, expected=asked)
         raise
     return ok(rid, {"contract_version": DISCUSSION_CONTRACT_VERSION, "subscribed": True,
                     "workspace_id": watch.workspace_id, **snapshot})

@@ -111,11 +111,14 @@ def console_actor_id(caller: Any) -> str:
 
 @dataclass(frozen=True)
 class DiscussionWatch:
-    """One ``subscribe`` call: the workspace it watches (``None``: every one its account reads), which changes it may
-    hear, and the runs live now."""
+    """One ``subscribe`` call: the workspace it watches (``None``: every one its account reads), which changes are its
+    account's (``wants``, asking nobody), who asks at each push (``reader``, ``ConversationOwnerError`` once the caller
+    may not), the answer about the change's workspace (``hears``), and the runs live now."""
 
     workspace_id: str | None
-    accepts: Callable[[Mapping[str, Any]], bool]
+    wants: Callable[[Mapping[str, Any]], bool]
+    reader: Callable[[], Any]
+    hears: Callable[[Any, dict[str, Any]], tuple[Any, None]]
     baseline: Callable[[], dict[str, Any]]
 
 
@@ -132,16 +135,8 @@ def subscription(service: DiscussionService, raw: Any, *, principal=None, grante
     initial = authorize()
     covered = service.definitions.sequence(initial)
 
-    def accepts(facts: Mapping[str, Any]) -> bool:
-        if facts.get("client_scope") != owner:
-            return False
-        if facts.get("definition_seq", covered + 1) <= covered:
-            return False
-        try:
-            authorize().require(workspace)
-            return True
-        except DiscussionError:
-            return False
+    def wants(facts: Mapping[str, Any]) -> bool:
+        return facts.get("client_scope") == owner and facts.get("definition_seq", covered + 1) > covered
 
     def baseline():
         nonlocal covered
@@ -150,7 +145,26 @@ def subscription(service: DiscussionService, raw: Any, *, principal=None, grante
         covered = service.definitions.sequence(access)
         return {"runs": runs, "definition_seq": covered}
 
-    return DiscussionWatch(workspace, accepts, baseline)
+    return DiscussionWatch(workspace, wants, _push_reader(owner, principal, granted), _push_right(service), baseline)
+
+
+def _push_reader(owner: Any, principal: Any, granted) -> Callable[[], Any]:
+    def reader():
+        from agent_runtime.chats import ConversationOwnerError
+
+        from .native_context import owner_reader
+
+        if not granted():
+            raise ConversationOwnerError("conversation_owner_changed")
+        return owner_reader(owner, principal.own)
+
+    return reader
+
+
+def _push_right(service: DiscussionService):
+    # Each change's workspace is asked about, also under the watch of every one the account reads.
+    # MUTATION: answer ALLOWED and test_one_watch_hears_every_workspace's left realm is still heard.
+    return lambda check, change: (service.context.push_access(check, change["workspace_id"]), None)
 
 
 def _account_subscription(service: DiscussionService, owner: Any, principal: Any, granted) -> DiscussionWatch:
@@ -172,9 +186,8 @@ def _account_subscription(service: DiscussionService, owner: Any, principal: Any
         except DiscussionError:
             return False
 
-    def accepts(facts: Mapping[str, Any]) -> bool:
-        # MUTATION: drop the workspace's own check and test_one_watch_hears_every_workspace's left realm is still heard.
-        return facts.get("client_scope") == owner and reads(facts["workspace_id"])
+    def wants(facts: Mapping[str, Any]) -> bool:
+        return facts.get("client_scope") == owner
 
-    return DiscussionWatch(None, accepts, lambda: {
+    return DiscussionWatch(None, wants, _push_reader(owner, principal, granted), _push_right(service), lambda: {
         "runs": [run for run in service.changes(None, client_scope=owner) if reads(run["workspace_id"])]})

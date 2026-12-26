@@ -30,7 +30,7 @@ from .authority_members import AuthorityExecution, AuthorityMemberRPC
 from .room_state import PLACEMENT, RoomState
 from .room_commands import RoomCommands
 from .room_owner import room_client_scope
-from agent_runtime.vocabulary import ACCOUNT_WATCH, WorkspaceSubscriptions
+from agent_runtime.vocabulary import ACCOUNT_WATCH
 
 __layer__ = "lanes"
 
@@ -40,7 +40,7 @@ logger = logging.getLogger(__name__)
 
 class DiscussionService:
     def __init__(self, context: NativeContext, *, active_poll_interval: float = 0.5,
-                 lease_ttl: float = 30.0, feed: WorkspaceSubscriptions | None = None,
+                 lease_ttl: float = 30.0, feed: Any = None,
                  authority: Any) -> None:
         """``authority`` (a ``turn_requests.AuthorityClient``) runs the members' turns on the session authority.
         ``lease_ttl`` is the room driver lease's lifetime: a successor serve adopts a room
@@ -409,7 +409,7 @@ class DiscussionService:
                 and (client_scope is None or room_client_scope(run) == client_scope)]
 
 
-def bind(root: Path, home: Path, install_id: str, *, feed: WorkspaceSubscriptions | None = None) -> DiscussionService:
+def bind(root: Path, home: Path, install_id: str, *, feed: Any = None) -> DiscussionService:
     """The discussion service for the serve that owns *root*: the socket-owner lock's holder, or the embedded serve
     (an app process holds one serve and no socket lane). The serve holds it (``discussion_owner``), hands it to the
     ``runtime.discussion.*`` methods as ``RpcContext.discussions`` and closes it at shutdown; no process global keeps

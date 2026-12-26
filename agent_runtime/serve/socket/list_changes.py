@@ -104,7 +104,7 @@ from agent_runtime.providers import ENGINES_CHANGED, tell_engine_changes
 from agent_runtime.running_work import CHAT_APPROVAL_SUBSCRIPTIONS
 from agent_runtime.serve.socket.owner_activity import OwnerActivity
 from agent_runtime.serve.socket.serve_workspace_subscriptions import (
-    LIST_SUBSCRIPTIONS, LIST_WATCH_KEY, OWNER_FACT, PERSONA_INSTANCE_SUBSCRIPTIONS, publish_office_change)
+    LIST_PUSHES, LIST_SUBSCRIPTIONS, LIST_WATCH_KEY, OWNER_FACT, PERSONA_INSTANCE_SUBSCRIPTIONS, publish_office_change)
 from agent_runtime.store import add_store_event_listener
 
 __layer__ = "lanes"
@@ -139,7 +139,7 @@ def publish_list_change(kind: ListKind, facts: Mapping[str, Any], *, owned_by: M
 
     if not LIST_SUBSCRIPTIONS.has_subscribers():
         return 0
-    return LIST_SUBSCRIPTIONS.publish(LIST_WATCH_KEY, {"kind": kind.value, **facts}, owned_by)
+    return LIST_PUSHES.publish(LIST_WATCH_KEY, {"kind": kind.value, **facts}, owned_by)
 
 
 def _list_move(event: Any) -> tuple[ListKind, dict[str, Any]] | None:

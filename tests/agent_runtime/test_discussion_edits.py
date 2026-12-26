@@ -8,6 +8,7 @@ from agent_runtime.serve import DISCUSSION_SUBSCRIPTIONS
 from agent_runtime.serve_methods import RpcContext, handle_request
 from agent_runtime.rpc_methods import discussion
 from agent_runtime.vocabulary import STDIO_OWNER
+from tests.agent_runtime.asked_lanes import all_told
 from tests.agent_runtime.test_discussion_definitions import table_value
 from tests.agent_runtime.test_discussion_runtime import engine
 
@@ -37,7 +38,8 @@ def test_private_definitions_do_not_cross_an_account_or_admission(engine):
     for kind, target in (("table", "t"), ("preset", "p")):
         assert _call(service, kind+".list", owner=OTHER)["result"]["records"] == []
         fields = {kind+"_id": target}
-        for op, params in (("get", {}), ("delete", dict(idempotency_key="remove", expect_revision=1))):
+        reads = [("get", {})] if kind == "table" else []  # a preset is read by its list alone
+        for op, params in (*reads, ("delete", dict(idempotency_key="remove", expect_revision=1))):
             error = _call(service, kind+"."+op, owner=OTHER, **fields, **params)["error"]
             assert error["code"] == 4001
             assert error["data"] == {"reason": "definition_not_found", "field": kind+"_id"}
@@ -75,10 +77,12 @@ def test_every_edit_replays_the_frozen_result_and_only_commits_notify(engine):
                 assert result["result"]["deleted"] == target
             else:
                 assert result["result"]["record"]["revision"] == target["revision"]
+            all_told()
             assert watch[1][-1]["params"] == dict(target, definition_seq=i, deleted=action=="delete")
             assert len(watch[1]) == i
             assert _call(service, method, **dict(args, idempotency_key="fresh"+str(i)))["error"]["data"][
                 "reason"] == "stale_revision"
+            all_told()
             assert len(watch[1]) == i and not foreign[1]
             committed.append(result)
         for (method, args), original in zip(inputs, committed, strict=True):
@@ -86,12 +90,14 @@ def test_every_edit_replays_the_frozen_result_and_only_commits_notify(engine):
             error = _call(service, method, **dict(args, expect_revision=12))["error"]
             assert error["code"] == 4090
             assert error["data"] == {"reason": "idempotency_conflict", "field": "idempotency_key"}
+        all_told()
         assert len(watch[1]) == 7
         DISCUSSION_SUBSCRIPTIONS.release(watch[0])
         _save_new = _call(service, "table.save", table_id="u", expect_revision=0, spec=TABLE, idempotency_key="u")
         assert "result" in _save_new
         assert _call(service, "subscribe", watch=watch)["result"]["definition_seq"] == 8
         assert [r["definition_id"] for r in _call(service, "table.list")["result"]["records"]] == ["u"]
+        all_told()
         assert len(watch[1]) == 7 and not foreign[1]
     finally:
         for key, _ in (watch, foreign):
@@ -115,7 +121,8 @@ def test_revocation_stops_replay_and_delivery(engine, monkeypatch):
         assert _call(service, "subscribe", watch=watch)["result"]["definition_seq"] == 0
         revoked.add("runtime.discussion.subscribe")
         assert "result" in _save(service)
-        assert not watch[1]
+        all_told()
+        assert not watch[1] and not DISCUSSION_SUBSCRIPTIONS.watching("ws")
         revoked.add("runtime.discussion.table.save")
         assert _save(service)["error"]["data"] == {"reason": "scope_denied"}
     finally:

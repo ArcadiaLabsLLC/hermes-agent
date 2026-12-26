@@ -8,7 +8,7 @@ import time
 import pytest
 
 from tests.agent_runtime.discussion_principal import call as discussion_call
-from agent_runtime.serve import DISCUSSION_SUBSCRIPTIONS
+from agent_runtime.serve import DISCUSSION_PUSHES
 from gateway import hosted_room_driver as driver
 from tests.agent_runtime.test_discussion_runtime import ExecutionContext, begin, room_service
 
@@ -17,7 +17,7 @@ from tests.agent_runtime.test_discussion_runtime import ExecutionContext, begin,
 def controlled_room(tmp_path, monkeypatch):
     """The worker stays asleep: only the test moves the room."""
     context = ExecutionContext(tmp_path)
-    service = room_service(context, feed=DISCUSSION_SUBSCRIPTIONS)
+    service = room_service(context, feed=DISCUSSION_PUSHES)
     with monkeypatch.context() as patch:
         patch.setattr(service.runtime, "start", lambda: None)
         service.start()

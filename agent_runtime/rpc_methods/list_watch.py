@@ -2,12 +2,13 @@
 
 from __future__ import annotations
 
+from functools import partial
 from typing import Any
 
 from agent_runtime.vocabulary import TIER_READ
-from agent_runtime.serve_methods import ERR_HANDLER_FAILED, RpcContext, err, ok
+from agent_runtime.serve_methods import ERR_HANDLER_FAILED, RpcContext, err, is_machine_owner, ok
 from agent_runtime.serve_methods import method
-from agent_runtime.rpc_methods.account_fence import list_notice_readable
+from agent_runtime.rpc_methods.account_fence import list_notice_access, push_lane, push_reader
 from agent_runtime.rpc_methods.read_frames import (
     bad_param, client_scope_param, params_refused,
 )
@@ -27,7 +28,7 @@ def _runtime_lists_subscribe(rid: Any, params: dict, context: RpcContext | None 
     connection hears only of the chats its account (``client_scope``, a paired device's bound one) may read."""
 
     from agent_runtime.serve import list_changes
-    from agent_runtime.serve import LIST_SUBSCRIPTIONS, LIST_WATCH_KEY, watch_as_account
+    from agent_runtime.serve import LIST_SUBSCRIPTIONS, LIST_WATCH_KEY, AskedWatch, account_accepts
 
     method_name = "runtime.lists.subscribe"
     refused = params_refused(rid, method_name, params)
@@ -44,22 +45,21 @@ def _runtime_lists_subscribe(rid: Any, params: dict, context: RpcContext | None 
     if not good:
         return bad_param(rid, "client_scope")
     from agent_runtime.rpc_methods.instance_history import chat_reader_current
+    from agent_runtime.workspace_access import Access
 
-    def emit(frame):
-        kind = frame["params"].get("kind")
-        if kind == list_changes.ListKind.CHATS and not chat_reader_current(context.caller, asker):
-            return
-        if not list_notice_readable(frame["params"], params, context):
-            return
+    def hears(check, notice):
+        kind = notice.get("kind")
+        if kind == list_changes.ListKind.CHATS:
+            return Access.ALLOWED if chat_reader_current(context.caller, asker) else Access.DENIED, None
         if kind == list_changes.ListKind.FLOW:
             from agent_runtime.rpc_methods.console_operations import flow_notice
 
-            frame = flow_notice(frame["params"], params, context)
-            if frame is None:
-                return
-        context.emit(frame)
+            return flow_notice(notice, context, check)
+        return list_notice_access(check, notice), None
 
-    if context is None or context.emit is None or not watch_as_account(LIST_SUBSCRIPTIONS, key, emit, LIST_WATCH_KEY, asker):
+    if context is None or not LIST_SUBSCRIPTIONS.register(key, context.emit, LIST_WATCH_KEY, AskedWatch(
+            key, LIST_WATCH_KEY, push_lane(params, context), partial(push_reader, params, context), hears=hears, ends=False,
+            wants=account_accepts(asker), console=is_machine_owner(context.caller))):
         return err(rid, ERR_HANDLER_FAILED, f"{method_name} needs a connection that can be pushed to; read "
                    "the lists by call instead.", {"reason": "no_push_channel"})
     # MUTATION: drop this and test_a_workspace_or_realm_write_pushes_a_notice_naming_its_list hears nothing.
