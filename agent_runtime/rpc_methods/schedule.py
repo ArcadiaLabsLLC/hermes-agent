@@ -29,6 +29,7 @@ SCHEDULE_OPS = tuple(OPS)
 
 def _schedule_reply(rid: Any, op: str, params: dict, context: Any) -> dict:
     from agent_runtime.chat_history import chat_owner_refusal
+    from agent_runtime.devices import device_note, peer_store_root
     from agent_runtime.work import accounts_own_refusal, scheduler_hooks
     from agent_runtime.work_schedules import ServeTickScheduler, execute
 
@@ -42,7 +43,10 @@ def _schedule_reply(rid: Any, op: str, params: dict, context: Any) -> dict:
     if root and (refusal := chat_owner_refusal(str(root), params.get("client_scope"))) is not None:
         return err(rid, ERR_CONFLICT, refusal["error"], {"reason": refusal["error_kind"]})
     # The arm pins a task's note: a hook the boards hand in.
-    return ok(rid, execute(op, params, armed_by="operator", scheduler=ServeTickScheduler(**scheduler_hooks())))
+    caller = context.caller if context is not None else None
+    device = device_note(peer_store_root(), caller.device_id) if caller is not None and caller.device_id else None
+    return ok(rid, execute(op, params, armed_by="operator", scheduler=ServeTickScheduler(**scheduler_hooks()),
+                           device=device))
 
 
 def _schedule_method(op: str):

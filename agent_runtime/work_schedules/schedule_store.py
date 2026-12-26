@@ -36,8 +36,8 @@ from agent_runtime.work import Assignment, Brief, GoalMode, Reason, RowRef, Work
 from agent_runtime.work_schedules.scheduler import KEY, Action, Armed, PersonaPrompt, RunAssignment, RunTask, Trigger, TriggerKind
 
 __layer__ = "lanes"
-__all__ = ["RESULT_VERDICTS", "SCHEMA_VERSION", "ScheduleRecord", "action_from_wire", "action_wire", "ends_from_wire",
-           "last_result", "load_all", "load_one", "record_wire", "remove", "save", "schedules_dir", "trigger_from_wire", "trigger_wire",
+__all__ = ["PAUSED", "RESULT_VERDICTS", "SCHEMA_VERSION", "ScheduleRecord", "action_from_wire", "action_wire",
+           "clear_result", "ends_from_wire", "last_result", "load_all", "load_one", "record_wire", "remove", "save", "schedules_dir", "trigger_from_wire", "trigger_wire",
            "write_result"]
 
 logger = logging.getLogger(__name__)
@@ -45,8 +45,10 @@ logger = logging.getLogger(__name__)
 SCHEMA_VERSION = 1
 
 
-#: ``last_result.verdict``: a run's four endings, plus the two a fire that started no run can have.
-RESULT_VERDICTS: frozenset[str] = frozenset({"done", "blocked", "stopped", "failed", "skipped", "refused"})
+#: ``last_result.verdict``: a run's four endings, the two a fire that started no run can have, and ``paused``: the
+#: scheduler paused it by itself, ``detail`` says why, and a resume clears it.
+PAUSED = "paused"
+RESULT_VERDICTS: frozenset[str] = frozenset({"done", "blocked", "stopped", "failed", "skipped", "refused", PAUSED})
 _RESULT_DETAIL = 500
 
 
@@ -205,6 +207,8 @@ class ScheduleRecord:
     skip_while_running: bool = False
     #: The slots the last fire stood in for beyond its own (missed while no serve ran): it fired once for all.
     missed: int = 0
+    #: The paired device that armed or resumed it (``devices.device_note``); ``None``: this computer, or an old record.
+    device: Mapping[str, str] | None = None
 
     def armed(self) -> Armed:
         return Armed(self.key, self.trigger, self.action, self.next_fire, self.last_fire, self.enabled,
@@ -220,7 +224,8 @@ class ScheduleRecord:
                 "armed_at": _stamp(self.armed_at), "armed_by": self.armed_by, "idle_ticks": self.idle_ticks,
                 "held_since": _stamp(self.held_since),
                 "ends": {"after_fires": self.ends_after_fires, "until": _stamp(self.ends_until)},
-                "fires": self.fires, "skip_while_running": self.skip_while_running, "missed": self.missed}
+                "fires": self.fires, "skip_while_running": self.skip_while_running, "missed": self.missed,
+                **({"device": dict(self.device)} if self.device else {})}
 
     @classmethod
     def from_wire(cls, raw: Mapping[str, Any]) -> ScheduleRecord:
@@ -232,7 +237,8 @@ class ScheduleRecord:
                    held_since=_when(raw.get("held_since")),
                    **dict(zip(("ends_after_fires", "ends_until"), ends_from_wire(raw.get("ends")), strict=True)),
                    fires=int(raw.get("fires") or 0), skip_while_running=bool(raw.get("skip_while_running", False)),
-                   missed=int(raw.get("missed") or 0))
+                   missed=int(raw.get("missed") or 0),
+                   device=raw["device"] if isinstance(raw.get("device"), Mapping) else None)
 
 
 def _path(key: str) -> Path:
@@ -281,10 +287,7 @@ def load_all() -> list[ScheduleRecord]:
 def remove(key: str) -> bool:
     """Drop the schedule and its ``last_result``; False when nothing was armed under ``key``."""
 
-    try:
-        _result_path(key).unlink()
-    except FileNotFoundError:
-        pass
+    clear_result(key)
     try:
         _path(key).unlink()
     except FileNotFoundError:
@@ -297,6 +300,10 @@ def remove(key: str) -> bool:
 
 def _result_path(key: str) -> Path:
     return _path(key).parent / "results" / _path(key).name
+
+
+def clear_result(key: str) -> None:
+    _result_path(key).unlink(missing_ok=True)
 
 
 def write_result(key: str, verdict: str, *, at: datetime, detail: str = "", run_id: str | None = None) -> bool:
