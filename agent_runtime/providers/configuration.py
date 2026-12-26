@@ -2,8 +2,10 @@
 from __future__ import annotations
 
 from pathlib import Path
+from typing import Any
 
-from agent_runtime.providers.homes import _DEFINITIONS, _Shared, bound_home, listed_name, shared_definitions, shared_homes, standing_in
+from agent_runtime.providers.homes import (
+    _DEFINITIONS, _provider_name, _Shared, bound_home, listed_name, shared_definitions, shared_homes, standing_in)
 from agent_runtime.providers.key_addresses import provider_kept
 
 __layer__ = "stores"
@@ -45,6 +47,8 @@ def filled_from_the_install(install: Path, shared: _Shared | None, live: dict) -
         filled["providers"] = {name: entry for name, entry in filled["providers"].items() if not provider_kept(name, own)}
     if isinstance(filled.get("custom_providers"), list):
         filled["custom_providers"] = [entry for entry in filled["custom_providers"] if not provider_kept(listed_name(entry), own)]
+    if shared:
+        _with_its_own(filled, live, shared)
     model = shared.model if shared else install
     if not filled.get("model") and model and configs[model].get("model"):
         block = configs[model]["model"]
@@ -56,3 +60,13 @@ def filled_from_the_install(install: Path, shared: _Shared | None, live: dict) -
             filled.pop("fallback_model", None)
             filled["fallback_providers"] = [dict(standing_in(shared, home, entry) if shared else entry) for entry in listed]
     return filled
+
+
+def _with_its_own(filled: dict[str, Any], live: dict, shared: _Shared) -> None:
+    """Puts the definitions of the providers that the agent has an account of its own for back from *live*, its own config."""
+    if isinstance(providers := live.get("providers"), dict):
+        own = {name: entry for name, entry in providers.items() if _provider_name(name) in shared.mine.providers}
+        filled["providers"] = {**(filled.get("providers") or {}), **own}
+    if isinstance(listed := live.get("custom_providers"), list):
+        filled["custom_providers"] = [entry for entry in listed if _provider_name(listed_name(entry)) in shared.mine.providers] + (
+            filled.get("custom_providers") or [])

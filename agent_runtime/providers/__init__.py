@@ -28,6 +28,8 @@ Accounts and sign-in:
   key as its reason.
 - ``challenge``: recognizes a provider 403 that is a Cloudflare challenge page and refuses it, typed, naming the
   guarded path.
+- ``own_accounts``: what an agent has of its own to pay with, which comes before the shared ones.
+- ``provider_entries``: the provider definitions of one config, by their canonical names.
 - ``visibility``: ``hermes harness providers``: which providers, keys and logins this operator can see and use.
 - ``credential_health``: one pooled credential's typed health and preview, and the tokens any profile under the
   namespace refused.
@@ -186,6 +188,11 @@ _LAZY_EXPORTS: dict[str, str] = {
     "filled_from_the_install": "agent_runtime.providers.configuration",
     "provider_homes_held": "agent_runtime.providers.homes",
     "provider_kept": "agent_runtime.providers.key_addresses",
+    "own_account_refused": "agent_runtime.providers.key_addresses",
+    "own_sign_ins": "agent_runtime.providers.key_addresses",
+    "answering_account": "agent_runtime.providers.key_addresses",
+    "pays_itself": "agent_runtime.providers.key_addresses",
+    "spares_the_shared": "agent_runtime.providers.key_addresses",
     "post_json_on_one_host": "agent_runtime.providers.key_addresses",
     "refuse_shared_key_at": "agent_runtime.providers.key_addresses",
     "region_is_a_name": "agent_runtime.providers.key_addresses",

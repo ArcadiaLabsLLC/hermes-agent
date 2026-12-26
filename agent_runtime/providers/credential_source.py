@@ -65,7 +65,6 @@ __all__ = [
     "BORROWED_SOURCES",
     "CHOSEN_CREDENTIAL_UNUSABLE",
     "account_signed_in",
-    "provider_source_set",
     "benched_entry_ids",
     "borrowed_login_fenced",
     "chosen_credential_source",
@@ -73,9 +72,10 @@ __all__ = [
     "chosen_unusable_message",
     "credential_source_block",
     "credential_source_ids",
+    "first_paste_source",
     "has_secret",
     "present_credential_sources",
-    "first_paste_source",
+    "provider_source_set",
     "record_first_paste_source",
     "refuse_an_unusable_chosen_credential",
     "refuse_borrowed_login",
@@ -304,7 +304,7 @@ def unsent_reason(exc: BaseException, provider: Optional[str]) -> Optional[tuple
     from hermes_cli.auth_constants import AuthError
     from hermes_cli.models import provider_label
 
-    from agent_runtime.providers.key_addresses import provider_kept
+    from agent_runtime.providers.key_addresses import own_account_refused, provider_kept
     from agent_runtime.providers.login_expiry import NamedProviderNotConfiguredError, refused_key_error
     from agent_runtime.providers.provider_refusal_verdict import PROVIDER_UNAVAILABLE_REASON
 
@@ -316,6 +316,9 @@ def unsent_reason(exc: BaseException, provider: Optional[str]) -> Optional[tuple
         return refused.credentials_reason, str(refused)
     if provider in (None, "", "auto"):
         return None
+    # MUTATION: leave this out and test_an_own_account_that_fails_spends_nobody_elses names an address.
+    if own := own_account_refused(provider):
+        return PROVIDER_UNAVAILABLE_REASON, own
     if provider_kept(provider):
         label = provider_label(provider)
         return PROVIDER_UNAVAILABLE_REASON, (

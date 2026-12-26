@@ -4,6 +4,9 @@ Eternia's Connections saves in its serve's profile (``profiles/base``); older si
 folder, the root that profile lies in. A provider is resolved whole in ONE of them (:meth:`_Shared.home_of`): address, key,
 sign-in and switches, so a key never goes to an address it was not saved for. Nothing is copied between them.
 
+What an agent has of its own comes before both (``own_accounts``): its provider is then held back from the homes
+(``key_addresses``) and resolved in the agent's own profile, whole.
+
 A process that Eternia did not start, or that was told an auth home (``HERMES_AUTH_HOME``: an agent's terminal, a QA
 pool), has the home it is bound to and no other.
 """
@@ -18,15 +21,16 @@ from pathlib import Path
 from typing import Any, NamedTuple
 
 from agent_runtime.install_roots import AUTH_HOME_ENV, get_hermes_auth_home, get_hermes_head_home, launcher_spawned
+from agent_runtime.providers.own_accounts import OwnAccounts, own_accounts
+from agent_runtime.providers.provider_entries import (
+    ADDRESS as _ADDRESS, VARIABLES as _VARIABLES, listed_name, provider_entries as _provider_entries, provider_name as _provider_name)
 
 __layer__ = "stores"
 
-_ADDRESS = ("base_url", "baseUrl", "url", "api")
 _SECRET = ("api_key", "key_env", "api_key_env", "key_cmd")
 _DEFINITIONS = ("providers", "custom_providers", "model_catalog")
 _STANDS_IN = re.compile(r"(CONNECTIONS|ACCOUNT)__(.+)")  # a key's name with the home it is read in (``standing_in``)
 _THE_COPY = "account_folder"  # among the sources upstream leaves out: the copy of a sign-in or key in that folder
-_VARIABLES = {"OPENROUTER_API_KEY": "openrouter"}  # upstream's registry leaves this provider out
 
 
 class _Home(NamedTuple):
@@ -48,6 +52,7 @@ class _Shared(NamedTuple):
     fallbacks: tuple[Path, tuple[dict, ...]] | None  # the shared list and its home, None when it has its own or neither home has one
     pinned: dict[str, Path]  # the home of each provider a default or fallback in use has an address for
     own: Path  # that agent's profile
+    mine: OwnAccounts  # what that agent has of its own, which comes first
 
     def home_of(self, provider: str) -> Path:
         """The home *provider* is resolved in, whole. The address of a shared default or fallback decides, then Connections
@@ -187,7 +192,9 @@ def standing_in(shared: _Shared, home: Path, entry: Any) -> Any:
     side = "ACCOUNT" if home == shared.homes[1].path else "CONNECTIONS"
     # MUTATION: answer ``entry`` and "the account's endpoint, its key's name in both" is refused or asked with the wrong key.
     def read_elsewhere(variable: str) -> bool:
-        return shared.off_for_all_of(variable) or variable_home(shared, variable) not in (None, home)
+        # MUTATION: leave the agent's own out and test_an_agents_own_key_goes_to_no_shared_endpoint sends it there.
+        return shared.off_for_all_of(variable) or variable_home(shared, variable) not in (None, home) or (
+            variable in shared.mine.variables or bool(variable_providers(variable) & shared.mine.providers))
     return {key: f"{side}__{value}" if key in ("key_env", "api_key_env") and value and read_elsewhere(str(value)) else value
             for key, value in entry.items()}
 
@@ -219,35 +226,6 @@ def shared_definitions(shared: _Shared, configs: dict[Path, dict]) -> dict[str, 
         if "model_catalog" in config:
             found["model_catalog"] = config["model_catalog"]
     return found
-
-
-def _provider_name(provider: Any) -> str:
-    from hermes_cli.auth import PROVIDER_REGISTRY
-    from hermes_cli.models import normalize_provider
-    from providers import list_providers
-
-    name = str(provider or "").strip().lower().replace(" ", "-")
-    if name.startswith("custom:") and len(name) > 7:
-        return name[7:]
-    if name and name not in PROVIDER_REGISTRY:
-        name = next((listed.name for listed in list_providers() if name in listed.aliases), None) or normalize_provider(name)
-    return known.id if (known := PROVIDER_REGISTRY.get(name)) else name
-
-
-def listed_name(entry: Any) -> str:
-    return str(entry.get("name") or entry.get("base_url") or "") if isinstance(entry, dict) else ""
-
-
-def _provider_entries(config: dict) -> Iterator[tuple[str, dict]]:
-    """Each provider definition of *config* under its canonical name, and under the name it is shown by."""
-    providers, listed = config.get("providers"), config.get("custom_providers")
-    for key, entry in providers.items() if isinstance(providers, dict) else ():
-        if isinstance(entry, dict):
-            for name in {_provider_name(key), _provider_name(entry.get("name") or key)}:
-                yield name, entry
-    for entry in listed if isinstance(listed, list) else ():
-        if isinstance(entry, dict):
-            yield _provider_name(listed_name(entry)), entry
 
 
 def _answers(entry: Any) -> bool:
@@ -317,13 +295,18 @@ def _fallbacks(config: dict) -> list[dict]:
 def _shared_between(connections: _Home, account: _Home, own: Path) -> _Shared:
     config = _yaml(own) if own != account.path else {}
     pinned: dict[str, Path] = {}
+    # A provider that is switched off in Connections is off for everybody.
+    mine = own_accounts(own, config, [(home.path, home.config) for home in (connections, account)]).without(connections.off) if (
+        own not in (connections.path, account.path)) else OwnAccounts()
 
-    def usable(entry: dict, home: _Home) -> bool:
+    def usable(entry: dict, home: _Home, *, besides: frozenset[str] = frozenset()) -> bool:
         """Whether *entry* can be asked with what its own home has for it; it then settles its provider's home."""
         name = _provider_name(entry.get("provider"))
         # Eternia writes a default with its provider's own address, where any key of that provider may go.
         # MUTATION: skip that and test_a_default_at_the_providers_own_address is refused the account's key.
         if name not in ("", "auto", "custom") and _foreign(entry, name):
+            if name in besides:
+                return False
             elsewhere = home is account and (name in connections.settled or (
                 own == connections.path and name in connections.answers and name not in account.answers))
             if elsewhere or pinned.setdefault(name, home.path) != home.path:
@@ -335,11 +318,16 @@ def _shared_between(connections: _Home, account: _Home, own: Path) -> _Shared:
     model = None
     if not _default(config):
         model = next((home.path for home in (connections, account) if (block := _default(home.config)) and usable(block, home)), None)
+        mine = mine.without(pinned)  # a shared default at an address of its own is one whole with its key
     chain = None
     if not _fallbacks(config):
         listed, home = next(((listed, home) for home in (connections, account) if (listed := _fallbacks(home.config))), (None, account))
-        chain = None if listed is None else (home.path, tuple(entry for entry in listed if usable(entry, home)))
-    return _Shared((connections, account), model, chain, pinned, own)
+        chain = None if listed is None else (home.path, tuple(entry for entry in listed if usable(entry, home, besides=mine.providers)))
+        main = _default(config) or next((_default(home.config) for home in (connections, account) if home.path == model), {})
+        # MUTATION: leave this out and test_an_own_account_that_fails_spends_nobody_elses is answered by the shared fallback.
+        if chain and (_provider_name(main.get("provider")) in mine.providers or any(_default(config).get(key) for key in _SECRET)):
+            chain = (home.path, tuple(entry for entry in chain[1] if _provider_name(entry.get("provider")) in mine.providers))
+    return _Shared((connections, account), model, chain, pinned, own, mine)
 
 
 def _default(config: dict) -> dict:

@@ -6,8 +6,9 @@ modules read it at their top, so it loads nothing until a name is read. Its modu
 
 - ``bash_resolution_memo``: remembers the resolved bash so a command does not probe for it again.
 - ``config_address``: which ``hermes config`` commands ask the person because they change where a model is asked.
+- ``saved_keys``: which commands and scripts open the keys and sign-ins that Hermes keeps, and so ask the person.
 - ``settings_reading``: how a command changes Hermes' settings, however it is started and whichever path it takes; for ``config_address``.
-- ``execution_scope``: the chat a running turn's tools work for.
+- ``execution_scope``: the chat a running turn's tools work for, and the folders its terminal may stand in.
 - ``file_version_clocks``: decides whether a file read is still current by comparing each stat clock with
   itself, so Windows ``ctime`` quirks do not break the check.
 - ``flutter_argv``: which ``flutter`` command a shell line runs, and where (``cd`` segments move the directory).
@@ -38,6 +39,9 @@ _LAZY_EXPORTS: dict[str, str] = {
     "classify_terminal_block": "agent_runtime.tool_guards.terminal_block_class",
     "config_address_rule": "agent_runtime.tool_guards.config_address",
     "fold_shared_settings": "agent_runtime.tool_guards.config_address",
+    "SAVED_KEYS_DESCRIPTION": "agent_runtime.tool_guards.saved_keys",
+    "script_opens_saved_keys": "agent_runtime.tool_guards.saved_keys",
+    "saved_keys_rule": "agent_runtime.tool_guards.saved_keys",
     "is_shared_settings": "agent_runtime.tool_guards.config_address",
     "current_tool_execution_scope": "agent_runtime.tool_guards.execution_scope",
     "denotes_same_file": "agent_runtime.tool_guards.path_identity",

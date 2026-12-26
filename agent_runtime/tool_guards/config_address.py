@@ -5,12 +5,11 @@ rules. A theme, a toolset or a model's name does not.
 """
 from __future__ import annotations
 
-import os
 import re
-import sys
 from collections.abc import Callable, Iterable
 from pathlib import Path
 
+from agent_runtime.tool_guards.execution_scope import terminal_folders
 from agent_runtime.tool_guards.settings_reading import changes_read
 
 __layer__ = "models"
@@ -61,7 +60,7 @@ def fold_shared_settings(command: str, fold: Callable[[str], str]) -> str:
     from hermes_constants import reset_hermes_home_override, set_hermes_home_override
 
     # MUTATION: leave this out and test_however_it_is_started goes unasked.
-    read = "".join(f"{change} ;\n" for change in changes_read(command, _shared_homes(), _folders))
+    read = "".join(f"{change} ;\n" for change in changes_read(command, _shared_homes(), terminal_folders))
     for home in _shared_homes() if _A_SETTING.search(command) else ():
         bound = set_hermes_home_override(str(home))
         try:
@@ -73,23 +72,6 @@ def fold_shared_settings(command: str, fold: Callable[[str], str]) -> str:
         if gone_there:  # MUTATION: leave this out and ``cd`` there, then an edit in place, does not ask.
             command = command[:gone_there.end()] + _SETTINGS_HERE.sub(r"~/.hermes/\1", command[gone_there.end():])
     return read + command  # in front: a quote that the command leaves open would hide them
-
-
-def _folders() -> list[str]:
-    """Where the agent's terminal may stand: where its last ``cd`` left it and where it starts, else where this process does."""
-    from agent.runtime_cwd import scope_terminal_cwd
-    from approval.context import get_current_session_key
-
-    terminal = sys.modules.get("tools.terminal_tool")  # not loaded: no terminal ran yet
-    last = terminal.get_session_cwd(get_current_session_key()) if terminal else None
-    return [folder for folder in (last, scope_terminal_cwd()) if folder] or [_here()]
-
-
-def _here() -> str:
-    try:
-        return os.getcwd()
-    except OSError:  # the folder was removed under this process
-        return os.sep
 
 
 def is_shared_settings(paths: Iterable[str | Path]) -> bool:

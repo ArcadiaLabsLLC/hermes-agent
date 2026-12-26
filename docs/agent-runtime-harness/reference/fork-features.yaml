@@ -1083,6 +1083,8 @@ features:
           - agent_runtime/providers/health.py
           - agent_runtime/providers/homes.py
           - agent_runtime/providers/key_addresses.py
+          - agent_runtime/providers/own_accounts.py
+          - agent_runtime/providers/provider_entries.py
           - agent_runtime/providers/login_catalog.py
           - agent_runtime/providers/login_expiry.py
           - agent_runtime/providers/packs.py

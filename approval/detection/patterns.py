@@ -14,7 +14,7 @@ import tempfile
 import unicodedata
 
 from agent_runtime.chat_tools import read_only_code  # fork: RT-FU-A-READ-ONLY-CHECK-IN-A-HELPERS-TERMINAL-WAITS-ON-AN-APPROVAL
-from agent_runtime.tool_guards import config_address_rule, fold_shared_settings  # fork: agent_runtime/tool_guards/config_address.py
+from agent_runtime.tool_guards import SAVED_KEYS_DESCRIPTION, config_address_rule, fold_shared_settings, saved_keys_rule  # fork: agent_runtime/tool_guards/{config_address,saved_keys}.py
 from agent.file_safety import SHELL_RC_FILES
 from approval.detection import parser_budget as _parser_budget
 from approval.detection.parser_budget import _scan_backtick_end, _scan_dollar_paren_end, _scan_shell
@@ -863,7 +863,7 @@ DANGEROUS_PATTERNS = [
     # so it cannot backtrack exponentially the way a plain nested `*` does.
     (_CMDPOS + _HERMES_CONFIG_SET_APPROVAL_POLICY,
      "hermes config set approval settings"),
-    *((_CMDPOS + pattern, asks) for pattern, asks in [config_address_rule(_HERMES_CONFIG_SET_APPROVAL_POLICY)]),  # fork
+    *((_CMDPOS + pattern, asks) for pattern, asks in [config_address_rule(_HERMES_CONFIG_SET_APPROVAL_POLICY), saved_keys_rule()]),  # fork
     (rf'{_GIT}clean\s+-[^\s]*f', "git clean with force (deletes untracked files)"),
     # `-D` = `-d --force`: only the capital short flag is force-delete, so the group opts out of
     # the module-wide re.IGNORECASE and relies on _lower_preserving_flags keeping dash-prefixed
@@ -936,13 +936,14 @@ _CONTENT_RULE_DESCRIPTIONS = frozenset({
     "upload a secret or credential file via curl/wget (possible exfiltration)",
     "pipe a credential file into a curl/wget upload (possible exfiltration)",
     "invisible or bidirectional Unicode control character (possible obfuscation)",
+    SAVED_KEYS_DESCRIPTION,  # fork
 })
 
 # Descriptions whose blast radius is the OPERATOR's own work rather than anything the session
 # owns, so an auxiliary-LLM APPROVE is not consent for them: smart mode asks the human instead of
 # consulting the guardian, and the answer covers that one command (no session/always grant).
 # Keep this list to actions that destroy state the agent did not create and cannot recreate.
-SMART_MANUAL_ONLY_DESCRIPTIONS = frozenset({OSASCRIPT_RISKY_DESCRIPTION, OSASCRIPT_OPAQUE_DESCRIPTION})
+SMART_MANUAL_ONLY_DESCRIPTIONS = frozenset({OSASCRIPT_RISKY_DESCRIPTION, OSASCRIPT_OPAQUE_DESCRIPTION, SAVED_KEYS_DESCRIPTION})  # fork: the last
 
 # Preserve approvals stored under the removed interpreter regex rules.
 _REMOVED_PATTERN_KEY_ALIASES = {

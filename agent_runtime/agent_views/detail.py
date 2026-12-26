@@ -2,7 +2,7 @@
 
 The detail behind a lean list row (owner 2026-12-03: a list call "should return just the
 instance ids with a quick reminder of an instances properties to pull if need be"): the
-frame's full ``persona_instances`` row (``persona_instance``), the tool-detail payloads R2
+frame's full ``persona_instances`` row (``persona_instance``) with whose account pays its turns (``provider_account``), the tool-detail payloads R2
 evicted from it (``visibility_ref``), the directory fields and the agent's safe settings.
 Also served by ``harness persona-instance detail``.
 """
@@ -52,6 +52,23 @@ def agent_tool_detail(agent: Any) -> dict[str, Any]:
     }
 
 
+def _with_its_account(persona: Any, summary: Any) -> dict[str, Any]:
+    """The row with ``provider_account``, whose account pays a turn; for the detail only, as it reads the agent's files."""
+    row = to_jsonable(summary)
+    return {**row, "provider_account": _provider_account(persona, row.get("effective_provider"))}
+
+
+def _provider_account(persona: Any, provider: str | None) -> str | None:
+    from agent_runtime.agent_readiness import persona_profile_context
+    from agent_runtime.install_roots import resolve_persona_profile
+    from agent_runtime.providers import answering_account
+
+    if persona is None or not provider or (binding := resolve_persona_profile(persona)).readiness != "ready":
+        return None
+    with persona_profile_context(binding):
+        return answering_account(provider)
+
+
 def persona_instance_detail_for_id(entity_id: str, *,
                                    client_scope: str | None = None, authority=None, skill_resolver=None) -> dict[str, Any] | None:
     """One agent's detail, rebuilt read-only.
@@ -96,7 +113,7 @@ def persona_instance_detail_for_id(entity_id: str, *,
         settings = {} if persona is None else {"settings": agent_settings_summary(persona, instance)}
         summary = None
         if unreachable_reason(instance, persona_profiles()) is None:
-            summary = to_jsonable(persona_instance_summary(
+            summary = _with_its_account(persona, persona_instance_summary(
                 instance, persona, roster=ensure_persisted_personas, instance_id=instance_id))
         result = {**detail, **directory_fields(persona, (instance,)), **settings, "persona_instance": summary,
                   **instance_activity(instance, agents_in_turn((instance,)), instance_id=instance_id)}

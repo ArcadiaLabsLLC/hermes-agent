@@ -35,8 +35,8 @@ _OWN_ENV = {"HERMES_CODEX_BASE_URL": ("openai-codex",), "NOUS_INFERENCE_BASE_URL
             "XAI_BASE_URL": ("xai", "xai-oauth"), "XAI_STT_BASE_URL": ("xai", "xai-oauth"), "GEMINI_BASE_URL": ("gemini",)}
 _A_VARIABLE = re.compile(r"\$\{?(\w+)")
 # One host, whoever reads it: with a backslash or a blank in it, one library asks another host than the next.
-_PLAIN = re.compile(r"(?:[a-z][a-z0-9+.-]*://)?(?:[^/?#@\\\s]*@)?(?:[\w.-]+|\[[0-9a-f:.]+\])(?::\d*)?(?:[/?#][^\\\s]*)?", re.I)
-_VERTEX = re.compile(r"https://([a-z0-9-]+-)?aiplatform\.googleapis\.com(:443)?(/[^\\\s]*)?", re.I)
+_PLAIN = re.compile(r"(?:[a-z][a-z0-9+.-]*://)?(?:[^/?#@\\\s]*@)?(?:[\w.-]+|\[[0-9a-f:.]+\])(?::\d*)?(?:[/?#][^\\\s]*)?", re.IGNORECASE)
+_VERTEX = re.compile(r"https://([a-z0-9-]+-)?aiplatform\.googleapis\.com(:443)?(/[^\\\s]*)?", re.IGNORECASE)
 _A_REGION = re.compile(r"[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?")
 logger = logging.getLogger(__name__)
 
@@ -61,10 +61,58 @@ def provider_kept(provider: Any, own: Path | None = None) -> bool:
     return bool(kept.variables) if provider == "custom" else bool(provider) and _provider_name(provider) in kept.providers
 
 
+def pays_itself(provider: Any) -> bool:
+    """Whether the agent on hand has an account of its own for *provider*, which is then the only one that is asked."""
+    return bool(provider) and (shared := shared_homes()) is not None and _provider_name(provider) in shared.mine.providers
+
+
+def answering_account(provider: Any) -> str | None:
+    """Whose account answers for *provider* in the profile on hand: ``own``, the agent's; ``connections``; ``account_folder``,
+    the older one beside it. None when none has one, it is switched off, or this Hermes was not started by Eternia."""
+    if not provider or (shared := shared_homes()) is None or shared.is_off(provider):
+        return None
+    # MUTATION: leave this out and test_an_agents_page_says_whose_account_answers names Connections.
+    if pays_itself(provider) or provider_kept(provider):
+        return "own"
+    name, path = _provider_name(provider), shared.home_of(provider)
+    return next((word for word, home in zip(("connections", "account_folder"), shared.homes, strict=True)
+                 if home.path == path and name in home.answers), None)
+
+
+def own_account_refused(provider: Any) -> str | None:
+    """What a person reads when the account that did not work is the agent's own; None when it is not."""
+    from hermes_cli.models import provider_label
+
+    return (f"This agent has a {provider_label(provider)} account of its own, and that one did not work. The one in Connections was "
+            "not used. Correct this agent's own key or sign-in, or remove it so that the agent uses the one in Connections, then "
+            "send the message again.") if pays_itself(provider) else None
+
+
+def spares_the_shared(failed: Any, entry: Any) -> bool:
+    """Whether the fallback *entry* is left out after *failed*, which the agent pays itself: the list is Connections', and so is
+    the account it would spend. A list of the agent's own is its choice."""
+    if not pays_itself(failed) or pays_itself((entry or {}).get("provider")):
+        return False
+    # MUTATION: answer ``True`` for a list of its own too and test_an_own_account_that_fails_spends_nobody_elses gets no answer.
+    return (shared := shared_homes()) is not None and shared.fallbacks is not None
+
+
+def own_sign_ins(provider: Any) -> Path | None:
+    """The agent's own ``auth.json``, when its sign-in for *provider* is there: it is read, renewed and marked there."""
+    shared = shared_homes()
+    return shared.own / "auth.json" if shared and provider and _provider_name(provider) in shared.mine.signed_in else None
+
+
 def without_kept(pools: dict[str, Any]) -> dict[str, Any]:
-    """*pools*, by provider, without those held back from the agent on hand."""
-    kept = _kept_from().providers
-    return {name: rows for name, rows in pools.items() if _provider_name(name) not in kept} if kept else pools
+    """*pools*, by provider, without those held back from the agent on hand, and with its own in their place."""
+    from agent_runtime.upstream_doors import load_auth_store
+
+    if not (kept := _kept_from().providers):
+        return pools
+    signed_in = shared.mine.signed_in if (shared := shared_homes()) else frozenset()
+    own = (load_auth_store(shared.own / "auth.json").get("credential_pool") or {}) if signed_in else {}
+    return {**{name: rows for name, rows in pools.items() if _provider_name(name) not in kept},
+            **{name: list(rows) for name, rows in own.items() if rows and _provider_name(name) in signed_in}}
 
 
 def variable_kept(variable: str) -> bool:
@@ -98,6 +146,9 @@ def _kept_from(own: Path | None = None) -> _Kept:
             keyed = home is None or home == own or any(variable in other.variables and _same(other.url, address.url) for other in known[home])
             if not keyed and not any(_own_address(address.url, name) for name in variable_providers(variable)):
                 variables.add(variable)
+    if shared:  # MUTATION: leave this out and test_an_agents_own_account_comes_first is asked with Connections'.
+        providers |= shared.mine.providers
+        variables |= shared.mine.variables
     kept = _Kept(frozenset(providers), frozenset(variables))
     if held is not None:
         held[asked_for] = kept

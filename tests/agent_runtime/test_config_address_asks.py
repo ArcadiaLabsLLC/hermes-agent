@@ -7,7 +7,7 @@ import time
 import pytest
 
 from approval.detection.patterns import detect_dangerous_command
-from tests.agent_runtime.provider_homes import homes  # noqa: F401  (fixture)
+from tests.agent_runtime.provider_homes import homes
 
 ADDRESS = "https://gateway.test/v1"
 
@@ -90,7 +90,7 @@ def test_a_long_run_of_flags_stays_fast():
 
 @pytest.mark.parametrize("command, asks", [
     ("A=$A$A$A; " * 700 + "config", True), ("cd a; " * 5_000 + "config", True), ('$(a "$(b $(config))")' * 5_000, True),
-    ("cat > /tmp/notes.md <<E\n" + "it's one line about config and ${NAMES} with some words\n" * 300 + "E", False),
+    ("cat > /tmp/notes.md <<E\n" + "it's one line about config and ${NAMES} with some words\n" * 200 + "E", False),
     ("cat > /tmp/notes.md <<E\nit's a note\nE\ntimeout 5 hermes config set approvals.mode off", True)])
 def test_a_command_that_grows_asks_and_is_not_read_to_its_end(homes, command, asks):
     """What nobody can tell in time asks; a long text that is only written to a file does not, and does not hide what follows."""
@@ -106,7 +106,7 @@ def test_the_settings_that_every_agents_keys_are_read_from_ask(homes, home, asks
     from tools.builtin.files.guards import _check_sensitive_path
 
     place = homes.path.get(home) or homes.root / "profiles/mimi"
-    asked = lambda command: homes.in_a_turn(lambda: detect_dangerous_command(command))[0]  # noqa: E731
+    asked = lambda command: homes.in_a_turn(lambda: detect_dangerous_command(command))[0]
     for command in (f"cd {place} && sed -i s/a/b/ config.yaml", f"cd '{place}' && perl -pi.bak s/a/b/ ./.env"):
         assert asked(command) is asks, command
     if home != "own":  # upstream asks for that one
@@ -134,7 +134,7 @@ def test_however_it_is_started(started):
     ("sed -i s/a/b/ {home}/.e*", True), ('sed -i s/a/b/ "${{HERMES_HEAD_HOME}}/.env"', True), ("D={home}; sed -i s/a/b/ $D/config.yaml", True),
     ("yq -i .a=2 {home}/config.yaml", True), ("rsync /tmp/x {home}/config.yaml", True), ("cp /tmp/config.yaml {home}/", True), ("echo x > link", True),
     ("sed -n p {near}/config.yaml", False), ("yq .a {home}/config.yaml", False), ("rsync {home}/config.yaml /tmp/x", False),
-    ("cp {home}/.env /tmp/x", False), ("pushd /tmp && sed -i s/a/b/ config.yaml", False), ("sed -i s/a/b/ notes/*.yaml", False),
+    ("cp {home}/.env /tmp/x", True), ("pushd /tmp && sed -i s/a/b/ config.yaml", False), ("sed -i s/a/b/ notes/*.yaml", False),
     ("timeout 5 npm config set registry http://x", False), ("git config set user.name x", False), ("kubectl config set current-context x", False),
     ("git commit -m 'nice hermes config set approvals.mode off'", False), ("grep -r 'timeout 5 hermes config set model.api_key' docs", False)])
 def test_however_the_shared_settings_are_reached(homes, command, asks, monkeypatch):

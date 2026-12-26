@@ -619,7 +619,7 @@ The read calls behind each screen ask the owning feature (`rpc_methods/agent_rea
 | Call | Answers |
 | --- | --- |
 | `runtime.persona.instance.list {workspace_id? \| realm_id?}` | the agents placed there, in roster order; with neither, the five changed last. `working` null with `status: unknown` means the session owner did not answer |
-| `runtime.persona.instance.detail {instance_id}` | one agent whole, with `settings` of exactly `model`, `provider` and `toolsets`; a miss is `{found: false}` |
+| `runtime.persona.instance.detail {instance_id}` | one agent whole, with `settings` of exactly `model`, `provider` and `toolsets`, and in `persona_instance` the `provider_account` that pays its turns: `own`, `connections`, `account_folder` or null; a miss is `{found: false}` |
 | `runtime.persona.instance.steering {workspace_id}` | who steers whom, and the chart that set each line. `complete: false` with a `reason` means a missing line proves nothing |
 | `runtime.persona.instance.resolve` | canonical ids for old spellings, or an exact [target](#agent-identity-edits) |
 | `runtime.persona.instance.removals {persona_instance_ids}` | who took each of up to 50 agents off the map: `{agent_name, workspace_name, who: {kind, name, yours, account_device_id}}`. An agent the reader could not read there is left out, as an unknown id is |

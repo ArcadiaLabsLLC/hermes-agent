@@ -1494,11 +1494,12 @@ def resolve_runtime_with_fallback(config: Optional[dict[str, Any]], *, requested
         return resolve_runtime_provider(requested=requested, target_model=target_model,
                                         explicit_base_url=explicit_base_url, explicit_api_key=explicit_api_key), None
     except AuthError as primary_exc:
+        from agent_runtime.providers import spares_the_shared  # fork seam: after an agent's own account no shared one is spent
         from hermes_cli.fallback_config import effective_runtime_provider, fallback_entry_runtime_kwargs, get_fallback_chain
         for entry in get_fallback_chain(config):
             provider = (entry.get("provider") or "").strip().lower()
             model = (entry.get("model") or "").strip()
-            if not provider or not model:
+            if not provider or not model or spares_the_shared(requested, entry):
                 continue
             try:
                 runtime = resolve_runtime_provider(**fallback_entry_runtime_kwargs(entry))
