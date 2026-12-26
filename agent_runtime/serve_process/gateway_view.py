@@ -103,7 +103,7 @@ def device_event(params: Any, files_of: FilesOf = _no_files, paths: set[str] | N
     # MUTATION: show the payload as it came and test_a_device_chats_and_reads_no_more_than_today sees the key.
     raw, payload = payload, _SHOWN.get(kind, dict)(payload)
     if paths is not None:
-        payload = _named(raw if kind == "message.start" else None, payload, paths)
+        payload = _without_paths(raw if kind == "message.start" else None, payload, paths)
     if kind == "tool.complete" and raw.get("result") is not None:
         payload |= _call_end(str(raw.get("name") or ""), raw.get("args"), raw["result"], files_of)
     payload = {key: value for key, value in payload.items() if key not in _NEVER}
@@ -114,7 +114,7 @@ def device_event(params: Any, files_of: FilesOf = _no_files, paths: set[str] | N
     return {**params, "payload": payload}
 
 
-def _named(said: Mapping[str, Any] | None, shown: dict[str, Any], paths: set[str]) -> dict[str, Any]:
+def _without_paths(said: Mapping[str, Any] | None, shown: dict[str, Any], paths: set[str]) -> dict[str, Any]:
     """*shown* without the *paths*, or a person's own message as it is, which adds its own to them."""
 
     from agent_runtime.chat_media import attached_paths, outward_reply
@@ -304,7 +304,7 @@ def _message(row: Any, calls: Mapping[str, Any], files_of: FilesOf, paths: set[s
         shown = _noticed(shown, line) if line else _said(shown)
         if isinstance(metadata, Mapping):
             shown["display_metadata"] = _said(_only(metadata, _SAID))
-        return _named(row, shown, paths)
+        return _without_paths(row, shown, paths)
     shown = _masked(shown)
     if row.get("role") == "tool" and "content" in row:
         shown["content"] = _output(row.get("tool_name") or row.get("name"), row.get("content"))
@@ -312,7 +312,7 @@ def _message(row: Any, calls: Mapping[str, Any], files_of: FilesOf, paths: set[s
     if isinstance(row.get("tool_calls"), list):
         shown["tool_calls"] = [_call(call) for call in row["tool_calls"] if isinstance(call, Mapping)]
     # MUTATION: return it as it is and test_a_device_reads_a_reply_that_repeats_where_a_file_lies reads the folder.
-    return _named(None, shown, paths)
+    return _without_paths(None, shown, paths)
 
 
 def _call(call: Mapping[str, Any]) -> dict[str, Any]:
