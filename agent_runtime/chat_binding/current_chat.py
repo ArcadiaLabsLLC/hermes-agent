@@ -10,6 +10,7 @@ from typing import Any
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.chat_binding.chat_bind import bind_chat
 from agent_runtime.chats import ConversationOwnerError
+from agent_runtime.store import owner_work
 
 __layer__ = "lanes"
 __all__ = ["make_current", "move_chat_rpc"]
@@ -62,6 +63,10 @@ def _move_onto_a_copy(store: PersonaInstanceStore, root: str, persona_id: str, p
     return True
 
 
+def _replying_in(root: str) -> bool:
+    return any(chat.session_id == root for chat in owner_work().chats)
+
+
 def move_chat_rpc(params: dict[str, Any], *, session_id: str | None = None, **_context: Any) -> dict[str, Any]:
     """RPC ``chat_owner.move {session_id, persona_instance_id, client_scope}`` -> ``{session_id, persona_instance_id}``:
     the saved chat becomes the current one of that copy of its own agent, moved there when another copy, a removed one
@@ -70,7 +75,8 @@ def move_chat_rpc(params: dict[str, Any], *, session_id: str | None = None, **_c
 
     Refused, everything as it was: another account's chat, one whose owner does not read, and for a signed-out caller
     (``client_scope`` null) any account's; another agent's copy or one that is gone; ``chat_busy`` while a reply runs in
-    the chat; ``persona_instance_busy`` while the copy replies in another chat, which stays its current one."""
+    the chat; ``persona_instance_busy`` while the copy replies in another chat, which stays its current one, unless it
+    replies in this one too (another agent's request, a schedule): that is looked at where it runs."""
 
     from agent_runtime.chat_binding.authority_chat_owner import named_account
     from agent_runtime.chats import ChatNotFound, open_chat, open_chat_writer
@@ -90,7 +96,7 @@ def move_chat_rpc(params: dict[str, Any], *, session_id: str | None = None, **_c
             raise ConversationOwnerError("persona_instance_not_found") from None
         if chat.instance_id != copy.id or (copy.default_chat_session_id != root and not chat.from_an_app):
             # MUTATION: drop it and test_a_running_reply_keeps_its_chat_and_its_copy's copy loses the chat it replies in.
-            if store.turn_in_flight(copy, but_in=root):
+            if store.turn_in_flight(copy, but_in=root) and not (chat.instance_id == copy.id and _replying_in(root)):
                 raise ConversationOwnerError("persona_instance_busy")
             with open_chat_writer(root) as db:
                 move_chat(session_db=db, session_id=root, to_instance_id=copy.id, requested_by="operator", store=store)

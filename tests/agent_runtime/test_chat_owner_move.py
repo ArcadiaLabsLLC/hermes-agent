@@ -221,7 +221,7 @@ def test_a_running_reply_keeps_its_chat_and_its_copy(start_owner, persona_turns,
     assert current() == [other, theirs]
 
     release = threading.Event()
-    model.script = [{"text": "slow", "held": release}]
+    model.script = [{"text": "slow", "held": release}, {"text": "slower", "held": release}]
     asked = len(model.requests)
     running = said(first, "take your time")
     wait_until(lambda: len(model.requests) > asked, what="the reply under way", timeout=60)
@@ -231,7 +231,13 @@ def test_a_running_reply_keeps_its_chat_and_its_copy(start_owner, persona_turns,
     assert "persona_instance_busy" in moved(other, seat)  # its own other one
     assert moved(first, seat) == seat  # the running one itself: a person looks at it
     assert current() == [first, theirs]
+    also = said(other, "and this")  # as another agent's request, in a chat of its own
+    wait_until(lambda: len(model.requests) > asked + 1, what="the second reply under way", timeout=60)
+    # MUTATION: ask for the copy alone and a chat that runs beside another cannot be looked at.
+    assert [moved(chat, seat) for chat in (other, first, other)] == [seat] * 3
+    assert "persona_instance_busy" in moved(theirs, seat) and current() == [other, theirs]
     release.set()
-    assert _wait(client, held.home, first, running, "terminal")["outcome"] == "completed"
-    assert moved(first, second) == second and current() == [None, first]
+    for chat, reply in ((first, running), (other, also)):
+        assert _wait(client, held.home, chat, reply, "terminal")["outcome"] == "completed"
+    assert moved(first, second) == second and current() == [other, first]
     assert moved(other, seat) == seat and current() == [other, first]
