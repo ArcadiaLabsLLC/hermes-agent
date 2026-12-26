@@ -9,7 +9,8 @@ under ``install_dir`` — so a store bootstrapper that exits at once is covered 
 through ``psutil``.
 
 * **Ended** = neither holds for :data:`END_MISSES` consecutive polls, and never inside the
-  :data:`START_GRACE_SECONDS` after receipt.
+  :data:`START_GRACE_SECONDS` after receipt. The end is the first poll that missed it, also one inside the
+  grace; a game no poll ever found has no such moment and ends when the watch gives up.
 * **On disk from receipt** — ``launcher_supervision_games_dir()/<session_id>.json``, written
   atomically, ``last_seen_at`` refreshed every :data:`LAST_SEEN_REFRESH_SECONDS` while it runs. The
   record is the play-session handback's (§2): ``outcome`` is ``still_running`` while watched,
@@ -104,6 +105,10 @@ class GameRecord:
     misses: int = 0
     #: The launcher has it: never offered again, kept so that a repeated beat does not watch it again.
     acked: bool = False
+    #: In memory only, since a booting harness looks for itself (:meth:`GameWatcher.resume`): a poll or the boot
+    #: found it running, and the first poll in a row that did not.
+    ran: bool = False
+    missed_epoch: float | None = None
 
     @property
     def active(self) -> bool:
@@ -181,14 +186,20 @@ def on_poll(record: GameRecord, running: bool, now: float) -> tuple[GameRecord, 
         return record, False
     if running:
         stale = now - record.last_seen_epoch >= LAST_SEEN_REFRESH_SECONDS
-        fresh = replace(record, misses=0, last_seen_epoch=now if stale else record.last_seen_epoch)
+        # MUTATION: keep missed_epoch and a game that came back ends where it was first missed.
+        fresh = replace(record, misses=0, ran=True, missed_epoch=None,
+                        last_seen_epoch=now if stale else record.last_seen_epoch)
         return fresh, stale or record.misses != 0
+    if record.ran and record.missed_epoch is None:
+        record = replace(record, missed_epoch=now)
     if now - record.received_epoch < START_GRACE_SECONDS:
         return record, False
     misses = record.misses + 1
     if misses < END_MISSES:
         return replace(record, misses=misses), False
-    return replace(record, misses=misses, outcome=Outcome.EXITED, ended_epoch=now), True
+    # MUTATION: end it now and a game of half a minute counts the whole grace as played.
+    ended = now if record.missed_epoch is None else record.missed_epoch
+    return replace(record, misses=misses, outcome=Outcome.EXITED, ended_epoch=ended), True
 
 
 class ProcessProbe:
@@ -326,6 +337,7 @@ class GameWatcher:
             if not record.active:
                 continue
             if self._probe.running(record):
+                record = replace(record, ran=True)
                 with self._lock:
                     self._records[record.session_id] = record
                 resumed.append(record)

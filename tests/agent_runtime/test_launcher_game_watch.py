@@ -56,7 +56,34 @@ def test_two_consecutive_misses_end_the_game_and_one_does_not():
     record, _ = game_watch.on_poll(record, False, 1075.0)
     assert record.active
     record, write = game_watch.on_poll(record, False, 1080.0)
-    assert (record.outcome, record.ended_epoch, write) == (Outcome.EXITED, 1080.0, True)
+    assert (record.outcome, record.ended_epoch, write) == (Outcome.EXITED, 1075.0, True)
+
+
+@pytest.mark.parametrize(("found", "ended"), [
+    pytest.param({1005.0, 1010.0}, 1015.0, id="a game of a few seconds, closed inside the grace"),
+    pytest.param({1005.0, 1040.0}, 1045.0, id="a slow starter: its launcher goes, the game comes later"),
+    pytest.param(set(), 1065.0, id="never found by a poll: ends when the watch gives up"),
+])
+def test_a_game_ends_when_it_was_first_missed(found, ended):
+    record = _record()
+    for now in range(1005, 1070, 5):
+        record, _ = game_watch.on_poll(record, float(now) in found, float(now))
+    assert (record.outcome, record.ended_epoch) == (Outcome.EXITED, ended)
+
+
+def test_a_game_a_booting_harness_found_ends_when_it_was_first_missed():
+    probe, ended, now = _Probe(True), [], [1010.0]
+    _on_disk(_record())
+    watcher = GameWatcher(on_ended=lambda record, still: ended.append(record.ended_epoch), probe=probe,
+                          clock=lambda: now[0], poll_seconds=3600.0)
+    try:
+        watcher.resume()
+        probe.is_running = False
+        for now[0] in (1015.0, 1060.0, 1065.0):
+            watcher.poll_once()
+    finally:
+        watcher.stop()
+    assert ended == [1015.0]
 
 
 def test_last_seen_is_refreshed_every_sixty_seconds_while_it_runs():
