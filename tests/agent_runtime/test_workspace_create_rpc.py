@@ -147,6 +147,32 @@ def test_copied_agents_are_new_instances(scopes, agents, desks):
         assert {at for _, kind, at in here if kind == "agent"} == {(1.0, 5.0), (2.0, 5.0)}
 
 
+@pytest.mark.parametrize("skills", [["local/web", "realm/other/tables"], [], None])
+def test_a_copied_agent_keeps_its_own_model_and_skills(skills):
+    """MUTATION: drop ``_keep_own_settings``, or its ``clear_skills``, and the copy runs on the agent's settings."""
+    from agent_runtime.agents import AgentStore, PersonaInstanceStore
+    from agent_runtime.vocabulary import AgentPersona
+
+    store, model = PersonaInstanceStore(), {"provider": "anthropic", "model": "claude-x", "reasoning_effort": "high"}
+    AgentStore().save(AgentPersona(id="qa", display_name="QA Agent", role="qa"))
+    source = WorkspaceStore().create(name="Golden")
+    for seat in ("own", "plain"):
+        serve_rpc.handle_request({"jsonrpc": "2.0", "id": seat, "method": "runtime.agent.place", "params": {
+            "persona_id": "qa", "workspace_id": source.id, "idempotency_key": seat}})
+    own, _plain = (row for row in store.list_all() if row.workspace_id == source.id)
+    own = store.update_profile(own.id, **model, **(
+        {"skills": skills} if skills else {"clear_skills": True} if skills == [] else {}))
+
+    def settings(row):
+        return row.provider, row.model, row.api_mode, row.reasoning_effort, row.skill_overrides
+
+    made = _rpc({"name": "Second", "idempotency_key": "copy-3", "template_workspace_id": source.id})["result"]
+    copies = [settings(row) for row in store.list_all() if row.workspace_id == made["id"]]
+    assert made["warnings"] == [] and settings(store.get(own.id)) == settings(own)
+    assert sorted(copies, key=str) == sorted([settings(own), (None,) * 5], key=str)
+    assert settings(own)[4] == skills
+
+
 @pytest.mark.parametrize("name, store_fails", [("S" * 118, False), ("Scout", True)])
 def test_what_cannot_be_copied_is_named_and_the_rest_comes(name, store_fails, monkeypatch):
     """One agent is refused and one name cannot be given: the workspace and the other agents come.

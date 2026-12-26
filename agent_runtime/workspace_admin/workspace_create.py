@@ -178,7 +178,7 @@ def _place_copies(source_workspace_id: str, workspace_id: str, warnings: list[di
     """Each agent placed in the source workspace gets one more instance of its own here, never the source's own: the
     same agent, with no chat, named by the runtime from the name the operator gave the source, else from the agent's.
     The placements, by the id of the instance each copies. An agent that cannot be placed, or a name that cannot be
-    given, is a warning and the others still come."""
+    given, is a warning and the others still come. A model and skills the source has of its own come along."""
     from agent_runtime.agent_lifecycle import place_agent_seat
     from agent_runtime.agents import PersonaInstanceStore, placed_seat_display_name
 
@@ -195,8 +195,13 @@ def _place_copies(source_workspace_id: str, workspace_id: str, warnings: list[di
                              "display_name": source.display_name, "message": str(outcome.refusal.message)})
             continue
         placed[source.id] = outcome.result
+        made = outcome.result["persona_instance_id"]
+        try:
+            _keep_own_settings(store, source, made)
+        except Exception as exc:  # the copy stands, on its agent's settings
+            warnings.append({"code": "agent_settings_not_copied", "persona_instance_id": source.id,
+                             "display_name": source.display_name, "message": str(exc)})
         if source.display_name_custom:
-            made = outcome.result["persona_instance_id"]
             try:
                 name = placed_seat_display_name(source.display_name, source.persona_id, made)
                 if len(name) > 120:  # the store would cut the number off
@@ -208,6 +213,17 @@ def _place_copies(source_workspace_id: str, workspace_id: str, warnings: list[di
             else:
                 placed[source.id] = {**outcome.result, "display_name": name}
     return placed
+
+
+def _keep_own_settings(store: Any, source: Any, made: str) -> None:
+    """What the source runs on instead of its agent's: a model, a thinking level, skills. An empty skill list is a
+    choice too. A skill of another realm comes along as a person may give it; a publish never names it."""
+    own = {name: value for name in ("provider", "model", "api_mode", "reasoning_effort")
+           if (value := getattr(source, name)) is not None}
+    if source.skill_overrides is not None:
+        own.update({"skills": list(source.skill_overrides)} if source.skill_overrides else {"clear_skills": True})
+    if own:
+        store.update_profile(made, **own)
 
 
 def _join_realm(item) -> None:
