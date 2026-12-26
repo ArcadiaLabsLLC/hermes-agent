@@ -37,6 +37,7 @@ _MEDIA_FOLDERS = frozenset({"attachments", "images", "cache", "image_cache", "do
 #: Those of them whose files no clean-up takes by their age, by the parts of their path.
 _LASTING = (("attachments",), ("images",), ("cache", "generated"))
 _KEPT = "native-inputs"
+_BITMAP_HEADERS = frozenset({12, 40, 52, 56, 64, 108, 124})
 _NEEDS_QUOTES = re.compile(r"[\s()\[\]{}<>\"',;]")
 
 
@@ -136,7 +137,10 @@ def _may_be_read(real: Path, cwds: Iterable[str]) -> bool:
 def _is_picture(data: bytes) -> bool:
     from gateway.session_ingress_media import sniff_image_mime
 
-    return data[:2] == b"BM" or sniff_image_mime(data) is not None
+    # A bitmap's reserved bytes are zero, and the header after them is one of a few sizes: words that begin with BM have neither.
+    # MUTATION: ask only for ``BM`` and test_only_what_was_sent_or_made_goes_along finds the second key in the copy.
+    bitmap = data[:2] == b"BM" and data[6:10] == bytes(4) and int.from_bytes(data[14:18], "little") in _BITMAP_HEADERS
+    return bitmap or sniff_image_mime(data) is not None
 
 
 def _holds_a_key(name: str, data: bytes) -> bool:

@@ -118,15 +118,16 @@ def test_only_what_was_sent_or_made_goes_along(phone, tmp_path):
     home, chat = get_profile_dir("neko"), chats["kept"]
     settings = _write(home / "own.yaml", b"theme: dark")
     keyed = _write(home / "attachments/deploy.txt", f"api_key={KEY}".encode())
+    letters = _write(home / "attachments/letters.txt", f"BMW api_key={KEY}".encode())
     linked = home / "attachments/linked.txt"
     linked.symlink_to(settings)
-    for path in (settings, keyed, linked, home / "attachments/gone.txt"):
+    for path in (settings, keyed, letters, linked, home / "attachments/gone.txt"):
         _say(db, chat, "user", f"see @file:{path}")
     _say(db, chat, "assistant", f"MEDIA:{_write(tmp_path / 'words.png', b'no picture')}")
     answer, files, items, _removed = _packed()
     assert not _media(items) and not [data for data in files.values() if KEY.encode() in data or b"theme: dark" == data]
     said = {(row["title"], row["why"]) for row in answer["left_out"]} - {("long", "key_blanked")}
-    assert said == {("own.yaml", "withheld"), ("linked.txt", "withheld"), ("deploy.txt", "secret_file"),
+    assert said == {("own.yaml", "withheld"), ("linked.txt", "withheld"), ("deploy.txt", "secret_file"), ("letters.txt", "secret_file"),
                     ("words.png", "withheld"), ("kept", "files_gone")}
 
 
