@@ -85,7 +85,9 @@ def test_a_stopped_reply_still_says_stopped_after_the_next_message(desk, held, o
 
     chat_now = authority.run(opened())
     for messages in (chat_now["messages"], device_result("session.resume", chat_now)["messages"]):
-        at = next(i for i, m in enumerate(messages) if m["role"] == "user" and asked in m["content"])
+        # A phone reads that the command ended, never what it printed.
+        at = next(i for i, m in enumerate(messages) if m["role"] == "user" and (
+            m.get("display_kind") == "process_complete" if own else asked in m["content"]))
         last, following = messages[at + 1:at + 3]
         assert last["content"] == partial and last["role"] == "assistant", messages[at:]
         assert (last["display_metadata"]["interrupted"] is True) if partial else last["display_kind"] == "hidden"
