@@ -46,7 +46,9 @@ __all__ = [
     "InstancePlaces",
     "access_check",
     "changes",
-    "list_notice_readable",
+    "list_notice_access",
+    "push_lane",
+    "push_reader",
     "push_watch",
     "on_this_account",
     "readable_placements",
@@ -156,25 +158,39 @@ def push_watch(params: dict, context: RpcContext, workspace_id: str):
     """What a subscription to pushes about a workspace is registered with: the watch that asks a paired caller's
     account again at each push, or ``None`` for this computer's own console, told at once."""
 
-    from agent_runtime.rpc_methods.artifact_readers import artifact_reader
-    from agent_runtime.serve import AskedWatch, hear_answers
-    from agent_runtime.serve_methods import caller_client_scope, is_machine_owner
-    from agent_runtime.vocabulary import CALLER_DEVICE
+    from agent_runtime.serve import AskedWatch
+    from agent_runtime.serve_methods import is_machine_owner
 
     if is_machine_owner(context.caller):
         return None
-    hear_answers()
 
-    def reader():
-        if context.principal is not None:
-            context.principal.require_live()
-        if context.caller.kind == CALLER_DEVICE:
-            # MUTATION: drop this and test_asked_pushes' device paired to another account since is told.
-            caller_client_scope(params, context.caller)
-        return artifact_reader(params, context)
+    return AskedWatch(context.connection_key, workspace_id, push_lane(params, context),
+                      functools.partial(push_reader, params, context))
 
-    return AskedWatch(context.connection_key, workspace_id, params.get("client_scope") or str(context.connection_key),
-                      reader)
+
+def push_lane(params: dict, context: RpcContext) -> str:
+    """Whose pushes wait together: an account's paired connections; this computer's own console by itself."""
+
+    from agent_runtime.serve_methods import is_machine_owner
+
+    if is_machine_owner(context.caller) or not params.get("client_scope"):
+        return f"connection {context.connection_key}"
+    return params["client_scope"]
+
+
+def push_reader(params: dict, context: RpcContext):
+    """Who a subscription's pushes go to now; ``ConversationOwnerError`` once its pairing is gone or another account's."""
+
+    from agent_runtime.rpc_methods.artifact_readers import artifact_reader
+    from agent_runtime.serve_methods import caller_client_scope
+    from agent_runtime.vocabulary import CALLER_DEVICE
+
+    if context.principal is not None:
+        context.principal.require_live()
+    if getattr(context.caller, "kind", None) == CALLER_DEVICE:
+        # MUTATION: drop this and test_asked_pushes' device paired to another account since is told.
+        caller_client_scope(params, context.caller)
+    return artifact_reader(params, context)
 
 
 def readable_agents(params: dict, context: RpcContext | None) -> Callable[[Any], bool]:
@@ -485,31 +501,29 @@ def readable_placements(result: Any, check) -> Any:
     return answer
 
 
-def list_notice_readable(facts: dict, params: dict, context: RpcContext) -> bool:
-    """Whether a ``runtime.lists.changed`` notice about workspaces, realms or agents may reach this connection's
-    reader, rechecked at delivery (other kinds keep their own audience). A workspace no longer stored is heard by
-    whoever reads the realm it named, or by every account for a local one (it named none); a notice whose
-    membership could not be checked is not sent (the next read answers ``complete: false``)."""
+def list_notice_access(check, facts: dict):
+    """The rule's answer for hearing one ``runtime.lists.changed`` notice about workspaces, realms, agents or calls, asked
+    at delivery (other kinds keep their own audience). A workspace no longer stored is heard by whoever reads the realm
+    it named, or by every account for a local one (it named none)."""
+
+    from agent_runtime.workspace_access import Access
 
     hears = _notice_rules().get(facts.get("kind"))
-    if hears is None:
-        return True
-    check = access_check(params, context)
-    return check.reader.unbounded or hears(check, facts)
+    return Access.ALLOWED if hears is None or check.reader.unbounded else hears(check, facts)
 
 
-def _hears_workspace(check, facts: dict) -> bool:
+def _hears_workspace(check, facts: dict):
     from agent_runtime.workspace_access import Access
 
     answer = check.workspace(facts.get("workspace_id") or None)
     if answer is Access.MISSING:
         realm_id = facts.get("realm_id")
-        return not realm_id or check.realm(realm_id) is Access.ALLOWED
-    # MUTATION: return True here and test_read_accounts' stranger hears another account's workspace move.
-    return answer is Access.ALLOWED
+        return check.realm(realm_id) if realm_id else Access.ALLOWED
+    # MUTATION: return ALLOWED here and test_read_accounts' stranger hears another account's workspace move.
+    return answer
 
 
-def _hears_realm(check, facts: dict) -> bool:
+def _hears_realm(check, facts: dict):
     """An archived realm answers its members no more, so its archiving is heard by whoever could read it until then."""
 
     from dataclasses import replace
@@ -524,26 +538,34 @@ def _hears_realm(check, facts: dict) -> bool:
             # MUTATION: ask about the archived realm and test_only_its_readers_hear_a_realm_archived's member hears nothing.
             realm = replace(RealmStore().get(realm), archived=False)
         except NotFound:
-            return False
-    return check.realm(realm) is Access.ALLOWED
+            return Access.MISSING
+    return check.realm(realm)
 
 
-def _hears_agent(check, facts: dict) -> bool:
+def _hears_agent(check, facts: dict):
     """An agent's notice names the workspaces it sits in; one placed in none is heard as its reads are
-    (``AccessCheck.placed``)."""
+    (``AccessCheck.placed``). One it may read is enough; else one that could not be asked."""
 
     from agent_runtime.workspace_access import Access
 
     placed = [item for item in facts.get("workspace_ids") or () if isinstance(item, str) and item] or [None]
-    return any(check.placed(item) is Access.ALLOWED for item in placed)
+    unasked = None
+    for item in placed:
+        answer = check.placed(item)
+        if answer is Access.ALLOWED:
+            return answer
+        unasked = unasked or (answer if answer.unasked else None)
+    return unasked or Access.DENIED
 
 
-def _hears_calls(check, facts: dict) -> bool:
+def _hears_calls(check, facts: dict):
     """A call notice is heard where ``runtime.gateway.call.calls`` is read: this computer's operator alone
     (``LOCAL_CONSOLE_METHODS``), never a paired device's account."""
 
-    # MUTATION: return True here and test_a_paired_device_never_hears_a_call_notice reddens.
-    return check.reader.operator
+    from agent_runtime.workspace_access import Access
+
+    # MUTATION: return ALLOWED here and test_a_paired_device_never_hears_a_call_notice reddens.
+    return Access.ALLOWED if check.reader.operator else Access.DENIED
 
 
 @functools.cache

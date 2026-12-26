@@ -457,7 +457,7 @@ def reconcile_departed_agents(
             for child in sorted(departed)]
 
 
-def chart_access(reader, ids: Iterable[str], *, store: PersonaInstanceStore, write: bool = False):
+def chart_access(reader, ids: Iterable[str], *, store: PersonaInstanceStore, write: bool = False, check=None):
     """THE workspace access rule (``workspaces.AccessCheck.instance``) over every charted agent:
     ``Access.ALLOWED`` only when each is allowed, else the first answer that is not (an agent that will not read
     is ``DENIED``). A write over an agent in a workspace no account owns, or placed nowhere, is the operator's
@@ -465,7 +465,7 @@ def chart_access(reader, ids: Iterable[str], *, store: PersonaInstanceStore, wri
     instance store the caller hands in."""
     from agent_runtime.workspace_access import OPERATOR, Access, AccessCheck, Intent
 
-    check = AccessCheck(reader or OPERATOR, intent=Intent.WRITE if write else Intent.READ)
+    check = check or AccessCheck(reader or OPERATOR, intent=Intent.WRITE if write else Intent.READ)
     seats = []
     # A report includes existing parents, even those drawn by a different owner.
     ids = set(ids)

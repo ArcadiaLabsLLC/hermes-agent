@@ -98,7 +98,10 @@ class WorkspaceSubscriptions:
         with self._lock:
             return [accepts for _sink, watched in self._subs.values() for accepts in watched.values()]
 
-    def send(self, key: Any, workspace_id: str, expected: Accepts, params: dict[str, Any]) -> bool:
+    def frame(self, params: dict[str, Any]) -> dict[str, Any]:
+        return {"jsonrpc": "2.0", "method": self.method, "params": params}
+
+    def send(self, key: Any, workspace_id: str, expected: Accepts, frame: dict[str, Any]) -> bool:
         """Write one notification to one connection while *expected* is still its watch of the workspace."""
 
         with self._lock:
@@ -106,7 +109,7 @@ class WorkspaceSubscriptions:
             if sink is None or watched.get(workspace_id) is not expected:
                 return False
         try:
-            sink({"jsonrpc": "2.0", "method": self.method, "params": params})
+            sink(frame)
             return True
         except Exception:  # health: allow BLE001 -- a sink is any transport's writer; a failed one is dropped
             with self._lock:
@@ -123,7 +126,7 @@ class WorkspaceSubscriptions:
         with self._lock:
             targets = [(key, emit, watched[workspace_id]) for key, (emit, watched) in self._subs.items()
                        if workspace_id in watched]
-        frame = {"jsonrpc": "2.0", "method": self.method, "params": params}
+        frame = self.frame(params)
         delivered, dead = 0, []
         for key, emit, accepts in targets:
             try:

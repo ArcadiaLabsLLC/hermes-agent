@@ -17,7 +17,8 @@ from agent_runtime.serve.socket.serve_workspace_subscriptions import PERSONA_INS
 
 __layer__ = "lanes"
 
-INSTANCE_PUSHES = AskedFeed((PERSONA_INSTANCE_SUBSCRIPTIONS,), now=instance_change)
+INSTANCE_PUSHES = AskedFeed((PERSONA_INSTANCE_SUBSCRIPTIONS,), subject=lambda change: change["persona_instance_id"],
+                            now=instance_change)
 
 __all__ = ["hear_instance_changes", "publish_instance_change"]
 
@@ -33,7 +34,7 @@ def publish_instance_change(persona_instance_id: str) -> int:
         return 0
     # MUTATION: hold back a `working` equal to the last one pushed and test_persona_instance_working_push's short reply
     # never ends for who saw it run.
-    return INSTANCE_PUSHES.publish(change["workspace_id"], change["persona_instance_id"], change)
+    return INSTANCE_PUSHES.publish(change["workspace_id"], change)
 
 
 def hear_instance_changes() -> None:

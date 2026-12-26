@@ -11,8 +11,9 @@ from agent_runtime.build_identity import BuildWatch
 from agent_runtime.peer_calls.pair_call.dialer import CallDialer
 from agent_runtime.peer_calls.pair_call.registry import CallRegistry
 from agent_runtime.serve_methods.serve_rpc import RpcContext
-from agent_runtime.rpc_methods.account_fence import list_notice_readable
+from agent_runtime.rpc_methods.account_fence import access_check, list_notice_access
 from agent_runtime.serve.socket import list_changes
+from agent_runtime.workspace_access import Access
 from agent_runtime.vocabulary.callers import CALLER_DEVICE, CALLER_LOCAL_CONSOLE, RpcCaller
 
 
@@ -61,9 +62,10 @@ def _device() -> RpcContext:
 
 def test_a_paired_device_never_hears_a_call_notice():
     """Kills: _hears_calls returning True (a paired device hears this computer's calls)."""
-    assert list_notice_readable({"kind": "calls"}, {}, _device()) is False
+    calls = {"kind": "calls"}
+    assert list_notice_access(access_check({}, _device()), calls) is Access.DENIED
     console = RpcContext(caller=RpcCaller(kind=CALLER_LOCAL_CONSOLE, connection_key="c", transport="socket"))
-    assert list_notice_readable({"kind": "calls"}, {}, console) is True
+    assert list_notice_access(access_check({}, console), calls) is Access.ALLOWED
 
 
 def _git(repo, *args) -> None:

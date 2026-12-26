@@ -140,6 +140,7 @@ def test_rebinding_a_phone_suppresses_both_old_subscriptions_and_a_late_read(pla
     from agent_runtime.serve_methods import serve_rpc
     from agent_runtime.serve_methods.serve_rpc import caller_scope
     from agent_runtime.vocabulary import CALLER_DEVICE, RpcCaller
+    from tests.agent_runtime.asked_lanes import all_told
     from tests.agent_runtime.test_subscription_account_filter import _Connection
 
     chat = target(placed_agent["persona_instance_id"])
@@ -152,6 +153,7 @@ def test_rebinding_a_phone_suppresses_both_old_subscriptions_and_a_late_read(pla
         assert "result" in phone.call("runtime.lists.subscribe", {})
         assert "result" in phone.call(method + ".subscribe", chat)
         approval_raised(root, {})
+        all_told()
         assert {f["method"] for f in phone.frames if f["params"].get("change") != "created"} == {
             "runtime.lists.changed", method + ".changed"}
         phone.frames.clear()
@@ -161,6 +163,7 @@ def test_rebinding_a_phone_suppresses_both_old_subscriptions_and_a_late_read(pla
         serve_rpc.handle_request({"jsonrpc": "2.0", "id": 22, "method": method, "params": params}, context)
         bound = OTHER
         approval_raised(root, {})
+        all_told()
         assert not [f for f in phone.frames if f["params"].get("change") != "created"]
         assert queued[0]()["error"]["data"]["reason"] == "conversation_owner_changed"
         assert phone.call(method, _install(chat))["error"]["data"]["reason"] == "device_account_mismatch"

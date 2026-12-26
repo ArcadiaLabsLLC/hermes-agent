@@ -304,27 +304,22 @@ def harness_skills_sync(rid, params, context=None):
     return _operation(rid, params, context, "runtime.harness.skills.sync", _skills_sync)
 
 
-def flow_notice(facts, params, context):
-    """Recheck the read grant at delivery, including changes since subscription."""
+def flow_notice(facts, context, check):
+    """The right to one chart's notice, asked at delivery, and its frame."""
     from agent_runtime.agents import PersonaInstanceStore
-    from agent_runtime.flow_charts import read_flow_chart
+    from agent_runtime.flow_charts import FlowGraphStore, flow_chart_access, owner_instance_id_of
     from agent_runtime.serve_methods import authorize_call
-    from agent_runtime.serve_methods import caller_client_scope
-    from agent_runtime.chats import ConversationOwnerError
+    from agent_runtime.workspace_access import Access
 
     if not authorize_call(TIER_CONSOLE, context.caller, method="runtime.flow.get").ok:
-        return None
-    try:
-        reader = artifact_reader(params, context)
-        if caller_client_scope(params, context.caller) != reader.scope:
-            return None
-        chart = read_flow_chart(facts["graph_id"], store=PersonaInstanceStore(), reader=reader)
-    except ConversationOwnerError:
-        return None
-    if chart.get("found") and chart["owner_instance_id"] == facts["owner_instance_id"]:
-        return {"jsonrpc": "2.0", "method": "flow_graph.changed",
-                "params": {k: facts[k] for k in ("graph_id", "owner_instance_id", "revision")}}
-    return None
+        return Access.DENIED, None
+    stored = FlowGraphStore().get(facts["graph_id"])
+    answer = flow_chart_access(facts["graph_id"], check.reader, store=PersonaInstanceStore(), stored=stored, check=check)
+    if answer is Access.ALLOWED and (
+            stored is None or owner_instance_id_of(str(stored.get("graph_id"))) != facts["owner_instance_id"]):
+        answer = Access.MISSING
+    return answer, {"jsonrpc": "2.0", "method": "flow_graph.changed",
+                    "params": {k: facts[k] for k in ("graph_id", "owner_instance_id", "revision")}}
 
 
 def _flow_apply(params, *, context):

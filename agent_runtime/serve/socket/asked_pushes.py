@@ -1,14 +1,17 @@
-"""Pushes about a workspace to paired accounts: the account rule is asked again as each one is sent.
+"""Pushes to an account: its right is asked again as each one is sent, and never on the publisher's thread.
 
-A feed's publisher runs on the writer's thread, which may hold a store's lock, and the rule may ask the backend. So a
-paired caller's watch (:class:`AskedWatch`) only notes the push there, and its account's own lane asks and sends:
+A publisher runs on the writer's thread, which may hold a store's lock, or on the one thread that follows the event
+log; the account rule may ask the backend, which may take its whole time limit. So a watch whose right is asked
+(:class:`AskedWatch`) only notes the push there, and its account's own lane asks and sends:
 
 * one lane per account, in the order published, so an account that waits for the backend holds up no other;
-* what waited in a lane is one round: each realm's membership is asked once in it, whatever the number of watches.
+* what waited in a lane is one round: each realm's membership is asked once in it, whatever the number of watches;
+* past :data:`MOST_WAITING` a lane keeps the newest push of each subject.
 
-An account that may not read the workspace loses the watch. While the rule cannot be asked (``Access.unasked``) nothing
-is sent and the watch owes the push; it is told, as things are then, once any ask of this process is answered
-(``workspace_access.add_answer_listener``). This computer's own console is no paired caller: it has a plain watch.
+An account that may not read the workspace loses its watch of it. While the rule cannot be asked (``Access.unasked``)
+nothing is sent and the watch owes the push; it is told once any ask of this process is answered
+(``workspace_access.add_answer_listener``). This computer's own console waits for nobody: it has a plain watch, or,
+where it names its account, one told in place because its account reads everything here unasked.
 """
 
 from __future__ import annotations
@@ -19,14 +22,14 @@ import threading
 import time
 from collections import deque
 from collections.abc import Callable, Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any
 
 from agent_runtime.vocabulary import WorkspaceSubscriptions, register_process_state, start_serve_thread
 
 __layer__ = "lanes"
 
-__all__ = ["AskedFeed", "AskedWatch", "hear_answers"]
+__all__ = ["MOST_WAITING", "AskedFeed", "AskedWatch"]
 
 logger = logging.getLogger(__name__)
 
@@ -34,53 +37,87 @@ logger = logging.getLogger(__name__)
 _ASKED = "asked"
 #: How old an answer of a round may be when a push goes out on it; past it the rule is asked again.
 _FRESH_SECONDS = 1.0
+#: How many pushes wait in a lane before it keeps only the newest of each subject.
+MOST_WAITING = 300
 
 
 @dataclass(eq=False)
 class AskedWatch:
-    """One paired connection's watch of one workspace: a feed's ``Accepts`` that takes nothing at once."""
+    """One connection's watch, a feed's ``Accepts`` that takes nothing at once."""
 
     key: Any
+    #: What the feed keeps the watch under: a workspace, or the feed's one key for all.
     workspace_id: str
-    #: Whose lane it waits in: the account, or the connection when it has none.
+    #: Whose lane it waits in.
     account: str
-    #: Who asks, read afresh at each round; raises ``ConversationOwnerError`` once the pairing is no longer that account's.
+    #: Who asks, read afresh at each round; raises ``ConversationOwnerError`` once the watch may not go on.
     reader: Callable[[], Any]
-    #: subject -> the feed whose push of it could not be decided.
-    owed: dict[str, AskedFeed] = field(default_factory=dict)
+    #: ``(check, params) -> (Access, frame)``: the right to one push, with the frame when it is not the feed's own.
+    #: None: the right to read the watched workspace.
+    hears: Callable[[Any, dict[str, Any]], tuple[Any, dict[str, Any] | None]] | None = None
+    #: Whether a refusal ends the watch: it watches one workspace, not all its account reads.
+    ends: bool = True
+    #: Whether a push's facts concern this account at all; asks nobody.
+    wants: Callable[[Mapping[str, Any]], bool] | None = None
+    #: This computer's own console: told in place whenever that needs no answer from the backend.
+    console: bool = False
+    #: subject -> the push whose right could not be asked.
+    owed: dict[str, _Push] = field(default_factory=dict)
+
+    def __post_init__(self) -> None:
+        from agent_runtime.workspace_access import add_answer_listener
+
+        add_answer_listener(_the_rule_was_answered)
 
     def __call__(self, facts: Mapping[str, Any]) -> bool:
         asked = facts.get(_ASKED)
-        if asked is not None:
+        if asked is not None and (self.wants is None or self.wants(facts)):
             asked.append(self)
         return False
 
 
 @dataclass(frozen=True)
 class AskedFeed:
-    """One notification's feeds (a connection may watch in any of them), and how a subject's push reads now."""
+    """One notification's feeds (a connection may watch in any of them), published into as one."""
 
     feeds: tuple[WorkspaceSubscriptions, ...]
-    #: subject -> the params to send now, or None when there is nothing to tell any more.
-    now: Callable[[str], dict[str, Any] | None]
+    #: What a push is about: a newer one about the same thing says all an older one did.
+    subject: Callable[[dict[str, Any]], str]
+    #: subject -> its push as things are now (None: nothing to tell any more), for one that was owed; without it an
+    #: owed push is sent as it was, which is enough where it only names what to read again.
+    now: Callable[[str], dict[str, Any] | None] | None = None
 
     def __post_init__(self) -> None:
         _FEEDS.append(self)
 
-    def publish(self, workspace_id: str, subject: str, params: dict[str, Any]) -> int:
-        """Tell the plain watches at once, and the paired ones through their lanes; how many were told at once."""
+    def has_subscribers(self) -> bool:
+        return any(feed.has_subscribers() for feed in self.feeds)
+
+    def watching(self, workspace_id: str) -> bool:
+        return any(feed.watching(workspace_id) for feed in self.feeds)
+
+    def publish(self, workspace_id: str, params: dict[str, Any], facts: Mapping[str, Any] | None = None) -> int:
+        """Tell the plain watches and the console at once, the others through their lanes; how many plain ones were
+        told."""
 
         asked: list[AskedWatch] = []
-        told = sum(feed.publish(workspace_id, params, {_ASKED: asked}) for feed in self.feeds)
-        _enqueue([_Push(self, watch, subject, params) for watch in asked])
+        told = sum(feed.publish(workspace_id, params, {**(facts or {}), _ASKED: asked}) for feed in self.feeds)
+        subject = self.subject(params) if asked else ""
+        waiting = []
+        # The console first: a lane's thread that starts must not come before it.
+        for watch in sorted(asked, key=lambda watch: not watch.console):
+            push = _Push(self, watch, subject, params)
+            if not (watch.console and _tell_in_place(push)):
+                waiting.append(push)
+        _enqueue(waiting)
         return told
 
     def watches(self) -> list[AskedWatch]:
         return [watch for feed in self.feeds for watch in feed.filters() if isinstance(watch, AskedWatch)]
 
-    def send(self, watch: AskedWatch, params: dict[str, Any]) -> None:
+    def send(self, watch: AskedWatch, frame: dict[str, Any] | None, params: dict[str, Any]) -> None:
         for feed in self.feeds:
-            feed.send(watch.key, watch.workspace_id, watch, params)
+            feed.send(watch.key, watch.workspace_id, watch, frame or feed.frame(params))
 
     def drop(self, watch: AskedWatch) -> None:
         for feed in self.feeds:
@@ -92,14 +129,38 @@ class _Push:
     feed: AskedFeed
     watch: AskedWatch
     subject: str
-    #: None: an owed one, read as it is when it is sent.
+    #: None: read as it is when it is sent.
     params: dict[str, Any] | None
+
+
+class _Lane:
+    def __init__(self) -> None:
+        self.waiting: deque[_Push] = deque()
+        self._keep_newest_at = MOST_WAITING
+
+    def add(self, push: _Push) -> None:
+        last = next((other for other in reversed(self.waiting)
+                     if other.watch is push.watch and other.subject == push.subject), None)
+        # The same thing still waiting says it already.
+        if last is not None and last.params == push.params:
+            return
+        self.waiting.append(push)
+        if len(self.waiting) > self._keep_newest_at:
+            newest = {(id(other.watch), other.subject): other for other in self.waiting}
+            # MUTATION: keep them all and test_asked_pushes' busy agent fills the lane.
+            self.waiting = deque(other for other in self.waiting if newest[id(other.watch), other.subject] is other)
+            self._keep_newest_at = max(MOST_WAITING, 2 * len(self.waiting))
+
+    def take(self) -> list[_Push]:
+        taken, self.waiting = list(self.waiting), deque()
+        self._keep_newest_at = MOST_WAITING
+        return taken
 
 
 _FEEDS: list[AskedFeed] = []
 _lock = threading.Lock()
-#: account -> what waits in its lane; a lane that is here has a thread.
-_lanes: dict[str, deque[_Push]] = {}
+#: account -> its lane; one that is here has a thread.
+_lanes: dict[str, _Lane] = {}
 _someone_is_owed = False
 
 
@@ -108,15 +169,10 @@ def _enqueue(pushes: list[_Push]) -> None:
     with _lock:
         for push in pushes:
             account = push.watch.account
-            lane = _lanes.get(account)
-            if lane is None:
-                lane = _lanes[account] = deque()
+            if account not in _lanes:
+                _lanes[account] = _Lane()
                 new.append(account)
-            last = next((other for other in reversed(lane)
-                         if other.watch is push.watch and other.subject == push.subject), None)
-            # The same thing still waiting says it already.
-            if last is None or last.params != push.params:
-                lane.append(push)
+            _lanes[account].add(push)
     for account in new:
         start_serve_thread(contextvars.copy_context().run, args=(_work_lane, account), name="asked-pushes")
 
@@ -125,25 +181,45 @@ def _work_lane(account: str) -> None:
     while True:
         with _lock:
             lane = _lanes.get(account)
-            if not lane:
+            round_ = lane.take() if lane is not None else []
+            if not round_:
                 _lanes.pop(account, None)
                 return
-            round_ = list(lane)
-            lane.clear()
         checks: dict[Any, tuple[Any, float]] = {}
         for push in round_:
-            try:
-                _ask_and_tell(push, checks)
-            except Exception:  # health: allow BLE001 -- one push's fault must not end the account's others
-                # Not owed: two accounts' failing pushes would wake each other for ever.
-                logger.warning("a push could not be told", exc_info=True)
+            _ask_and_tell_safely(push, checks)
+
+
+def _tell_in_place(push: _Push) -> bool:
+    """Whether the console was answered here: its reader needs no backend to read anything of this computer's."""
+
+    from agent_runtime.chats import ConversationOwnerError
+
+    try:
+        reader = push.watch.reader()
+    except ConversationOwnerError:
+        push.feed.drop(push.watch)
+        return True
+    # MUTATION: answer True for any reader and test_asked_pushes' console waits for the backend on this thread.
+    if not (reader.unbounded or reader.own):
+        return False
+    _ask_and_tell_safely(push, {})
+    return True
+
+
+def _ask_and_tell_safely(push: _Push, checks: dict[Any, tuple[Any, float]]) -> None:
+    try:
+        _ask_and_tell(push, checks)
+    except Exception:  # health: allow BLE001 -- one push's fault must not end the others, nor the write it reports
+        # Not owed: two accounts' failing pushes would wake each other for ever.
+        logger.warning("a push could not be told", exc_info=True)
 
 
 def _ask_and_tell(push: _Push, checks: dict[Any, tuple[Any, float]]) -> None:
     from agent_runtime.chats import ConversationOwnerError
     from agent_runtime.workspace_access import Access, AccessCheck
 
-    watch = push.watch
+    watch, params = push.watch, push.params
     try:
         reader = watch.reader()
     except ConversationOwnerError:
@@ -153,23 +229,28 @@ def _ask_and_tell(push: _Push, checks: dict[Any, tuple[Any, float]]) -> None:
         # What could not be asked stays so for the round: each such ask may wait for the backend's time limit.
         check, since = check.again(), time.monotonic()
     checks[reader] = check, since
-    answer = check.workspace(watch.workspace_id)
+    if watch.hears is None:
+        answer, frame = check.workspace(watch.workspace_id), None
+    else:
+        answer, frame = watch.hears(check, params)
     if answer is Access.ALLOWED:
-        params = push.feed.now(push.subject) if push.params is None else push.params
         watch.owed.pop(push.subject, None)
-        if params is not None and params["workspace_id"] == watch.workspace_id:
-            push.feed.send(watch, params)
+        if params is None:
+            params = push.feed.now(push.subject)
+            if params is None or params["workspace_id"] != watch.workspace_id:
+                return
+        push.feed.send(watch, frame, params)
     elif answer.unasked:
         # MUTATION: return here and test_asked_pushes' phone keeps the old map when the backend is back.
         _owe(push)
-    elif answer is not Access.MISSING:
+    elif answer is not Access.MISSING and watch.ends:
         # MUTATION: send here and test_asked_pushes' stranger hears another account's agent.
         push.feed.drop(watch)
 
 
 def _owe(push: _Push) -> None:
     global _someone_is_owed
-    push.watch.owed[push.subject] = push.feed
+    push.watch.owed[push.subject] = push
     _someone_is_owed = True
 
 
@@ -183,9 +264,9 @@ def _the_rule_was_answered() -> None:
     owed = []
     for feed in _FEEDS:
         for watch in feed.watches():
-            for subject, owing in list(watch.owed.items()):
-                if owing is feed and watch.owed.pop(subject, None):
-                    owed.append(_Push(feed, watch, subject, None))
+            for subject, push in list(watch.owed.items()):
+                if push.feed is feed and watch.owed.pop(subject, None):
+                    owed.append(push if feed.now is None else replace(push, params=None))
     _enqueue(owed)
 
 
@@ -197,11 +278,3 @@ def _forget_lanes() -> None:
 
 
 register_process_state(__name__, _forget_lanes, holds=("_lanes", "_someone_is_owed"))
-
-
-def hear_answers() -> None:
-    """Tell what is owed once the rule is answered. Kept once; called where a paired caller subscribes."""
-
-    from agent_runtime.workspace_access import add_answer_listener
-
-    add_answer_listener(_the_rule_was_answered)

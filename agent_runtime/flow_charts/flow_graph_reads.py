@@ -32,15 +32,15 @@ def _stored_charts(store: FlowGraphStore) -> list[dict[str, Any]]:
     return [stored for graph_id in store.list_ids() if (stored := store.get(graph_id)) is not None]
 
 
-def flow_chart_access(graph_id: str, reader=None, *, store, stored: Any = False) -> Access:
+def flow_chart_access(graph_id: str, reader=None, *, store, stored: Any = False, check=None) -> Access:
     """The rule's answer for reading one chart: over its owner and every agent its nodes bind (``stored``: the
     chart as already read, ``None`` when none is stored; omitted, it is read). ``store`` is the agents' instance
-    store the caller hands in, as every read here takes it."""
+    store the caller hands in, as every read here takes it. ``check``: the reader's check already begun."""
 
     if stored is False:
         stored = FlowGraphStore().get(graph_id)
     owner = owner_instance_id_of(stored["graph_id"] if stored else graph_id)
-    return chart_access(reader, {owner} | bound_agent_ids_of_stored(stored), store=store)
+    return chart_access(reader, {owner} | bound_agent_ids_of_stored(stored), store=store, check=check)
 
 
 def read_flow_chart(graph_id: str, *, store, reader=None) -> dict[str, Any]:

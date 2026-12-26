@@ -101,7 +101,8 @@ def test_a_device_hears_no_notice_of_another_accounts_chat_or_monitor(connection
     def monitors(who: str) -> list[str | None]:
         return [notice["monitor_id"] for notice in connections[who].heard(LENS_CHANGED_METHOD)]
 
-    connections["operator"].wait_for_chat(untagged)
+    for connection in connections.values():
+        connection.wait_for_chat(untagged)
     assert chats("a") == [owned, untagged]
     assert chats("operator") == [owned, untagged]
     assert chats("b") == [untagged]
