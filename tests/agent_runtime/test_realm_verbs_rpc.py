@@ -136,7 +136,8 @@ def test_status_and_adopt_parse_the_inline_credential_and_never_echo_it(monkeypa
     assert SECRET not in json.dumps([bad, adopt])
 
 
-def test_destructive_verbs_refuse_without_yes_and_run_nothing(monkeypatch):
+def test_destructive_verbs_refuse_without_yes_and_run_nothing(monkeypatch, capsys):
+    """The calls and the commands alike. MUTATION: leave ``require_yes`` out of a command and it runs here."""
     def never(*args, **kwargs):
         raise AssertionError("ran without confirmation")
 
@@ -147,6 +148,9 @@ def test_destructive_verbs_refuse_without_yes_and_run_nothing(monkeypatch):
                          ("runtime.realm.sync.resolve", {"realm_id": "r", "key": "k", "take": "remote"})):
         error = _rpc(name, params)["error"]
         assert error["code"] == ERR_INVALID_PARAMS and error["data"]["reason"] == "confirmation_required", name
+        code, printed = _argv_envelope(getattr(realm_commands, "_cmd_" + name.removeprefix("runtime.").replace(".", "_")),
+                                       capsys, realm_id="r", yes=False, dry_run=False)
+        assert (code, printed["error"]["code"]) == (8, "confirmation_required"), name
 
 
 def test_a_selection_with_two_modes_is_refused():
