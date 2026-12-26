@@ -133,13 +133,13 @@ def _work_lane(account: str) -> None:
         checks: dict[Any, tuple[Any, float]] = {}
         for push in round_:
             try:
-                _settle(push, checks)
+                _ask_and_tell(push, checks)
             except Exception:  # health: allow BLE001 -- one push's fault must not end the account's others
                 # Not owed: two accounts' failing pushes would wake each other for ever.
                 logger.warning("a push could not be told", exc_info=True)
 
 
-def _settle(push: _Push, checks: dict[Any, tuple[Any, float]]) -> None:
+def _ask_and_tell(push: _Push, checks: dict[Any, tuple[Any, float]]) -> None:
     from agent_runtime.chats import ConversationOwnerError
     from agent_runtime.workspace_access import Access, AccessCheck
 
@@ -189,14 +189,14 @@ def _the_rule_was_answered() -> None:
     _enqueue(owed)
 
 
-def _reset() -> None:
+def _forget_lanes() -> None:
     global _someone_is_owed
     with _lock:
         _lanes.clear()
     _someone_is_owed = False
 
 
-register_process_state(__name__, _reset, holds=("_lanes", "_someone_is_owed"))
+register_process_state(__name__, _forget_lanes, holds=("_lanes", "_someone_is_owed"))
 
 
 def hear_answers() -> None:
