@@ -370,6 +370,12 @@ def authenticate_hello(store_root: Any, message: dict[str, Any], nonce: str, por
         # credentials in it is exactly where a downgrade lives, and the
         # server must not get to pick which one it liked.
         return _bad_proof()
+    from agent_runtime.agents import account_said_to_be_out
+
+    # A code is spent by its proof, so it is not tried while the account is not signed in here; nor is that said to a
+    # caller who has proved nothing.
+    if kind in (CredentialKind.PAIRING_CODE, CredentialKind.PEER_CODE) and account_said_to_be_out():
+        return _bad_proof()
     return CREDENTIAL_KINDS[kind](store_root, message, nonce, port)
 
 

@@ -18,6 +18,7 @@ from agent_runtime.serve.socket.serve_socket.vocabulary import (
     AUTH_FAILURE_REJECT_REASONS,
     HELLO_PROOF_ALGORITHM,
     NONCE_BYTES,
+    REJECT_ACCOUNT_SIGNED_OUT,
     REJECT_BAD_PROOF,
     REJECT_HELLO_MALFORMED,
     REJECT_HELLO_REQUIRED,
@@ -276,6 +277,12 @@ def authenticate_hello(
             return HelloAuthOutcome(ok=False, reject_reason=REJECT_BAD_PROOF)
         if not isinstance(outcome, HelloAuthOutcome):  # pragma: no cover
             return HelloAuthOutcome(ok=False, reject_reason=REJECT_BAD_PROOF)
+        from agent_runtime.agents import account_said_to_be_out
+
+        # Every paired caller of every lane proves itself here; this computer's own window has the token below.
+        # MUTATION: skip this and test_a_paired_device_comes_in_while_the_account_is_signed_in is greeted.
+        if outcome.ok and account_said_to_be_out():
+            return HelloAuthOutcome(ok=False, reject_reason=REJECT_ACCOUNT_SIGNED_OUT)
         return outcome
     try:
         token = server._token_provider()

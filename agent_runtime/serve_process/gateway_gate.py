@@ -431,8 +431,12 @@ class DeviceGate:
     # -- the pairing --------------------------------------------------------
 
     def _check_standing(self) -> None:
+        from agent_runtime.agents import account_said_to_be_out
         from agent_runtime.devices import REASON_ACCESS_OFF, gateway_access_allowed
 
+        # MUTATION: skip this and test_a_chat_link_ends_with_the_sign_in hears the owner's next word.
+        if account_said_to_be_out():
+            raise GateClosed("account_signed_out")
         # MUTATION: keep the first answer and the unpaired device of test_unpairing_access_off_and_a_gone_owner_each_end
         # _a_live_link stays connected.
         if self._standing() != self.scope:

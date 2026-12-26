@@ -102,6 +102,8 @@ class ChatPrincipal:
     computer_grant_current: Callable[[], bool] | None = None
     #: Asks whether a paired device's or install's own row still stands; None for a caller with none.
     row_current: Callable[[], bool] | None = None
+    #: Asks whether a paired caller's account is still signed in to Eternia on this computer; None for one of its own.
+    account_current: Callable[[], bool] | None = None
     peer_session_id: str | None = None
     operator: bool = False
     #: Asks whether the caller is proven on this namespace's own account (``devices.on_own_account``), when a reader
@@ -113,6 +115,8 @@ class ChatPrincipal:
         return self.proves_own is not None and self.proves_own()
 
     def require_live(self) -> None:
+        if self.account_current is not None and not self.account_current():
+            raise ConversationOwnerError("account_signed_out")
         if self.computer_grant_current is not None and not self.computer_grant_current():
             raise ConversationOwnerError("device_account_unbound")
         if self.row_current is not None and not self.row_current():

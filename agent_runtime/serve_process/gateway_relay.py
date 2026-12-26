@@ -2,7 +2,7 @@
 computer's the phone granted, to the owner in the phone's own process.
 
 ``{"gw": <JSON-RPC frame>}`` goes both ways; ``{"gw_end": reason}`` says the link ended (``owner_gone``,
-``access_off``, ``unpaired``, ``gateway_unavailable``). One relay per connection: the first ``gw`` line starts the
+``access_off``, ``unpaired``, ``account_signed_out``, ``gateway_unavailable``). One relay per connection: the first ``gw`` line starts the
 owner if none runs and dials it for the device's account, and the relay ends with either side. Nothing is kept or
 retried: the next ``gw`` line opens a new one. What passes is ``gateway_gate``'s to say.
 """
@@ -101,8 +101,8 @@ class GatewayRelay:
             self._owner.close()
         if reason is not None:
             self._sink.emit({"gw_end": reason})
-        if reason == "unpaired":
-            self.connection.close("unpaired")
+        if reason in ("unpaired", "account_signed_out"):
+            self.connection.close(reason)
 
     def _ask(self) -> None:
         from agent_runtime.serve import SessionOwnerUnavailable, dial_session_owner

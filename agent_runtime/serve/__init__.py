@@ -108,6 +108,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "register_serve_instance": "agent_runtime.serve.registry.instance_row",
     "reject": "agent_runtime.serve.socket.serve_socket.handshake",
     "REJECT_BAD_PROOF": "agent_runtime.serve.socket.serve_socket.vocabulary",
+    "REJECT_ACCOUNT_SIGNED_OUT": "agent_runtime.serve.socket.serve_socket.vocabulary",
     "REJECT_DEVICE_ACCOUNT_UNBOUND": "agent_runtime.serve.socket.serve_socket.vocabulary",
     "REJECT_DRAINING": "agent_runtime.serve.socket.serve_socket.vocabulary",
     "REJECT_EXTERNAL_ACCESS_OFF": "agent_runtime.serve.socket.serve_socket.vocabulary",

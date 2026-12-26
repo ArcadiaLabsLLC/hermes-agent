@@ -4,7 +4,8 @@ A publisher runs on the writer's thread, which may hold a store's lock, or on th
 log; the account rule may ask the backend, which may take its whole time limit. So a watch whose right is asked
 (:class:`AskedWatch`) only notes the push there, and its account's own lane asks and sends:
 
-* one lane per account, in the order published, so an account that waits for the backend holds up no other;
+* one lane per account, in the order published, so an account that waits for the backend holds up no other (and one
+  more for what needs no backend, where a feed has such pushes);
 * what waited in a lane is one round: each realm's membership is asked once in it, whatever the number of watches;
 * past :data:`MOST_WAITING` a lane keeps the newest push of each subject.
 
@@ -61,6 +62,8 @@ class AskedWatch:
     wants: Callable[[Mapping[str, Any]], bool] | None = None
     #: This computer's own console: told in place whenever that needs no answer from the backend.
     console: bool = False
+    #: Whether a push's right never needs the backend. Such pushes have a lane of their own, past an ask that hangs.
+    here: Callable[[dict[str, Any]], bool] | None = None
     #: subject -> the push whose right could not be asked.
     owed: dict[str, _Push] = field(default_factory=dict)
 
@@ -132,6 +135,11 @@ class _Push:
     #: None: read as it is when it is sent.
     params: dict[str, Any] | None
 
+    @property
+    def lane(self) -> tuple[str, bool]:
+        here = self.watch.here
+        return self.watch.account, here is not None and self.params is not None and here(self.params)
+
 
 class _Lane:
     def __init__(self) -> None:
@@ -159,8 +167,8 @@ class _Lane:
 
 _FEEDS: list[AskedFeed] = []
 _lock = threading.Lock()
-#: account -> its lane; one that is here has a thread.
-_lanes: dict[str, _Lane] = {}
+#: ``(account, whether its pushes need no backend)`` -> the lane; one that is here has a thread.
+_lanes: dict[tuple[str, bool], _Lane] = {}
 _someone_is_owed = False
 
 
@@ -168,22 +176,21 @@ def _enqueue(pushes: list[_Push]) -> None:
     new = []
     with _lock:
         for push in pushes:
-            account = push.watch.account
-            if account not in _lanes:
-                _lanes[account] = _Lane()
-                new.append(account)
-            _lanes[account].add(push)
-    for account in new:
-        start_serve_thread(contextvars.copy_context().run, args=(_work_lane, account), name="asked-pushes")
+            if push.lane not in _lanes:
+                _lanes[push.lane] = _Lane()
+                new.append(push.lane)
+            _lanes[push.lane].add(push)
+    for key in new:
+        start_serve_thread(contextvars.copy_context().run, args=(_work_lane, key), name="asked-pushes")
 
 
-def _work_lane(account: str) -> None:
+def _work_lane(key: tuple[str, bool]) -> None:
     while True:
         with _lock:
-            lane = _lanes.get(account)
+            lane = _lanes.get(key)
             round_ = lane.take() if lane is not None else []
             if not round_:
-                _lanes.pop(account, None)
+                _lanes.pop(key, None)
                 return
         checks: dict[Any, tuple[Any, float]] = {}
         for push in round_:

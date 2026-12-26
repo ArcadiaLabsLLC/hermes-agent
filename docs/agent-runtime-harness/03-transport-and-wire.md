@@ -89,8 +89,8 @@ A gateway hello carries exactly one credential. A frame that names two is refuse
 A refusal is one frame with a `reason` from `serve/socket/serve_socket/vocabulary.py`, then the connection
 closes: `hello_required`, `hello_malformed`, `hello_too_long`, `hello_timeout`, `bad_proof`,
 `too_many_connections`, `too_many_pending`, `rate_limited`, `handshake_throttled`, `draining`,
-`tls_handshake_failed`, `external_access_off`, `device_account_unbound`, `reverse_lane_refused`,
-`reverse_lane_absent`.
+`tls_handshake_failed`, `external_access_off`, `device_account_unbound`, `account_signed_out`,
+`reverse_lane_refused`, `reverse_lane_absent`.
 
 | Limit | Value |
 | --- | --- |

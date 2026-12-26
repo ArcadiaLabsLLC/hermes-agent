@@ -50,6 +50,7 @@ __all__ = [
     "OWNER_STATE_PID_MISSING",
     "OWNER_STATE_SELF",
     "OWNER_STATE_UNREADABLE",
+    "REJECT_ACCOUNT_SIGNED_OUT",
     "REJECT_BAD_PROOF",
     "REJECT_DEVICE_ACCOUNT_UNBOUND",
     "REJECT_DRAINING",
@@ -198,6 +199,11 @@ class RejectReason(StrEnum):
     #: account. Every call it could send is refused the same reason (the serve dispatcher).
     DEVICE_ACCOUNT_UNBOUND = "device_account_unbound"
 
+    #: A paired caller whose proof VERIFIED, while its account is not signed in to Eternia on this computer. Its pairing
+    #: stands: it comes in again by itself once the account is back. Not an auth failure, and said only to a holder of
+    #: the credential. A line that is open then closes with the same word.
+    ACCOUNT_SIGNED_OUT = "account_signed_out"
+
     #: A hello that asked for a call (``pair_call`` / ``call_attach``, ``agent_runtime.peer_calls``) from a caller
     #: or door that may not have one: a call asked off the gateway or by anything but a paired device, an attach
     #: asked by anything but this machine's owner on the loopback lane, or both at once.
@@ -222,6 +228,7 @@ REJECT_BAD_PROOF = RejectReason.BAD_PROOF
 REJECT_TLS_HANDSHAKE_FAILED = RejectReason.TLS_HANDSHAKE_FAILED
 REJECT_EXTERNAL_ACCESS_OFF = RejectReason.EXTERNAL_ACCESS_OFF
 REJECT_DEVICE_ACCOUNT_UNBOUND = RejectReason.DEVICE_ACCOUNT_UNBOUND
+REJECT_ACCOUNT_SIGNED_OUT = RejectReason.ACCOUNT_SIGNED_OUT
 REJECT_REVERSE_LANE_REFUSED = RejectReason.REVERSE_LANE_REFUSED
 REJECT_REVERSE_LANE_ABSENT = RejectReason.REVERSE_LANE_ABSENT
 

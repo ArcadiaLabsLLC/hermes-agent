@@ -175,6 +175,25 @@ def test_a_list_notice_that_could_not_be_asked_is_told_once_the_backend_answers(
     assert [frame["params"]["workspace_ids"] for frame in member] == [[TEAM]]
 
 
+def test_a_notice_that_needs_no_backend_passes_an_ask_that_hangs(world, monkeypatch):  # noqa: F811
+    member, asked, answer = [], threading.Event(), threading.Event()
+    assert "result" in call(MEMBER, LISTS, emit=member.append)
+
+    def slow(method, url, **kw):
+        asked.set()
+        assert answer.wait(5)
+        return 200, {"allowed": True}
+
+    monkeypatch.setattr(realm_membership, "_request_json", slow)
+    _agents_moved()
+    assert asked.wait(5)
+    list_changes.publish_chat_change("personainst_dev_1", "chat", "created", None)
+    wait_until(lambda: member, timeout=3)
+    answer.set()
+    all_told()
+    assert [frame["params"]["kind"] for frame in member] == ["chats", "agents"]
+
+
 def test_a_busy_agent_does_not_fill_the_lane_of_an_account_that_waits(world, heard, monkeypatch):
     _give_to_the_realm(world["realm"], WORKSPACE)
     asked, answer = threading.Event(), threading.Event()
@@ -191,7 +210,7 @@ def test_a_busy_agent_does_not_fill_the_lane_of_an_account_that_waits(world, hea
     _say(monkeypatch, "another agent", working="once")
     for turn in range(1, last + 1):
         _say(monkeypatch, world["local"], working=turn)
-    assert len(asked_pushes._lanes[MEMBER].waiting) <= asked_pushes.MOST_WAITING + 1
+    assert len(asked_pushes._lanes[MEMBER, False].waiting) <= asked_pushes.MOST_WAITING + 1
     answer.set()
     all_told()
     # The order holds, what is skipped is older, and the quiet agent's one push is not lost among them.

@@ -9,7 +9,7 @@ name and its key are a contract between two repositories, and THIS module owns b
 
 Contract: Eternia writes ``<namespace root>/account_profile.json`` as ``{"display_name": "<name>"}`` while an
 account's namespace is active, and at sign-out or another account's sign-in as ``{"signed_in": false}``
-(:func:`account_signed_out`). The runtime only reads it, at turn time: the first line of the name,
+(:func:`account_signed_out`, :func:`account_said_to_be_out`). The runtime only reads it, the name at turn time: the first line of the name,
 trimmed and capped, else :data:`FALLBACK_NAME` (missing, empty, unreadable or malformed file, or no namespace at
 all — the base root belongs to no account).
 
@@ -29,6 +29,8 @@ import time
 from collections.abc import Mapping
 from pathlib import Path
 
+from agent_runtime.vocabulary import register_process_state
+
 __layer__ = "models"
 __all__ = [
     "ACCOUNT_PROFILE_FILENAME",
@@ -39,6 +41,7 @@ __all__ = [
     "USER_PLACEHOLDER",
     "account_display_name",
     "account_profile_path",
+    "account_said_to_be_out",
     "account_signed_out",
     "fill_user",
 ]
@@ -111,6 +114,40 @@ def account_signed_out(env: Mapping[str, str] | None = None) -> bool:
                 return True
             time.sleep(wait)
     return not isinstance(record, dict) or record.get(SIGNED_IN_KEY, True) is not True
+
+
+#: File -> the stamp it was last read under, and whether it said that the account is out.
+_SAID: dict[str, tuple[tuple[int, int, int], bool]] = {}
+
+register_process_state(__name__, _SAID.clear, holds=("_SAID",))
+
+
+def account_said_to_be_out(env: Mapping[str, str] | None = None) -> bool:
+    """Whether Eternia said that this account is out: what a paired caller is asked at each call and each push, so it
+    costs one ``stat`` and the file is read again only when it changed.
+
+    Unlike :func:`account_signed_out`, which stops an agent at any doubt, this is True on the plain word alone. A file
+    that is there and cannot be read leaves what it said last, or every write of it would throw all devices out."""
+
+    path = account_profile_path(env)
+    if path is None:
+        return False
+    held = _SAID.get(str(path))
+    try:
+        stat = path.stat()
+        stamp = (stat.st_mtime_ns, stat.st_size, stat.st_ino)
+        if held is not None and held[0] == stamp:
+            return held[1]
+        # The stamp is older than the read, so a write in between is read again at the next ask.
+        record = json.loads(path.read_text(encoding="utf-8-sig"))
+    except FileNotFoundError:
+        return False
+    except (OSError, ValueError):
+        # MUTATION: answer True, or False, and test_only_a_file_that_says_so_signs_the_devices_out reddens.
+        return held is not None and held[1]
+    out = isinstance(record, dict) and record.get(SIGNED_IN_KEY) is False
+    _SAID[str(path)] = (stamp, out)
+    return out
 
 
 def fill_user(text: str | None, env: Mapping[str, str] | None = None) -> str | None:

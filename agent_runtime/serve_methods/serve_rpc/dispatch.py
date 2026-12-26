@@ -213,11 +213,16 @@ def _authenticated_request(context: RpcContext, name: str, params: dict) -> tupl
         scope = caller_client_scope(params, caller)
         return replace(context, principal=ChatPrincipal(
             client_scope=scope, operator=True, proves_own=partial(on_own_account, caller, scope))), params
+    if kind not in (CALLER_PEER, CALLER_COMPUTER, CALLER_DEVICE):
+        return context, params
+    signed_in = partial(_account_is_here, context.disconnect)
+    if not signed_in():
+        raise ConversationOwnerError("account_signed_out")
     if kind == CALLER_PEER:
         paired = partial(caller_scope.peer_is_paired, caller.peer_install_id)
         if not caller.peer_install_id or not paired():
             raise ConversationOwnerError("peer_install_unknown")
-        principal = ChatPrincipal(peer_install_id=caller.peer_install_id, row_current=paired)
+        principal = ChatPrincipal(peer_install_id=caller.peer_install_id, row_current=paired, account_current=signed_in)
         return _delivered_while(replace(context, principal=principal), paired), params
     if kind == CALLER_COMPUTER:
         binding = context.computer_binding
@@ -226,9 +231,9 @@ def _authenticated_request(context: RpcContext, name: str, params: dict) -> tupl
         bound = binding.scope_for(caller.computer_id, caller.computer_grant)
         scope = checked_client_scope(params, bound, device=True)
         context = _delivered_while(context, binding.current)
-        principal = ChatPrincipal(client_scope=scope, computer_grant_current=binding.current,
+        principal = ChatPrincipal(client_scope=scope, computer_grant_current=binding.current, account_current=signed_in,
                                   proves_own=partial(on_own_account, caller, scope, grant_current=binding.current))
-    elif kind == CALLER_DEVICE:
+    else:
         scope = caller_client_scope(params, caller)
 
         def paired() -> bool:
@@ -236,19 +241,32 @@ def _authenticated_request(context: RpcContext, name: str, params: dict) -> tupl
 
         # MUTATION: leave the emit as it was and test_a_notice_waits_for_nobody_unpaired hears the list change.
         context = _delivered_while(context, paired)
-        principal = ChatPrincipal(client_scope=scope, row_current=paired,
+        principal = ChatPrincipal(client_scope=scope, row_current=paired, account_current=signed_in,
                                   proves_own=partial(on_own_account, caller, scope))
-    else:
-        return context, params
     # Existing verbs which declare client_scope receive the checked projection too.
     if scope is not None and _hears_client_scope(name):
         params = {**params, "client_scope": scope}
     return replace(context, principal=principal), params
 
 
+def _account_is_here(disconnect: Callable[[str], None] | None) -> bool:
+    """Whether a paired caller is served now: while its account is signed in to Eternia on this computer. Its line closes
+    when not, and it comes in again by itself, still paired, once the account is back. This computer's own window is
+    never asked."""
+
+    from agent_runtime.agents import account_said_to_be_out
+
+    # MUTATION: answer True and test_a_paired_line_hears_a_notice_while_the_account_is_signed_in's device hears it.
+    if not account_said_to_be_out():
+        return True
+    if disconnect is not None:
+        disconnect("account_signed_out")
+    return False
+
+
 def _delivered_while(context: RpcContext, current: Callable[[], bool]) -> RpcContext:
-    """*context* whose frames, replies and later notices alike, go out only while the caller's credential stands, a
-    person's words in them as another device reads them."""
+    """*context* whose frames, replies and later notices alike, go out only while the caller's account is signed in here
+    and its credential stands, a person's words in them as another device reads them."""
 
     from agent_runtime.chat_media import outward_answer
 
@@ -257,7 +275,7 @@ def _delivered_while(context: RpcContext, current: Callable[[], bool]) -> RpcCon
         return context
 
     def deliver(frame: dict) -> None:
-        if current():
+        if _account_is_here(context.disconnect) and current():
             emit(outward_answer(frame))
 
     return replace(context, emit=deliver)

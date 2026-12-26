@@ -24,7 +24,8 @@ import sys
 from types import MappingProxyType
 from typing import Any, Callable, Final, Mapping
 
-from agent_runtime.serve import parse_request_line
+from agent_runtime.agents import account_said_to_be_out
+from agent_runtime.serve import REJECT_ACCOUNT_SIGNED_OUT, parse_request_line
 from agent_runtime.serve_process.constants import HELLO_OP, OPS
 from agent_runtime.serve_process.drain_ops import DrainOps
 from agent_runtime.serve_process.handshake import HandshakeOps
@@ -88,6 +89,10 @@ class MessageHandling(HandshakeOps, DrainOps, RequestDispatch):
         listener = getattr(self, "gateway_listener", None)
         if listener and _is_gateway(connection) and listener.access_unconfirmed:
             connection.close("access_unconfirmed")
+            return None
+        if _is_gateway(connection) and account_said_to_be_out():
+            # Every kind of frame, the chat link's too; the hello says why when it comes again.
+            connection.close(REJECT_ACCOUNT_SIGNED_OUT)
             return None
         op = message.get("op")
         handler = OP_HANDLERS.get(op) if isinstance(op, str) else None

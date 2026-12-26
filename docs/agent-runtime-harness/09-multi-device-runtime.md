@@ -89,8 +89,10 @@ The network listener answers four hellos, one credential each; a hello naming tw
 peer proof. The check runs in address order: the hello must name the machine id its row was bound to, then
 this serve's namespace, and only then is the proof read (`devices/hello_address.py`). A dialer checks the
 answer the same way. A row with no machine id is refused, and every credential failure reads `bad_proof` on
-the wire. Two reasons are told apart, only to a holder of the credential: `device_account_unbound` (pair
-again) and `external_access_off` (a bot while its switch is off). The proofs are
+the wire. Three reasons are told apart, only to a holder of the credential: `device_account_unbound` (pair
+again), `external_access_off` (a bot while its switch is off) and `account_signed_out` (the account is not signed
+in to Eternia on this computer: an open line closes with it, and the device comes in again, still paired, once
+it is). The proofs are
 [03](03-transport-and-wire.md)'s.
 
 What each caller may call (`serve_methods/authorization/`):

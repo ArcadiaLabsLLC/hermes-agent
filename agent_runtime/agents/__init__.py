@@ -136,6 +136,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "chat_session_owner_persona": "agent_runtime.agents.identity.persona_assignments.lookups",
     "DISPLAY_NAME_KEY": "agent_runtime.agents.identity.account_name",
     "SIGNED_IN_KEY": "agent_runtime.agents.identity.account_name",
+    "account_said_to_be_out": "agent_runtime.agents.identity.account_name",
     "account_signed_out": "agent_runtime.agents.identity.account_name",
     "ensure_persisted_personas": "agent_runtime.agents.identity.roster",
     "ERR_CONFLICT": "agent_runtime.agents.create.agent_create.outcome",

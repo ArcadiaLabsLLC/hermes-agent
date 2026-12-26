@@ -59,7 +59,9 @@ def _runtime_lists_subscribe(rid: Any, params: dict, context: RpcContext | None 
 
     if context is None or not LIST_SUBSCRIPTIONS.register(key, context.emit, LIST_WATCH_KEY, AskedWatch(
             key, LIST_WATCH_KEY, push_lane(params, context), partial(push_reader, params, context), hears=hears, ends=False,
-            wants=account_accepts(asker), console=is_machine_owner(context.caller))):
+            wants=account_accepts(asker), console=is_machine_owner(context.caller),
+            # MUTATION: leave it out and test_asked_pushes' chat notice waits behind the workspace's ask.
+            here=lambda notice: notice.get("kind") == list_changes.ListKind.CHATS)):
         return err(rid, ERR_HANDLER_FAILED, f"{method_name} needs a connection that can be pushed to; read "
                    "the lists by call instead.", {"reason": "no_push_channel"})
     # MUTATION: drop this and test_a_workspace_or_realm_write_pushes_a_notice_naming_its_list hears nothing.
