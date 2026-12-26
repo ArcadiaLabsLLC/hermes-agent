@@ -1,6 +1,6 @@
-"""A realm's folder skills, read and shared into, at the consumer's door (the serve's methods): Share moves a local
-skill's folder into the realm's skills folder and every agent, instance and workspace pointing at it follows; a
-package that may not leave this machine, or a name the realm's folder already holds, is refused with nothing moved;
+"""A realm's folder skills, read and shared into, at the consumer's door (the serve's methods): Share copies a skill's
+folder into the realm's skills folder, the realm's own agents and workspaces use the copy and everybody else keeps the
+person's; a package that may not leave this machine, or a name the realm's folder already holds, is refused;
 the realm-folder read lists each skill with its pointer and whether the clone holds an uncommitted change to it
 (row RT-PKG-AN-AGENTS-SKILLS-POINT-AT-WHERE-EACH-SKILL-LIVES)."""
 
@@ -55,35 +55,115 @@ def _persona(skills: list[str]):
     ))
 
 
-def test_sharing_a_local_skill_moves_it_and_every_agent_pointing_at_it_follows(tmp_path):
-    """KILLING MUTATION (run 2026-12-11): skip ``repoint_agents(pointer, new)`` in ``share_skill_into_realm`` ->
-    the reply's ``agents_repointed`` is 0 (and the persona keeps ``local/review``), red."""
+def _held(name="review"):
+    return (get_shared_skills_dir() / name / "SKILL.md").read_text(encoding="utf-8")
+
+
+def _seat(instance_id, workspace_id, skills=None):
+    from agent_runtime.agents import PersonaInstanceStore
+    from agent_runtime.vocabulary import PersonaInstance
+
+    return PersonaInstanceStore().write(PersonaInstance(
+        id=instance_id, persona_id="qa", role="qa", display_name="QA", runtime_root="", workspace_id=workspace_id, skill_overrides=skills))
+
+
+def _workspace(name, realm_id=None, skills=("local/review",)):
+    workspace = WorkspaceStore().create(name=name, realm_id=realm_id)
+    workspace.skills = list(skills)
+    return WorkspaceStore().save(workspace)
+
+
+def _points():
+    """What the agent, each of its seats and each workspace point at."""
+    from agent_runtime.agents import AgentStore, PersonaInstanceStore
+
+    return {"qa": AgentStore().get("qa").skills,
+            **{seat.id: seat.skill_overrides for seat in PersonaInstanceStore().list_all()},
+            **{workspace.name: workspace.skills for workspace in WorkspaceStore().list_all() if workspace.skills}}
+
+
+def test_sharing_your_own_skill_leaves_it_with_you_and_the_realms_agents_use_the_copy(tmp_path):
+    """KILLING MUTATIONS: skip ``repoint()`` in ``share_skill_into_realm`` -> the realm's agent keeps ``local/review``;
+    rename the source away after the copy -> the person's own is gone."""
     from agent_runtime.agents import AgentStore
+    from agent_runtime.realm_kit import copied_skills
     from agent_runtime.skills import resolve_skill, skill_pointer_scope, skill_pointers, skill_search_roots
 
     realm, _repo = _cloned_realm(tmp_path)
     _skill(get_shared_skills_dir(), "review", "mine")
+    text = _held()
     _persona(["local/triage", "local/review"])
-    workspace = WorkspaceStore().create(name="Roadmap", realm_id=realm.id)
-    workspace.skills = ["local/review"]
-    WorkspaceStore().save(workspace)
+    team = _workspace("Roadmap", realm.id)
+    _workspace("Private")
+    _seat("seat_team", team.id)
 
     reply = _rpc("runtime.realm.skills.share", realm_id=realm.id, pointer="local/review")
 
     new = f"realm/{realm.id}/review"
     assert "result" in reply, reply
-    assert reply["result"]["effect"] == "install_references"
-    assert {k: reply["result"][k] for k in ("old", "new", "agents_repointed", "workspaces_repointed")} == {
+    assert {k: reply["result"][k] for k in ("old", "new", "agents_repointed", "workspaces_repointed", "copied")} == {
         "old": {"pointer": "local/review", "skill": "review", "source": "local"},
         "new": {"pointer": new, "skill": "review", "source": realm.id},
-        "agents_repointed": 1, "workspaces_repointed": 1,
+        "agents_repointed": 1, "workspaces_repointed": 1, "copied": True,
     }
-    assert AgentStore().get("qa").skills == ["local/triage", new]
-    assert WorkspaceStore().get(workspace.id).skills == [new]
-    assert not (get_shared_skills_dir() / "review").exists()
+    assert _points() == {"qa": ["local/triage", new], "seat_team": None, "Roadmap": [new], "Private": ["local/review"]}
+    assert _held() == text
+    assert [(skill, record["pointer"]) for skill, record in copied_skills(realm.id)] == [("review", "local/review")]
+    assert _rpc("runtime.skills.links.list")["result"] == {"links": [], "complete": True}  # links between two realms only
     with skill_pointer_scope(skill_pointers(AgentStore().get("qa").skills)):
         loaded = resolve_skill("review", roots=skill_search_roots())
     assert loaded.candidate.skill_md.resolve() == (realm_skills_dir(realm) / "review" / "SKILL.md").resolve()
+
+
+@pytest.mark.parametrize("elsewhere", ["another realm", "no realm"])
+def test_an_agent_that_also_works_elsewhere_keeps_the_persons_own(tmp_path, elsewhere):
+    """KILLING MUTATION: leave ``outside`` out of ``repoint_for_share`` -> the agent follows everywhere."""
+    realm, _repo = _cloned_realm(tmp_path)
+    other = _cloned_realm(tmp_path, "second")[0].id if elsewhere == "another realm" else None
+    _skill(get_shared_skills_dir(), "review", "mine")
+    _persona(["local/triage", "local/review"])
+    team, outside = _workspace("Roadmap", realm.id, ()), _workspace("Elsewhere", other)
+    _seat("seat_team", team.id)
+    _seat("seat_team_own_list", team.id, ["local/review"])
+    _seat("seat_team_other_list", team.id, ["local/triage"])
+    _seat("seat_elsewhere", outside.id)
+    _seat("seat_elsewhere_own_list", outside.id, ["local/review"])
+
+    assert _rpc("runtime.realm.skills.share", realm_id=realm.id, pointer="local/review")["result"]["agents_repointed"] == 2
+
+    new = f"realm/{realm.id}/review"
+    assert _points() == {
+        "qa": ["local/triage", "local/review"], "seat_team": ["local/triage", new], "seat_team_own_list": [new],
+        "seat_team_other_list": ["local/triage"], "seat_elsewhere": None, "seat_elsewhere_own_list": ["local/review"],
+        "Elsewhere": ["local/review"]}
+
+
+@pytest.mark.parametrize("fails", ["the copy", "a list"])
+def test_a_share_that_fails_halfway_leaves_your_skill_and_every_list_as_they_were(tmp_path, monkeypatch, fails):
+    """KILLING MUTATIONS: leave the copy standing when what follows fails -> the realm holds a half shared skill; write
+    the lists outside the transaction -> the workspace keeps the new pointer."""
+    from agent_runtime.agents import AgentStore
+    from agent_runtime.realms.membership import skill_share
+
+    realm, _repo = _cloned_realm(tmp_path)
+    _skill(get_shared_skills_dir(), "review", "mine")
+    text = _held()
+    _persona(["local/review"])
+    _seat("seat_team", _workspace("Roadmap", realm.id).id)
+    before = _points()
+
+    def broken(*_args, **_kwargs):
+        raise OSError("disk full")
+
+    if fails == "the copy":
+        monkeypatch.setattr(skill_share.shutil, "copytree", broken)
+    else:
+        monkeypatch.setattr(AgentStore, "save", broken)
+    reply = _rpc("runtime.realm.skills.share", realm_id=realm.id, pointer="local/review")
+
+    assert reply["error"]["data"]["reason"] == "share_incomplete"
+    assert (_held(), _points()) == (text, before)
+    assert not (realm_skills_dir(realm) / "review").exists()
 
 
 def test_a_package_holding_a_secret_stays_on_this_machine(tmp_path):
@@ -145,47 +225,25 @@ def test_the_realm_folder_read_lists_each_skill_with_its_pointer_and_change(tmp_
     assert _rpc("runtime.realm.skills.list", realm_id=uncloned.id)["result"]["skills"] == []
 
 
-def test_a_changed_skill_or_reference_cannot_be_moved_under_the_previous_review(tmp_path):
+def test_a_changed_skill_or_reference_is_not_shared_under_the_previous_review(tmp_path):
     from tests.agent_runtime.realm_reviews import call
     realm, _ = _cloned_realm(tmp_path)
     package = _skill(get_shared_skills_dir(), "review", "one")
+    team = _workspace("Roadmap", realm.id, ())
     p = reviewed("runtime.realm.skills.list", dict(realm_id=realm.id))
     p.update(pointer="local/review")
     review = call("skills.share", **p, dry_run=True)["result"]
     assert package.exists() and review["agents_affected"] == 0
     _persona(["local/review"])
+    _seat("seat_team", team.id)
     write = dict(p, dry_run=False, expected_share_revision=review["share_revision"])
     assert call("skills.share", **write)["error"]["data"]["reason"] == "row_changed"
     fresh = call("skills.share", **p, dry_run=True)["result"]
+    assert fresh["agents_affected"] == 1
     write["expected_share_revision"] = fresh["share_revision"]
     _skill(get_shared_skills_dir(), "review", "two")
     assert call("skills.share", **write)["error"]["data"]["reason"] == "row_changed"
-    assert package.exists()
-
-
-def test_retired_package_cleanup_cannot_undo_committed_references(tmp_path, monkeypatch):
-    import shutil
-    from agent_runtime.agents import AgentStore
-
-    realm, _ = _cloned_realm(tmp_path)
-    _skill(get_shared_skills_dir(), "review", "Inspect the change")
-    _persona(["local/review"])
-    remove = shutil.rmtree
-    denied = []
-
-    def blocked(path, *args, **kwargs):
-        if Path(path).parent == get_shared_skills_dir() and Path(path).name.startswith(".sharing-"):
-            denied.append(path)
-            raise PermissionError
-        return remove(path, *args, **kwargs)
-
-    monkeypatch.setattr(shutil, "rmtree", blocked)
-    reply = _rpc("runtime.realm.skills.share", realm_id=realm.id, pointer="local/review")
-    assert denied
-    assert "result" in reply, reply
-    assert AgentStore().get("qa").skills == [f"realm/{realm.id}/review"]
-    assert (realm_skills_dir(realm) / "review" / "SKILL.md").is_file()
-    assert not (get_shared_skills_dir() / "review").exists()
+    assert not (realm_skills_dir(realm) / "review").exists()
 
 
 def test_a_skill_of_one_realm_shared_into_another_is_copied_and_nothing_moves(tmp_path):

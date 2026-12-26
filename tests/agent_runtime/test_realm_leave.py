@@ -255,6 +255,56 @@ def test_what_was_never_published_of_a_shared_skill_is_kept_when_the_realm_leave
         "edited": "mine", "not-sent": "mine", "notes/new": "mine"}
 
 
+def test_leaving_takes_nothing_of_a_skill_you_shared(tmp_path):
+    """KILLING MUTATIONS: skip ``back_to_own_skills`` -> the agent still names the realm's; leave ``_only_here`` out -> what
+    you saved nowhere else is gone; ask nobody whose it is -> a teammate's is kept too."""
+    from agent_runtime.agents import AgentStore
+    from agent_runtime.realm_git import skill_folder_content
+    from agent_runtime.realm_kit import note_person_saved
+    from agent_runtime.vocabulary import AgentPersona
+
+    bare = tmp_path / "team.git"
+    subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(bare)], check=True, capture_output=True)
+    realm = RealmStore().create(name="Team", server_id="srv_team", realm_id="realm_team")
+    clone = realm_sync_clone_dir(realm.id)
+    skills = clone / "realms" / realm.id / "skills"
+
+    def save(folder, skill):
+        (folder / skill).mkdir(parents=True)
+        (folder / skill / "SKILL.md").write_text(f"---\nname: {skill}\ndescription: {skill}\n---\nmine\n", encoding="utf-8")
+
+    for skill in ("only-here", "a-teammates"):
+        save(skills, skill)
+    note_person_saved(realm.id, "only-here", skill_folder_content(skills / "only-here"))
+    subprocess.run(["git", "init", "-q", "-b", "main", str(clone)], check=True, capture_output=True)
+    _git(clone, "config", "user.email", "member@localhost")
+    _git(clone, "config", "user.name", "Member")
+    _git(clone, "remote", "add", "origin", str(bare))
+    save(get_shared_skills_dir(), "shared")
+    save(get_shared_skills_dir(), "edited-there")
+    workspace = WorkspaceStore().create(name="Roadmap", realm_id=realm.id)
+    workspace.skills = ["local/shared"]
+    WorkspaceStore().save(workspace)
+    for skill in ("shared", "edited-there"):
+        assert "result" in _rpc("runtime.realm.skills.share", realm_id=realm.id, pointer=f"local/{skill}")
+    (skills / "edited-there" / "SKILL.md").write_text("---\nname: edited-there\ndescription: x\n---\nlater\n", encoding="utf-8")
+    note_person_saved(realm.id, "edited-there", skill_folder_content(skills / "edited-there"))
+    of_the_realm = [f"realm/{realm.id}/shared"]
+    assert WorkspaceStore().get(workspace.id).skills == of_the_realm
+    AgentStore().save(AgentPersona(id="qa", display_name="QA", role="qa", hermes_profile="qa", skills=of_the_realm))
+    _git(clone, "add", "-A")
+    _git(clone, "commit", "-qm", "skills")
+    _git(clone, "push", "-q", "-u", "origin", "HEAD")
+
+    shared = _rpc("runtime.realm.revoked", realm_id=realm.id, reason="membership_left")["result"]["shared_from"]
+
+    assert not clone.exists()
+    assert (get_shared_skills_dir() / "shared" / "SKILL.md").is_file()
+    assert (AgentStore().get("qa").skills, WorkspaceStore().get(workspace.id).skills) == (["local/shared"], ["local/shared"])
+    assert [row["skill"] for row in shared["kept_skills"]] == ["edited-there", "only-here"]
+    assert (get_shared_skills_dir() / shared["kept_skills"][0]["archived_to"] / "SKILL.md").is_file()
+
+
 def test_archive_follows_the_local_rules_once_the_realm_is_local():
     """Mutation: keep ``server_id`` on the realm -> the last archive answers ``realm_server_bound``, red."""
     realms, workspaces = RealmStore(), WorkspaceStore()

@@ -13,8 +13,9 @@ local realm". ``runtime.realm.revoked`` with a member-access reason (``MEMBER_AC
 * the realm's own sync clone goes at once — it is
   the publish projection of the team's repository (its address, its fetch log), not the realm's
   data, which lives in the store and is not touched. The realm's skills do live in it: those the member
-  changed and never published move to the shared skills folder's archive first, named in the
-  ``shared_from`` record's ``kept_skills``;
+  changed and never published, and those the member saved last and has nowhere else, move to the shared skills folder's
+  archive first, named in the ``shared_from`` record's ``kept_skills``. Whoever pointed at a copy of a skill of the
+  member's points at the member's own again;
 * each workspace's brain lets go of the team's shared task repository (``work_store.brain_remote.
   detach_left_remote``): its remote and its declared slot ``brain`` go, its history stays, and Work written in
   the local copy is never pushed to the team; nor is it given a repository of its own automatically — it
@@ -40,6 +41,8 @@ Pinned by ``tests/agent_runtime/test_realm_leave.py``.
 from __future__ import annotations
 
 import logging
+from collections.abc import Iterator
+from itertools import chain
 from pathlib import Path
 from typing import Any
 
@@ -49,6 +52,7 @@ from agent_runtime.install_roots import roots
 from agent_runtime.realm_kit import realm_sync_clone_dir
 from agent_runtime.store import workspace_realm_assign_lock
 from agent_runtime.realm_rekey import owe_rekey
+from agent_runtime.realms.membership.skill_repoint import back_to_own_skills, own_skill_has
 from agent_runtime.realm_kit import (
     MEMBER_ACCESS_REASONS,
     RealmRevokedReason,
@@ -94,6 +98,9 @@ def make_realm_local(
     # into a brain that is this machine's alone (``realm_rekey_git._commit_new_ids``).
     # MUTATION: move this below the write and test_a_leave_keeps_new_work_here_and_a_second_call_finishes_it reddens.
     held = _detach_brains(realm)
+    # Before the write too: the realm's skills go with its clone, and a call that stops here is finished by the next.
+    # MUTATION: skip this and test_leaving_takes_nothing_of_a_skill_you_shared finds an agent without its skill.
+    back_to_own_skills(realm.id)
     changed = bool(realm.server_id) and _save_local(realms, realm_id, reason, server_name, chats=sum(held.values()))
     _retire_slots(list(held), realm.server_id)
     # Owed outside the assign lock (``owe_rekey`` takes it itself). The map is the realm as it is at THIS
@@ -120,7 +127,7 @@ def _save_local(realms: RealmStore, realm_id: str, reason: RealmRevokedReason, s
             return False
         server_id = realm.server_id
         clone = realm_sync_clone_dir(realm.id)
-        kept, all_kept = _keep_unpublished(realm.id, clone)
+        kept, all_kept = _keep_the_members_skills(realm.id, clone)
         write_realm_shared_from(realm.id, server_id=server_id, server_name=server_name, reason=reason,
                                 kept_skills=kept, chats_unshared=chats)
         realm.server_id = None
@@ -181,9 +188,10 @@ def _detach_brains(realm: Realm) -> dict[str, int]:
     return ids
 
 
-def _keep_unpublished(realm_id: str, clone: Path) -> tuple[list[dict[str, str]], bool]:
-    """Move the skills of ``clone`` the member never published to the skills archive. Answers ``[{skill,
-    archived_to}]``, and False when one could not be moved or the clone does not say: the clone then stays."""
+def _keep_the_members_skills(realm_id: str, clone: Path) -> tuple[list[dict[str, str]], bool]:
+    """Move the skills of ``clone`` the member never published, and those the member saved last and has nowhere else, to
+    the skills archive. Answers ``[{skill, archived_to}]``, and False when one could not be moved or the clone does not
+    say: the clone then stays."""
     from agent_runtime.realm_kit import RealmSyncError
     from agent_runtime.realm_sync import unpublished_skill_places
     from agent_runtime.skills import keep_skill
@@ -193,12 +201,25 @@ def _keep_unpublished(realm_id: str, clone: Path) -> tuple[list[dict[str, str]],
         return kept, True
     skills = clone / "realms" / roots.safe_path_token(realm_id) / "skills"
     try:
-        for place in unpublished_skill_places(realm_id, clone):
+        for place in chain(unpublished_skill_places(realm_id, clone), _only_here(realm_id, skills)):
             kept.append({"skill": place, "archived_to": keep_skill(skills.joinpath(*place.split("/")), place)})
     except (OSError, RealmSyncError):
-        logger.warning("realm %s left: not every unpublished skill could be moved; its clone stays", realm_id, exc_info=True)
+        logger.warning("realm %s left: not every skill of the member's could be moved; its clone stays", realm_id, exc_info=True)
         return kept, False
     return kept, True
+
+
+def _only_here(realm_id: str, skills: Path) -> Iterator[str]:
+    """The skills that hold what the member saved last and that the member has nowhere else. Asked one by one, once what
+    was never published has moved."""
+    from agent_runtime.realm_git import skill_folder_content
+    from agent_runtime.realm_kit import person_saved
+    from agent_runtime.skills import iter_skill_packages
+
+    for place, package in list(iter_skill_packages(skills)):
+        content = skill_folder_content(package)
+        if person_saved(realm_id, place, content) and not own_skill_has(realm_id, place, content):
+            yield place
 
 
 def _drop_clone(clone: Path, *, whole: bool = True) -> None:

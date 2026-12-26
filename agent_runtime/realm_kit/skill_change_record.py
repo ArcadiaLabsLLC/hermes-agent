@@ -8,8 +8,8 @@ nothing is locked:
   unreadable records say so too (:func:`person_saved`).
 - ``<realm>.agent-skills/<path>.json`` ``{at, chat_session_id, content}``: an agent's write (:func:`mark_agent_change`
   before it, :func:`note_agent_wrote` after). It only names the agent, and only while its content still stands.
-- ``<realm>.skill-origins/<skill>.json`` ``{pointer, content}``: the skill another realm holds that this one was copied
-  from, and what it held then (:func:`note_skill_origin`).
+- ``<realm>.skill-origins/<skill>.json`` ``{pointer, content}``: the person's own skill, or another realm's, that this
+  one was copied from, and what it held then (:func:`note_skill_origin`).
 
 ``content`` is ``realm_git.skill_folder_content``, which the callers read. Never published: it says what happened here.
 """

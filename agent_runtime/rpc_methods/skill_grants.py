@@ -151,8 +151,8 @@ def runtime_skills_links_list(rid, params, context=None):
 @method("runtime.realm.skills.share", tier=TIER_CONSOLE, takes_client_scope=False)
 @changes("realm_id")
 def runtime_realm_skills_share(rid, params, context=None):
-    """A local skill moves into the realm; one that ``pointer`` names in another realm is copied, if the caller may
-    read that realm."""
+    """The skill ``pointer`` names is copied into the realm and stays where it is; one of another realm only if the caller
+    may read that realm."""
     return _takes_from_a_realm(rid, params, context, "runtime.realm.skills.share")
 
 

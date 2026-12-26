@@ -13,7 +13,7 @@ already typed by :func:`agent_runtime.skills.policy.skill_source_kind`:
 
 A realm's skills live in its own skills folder (``realm_sync.realm_skills_dir``), never in a profile or an
 external root. Only a skill in this machine's shared skills folder (what a ``local/<skill>`` pointer names) can
-go there: Share moves its folder into the realm's folder and repoints every pointer
+go there: Share copies its folder into the realm's folder
 (:func:`agent_runtime.realms.membership.skill_share.share_skill_into_realm`; row
 ``RT-PKG-AN-AGENTS-SKILLS-POINT-AT-WHERE-EACH-SKILL-LIVES``). A profile's own skill or an external one is
 loadable but cannot travel as it stands, and its row says so with a typed reason, so every surface (the
@@ -427,7 +427,7 @@ def _root_label(root: Path, source_kind: str) -> str:
 _PUBLISHABLE_DETAIL = {
     REASON_SHARED_ROOT: (
         "Lives in this machine's shared skills folder (a local/<skill> pointer): "
-        "Share moves it into a realm's skills folder and repoints its pointers."
+        "Share copies it into a realm's skills folder."
     ),
     REASON_PROFILE_LOCAL_ONLY: (
         "Lives only in a profile's own skills/ root. Only a skill in this "

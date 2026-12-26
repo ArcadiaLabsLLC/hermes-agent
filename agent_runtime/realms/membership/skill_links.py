@@ -51,6 +51,8 @@ def linked_skills(readable: Callable[[str], bool | None]) -> dict[str, Any]:
                 copy, origin = SkillPointer(skill, realm.id), parse_skill_pointer(str(record.get("pointer")))
             except SkillPointerError:
                 continue
+            if origin.realm_id is None:
+                continue  # this list is of links between two realms
             # MUTATION: ask for the copy's realm alone and test_paired_account_writes' stranger hears of it
             answers = {may_read(realm.id), may_read(origin.realm_id or "")}
             if answers != {True}:

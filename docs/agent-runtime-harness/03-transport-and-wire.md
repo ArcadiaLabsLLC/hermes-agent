@@ -833,8 +833,9 @@ on that the backend took this account's access away (`realm_kit/revocation.py`).
 
 - **A member reason** makes the realm local at once: it stays here with its data, unbound, with
   `shared_from {server_id, server_name, reason, left_at, kept_skills}`. Its clone goes; the shared skills changed here
-  and never published move to the shared skills folder's archive first, and `kept_skills` says where
-  (`[{skill, archived_to}]`, a path under that folder). `occurred_at` is required for these and must carry
+  and never published, and those you saved last and have nowhere else, move to the shared skills folder's archive first,
+  and `kept_skills` says where (`[{skill, archived_to}]`, a path under that folder). Agents and workspaces that used
+  the realm's copy of a skill of yours use yours again. `occurred_at` is required for these and must carry
   a time zone. A notice older than the present binding changes nothing (`stale: true`).
 - **A git-host reason** leaves the realm bound and marks it: calls that need the host answer `realm_revoked`
   until one arrives with a good credential.
@@ -881,11 +882,12 @@ left out. Anything that looks like a secret refuses the whole push, `sync_secret
 In a realm with a server they need the right to publish it (`publish_right_required`, the realm's own code in
 `detail`). `skill_not_found` means the pointer leads nowhere.
 
-`runtime.realm.skills.list` answers `{realm_id, cloned, skills}`. `runtime.realm.skills.share` moves a local
-skill into the realm's clone and repoints the agents and workspaces that use it: preview first, then
-`dry_run: false` with `expected_share_revision`. The next publish sends it. A skill that already lives in a realm
-is copied instead (`copied: true`): that realm keeps it and every pointer stays. Refusals: `realm_not_cloned`,
-`skill_stays_local`, `skill_name_taken`.
+`runtime.realm.skills.list` answers `{realm_id, cloned, skills}`. `runtime.realm.skills.share` copies a
+skill into the realm's clone (`copied: true`): preview first, then `dry_run: false` with `expected_share_revision`.
+The next publish sends it. The skill it came from stays. When it was your own, the realm's workspaces and agents then
+use the copy; an agent that also works outside the realm keeps its list, and its seats in the realm get their own.
+`agents_affected` and `workspaces_affected` count them. When it was another realm's, every pointer stays. Refusals:
+`realm_not_cloned`, `skill_stays_local`, `skill_name_taken`, `share_incomplete` (rolled back).
 
 `runtime.skills.links.list` answers `{links, complete}`: one `{copy, origin, state}` per skill copied from one realm
 into another on this computer. `state` is `same`, `origin_changed`, `copy_changed`, `both_changed`, `origin_gone` or
