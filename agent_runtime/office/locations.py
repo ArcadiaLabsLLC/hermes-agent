@@ -1,6 +1,6 @@
 """Where the office store keeps its files under the store root: each workspace's surface, its live, archived and
 conflicted actor files, the realm's held archive ledger, the store-root graveyard for orphaned surfaces, and each
-profile's user prefab shelf.
+profile's user prefab shelf and each realm's shared one.
 
 Layout (``<root>`` is ``install_roots.store_root()``)::
 
@@ -10,7 +10,8 @@ Layout (``<root>`` is ``install_roots.store_root()``)::
     <root>/office/<ws>/archive/<token>.json    one archived actor (archive-never-delete; not published)
     <root>/office/<ws>/conflicts/<token>.json  one actor's sync conflict sidecar (not published)
     <root>/office_archive/<ws>/                a whole orphaned surface, archived
-    <root>/prefabs/<profile>/<prefab>.json     one user prefab
+    <root>/prefabs/<profile>/<prefab>.json     one user prefab, private
+    <root>/shared_prefabs/<realm>/<prefab>.json  one prefab shared to a realm
 
 ``<token>`` is :func:`~agent_runtime.office.defaults.actor_file_token`, the one filename authority for an actor key.
 """
@@ -46,6 +47,9 @@ __all__ = [
     "prefab_path",
     "prefab_shelves_root",
     "prefabs_root",
+    "SHARED_PREFABS_DIRNAME",
+    "shared_prefab_path",
+    "shared_prefabs_root",
 ]
 
 #: The orphaned-surface graveyard's directory under the store root. The read-model cache's fingerprint denylist
@@ -114,11 +118,24 @@ def office_archived_surface_dir(workspace_id: str) -> Path:
 PREFABS_DIRNAME = "prefabs"
 
 
+#: The prefabs shared to a realm: ``<realm>/<prefab>.json``, copies of prefabs on somebody's own shelf.
+SHARED_PREFABS_DIRNAME = "shared_prefabs"
+
+
 def prefab_shelves_root() -> Path:
-    """Every profile's shelf: ``store/prefabs/<profile>/`` — the prefab realm-sync
-    family's store root (its token is ``<profile>/<prefab>``)."""
+    """Every profile's shelf: ``store/prefabs/<profile>/``. It never leaves this computer."""
 
     return install_roots.store_root() / PREFABS_DIRNAME
+
+
+def shared_prefabs_root() -> Path:
+    """Every realm's shared prefabs, the realm-sync family's store root (its token is ``<realm>/<prefab>``)."""
+
+    return install_roots.store_root() / SHARED_PREFABS_DIRNAME
+
+
+def shared_prefab_path(realm_id: str, prefab_id: str) -> Path:
+    return shared_prefabs_root() / install_roots.safe_path_token(realm_id) / f"{install_roots.safe_path_token(prefab_id)}.json"
 
 
 def prefabs_root(profile: str) -> Path:
@@ -132,17 +149,16 @@ def prefab_path(profile: str, prefab_id: str) -> Path:
 
 
 def prefab_baseline_path(realm_id: str) -> Path:
-    # realm-sync baseline sidecar for the USER PREFAB family; NEVER synced, NEVER
-    # published — under the realm-sync root so the walk that ships
-    # ``store/prefabs/`` cannot pick it up (``map_baseline_path``'s reason).
-    return realm_sync_root() / install_roots.safe_path_token(realm_id) / "prefab_baseline.json"
+    # realm-sync baseline sidecar for the SHARED PREFAB family; NEVER synced, NEVER
+    # published — under the realm-sync root (``map_baseline_path``'s reason).
+    return realm_sync_root() / install_roots.safe_path_token(realm_id) / "shared_prefab_baseline.json"
 
 
 def prefab_conflicts_root(realm_id: str) -> Path:
     return realm_sync_root() / install_roots.safe_path_token(realm_id) / "prefab_conflicts"
 
 
-def prefab_conflict_path(realm_id: str, profile: str, prefab_id: str) -> Path:
+def prefab_conflict_path(realm_id: str, shelf: str, prefab_id: str) -> Path:
     # Where a HELD prefab's remote bytes are parked (``map_conflict_path``'s
-    # reason), nested by profile like the shelf it belongs to.
-    return prefab_conflicts_root(realm_id) / install_roots.safe_path_token(profile) / f"{install_roots.safe_path_token(prefab_id)}.json"
+    # reason), nested like the shelf it belongs to.
+    return prefab_conflicts_root(realm_id) / install_roots.safe_path_token(shelf) / f"{install_roots.safe_path_token(prefab_id)}.json"

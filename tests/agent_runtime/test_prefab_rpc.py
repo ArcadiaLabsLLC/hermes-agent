@@ -64,7 +64,7 @@ def test_get_of_an_absent_prefab_is_not_found():
 
 
 def test_every_verb_requires_the_profile():
-    for method in ("list", "get", "set", "clear"):
+    for method in ("list", "get", "set", "clear", "share"):
         reply = _call("p-8", f"runtime.prefab.{method}", {"prefab_id": "up1", "document": DOCUMENT})
         assert reply["error"]["data"]["reason"] == "profile_required", method
 
@@ -103,3 +103,23 @@ def test_a_stale_expectation_is_a_conflict_carrying_the_current_sha():
     minted = _call("p-14", "runtime.prefab.set", {"profile": PROFILE, "prefab_id": "upC",
                                                    "document": _doc("Column 2"), "expect_sha256": None})
     assert minted["error"]["data"]["reason"] == "sha256_mismatch"
+
+
+def test_a_shared_prefab_is_read_and_taken_back_on_the_realms_shelf():
+    from agent_runtime.store import RealmStore
+
+    realm = RealmStore().create(name="Team").id
+    PrefabStore(PROFILE).write("upS", _doc("Stage").encode("utf-8"))
+    mine = {"profile": PROFILE, "prefab_id": "upS"}
+    gone = _call("p-20", "runtime.prefab.share", mine | {"realm_id": "realm_none"})
+    assert gone["error"]["code"] == 4001
+    shared = _call("p-21", "runtime.prefab.share", mine | {"realm_id": realm})["result"]
+    assert (shared["realm_id"], shared["prefab_id"], shared["changed"]) == (realm, "upS", True)
+
+    theirs = {"realm_id": realm, "prefab_id": "upS"}
+    assert [row["prefab_id"] for row in _call("p-22", "runtime.prefab.list", {"realm_id": realm})["result"]["prefabs"]] == ["upS"]
+    assert _call("p-23", "runtime.prefab.get", theirs)["result"]["document"] == _doc("Stage")
+    both = _call("p-24", "runtime.prefab.get", theirs | {"profile": PROFILE})
+    assert both["error"]["data"]["reason"] == "one_shelf_only"
+    assert _call("p-25", "runtime.prefab.clear", theirs)["result"]["cleared"] is True
+    assert PrefabStore(PROFILE).read("upS") is not None

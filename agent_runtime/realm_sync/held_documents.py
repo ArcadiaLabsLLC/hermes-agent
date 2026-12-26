@@ -37,9 +37,9 @@ def _level() -> DocumentFamily:
 
 
 def _prefab() -> DocumentFamily:
-    from agent_runtime.office import PREFAB_FAMILY
+    from agent_runtime.office import SHARED_PREFAB_FAMILY
 
-    return PREFAB_FAMILY
+    return SHARED_PREFAB_FAMILY
 
 
 def _recipe() -> DocumentFamily:
@@ -62,14 +62,16 @@ def team_document(family: DocumentFamily, subtree: Path, token: str) -> bytes | 
 
 
 def keep_held_documents(realm_id: str, subtree: Path, resolved: Any) -> list[RealmSyncArtifact]:
-    """What a publish writes for ``resolved``: each held document as the team has it. Its hash leaves ``resolved``, so it
+    """What a publish writes for ``resolved``: each held document as the team has it, and so each unreadable one whose
+    absence the others would read as taken away (``follows_realm``). Its hash leaves ``resolved``, so it
     is neither reported as published nor recorded as what the team has."""
 
     held: dict[str, bytes | None] = {}
     sources: dict[str, tuple[DocumentFamily, str]] = {}
     for kind, family_of in DOCUMENT_FAMILIES.items():
         family = family_of()
-        for token in held_tokens(family, realm_id):
+        unread = getattr(resolved, f"{kind}_refused") or () if family.follows_realm else ()
+        for token in held_tokens(family, realm_id) | {row[family.token_field] for row in unread}:
             rel = family.published_relative_path(token)
             held[rel], sources[rel] = team_document(family, subtree, token), (family, token)
             (getattr(resolved, f"{kind}_hashes") or {}).pop(token, None)

@@ -71,7 +71,7 @@ __layer__ = "lanes"
 HOME_SEED = ("config.yaml", "profile.yaml", "SOUL.md", "skills", "skins", "personas", "pets")
 #: Runtime-store entries: the world definitions (realm sync's world families, prefabs included) and
 #: the persona definitions.
-STORE_SEED = ("realms", "workspaces", "levels", "maps", "prefabs", "office", "active_realm.json",
+STORE_SEED = ("realms", "workspaces", "levels", "maps", "prefabs", "shared_prefabs", "office", "active_realm.json",
               "active_workspace.json", "agents", "flow_graphs", "workspace_slots")
 #: Root entries: the machine-root registry.
 ROOT_SEED = ("machine_roots.json",)

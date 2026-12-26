@@ -778,7 +778,8 @@
     "runtime.prefab.clear",
     "runtime.prefab.get",
     "runtime.prefab.list",
-    "runtime.prefab.set"
+    "runtime.prefab.set",
+    "runtime.prefab.share"
    ],
    "commands": [
     "harness level show",

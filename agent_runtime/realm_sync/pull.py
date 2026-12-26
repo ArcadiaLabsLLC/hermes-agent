@@ -248,10 +248,8 @@ def _pull_map(run: _PullRun) -> bool:
 
 
 def _pull_prefab(run: _PullRun) -> bool:
-    # USER PREFABS: same exclusion (store/prefabs/* -> the owner applier), the
-    # map family's whole-document 3-way shape, one descriptor. No ordering
-    # argument: a prefab is addressed by (profile, prefab), and nothing else
-    # reads a shelf.
+    # SHARED PREFABS: same exclusion (store/shared_prefabs/* -> the owner applier), the
+    # map family's whole-document 3-way shape, onto the realm's shelf only.
     from agent_runtime.office import apply_prefab_pull
 
     run.prefab = apply_prefab_pull(run.realm.id, run.subtree)

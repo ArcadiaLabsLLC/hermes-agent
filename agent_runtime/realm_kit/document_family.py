@@ -136,6 +136,9 @@ class DocumentFamily:
     #: one that was there) — the verbs and the pull applier alike, since both write through that
     #: door. Lens recipes move the Lens store revision here (``RT-LENS-STORE-HAS-ONE-REVISION``).
     on_change: Callable[[], None] | None = None
+    #: The documents are the realm's and not this person's (a shared prefab): one the realm no longer carries leaves
+    #: here too unless it was changed here, and one taken away here leaves the realm with the next publish.
+    follows_realm: bool = False
 
     def baseline_key(self, token: str) -> str:
         return f"{self.noun}:{token}"
@@ -337,9 +340,20 @@ def update_document_baseline_after_publish(family: DocumentFamily, realm_id: str
     edited-on-both-sides, and this family answers that with a HOLD."""
 
     baseline = read_document_baseline(family, realm_id)
+    for token in taken_away(family, baseline):
+        del baseline[family.baseline_key(token)]
     for token, body_hash in hashes.items():
         baseline[family.baseline_key(token)] = body_hash
     write_document_baseline(family, realm_id, baseline)
+
+
+def taken_away(family: DocumentFamily, baseline: dict[str, str]) -> set[str]:
+    """The documents the realm had by *baseline* and a person took off its shelf here (:attr:`DocumentFamily.follows_realm`)."""
+
+    if not family.follows_realm:
+        return set()
+    prefix = family.baseline_key("")
+    return {key.removeprefix(prefix) for key in baseline if key.startswith(prefix)} - set(DocumentStore(family).list_tokens())
 
 
 def held_tokens(family: DocumentFamily, realm_id: str) -> set[str]:
@@ -410,6 +424,7 @@ def document_status_row(family: DocumentFamily, realm_id: str, scan: DocumentPub
     baseline, held = read_document_baseline(family, realm_id), held_tokens(family, realm_id)
     unpublished = sum(1 for token, body_hash in scan.hashes.items()
                       if token not in held and baseline.get(family.baseline_key(token)) != body_hash)
+    unpublished += len(taken_away(family, baseline) - held)
     return {
         "publishable": len(scan.artifacts),
         "unpublished": unpublished,
@@ -457,7 +472,8 @@ class DocumentPullSummary:
     - ``kept_local`` — this machine changed it and the realm did not.
     - ``held`` — BOTH sides changed it; local untouched, remote parked.
     - ``upstream_absent`` — the realm no longer carries a document this baseline
-      says it published. **Never a delete**; the baseline is kept.
+      says it published. **Never a delete** of what is this person's; the baseline is kept.
+      Only a ``follows_realm`` document leaves with it, unless it was changed here.
     - ``refused`` — a published document that will not read, or a local one.
 
     ``source`` is ``None`` when the subtree carries no directory for the family
@@ -507,7 +523,7 @@ def apply_document_pull(
     from agent_runtime.vocabulary import PullAction, classify_three_way_pull
 
     summary = family.summary_type()
-    if not family.published_root(subtree).is_dir():
+    if not family.published_root(subtree).is_dir() and not family.follows_realm:
         # Not published. Never a removal — no baselined document is touched, so
         # an older peer in the rotation cannot strand this machine's documents.
         # What waited for a choice has nothing left to choose from.
@@ -515,7 +531,7 @@ def apply_document_pull(
         for token in held_tokens(family, realm_id):
             family.conflict_path(realm_id, token).unlink(missing_ok=True)
         return summary
-    summary.source = "subtree"
+    summary.source = "subtree" if family.published_root(subtree).is_dir() else None
     remote, refused = read_remote_documents(family, subtree)
     if admit is not None:
         for token in sorted(remote):
@@ -529,7 +545,8 @@ def apply_document_pull(
     baseline = read_document_baseline(family, realm_id)
     prefix = family.baseline_key("")
     baselined = {key[len(prefix) :] for key in baseline if key.startswith(prefix)}
-    for token in sorted(set(remote) | baselined):
+    before = dict(baseline)
+    for token in sorted(set(remote) | baselined | held_tokens(family, realm_id)):
         remote_raw = remote.get(token)
         # A token that refused above is neither adopted nor treated as absent:
         # it is already named on ``refused`` and must not fall into the
@@ -548,8 +565,14 @@ def apply_document_pull(
             if remote_raw is None:
                 family.conflict_path(realm_id, token).unlink(missing_ok=True)
                 summary.upstream_absent.append(token)
+                if family.follows_realm and local_hash in (None, baseline.get(family.baseline_key(token))):
+                    family.document_path(token).unlink(missing_ok=True)
+                    baseline.pop(family.baseline_key(token), None)
                 continue
             remote_hash = document_hash(family, remote_raw)
+            if family.follows_realm and local_raw is None and baseline.get(family.baseline_key(token)) == remote_hash:
+                summary.kept_local.append(token)  # taken away here and not published yet
+                continue
             decision = classify_three_way_pull(local_hash, remote_hash, baseline.get(family.baseline_key(token)))
             if decision.action is not PullAction.CONFLICT:
                 # No choice is left to make.
@@ -576,7 +599,7 @@ def apply_document_pull(
             store._write_locked(token, remote_raw, local_raw)
             baseline[family.baseline_key(token)] = remote_hash
             summary.adopted.append(token)
-    if summary.adopted:
+    if baseline != before:
         write_document_baseline(family, realm_id, baseline)
     return summary
 

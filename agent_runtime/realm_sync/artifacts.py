@@ -168,16 +168,11 @@ def _resolve_artifacts_with_projection(realm_id: str) -> _ResolvedPublish:
     # directory, and a workspace whose office refuses still publishes its level.
     level_scan = _level_publish_scan(workspaces)
     artifacts.extend(level_scan.artifacts)
-    # The MAP CATALOGUE family. Takes NO workspace argument, and that is the one
-    # structural difference from every scan above it: a level is addressed BY a
-    # workspace and a workspace belongs to a realm, but a map id belongs to
-    # nothing smaller than the install, so there is no id set to filter against.
-    # A realm carries the whole catalogue — see ``map_sync``'s module docstring
-    # for why that trade is the cheaper half.
-    map_scan = _map_publish_scan()
+    # The saved maps those levels name, and no other.
+    map_scan = _map_publish_scan(workspaces)
     artifacts.extend(map_scan.artifacts)
-    # USER PREFABS: every profile's shelf, the map catalogue's no-filter rule.
-    prefab_scan = _prefab_publish_scan()
+    # The prefabs shared to this realm. A person's own shelf never travels.
+    prefab_scan = _prefab_publish_scan(realm.id)
     artifacts.extend(prefab_scan.artifacts)
     # SHARED LENS RECIPES: the shelf of this realm's workspaces (never a monitor, a credential,
     # an Episode or a receipt — none of them is on the shelf).

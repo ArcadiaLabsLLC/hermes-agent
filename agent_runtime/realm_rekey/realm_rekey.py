@@ -50,7 +50,7 @@ from agent_runtime.lens import LENS_RECIPES_DIRNAME
 from agent_runtime.work import WORK_DIRNAME
 from agent_runtime.chat_turn import CHAT_FOLDERS_DIRNAME
 from agent_runtime.store import DELETED_ARCHIVE_DIRNAME, DERIVED_CACHE_DIRNAME, realm_path
-from agent_runtime.office import OFFICE_ARCHIVE_DIRNAME
+from agent_runtime.office import OFFICE_ARCHIVE_DIRNAME, SHARED_PREFABS_DIRNAME
 from agent_runtime.store import workspace_realm_assign_lock
 from agent_runtime.realm_kit import RekeyState, read_rekey_journal, rekey_journal_path, rekeyed_from
 from agent_runtime.realm_rekey.realm_rekey_journal import clear_rekey_owner, rekey_owner
@@ -84,10 +84,10 @@ __all__ = [
 SCENE_ID_PREFIX = "ws-"
 _MINTED_SUFFIX = re.compile(r"_[0-9a-f]{6}$")
 #: The drift baselines of the families that are this INSTALL's, not a realm's (``PlaceClass.INSTALL``: maps,
-#: prefabs, persona definitions, profile files). Their ids are not re-keyed, so one document serves
+#: persona definitions, profile files). Their ids are not re-keyed, so one document serves
 #: the local copy and the server's realm alike, and what this install and the team last agreed on about it
 #: is still true at a re-join. Kept at the leave, handed to the fresh realm (:func:`restore_team_catalogues`).
-CATALOGUE_BASELINES = ("map_baseline.json", "prefab_baseline.json", "persona_config_baseline.json",
+CATALOGUE_BASELINES = ("map_baseline.json", "persona_config_baseline.json",
                        "profile_artifact_baseline.json")
 
 
@@ -114,6 +114,8 @@ STORE_PLACES: dict[str, PlaceClass] = {
     # A workspace's shared Lens recipes (``lens/recipe_shelf.py``): the folder is the workspace's token and
     # each document names its workspace, so the content and rename steps carry it like any MOVES place.
     LENS_RECIPES_DIRNAME: _M,
+    # The prefabs shared to the realm: the folder is the realm's token, and a re-join pulls the team's afresh.
+    SHARED_PREFABS_DIRNAME: _M,
     PARKED_DIRNAME: _P, CHAT_FOLDERS_DIRNAME: _P, "workspace_chats": _P,
     "workspace_chat_fold": _P, "workspace_chat_exports": _P, "persona_chat_mint_receipts": _P,
     "agent_create_reservations": _P, "identity": _P, "state.db": _P,

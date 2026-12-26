@@ -48,7 +48,7 @@ def two(request, tmp_path, monkeypatch):
         realm.id, realm.sync_manifest_ref, realm.workspace_ids = REALM, str(clone), []
         RealmStore().save(realm)
         WorkspaceStore().create(name=f"{who}'s", realm_id=REALM)
-        PrefabStore("default").write("p1", f'{{"v": 1, "id": "p1", "label": "{who}", "document": {{"nodes": []}}}}'.encode())
+        PrefabStore.shared(REALM).write("p1", f'{{"v": 1, "id": "p1", "label": "{who}", "document": {{"nodes": []}}}}'.encode())
         for name in ("knots", "alike", f"{who}s"):
             skill = realm_skills_dir(realm) / name
             skill.mkdir(parents=True)
@@ -63,7 +63,7 @@ def _both_have_everything(two) -> None:
     assert _skills() == {"knots": "alice's words", "alike": "the same words", "alices": "alice's words", "bobs": "bob's words"}
     kept = [file.read_text(encoding="utf-8") for file in (get_shared_skills_dir() / ".archive").rglob("SKILL.md")]
     assert ["bob's words" in text and "name: knots" in text for text in kept] == [True]
-    assert b'"bob"' in PrefabStore("default").read("p1")
+    assert b'"bob"' in PrefabStore.shared(REALM).read("p1")
     assert {"alice's", "bob's"} <= {workspace.name for workspace in WorkspaceStore().list_all()}
     _publish()
     assert len(_git(two.bare, "rev-list", "--max-parents=0", "main").split()) == 1

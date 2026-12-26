@@ -224,8 +224,36 @@ def _map(name: str) -> bytes:
     return json.dumps({"version": 4, "name": name, "props": []}).encode("utf-8")
 
 
+def _every_map_is_used(monkeypatch) -> None:
+    """These realms have two rooms and more maps than that: each map counts as named by a level."""
+    from agent_runtime.realm_families import MapStore
+    from agent_runtime.realm_sync import publish_scans
+
+    monkeypatch.setattr(publish_scans, "_maps_named", lambda workspaces: set(MapStore().list_tokens()))
+
+
+def test_a_prefab_shared_to_the_team_is_back_after_a_rejoin(tmp_path, monkeypatch):
+    from agent_runtime.office import PrefabStore
+    from tests.agent_runtime import test_realm_rekey_census as census
+
+    publish, raw = census.publish_realm_sync, json.dumps({"v": 1, "label": "Desks", "document": {}}).encode()
+
+    def publish_with_prefab(realm_id, *args, **kwargs):
+        PrefabStore.shared(realm_id).write("desks", raw)
+        return publish(realm_id, *args, **kwargs)
+
+    monkeypatch.setattr(census, "publish_realm_sync", publish_with_prefab)
+    realm, _first, _second, _head = _left_realm(tmp_path)
+    [attempt] = run_owed_rekeys(RekeyTrigger.IDLE)
+    assert PrefabStore.shared(attempt.journal["map"]["realm_new"]).read("desks") == raw
+    assert PrefabStore.shared(realm.id).read("desks") is None
+    _join(monkeypatch, tmp_path)
+    pull_realm_sync(realm.id)
+    assert PrefabStore.shared(realm.id).read("desks") == raw
+
+
 def test_the_fresh_pull_takes_what_the_team_changed_in_a_shared_catalogue_and_keeps_what_you_changed(tmp_path, monkeypatch):
-    """Maps, prefabs, persona definitions, profile files and skills are this install's: one document serves the
+    """Maps, persona definitions, profile files and skills are this install's: one document serves the
     local copy and the server's realm. Three maps published while a member; after the leave the member edits
     one, the team edits another.
 
@@ -246,6 +274,7 @@ def test_the_fresh_pull_takes_what_the_team_changed_in_a_shared_catalogue_and_ke
         return publish(realm_id, *args, **kwargs)
 
     monkeypatch.setattr(census, "publish_realm_sync", publish_with_maps)
+    _every_map_is_used(monkeypatch)
     realm, _first, _second, _head = _left_realm(tmp_path)
     MapStore().write("map_mine", _map("Mine v2, edited while local"))
     run_owed_rekeys(RekeyTrigger.IDLE)
@@ -307,11 +336,6 @@ def test_a_leave_notice_replayed_after_a_rejoin_leaves_the_fresh_realm_bound(tmp
 _CASES = ("team", "mine", "both")
 
 
-def _prefab_doc(label: str) -> bytes:
-    return json.dumps({"v": 1, "id": "p", "label": label, "savedAt": "2026-10-18T00:00:00Z",
-                       "document": {"version": 9, "nodes": []}}, indent=2).encode("utf-8")
-
-
 class _Maps:
     key = "map_sync"
 
@@ -332,25 +356,6 @@ class _Maps:
 
     def summary(self, result):
         return result[self.key]
-
-
-class _Prefabs(_Maps):
-    key = "prefab_sync"
-
-    def write(self, name, text):
-        from agent_runtime.office import PrefabStore
-        PrefabStore("default").write(f"pf_{name}", _prefab_doc(text))
-
-    def read(self, name):
-        from agent_runtime.office import PrefabStore
-        return json.loads(PrefabStore("default").read(f"pf_{name}"))["label"]
-
-    def team_write(self, subtree, name, text):
-        [doc] = list(subtree.rglob(f"pf_{name}.json"))
-        doc.write_bytes(_prefab_doc(text))
-
-    def entity(self, name):
-        return f"default/pf_{name}"
 
 
 class _Personas(_Maps):
@@ -414,8 +419,8 @@ class _ProfileFiles(_Maps):
         return f"default:{self.DESTINATIONS[name]}"
 
 
-@pytest.mark.parametrize("family", [_Maps(), _Prefabs(), _Personas(), _ProfileFiles()],
-                         ids=["maps", "prefabs", "persona-definitions", "profile-files"])
+@pytest.mark.parametrize("family", [_Maps(), _Personas(), _ProfileFiles()],
+                         ids=["maps", "persona-definitions", "profile-files"])
 def test_after_a_rejoin_each_shared_catalogue_takes_the_teams_change_keeps_yours_and_holds_both(
         tmp_path, monkeypatch, family):
     """RT-REJOIN-CATALOGUE-RULE-PINNED-FOR-MAPS-ONLY: the rule the owner kept (a team-only change is adopted, a
@@ -438,6 +443,7 @@ def test_after_a_rejoin_each_shared_catalogue_takes_the_teams_change_keeps_yours
         return publish(realm_id, *args, **kwargs)
 
     monkeypatch.setattr(census, "publish_realm_sync", publish_seeded)
+    _every_map_is_used(monkeypatch)
     realm, _first, _second, _head = _left_realm(tmp_path)
     for name in ("mine", "both"):
         family.write(name, f"{name} v2, edited while local")

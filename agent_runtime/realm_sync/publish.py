@@ -459,11 +459,10 @@ def _record_map_baseline(realm: Realm, resolved: _ResolvedPublish) -> None:
 
 
 def _record_prefab_baseline(realm: Realm, resolved: _ResolvedPublish) -> None:
-    # The map family's discipline: a held shelf over the bytes just shipped.
+    # Also when nothing is shared any more: what was taken back has left the realm now.
     from agent_runtime.office import update_prefab_baseline_after_publish
 
-    if resolved.prefab_hashes:
-        update_prefab_baseline_after_publish(realm.id, dict(resolved.prefab_hashes))
+    update_prefab_baseline_after_publish(realm.id, dict(resolved.prefab_hashes))
 
 
 def _record_lens_recipe_baseline(realm: Realm, resolved: _ResolvedPublish) -> None:

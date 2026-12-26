@@ -10,7 +10,7 @@ import pytest
 from agent_runtime.install_roots import roots
 from agent_runtime.lens import LENS_RECIPE_FAMILY
 from agent_runtime.lens.recipe_shelf import recipe_document, recipe_token
-from agent_runtime.office import PREFAB_FAMILY
+from agent_runtime.office import SHARED_PREFAB_FAMILY
 from agent_runtime.realm_families import LEVEL_FAMILY, MAP_FAMILY
 from agent_runtime.realm_git import sync_repo_path
 from agent_runtime.realm_kit import DocumentStore, RealmSyncError
@@ -32,7 +32,7 @@ def held(tmp_path, monkeypatch):
     (team.launch_home / "config.yaml").write_text("realm_sync:\n  git_backend: dulwich\n", encoding="utf-8")
     team.realm = team.found("alice", "Team", "srv_team")
     team.room = room = WorkspaceStore().create(name="Office", realm_id=team.realm.id).id
-    team.documents = {"map": (MAP_FAMILY, "m1"), "prefab": (PREFAB_FAMILY, "default/p1"), "level": (LEVEL_FAMILY, room),
+    team.documents = {"map": (MAP_FAMILY, "m1"), "prefab": (SHARED_PREFAB_FAMILY, f"{team.realm.id}/p1"), "level": (LEVEL_FAMILY, room),
                       "lens_recipe": (LENS_RECIPE_FAMILY, recipe_token(room, "site-health"))}
     _write(team, "alice")
     publish_realm_sync(team.realm.id)
@@ -49,7 +49,7 @@ def _write(team, words: str) -> None:
 
 def _write_one(team, kind: str, words: str) -> None:
     family, token = team.documents[kind]
-    raw = json.dumps({"version": 1, "name": "Name", "label": "Name", "document": {}, "words": words}).encode()
+    raw = json.dumps({"version": 1, "map": "m1", "name": "Name", "label": "Name", "document": {}, "words": words}).encode()
     if family is LENS_RECIPE_FAMILY:
         raw = recipe_document(team.room, _manifest(interval_ms=PACE[words]))
     DocumentStore(family).write(token, raw)
@@ -144,5 +144,6 @@ def test_a_status_names_what_it_tells_by_id(held):
     assert status["names"] == {held.room: "Office"}
     # The pull's account beside it: an agent, its canvas, a prefab; one that is gone from here has no name.
     _local(held.room)
-    told = {"held": [INSTANCE_ID, "default/p1"], "refused": [{"key": f"runtime:{INSTANCE_ID}", "code": "gone_agent"}]}
-    assert names_told(told) == {INSTANCE_ID: "Neko", f"runtime:{INSTANCE_ID}": "Neko", "default/p1": "Name"}
+    prefab = held.documents["prefab"][1]
+    told = {"held": [INSTANCE_ID, prefab], "refused": [{"key": f"runtime:{INSTANCE_ID}", "code": "gone_agent"}]}
+    assert names_told(told) == {INSTANCE_ID: "Neko", f"runtime:{INSTANCE_ID}": "Neko", prefab: "Name"}

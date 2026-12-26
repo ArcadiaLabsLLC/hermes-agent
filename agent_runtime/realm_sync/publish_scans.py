@@ -202,28 +202,35 @@ def _level_publish_scan(workspaces: list[Workspace]) -> LevelPublishScan:
     return document_publish_scan(LEVEL_FAMILY, {roots.safe_path_token(ws.id) for ws in workspaces})
 
 
-def _map_publish_scan() -> MapPublishScan:
-    """The MAP CATALOGUE family: one document per named map on this install.
+def _maps_named(workspaces: list[Workspace]) -> set[str]:
+    """The tokens of the maps the levels of *workspaces* say they were made from (their ``map``)."""
 
-    **No realm filter, and no workspace argument.** Every scan above this one
-    narrows by the realm's workspaces; this one cannot, because a map id is the
-    launcher's ``SavedMapId`` and belongs to the install rather than to a
-    workspace or a realm. The realm therefore carries the whole catalogue. The
-    cost — a member pulls catalogue entries it has no workspace standing on — is
-    strictly smaller than the alternative, which is a catalogue missing exactly
-    the entry an incoming level's sidecar names: the ``unnamed · yours`` caption
-    the owner reported on 2026-09-22.
+    from agent_runtime.realm_families import LEVEL_FAMILY
+    from agent_runtime.realm_kit import DocumentStore, validate_document
 
-    **A map that will not read publishes NOTHING and is refused typed**, the
-    level scan's rule for the level scan's reason: publish copies verbatim, so an
-    undecodable document would travel and every peer's :func:`apply_map_pull`
-    would refuse it on arrival, keeping the failure from the one operator whose
-    disk holds the broken file.
-    """
+    levels, named = DocumentStore(LEVEL_FAMILY), set()
+    for workspace in workspaces:
+        raw = levels.read(roots.safe_path_token(workspace.id))
+        try:
+            found = validate_document(LEVEL_FAMILY, raw).get("map") if raw is not None else None
+        except LEVEL_FAMILY.error:
+            continue  # the level scan names it
+        if isinstance(found, str) and found.strip():
+            named.add(roots.safe_path_token(found))
+    return named
+
+
+def _map_publish_scan(workspaces: list[Workspace]) -> MapPublishScan:
+    """The saved maps this realm's workspaces use, and no other (owner ruling 2026-12-25: "a realm sends only the maps
+    its workspaces use, every map a level names included"). A level is a whole copy of its map and names it by id in
+    ``map``, so a member who gets the level also gets the map to use elsewhere. Another realm's maps and the ones nobody
+    placed stay here.
+
+    A map that will not read publishes nothing and is refused typed, the level scan's rule."""
 
     from agent_runtime.realm_families import MAP_FAMILY
 
-    return document_publish_scan(MAP_FAMILY)
+    return document_publish_scan(MAP_FAMILY, _maps_named(workspaces))
 
 
 def _lens_recipe_publish_scan(workspaces: list[Workspace]) -> DocumentPublishScan:
@@ -235,12 +242,10 @@ def _lens_recipe_publish_scan(workspaces: list[Workspace]) -> DocumentPublishSca
     return lens_recipe_publish_scan(ws.id for ws in workspaces)
 
 
-def _prefab_publish_scan() -> DocumentPublishScan:
-    """USER PREFABS: every profile's shelf on this install. No realm filter, for
-    the map catalogue's reason — a shelf belongs to a profile NAME, which nothing
-    smaller than the install scopes (owner ruling 2026-10-10, D2.12)."""
+def _prefab_publish_scan(realm_id: str) -> DocumentPublishScan:
+    """The prefabs somebody shared to this realm. Everyone's own shelf is private (owner ruling 2026-12-25, which
+    replaces that of 2026-10-10, D2.12)."""
 
-    from agent_runtime.office import PREFAB_FAMILY
+    from agent_runtime.office import shared_prefab_publish_scan
 
-    return document_publish_scan(PREFAB_FAMILY)
-
+    return shared_prefab_publish_scan(realm_id)

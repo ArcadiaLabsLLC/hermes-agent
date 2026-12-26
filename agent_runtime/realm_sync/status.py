@@ -128,7 +128,7 @@ def realm_sync_status(
     store_drift = _status_store_drift(drift_items)
     profile_artifacts_held = _held_profile_artifacts(realm, repo)
     level_row = _level_status_row(realm.id, workspaces)
-    map_row = _map_status_row(realm.id)
+    map_row = _map_status_row(realm.id, workspaces)
     prefab_row = _prefab_status_row(realm.id)
     lens_recipe_unpublished = _lens_recipe_unpublished(realm.id, workspaces)
     publish_changes = publish_set_changes(realm, repo, artifacts, counted_elsewhere=_COUNTED_BY_OWN_ROWS)
@@ -394,8 +394,8 @@ def _status_store_drift(drift_items: list[StoreDriftItem]) -> dict[str, Any]:
     return {**store_drift_family_counts(drift_items), "items": [item.as_dict() for item in drift_items]}
 
 
-def _map_status_row(realm_id: str) -> dict[str, Any]:
-    """``{publishable, unpublished, held, refused}`` for the map catalogue.
+def _map_status_row(realm_id: str, workspaces: list[Workspace]) -> dict[str, Any]:
+    """``{publishable, unpublished, held, refused}`` for the maps the realm's levels name.
 
     A top-level key and NOT a ``store_drift`` family, for the reason
     :func:`_level_status_row` spells out one function down: ``realm_revert``
@@ -409,17 +409,17 @@ def _map_status_row(realm_id: str) -> dict[str, Any]:
     from agent_runtime.realm_families import MAP_FAMILY
     from agent_runtime.realm_kit import document_status_row
 
-    return document_status_row(MAP_FAMILY, realm_id, _map_publish_scan())
+    return document_status_row(MAP_FAMILY, realm_id, _map_publish_scan(workspaces))
 
 
 def _prefab_status_row(realm_id: str) -> dict[str, Any]:
-    """``{publishable, unpublished, held, refused}`` for the USER PREFAB family.
+    """``{publishable, unpublished, held, refused}`` for the prefabs shared to the realm.
     A top-level key, not a ``store_drift`` family: no revert arm (D2.12)."""
 
-    from agent_runtime.office import PREFAB_FAMILY
+    from agent_runtime.office import SHARED_PREFAB_FAMILY
     from agent_runtime.realm_kit import document_status_row
 
-    return document_status_row(PREFAB_FAMILY, realm_id, _prefab_publish_scan())
+    return document_status_row(SHARED_PREFAB_FAMILY, realm_id, _prefab_publish_scan(realm_id))
 
 
 def _lens_recipe_unpublished(realm_id: str, workspaces: list[Workspace]) -> int:

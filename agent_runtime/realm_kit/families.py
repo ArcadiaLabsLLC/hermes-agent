@@ -310,9 +310,8 @@ SYNC_PATH_FAMILIES: Final[tuple[SyncPathFamily, ...]] = (
     # last-write-wins over one this operator may have authored or renamed.
     SyncPathFamily(SyncFamily.LEVEL, _prefix("store/levels/"), owner="level_sync.apply_level_pull"),
     SyncPathFamily(SyncFamily.MAP, _prefix("store/maps/"), owner="map_sync.apply_map_pull"),
-    # USER PREFABS: the same whole-document class, one descriptor
-    # (``prefab_store.PREFAB_FAMILY``), nested ``<profile>/<prefab>.json``.
-    SyncPathFamily(SyncFamily.PREFAB, _prefix("store/prefabs/"), owner="prefab_store.apply_prefab_pull"),
+    # SHARED PREFABS: the same whole-document class (``office.prefabs.SHARED_PREFAB_FAMILY``), nested ``<realm>/<prefab>.json``.
+    SyncPathFamily(SyncFamily.PREFAB, _prefix("store/shared_prefabs/"), owner="prefab_store.apply_prefab_pull"),
     # SHARED LENS RECIPES: the same whole-document class (``lens.recipe_shelf.LENS_RECIPE_FAMILY``),
     # nested ``<workspace>/<recipe>.json`` and scoped to this realm's workspaces. A raw write would
     # put a peer's recipe on the shelf without its checks; nothing here ever reaches a monitor.

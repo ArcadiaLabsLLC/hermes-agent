@@ -29,16 +29,8 @@ level family does not, and it is read because the name is the ENTIRE defect this
 family exists to close: a catalogue entry with no name resolves to ``unnamed``
 on arrival exactly like no entry at all, so accepting one would publish the bug.
 
-**Addressed by MAP ID, not by workspace.** That is the one structural difference
-from ``level_sync`` and it reaches two places. The store keys on the map id (the
-launcher's ``SavedMapId``, which is what the level's sidecar stores), and the
-publish scan has NO realm filter: a level is addressed BY a workspace and a
-workspace belongs to a realm, but a map id belongs to nothing smaller than the
-install, so there is no id set to filter against. A realm carries the whole
-catalogue. The cost is named rather than hidden — a member pulls maps it has no
-workspace standing on — and it is the cheaper half of the trade, because the
-alternative is a catalogue that is missing exactly the entry the incoming level
-names, which is the reported defect.
+**Addressed by MAP ID, not by workspace**: a map belongs to nothing smaller than the install. A publish sends the
+maps the realm's levels name (``publish_scans._map_publish_scan``), not the whole catalogue.
 
 Everything else is the level family verbatim: one document, whole-document
 three-way merge through :func:`sync_merge.classify_three_way_pull`, a

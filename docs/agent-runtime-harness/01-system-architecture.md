@@ -210,7 +210,8 @@ workspace deletes last.
 Each family compares three copies, local, team and last agreed, and does one of four things: take the team's, notice
 both are equal, keep the local change, or **hold** when both changed. A pull never overwrites a local change. Something
 missing from the team's copy is not taken as a delete, because it may only be a short read. Desks are the exception:
-a missing one was removed, unless some desk file did not read; then nothing is archived. A definition that is taken goes
+a missing one was removed, unless some desk file did not read; then nothing is archived. So are prefabs shared to the
+realm: a copy the realm dropped goes here too, unless it was changed here; the original is not touched. A definition that is taken goes
 into the store's record, not into config, because the store wins.
 
 | Family | Unit | On a clash |
@@ -219,7 +220,7 @@ into the store's record, not into config, because the store wins.
 | Desks (`realm_families/office_sync.py`) | actor | held; a desk the team removed is archived with its agent |
 | Persona definitions (`realm_families/persona_config_pull.py`) | persona | held |
 | Placed agents (`realm_families/persona_instance_sync/`) | instance | held |
-| Charts, levels, maps, prefabs, Lens recipes | whole document | held, the team's copy parked |
+| Charts, levels, maps, shared prefabs, Lens recipes | whole document | held, the team's copy parked |
 | Profile files such as `MEMORY.md` | file | held |
 | Skills | git | git's merge |
 

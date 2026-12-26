@@ -761,6 +761,9 @@ The map's writes are in [06](06-office-and-board.md). On the wire:
 - `runtime.level.*`, `.map.*` and `.prefab.*` `set` and `clear` take `expect_sha256`: left out, no check;
   null, only if nothing is stored; a digest, only over those exact bytes. Else `sha256_mismatch` with
   `current_sha256`. A clear is local, and a later pull brings back what the realm still publishes.
+- A level may name the saved map it was made from in `map`; a realm gets those maps and no other. A prefab is private:
+  `runtime.prefab.share` copies it to a realm, whose shelf `list`, `get` and `clear` reach by `realm_id` instead of
+  `profile`. A shared copy cleared here leaves the realm with the next publish.
 
 ## Discussions
 
