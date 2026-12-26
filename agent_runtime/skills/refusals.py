@@ -24,10 +24,12 @@ class SkillGrantReason(str, Enum):
 class SkillGrantRefused(Refusal):
     """A skill write (or a realm-folder read) that changed nothing; ``reason`` says why, ``detail`` is the share
     check's own code when ``reason`` is ``skill_stays_local``, the realm's publish refusal code when it is
-    ``publish_right_required``."""
+    ``publish_right_required``. ``safe_details`` names the file a package is held back for (``paths``, ``lines``)."""
 
-    def __init__(self, reason: SkillGrantReason, message: str, *, detail: str | None = None):
+    def __init__(self, reason: SkillGrantReason, message: str, *, detail: str | None = None,
+                 safe_details: dict | None = None):
         super().__init__(message)
         self.reason = reason
         self.message = message
         self.detail = detail
+        self.safe_details = safe_details or {}

@@ -221,6 +221,14 @@ class DulwichLocalSteps:
             target.mkdir(parents=True, exist_ok=True)
             return target
 
+    def unsent(self) -> tuple[str, ...]:
+        with self._open() as repo:
+            head, tips, upstream = self._resolve(repo, "HEAD"), self._remote_tips(repo), self._upstream(repo)
+            if head is None or tips is None:
+                return ()
+            theirs = [repo.refs[upstream[0]]] if upstream else tips
+            return tuple(s(entry.commit.id) for entry in repo.get_walker(include=[head], exclude=theirs))
+
     # -- the working tree and the index ------------------------------------------------------
     def is_tracked(self, path: str) -> bool:
         with self._open() as repo:

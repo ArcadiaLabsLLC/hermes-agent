@@ -140,6 +140,10 @@ class SyncGit(Protocol):
         """The file paths under ``subtree`` that commit ``new``'s tree holds differently from ``old``'s: added,
         changed and deleted, renames as a delete and an add. Sorted; empty when either names no commit."""
 
+    def unsent(self) -> tuple[str, ...]:
+        """The commits the next push would send: ``HEAD``'s that the upstream (with none, any remote ref) lacks. Empty
+        when there is no remote."""
+
     # -- the working tree and the index ------------------------------------------------------
     def is_tracked(self, path: str) -> bool: ...
     def state(self) -> RepoState: ...

@@ -58,6 +58,7 @@ Stores and reviews:
   snapshot.
 - ``secret_scan``: refuses any artifact that is secret-shaped by path or holds a secret assignment, on publish and
   pull.
+- ``unsent``: commits the realm's repository never got: one that holds a key is taken back before the next publish.
 - ``pull_overwrite``: the pull's generic overwrite of families with no merge and its realm-JSON reconciliation.
 
 Lanes (the verbs):

@@ -90,6 +90,17 @@ def package_to_share(pointer: SkillPointer) -> Path:
     return candidate.skill_dir
 
 
+def package_key_place(package: Path) -> tuple[str, int] | None:
+    """The first file of the package that holds a key, and its line."""
+    from agent_runtime.realm_kit import file_key_line
+
+    for path in sorted(item for item in package.rglob("*") if item.is_file()):
+        line = file_key_line(path)
+        if line is not None:
+            return path.relative_to(package).as_posix(), line
+    return None
+
+
 def skill_share_plan(pointer: SkillPointer, realm_id: str):
     """Where the skill ``pointer`` names lies, where it goes in the realm's skills folder, and its pointer there.
 
@@ -108,6 +119,13 @@ def skill_share_plan(pointer: SkillPointer, realm_id: str):
     refusal = share_refusal(pointer.skill, source)
     if refusal is not None:
         raise SkillGrantRefused(SkillGrantReason.SKILL_STAYS_LOCAL, refusal.message, detail=refusal.code)
+    # MUTATION: skip this and test_a_package_with_a_key_is_not_shared_and_names_the_line reddens.
+    holds_key = package_key_place(source)
+    if holds_key is not None:
+        raise SkillGrantRefused(SkillGrantReason.SKILL_STAYS_LOCAL,
+                                f"{pointer.skill!r} cannot go to a realm: {holds_key[0]} looks like it holds a password "
+                                f"or a key (line {holds_key[1]}).", detail="package_refused",
+                                safe_details={"paths": [holds_key[0]], "lines": dict([holds_key])})
     new = SkillPointer(pointer.skill, realm.id)
     folder = skill_pointer_folder(new)
     destination = folder / pointer.skill

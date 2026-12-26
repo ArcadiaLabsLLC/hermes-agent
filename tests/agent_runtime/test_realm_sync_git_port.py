@@ -603,6 +603,22 @@ def test_read_tree_at_writes_one_versions_subtree(tmp_path, remote):
     assert (repo / "realms/r/a.txt").read_text(encoding="utf-8") == "two\n"  # no ref moved
 
 
+def test_unsent_names_the_commits_a_push_would_send(tmp_path, remote):
+    """Killing mutation: either backend answering every commit of ``HEAD`` -> the pushed one is named, red."""
+
+    repo = _clone(tmp_path, remote)
+    git = sync_git(repo)
+    assert git.unsent() == ()
+    _member_commits(repo, "realms/r/b.txt", "b\n", "one")
+    first = git.resolve("HEAD")
+    _member_commits(repo, "realms/r/b.txt", "c\n", "two")
+    assert set(git.unsent()) == {first, git.resolve("HEAD")}
+    git.remote_remove("origin")
+    assert git.unsent() == ()
+    git.remote_add("origin", str(tmp_path / "another.git"))
+    assert len(git.unsent()) == 3  # a repository that has nothing yet gets them all
+
+
 def test_changed_between_lists_a_subtrees_adds_changes_and_deletes(tmp_path, remote):
     """RT-FU-A-REALM-STATUS-SAYS-WHAT-A-PULL-WOULD-CHANGE: what a pull would bring, by path. Killing mutation
     (run 2026-11-21): either backend dropping the ``old`` side -> the deleted ``a.txt`` is missing, red."""

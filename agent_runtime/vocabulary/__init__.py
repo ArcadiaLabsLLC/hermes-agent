@@ -23,6 +23,7 @@ Words
   sink the caller set (the CLI prints it, a serve method answers with it).
 - ``redaction``: What a display, log or transport line hides: secret values, local paths and secret-named fields, on
   top of upstream's agent.redact.
+- ``key_lines``: which line of a text that is about to leave this computer holds a password or a key.
 - ``operator_view``: What the operator's tool view may show: the one text rule for a tool event's command, output,
   input/result blocks and changed paths, its shapes, and the producer, boundary and read-side caps.
 - ``model_choice``: Which model an agent runs on (``ModelChoice``, ``MODEL_SELECTION_KEYS``): the plain value one tier of the model cascade
@@ -242,6 +243,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "PROFILE_PERSONA_PREFIX": "agent_runtime.vocabulary.persona_records",
     "mask_known_key_shapes": "agent_runtime.vocabulary.redaction",
     "mask_local_paths": "agent_runtime.vocabulary.redaction",
+    "key_line": "agent_runtime.vocabulary.key_lines",
     "mask_secret_lines": "agent_runtime.vocabulary.redaction",
     "MEMO_MISS": "agent_runtime.vocabulary.file_memo",
     "ModelChoice": "agent_runtime.vocabulary.model_choice",

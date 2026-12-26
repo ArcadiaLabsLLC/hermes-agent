@@ -41,7 +41,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from agent_runtime.vocabulary import SECRET_ASSIGNMENT_RE, has_secret_assignment
+from agent_runtime.vocabulary import SECRET_ASSIGNMENT_RE, has_secret_assignment, key_line
 
 __layer__ = "policy"
 
@@ -234,6 +234,39 @@ def file_contains_secret_assignment(path: Path) -> bool:
         # MUTATION: begin each piece with an empty seam and test_a_secret_across_two_pieces_is_found reddens.
         seam = _seam_of(text)
     return False
+
+
+#: How much of a file's end is read again with the next piece when it is asked for lines: an assignment over two lines,
+#: or a private key's first lines.
+_LINES_AGAIN = 4096
+
+
+def _written_in(start: bytes) -> str:
+    """The encoding the file's first bytes name (Windows PowerShell writes UTF-16), else UTF-8."""
+
+    # MUTATION: answer utf-8 always and test_a_key_in_a_file_of_windows_powershell_is_found reddens.
+    if start.startswith((codecs.BOM_UTF32_LE, codecs.BOM_UTF32_BE)):
+        return "utf-32"
+    return "utf-16" if start.startswith((codecs.BOM_UTF16_LE, codecs.BOM_UTF16_BE)) else "utf-8"
+
+
+def file_key_line(path: Path) -> int | None:
+    """The first line of the file, of any size, that holds a key (``vocabulary.key_lines``), or None: the test of a
+    file that is about to LEAVE this computer. Raises ``OSError`` when it cannot be read."""
+
+    decoder, kept, line = None, "", 1
+    for piece in file_pieces(path):
+        decoder = decoder or codecs.getincrementaldecoder(_written_in(piece))("ignore")
+        text = kept + decoder.decode(piece)
+        found = key_line(text)
+        if found is not None:
+            return line + found - 1
+        cut = max(0, len(text) - _LINES_AGAIN)
+        cut = text.find("\n", cut) + 1 or cut
+        # MUTATION: count nothing here and test_a_key_is_named_by_its_line_in_a_long_file reddens.
+        line += text.count("\n", 0, cut)
+        kept = text[cut:]
+    return None
 
 
 def file_contains(path: Path, pattern: re.Pattern[bytes]) -> bool:

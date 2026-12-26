@@ -54,8 +54,9 @@ from agent_runtime.realm_sync.sidecar import (
 )
 from agent_runtime.realm_sync.pull_overwrite import _pulled_artifact_bytes
 from agent_runtime.realm_sync.pull_receipt import last_pull_at
-from agent_runtime.realm_sync.secret_scan import _assert_no_secret_artifacts
+from agent_runtime.realm_sync.secret_scan import _assert_no_secret_artifacts, new_to_the_team
 from agent_runtime.realm_sync.record_merge import STAMP_FIELDS
+from agent_runtime.realm_sync.unsent import joined_unsent
 from agent_runtime.realm_sync.held_documents import keep_held_documents
 from agent_runtime.realm_sync.first_pull import clear_subtree_but_skills
 from agent_runtime.realm_sync.workspace_changes import realm_published_in_clone
@@ -114,7 +115,6 @@ def publish_realm_sync(
 
 
 def _publish_realm_sync(realm, repo: Path, *, dry_run: bool, credential, agent_skills: Mapping[str, str] | None) -> dict[str, Any]:
-    realm_id = realm.id
     # Same fetch-first discipline as the status path: the ``sync_behind``
     # refusal below is only honest against a refreshed ``@{u}``. Without it a
     # remote-side change surfaced here as a failed push (mislabeled
@@ -135,19 +135,35 @@ def _publish_realm_sync(realm, repo: Path, *, dry_run: bool, credential, agent_s
         # a read made before any pull): exporting the store now would write its older documents over
         # the team's (RT-REALM-STATUS-READS-AN-UNADOPTED-PULL-AS-UNPUBLISHED). A pull adopts it.
         raise RealmSyncError("sync_not_adopted", "This machine has fetched realm changes it has not applied yet; pull before publishing.", retryable=True, safe_details={})
-    resolved = _resolve_artifacts_with_projection(realm_id)
+    with joined_unsent(repo) as joined:
+        result = _checked_publish(realm, repo, git, dry_run=dry_run, credential=credential, agent_skills=agent_skills)
+    if joined:
+        # Commits the realm never got became one, because one of them held a key: said, for its versions are gone here.
+        result["unsent_commits_joined"] = joined
+    return result
+
+
+def _checked_publish(realm, repo: Path, git: dict[str, Any], *, dry_run: bool, credential,
+                     agent_skills: Mapping[str, str] | None) -> dict[str, Any]:
+    """The publish itself, over a clone that is up to date: checked, committed, pushed, accounted."""
+
+    resolved = _resolve_artifacts_with_projection(realm.id)
     artifacts = resolved.artifacts
-    _assert_no_secret_artifacts(artifacts)
+    subtree = _realm_subtree(repo, realm.id)
+    # Before the scans below: the drift read gives a skill that an interrupted sync took away its folder back.
+    contents = skills_with_content(realm.id, repo, skill_store_drift_items(realm.id))
+    # Asked of what git has not committed, not only of what differs from the folder: a publish that broke off wrote there.
+    uncommitted = _uncommitted_files(repo, subtree.relative_to(repo).as_posix())
+    # MUTATION: leave ``uncommitted`` out and test_a_key_a_broken_off_publish_left_in_the_folder_stays_here reddens.
+    _assert_no_secret_artifacts(artifacts, leaving=new_to_the_team(artifacts, subtree) | uncommitted)
     _assert_no_raw_profile_config(artifacts)
     _assert_portable_artifacts(artifacts)
-    subtree = _realm_subtree(repo, realm.id)
-    # Before the scan below: the drift read gives a skill that an interrupted sync took away its folder back.
-    contents = skills_with_content(realm.id, repo, skill_store_drift_items(realm.id))
     # The realm's skills are not artifacts: they live in its skills folder and are committed in place
     # (RT-PKG-AN-AGENTS-SKILLS-POINT-AT-WHERE-EACH-SKILL-LIVES). The scan every artifact passes still covers
     # them, so a skill file holding a secret refuses the publish before anything is committed.
     # MUTATION: drop this scan and test_publish_secret_candidate_hard_fails reddens.
-    _assert_no_secret_artifacts(skill_folder_artifacts(subtree))
+    # MUTATION: ask for every file and test_a_file_the_team_already_has_stops_nobody reddens.
+    _assert_no_secret_artifacts(skill_folder_artifacts(subtree), leaving=uncommitted)
     # MUTATION: answer [] here and test_a_change_nobody_is_known_for_waits reddens.
     held = skills_to_ask_about(realm.id, contents, agent_skills or {})
     if dry_run:
@@ -232,7 +248,10 @@ def _stage_commit_and_push(
     # canonical artifact bytes actually differ from what is already published.
     # manifest.json is excluded from this comparison because it carries a
     # volatile generated_at — a timestamp-only rewrite is never a real change.
-    artifact_changes = _published_artifact_changes(subtree, desired)
+    # What an earlier publish wrote here and never committed is a change too, though the bytes are the same by now.
+    # MUTATION: leave ``left`` out and test_what_the_commit_held_beside_the_key_still_arrives reddens.
+    left = {path for path in _uncommitted_files(repo, subtree_rel) if not path.startswith("skills/") and path != "manifest.json"}
+    artifact_changes = left.union(_published_artifact_changes(subtree, desired))
     content_changed = bool(artifact_changes)
     # MUTATION: answer [] here and test_a_skill_edited_in_the_realm_folder_is_committed_by_the_next_publish reddens.
     skill_changes = [path for path in _skill_folder_changes(repo, realm)
@@ -300,6 +319,10 @@ def _stage_commit_and_push(
             return changed, changed_paths
         _push_upstream(repo, credential=credential)
     return changed, changed_paths if changed else []
+
+
+def _uncommitted_files(repo: Path, subtree_rel: str) -> set[str]:
+    return {change.path.removeprefix(f"{subtree_rel}/") for change in sync_git(repo).changed([subtree_rel], untracked_all=True)}
 
 
 def _skill_folder_changes(repo: Path, realm: Realm) -> list[str]:

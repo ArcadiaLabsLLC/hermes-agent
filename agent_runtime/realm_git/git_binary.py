@@ -162,6 +162,11 @@ class BinarySyncGit:
             tar.extractall(tree, filter="data")
         return tree.joinpath(*rel.split("/"))
 
+    def unsent(self) -> tuple[str, ...]:
+        if not self.remotes() or self.resolve("HEAD") is None:
+            return ()
+        return tuple(self._step("rev-list", "HEAD", "--not", self.upstream() or "--remotes").split())
+
     # -- the working tree and the index ------------------------------------------------------
     def is_tracked(self, path: str) -> bool:
         return bool(self._out("ls-files", "--", path))

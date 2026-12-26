@@ -53,7 +53,7 @@ from agent_runtime.realm_kit import realm_publishing_clone_dir
 from agent_runtime.vocabulary import object_envelope
 from agent_runtime.vocabulary import run_git
 from agent_runtime.realm_membership import CredentialSubject, RealmSyncCredential, ask_backend_permission
-from agent_runtime.realm_kit import file_contains, file_contains_secret_assignment, is_secretish_path
+from agent_runtime.realm_kit import file_contains, file_contains_secret_assignment, file_key_line, is_secretish_path
 from agent_runtime.realm_git import _sync_git_stdout, _push_was_rejected, run_sync_git
 from agent_runtime.realm_git import _redact_text, scrub_config_values
 from agent_runtime.realm_kit import RealmSyncError
@@ -313,20 +313,25 @@ def _refuse_secrets(source: Path, files: list[str]) -> None:
     """Refuse the whole publish, naming every file that still looks like a secret (``sync_secret_excluded``)."""
 
     # MUTATION: return here and test_a_secret_left_in_the_folder_refuses_the_publish_naming_it reddens.
-    found, unread = [], []
+    found, unread, lines = [], [], {}
     for rel in files:
         try:
-            if _looks_secret(source, rel):
+            line = None if (source / rel).is_symlink() else file_key_line(source / rel)
+            # MUTATION: leave the line out of the question and test_no_key_goes_up_with_a_site reddens.
+            if line is not None or _looks_secret(source, rel):
                 found.append(rel)
+            if line is not None:
+                lines[rel] = line
         except OSError:
             unread.append(rel)
     if found:
-        shown = ", ".join(found[:10]) + (f" and {len(found) - 10} more" if len(found) > 10 else "")
+        shown = ", ".join(f"{rel} (line {lines[rel]})" if rel in lines else rel for rel in found[:10]) + (
+            f" and {len(found) - 10} more" if len(found) > 10 else "")
         raise RealmSyncError(
             "sync_secret_excluded",
             f"These files look like secrets and a published site is public: {shown}. Move them out of the "
             f"folder or list them in {IGNORE_FILE}, then publish again.",
-            safe_details={"paths": found},
+            safe_details={"paths": found, "lines": lines},
         )
     if unread:
         shown = ", ".join(unread[:10]) + (f" and {len(unread) - 10} more" if len(unread) > 10 else "")
