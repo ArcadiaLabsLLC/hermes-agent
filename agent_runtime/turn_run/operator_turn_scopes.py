@@ -11,7 +11,7 @@ from contextlib import ExitStack, contextmanager
 
 from agent_runtime.agent_readiness import persona_profile_context
 from agent_runtime.turn_run.profile_runner.workdir import (
-    _agent_workdir, _posix_process_home, _workspace_turnstile, root_run_lock)
+    _agent_workdir, _workspace_turnstile, root_run_lock)
 
 if TYPE_CHECKING:
     from agent_runtime.turn_run.operator_turn_policy import OperatorTurn
@@ -40,11 +40,10 @@ def scopes(turn: OperatorTurn):
         # Run-serialization S5: a run starts only between workspace writers, then
         # holds ITS ROOT's lock — another chat root runs alongside it, including
         # while this one waits on an operator approval. Everything below binds
-        # context-locally (the profile binding; the cwd in a terminal scope); the one
-        # process write left is POSIX ``HOME``, serialized by its own lock.
+        # context-locally (the profile binding; the cwd in a terminal scope): no run
+        # writes a process value another one reads.
         _workspace_turnstile(),
         root_run_lock(request.root_chat_session_id or request.tool_execution_scope_id),
-        _posix_process_home(turn.binding),
         persona_profile_context(turn.binding, runtime_root=request.runtime_root),
         _agent_workdir(request.workdir),
         tool_execution_scope(request.tool_execution_scope_id),

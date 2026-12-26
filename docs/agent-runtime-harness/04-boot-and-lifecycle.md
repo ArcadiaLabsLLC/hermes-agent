@@ -450,8 +450,6 @@ the stop, the last made first. `agent_runtime/store/owner.py::StoreOwner` is one
 6. **Turns wait per chat, not per process.** `agent_runtime/turn_run/operator_turn_scopes.py::scopes` holds the chat
    root's lock for the run; other chats run beside it, also while one waits for an approval. That holds because a turn
    binds its homes and its folder in context and never calls `os.chdir`
-   (`tests/agent_runtime/test_serve_cwd_serialization_invariant.py`). The one process value left is POSIX `HOME`, for a
-   profile whose `home/` holds something (`turn_run/profile_runner/workdir.py::_ProcessHomeGate`): runs that want the same
-   one share it, another waits.
+   (`tests/agent_runtime/test_serve_cwd_serialization_invariant.py`). No run writes `HOME`.
 7. **A Windows `python.exe` under a base `Python3xx\` in the process tree is healthy**: it is what the venv's own
    `python.exe` starts (`hermes_cli/gateway.py::_filter_venv_launcher_stubs` folds the pair).

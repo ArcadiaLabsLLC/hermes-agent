@@ -64,7 +64,7 @@ Conflicts that come back at every batch: a sorted list with one entry a line tak
 ledger takes, per row, the side that changed it. Files a generator writes are generated again
 (`scripts/gen_gateway_contracts.py`), never merged by hand.
 
-Close the landed rows with `python scripts/work_row.py close <ID> --who <lane> --done <sha>`.
+Close the landed rows with `python scripts/work_row.py close <ID> --who <lane> --done <sha>`. It pushes to `main` at once unless `--no-push` is given: before your work has landed, always give it.
 
 ## 6. Peer sessions
 
