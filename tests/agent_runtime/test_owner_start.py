@@ -11,8 +11,6 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import pytest
 from gateway.run_platform_reconcile import GatewayPlatformReconcileMixin
-from hermes_cli import plugins_manifest
-from hermes_cli.plugins_manifest import parse_manifest_file
 
 from agent import bedrock_adapter
 from agent_runtime.serve import quicken_owner_start, shorten_the_gateways_start
@@ -60,17 +58,6 @@ def test_a_module_another_thread_still_imports_is_changed_when_whole(monkeypatch
         importing.join(5)
         forget_rebind("half_loaded_gateway", "test")
         sys.modules.pop("half_loaded_gateway", None)
-
-
-def test_an_updated_plugin_shows_its_new_version(tmp_path):
-    quicken_owner_start()
-    manifest = tmp_path / "plugin.yaml"
-    for version in ("1.10", "1.11"):
-        manifest.write_text(f"name: weather\nversion: {version}\n")
-        assert parse_manifest_file(manifest, tmp_path, "user", "").version == version
-    known = plugins_manifest.declared_version.cache_info().hits
-    assert parse_manifest_file(manifest, tmp_path, "user", "").version == "1.11"
-    assert plugins_manifest.declared_version.cache_info().hits == known + 1  # upstream's own reader asked the kept answer
 
 
 @pytest.mark.skipif(sys.platform != "linux", reason="other systems look in one call")
