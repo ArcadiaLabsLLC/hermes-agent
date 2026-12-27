@@ -102,6 +102,19 @@ def test_an_own_account_that_fails_spends_nobody_elses(held):
     assert held.ask() == ("api.openai.com", "sk-shared")
 
 
+def test_a_refused_key_of_an_own_endpoint_leads_to_no_other(held):
+    """The turn knows a named endpoint as ``custom`` only."""
+    refused = {"failed": True, "failure_reason": "auth", "error": "401"}
+
+    def said():
+        return held.in_a_turn(lambda: build_error_surface_from_result(refused, provider="custom", model="m"))
+
+    held.save("own", (CHOSEN + shared("@own", "    api_key: written-there\n")).replace("shared", "mine"))
+    assert "an endpoint of its own, and that one did not work" in said()["message"]
+    held.save("own", CHOSEN)  # the shared one: Connections is where it is mended
+    assert "message" not in said()
+
+
 def test_a_chats_own_choice_of_model_spends_nobody_elses_either(held):
     """The model picked in a chat is paid by the agent while its usual one is not: the shared list is not walked for it."""
     from hermes_cli.auth import AuthError

@@ -83,7 +83,12 @@ def own_account_refused(provider: Any) -> str | None:
     """What a person reads when the account that did not work is the agent's own; None when it is not."""
     from hermes_cli.models import provider_label
 
-    return (f"This agent has a {provider_label(provider)} account of its own, and that one did not work. The one in Connections was "
+    account = f"a {provider_label(provider)} account"
+    if provider == "custom" and (shared := shared_homes()) is not None:
+        # A turn at a named endpoint knows it as ``custom``: the one the agent is set to.
+        # MUTATION: leave this out and test_a_refused_key_of_an_own_endpoint_leads_to_no_other names Connections.
+        account, provider = "an endpoint", next(iter(_defaults((shared.own,))), None)
+    return (f"This agent has {account} of its own, and that one did not work. The one in Connections was "
             "not used. Correct this agent's own key or sign-in, or remove it so that the agent uses the one in Connections, then "
             "send the message again.") if pays_itself(provider) else None
 
