@@ -44,6 +44,8 @@ __all__ = [
     "parse_row",
 ]
 
+_LIST_ITEM = re.compile(r"(?:[-*+]|\d+[.)])(?:\s|$)")
+
 # ── parse ────────────────────────────────────────────────────────────────────
 
 
@@ -98,7 +100,11 @@ def parse_row(line: str, *, slot: str, note: str, line_no: int, heading: str = "
 
 
 def _continues(following: str) -> bool:
-    return bool(following.strip()) and following[:1].isspace() and not following.lstrip().startswith(("- ", "#"))
+    """Whether the line below a row is the row's own text run on: any words that open no list item, heading, fence,
+    comment, table, quote or rule."""
+
+    text = following.strip()
+    return bool(text) and not _LIST_ITEM.match(text) and not text.startswith(("#", "```", "<!--", "|", ">", "---"))
 
 
 def _body_lines(lines: list[str]) -> Iterable[tuple[int, str]]:

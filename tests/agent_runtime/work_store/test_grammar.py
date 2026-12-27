@@ -1,8 +1,6 @@
-"""The Python twin of the row grammar (plan ``work-on-markdown-2026-10-18.md`` §6.1, W1).
-
-The twin and the vault lint read the same shared fixtures (``tests/fixtures/work_queue/``, the
-launcher's canonical files plus the W1 rows) and must agree row by row; :func:`grammar.apply` is
-the one-line edit every write-back is.
+"""The row grammar as the board's reader and writer use it: what a parsed row says, and :func:`grammar.apply`, the
+one-line edit every write-back is. Which lines are rows at all is the shared examples' to show
+(``tests/tooling/test_work_queue_row_grammar.py``).
 """
 
 from __future__ import annotations
@@ -15,7 +13,6 @@ import pytest
 from agent_runtime.work import grammar
 from agent_runtime.work import Op, Status
 from agent_runtime.work import Reason, WorkRefused
-from tests.tooling.test_work_queue_row_grammar import STRICTER_HERE, row_defects as lint_defects
 
 FIXTURES = Path(__file__).resolve().parents[2] / "fixtures" / "work_queue"
 DATE = "2026-10-18"
@@ -25,19 +22,11 @@ def _rows(name: str) -> list[grammar.Row]:
     return grammar.parse_note((FIXTURES / name).read_text(encoding="utf-8"), slot="fx", note=name)
 
 
-def _duplicated(rows: list[grammar.Row]) -> set[str]:
-    ids = [row.ref.id for row in rows]
-    return {row_id for row_id in ids if row_id and ids.count(row_id) > 1}
-
-
 def test_every_valid_fixture_row_parses_with_no_defect() -> None:
     rows = _rows("grammar_valid.md")
     assert len(rows) >= 26
     for row in rows:
-        if row.ref.id in STRICTER_HERE:
-            assert any(STRICTER_HERE[row.ref.id] in d for d in row.defects), row
-        else:
-            assert row.defects == (), (row.ref.id, row.defects)
+        assert row.defects == (), (row.ref.id, row.defects)
     by_id = {row.ref.id: row for row in rows}
     assert by_id["FX-OWNER-DECISION"].status is Status.BLOCKED
     assert by_id["FX-OWNER-DECISION"].recommend == "yes, writes wait for an ask"
@@ -50,14 +39,6 @@ def test_every_valid_fixture_row_parses_with_no_defect() -> None:
     assert by_id["FX-RULED"].rulings == ("RULED 2026-10-16: one board per repo",)
     assert by_id["FX-READY-PLAN"].pointers == ("docs/mission_control/subsystems/WORK_QUEUE_BOARD_2026-10-16.md",)
     assert by_id["FX-READY"].title == "Ready row"
-
-
-def test_every_defect_fixture_row_is_a_defect() -> None:
-    rows = _rows("grammar_defects.md")
-    assert len(rows) >= 28
-    duplicated = _duplicated(rows)
-    clean = [row.raw for row in rows if not row.defects and row.ref.id not in duplicated]
-    assert not clean, clean
 
 
 def test_a_live_check_says_why_its_builder_could_not_check_it() -> None:
@@ -95,16 +76,6 @@ def test_a_live_check_says_why_its_builder_could_not_check_it() -> None:
     plain = grammar.apply(ready, Op.SET_STATUS, who="q", date="2026-11-12",
                           payload={"status": "DEFERRED 2026-11-12: later", "handoff": "x"})
     assert plain == ready.replace("READY 2026-11-12", "DEFERRED 2026-11-12: later")
-
-
-@pytest.mark.parametrize("name", ["grammar_valid.md", "grammar_defects.md", "grammar_tasks.md",
-                                  "grammar_task_defects.md"])
-def test_the_twin_agrees_with_the_lint_on_every_fixture_row(name: str) -> None:
-    rows = _rows(name)
-    disagree = [row.raw for row in rows if bool(grammar.row_defects(row.raw)) != bool(lint_defects(row.raw))]
-    assert not disagree, disagree
-    words = [row.raw for row in rows if grammar.row_defects(row.raw) != lint_defects(row.raw)]
-    assert not words, "the twin names a defect in different words from the lint: " + repr(words)
 
 
 def test_apply_claim_release_set_status_round_trip() -> None:
@@ -250,7 +221,7 @@ def test_a_lane_claim_from_2026_10_27_must_name_its_machine() -> None:
     assert bare.taken.missing_place and bare.taken.machine is None
     assert len(bare.defects) == 1 and "names no machine" in bare.defects[0]
     # POSITIVE CONTROLS: with its place, a day earlier, and the engine's persona claim, all clean.
-    for clean in ("**TAKEN 2026-10-27 w1027a-core on box-1 as nekwo in w1027a-core**",
+    for clean in ("**TAKEN 2026-10-27 w1027a-core on box-1 as qa-user in w1027a-core**",
                   "**TAKEN 2026-10-26 w1027a-core**", "**TAKEN 2026-10-27 persona:pi_alice_01**"):
         parsed = grammar.parse_row(f"- **`A-1` — x** · READY 2026-10-27 · {clean}", slot="s", note="n", line_no=1)
         assert parsed.taken is not None and not parsed.taken.missing_place and parsed.defects == (), clean
@@ -267,7 +238,7 @@ def test_a_lane_claim_from_2026_10_27_must_name_its_machine() -> None:
 
 def test_group_names_the_feature_and_is_not_a_status() -> None:
     """RT-QUEUE-ROW-GROUP-GRAMMAR (launcher plan QUEUE_ROW_GROUPS_2026-11-01 §S2). KILLING MUTATION: allow
-    uppercase in ``GROUP`` (``[A-Za-z0-9]``) -> ``group: Companion`` parses clean here and in the lint, red."""
+    uppercase in ``GROUP`` (``[A-Za-z0-9]``) -> ``group: Companion`` parses clean, red."""
 
     from agent_runtime.work import listing, store, wire
 
@@ -279,7 +250,6 @@ def test_group_names_the_feature_and_is_not_a_status() -> None:
     for bad in ("group:", "group: Companion", "group: `a`", "group: a · group: b"):
         parsed = grammar.parse_row(f"- **`RT-G` — x** · {bad} · READY 2026-11-02", slot="s", note="n", line_no=1)
         assert parsed.defects and all("group" in d for d in parsed.defects), (bad, parsed.defects)
-        assert lint_defects(parsed.raw) == list(parsed.defects), bad
     bare = "- **`RT-H` — row** · `agent_runtime/x.py` · READY 2026-11-02"
     moved = bare.replace(" · `agent", " · group: git-course · `agent")
     # runtime.work.list ``group?``: exact match keeps only the feature's rows; a bad slug is refused.
@@ -309,19 +279,9 @@ def test_task_names_the_slug_and_never_sits_beside_a_group() -> None:
     for bad in ("task:", "task: Pills", "task: `a`", "task: a · task: b", "task: a · group: a"):
         parsed = grammar.parse_row(f"- **`RT-T` — x** · {bad} · READY 2026-11-09", slot="s", note="n", line_no=1)
         assert parsed.defects and all(d.startswith("BAD TASK") for d in parsed.defects), (bad, parsed.defects)
-        assert lint_defects(parsed.raw) == list(parsed.defects), bad
 
 
 # ── the closed-row archive (RT-QUEUE-ARCHIVE-GRAMMAR) ─────────────────────────
-
-
-@pytest.mark.parametrize("name", ["archive_valid.md", "archive_defects.md", "archive_live_overlap.md"])
-def test_the_twin_agrees_with_the_lint_on_every_archive_fixture_row(name: str) -> None:
-    rows = _rows(name)
-    assert rows and all(grammar.is_queue_archive((FIXTURES / name).read_text(encoding="utf-8")) for _ in rows[:1])
-    words = [row.raw for row in rows
-             if list(row.defects) != lint_defects(row.raw, archived=True)]
-    assert not words, words
 
 
 def test_an_archived_row_carries_its_outcome_and_records() -> None:
@@ -338,7 +298,7 @@ def test_close_archives_the_row() -> None:
     """The rendered line equals the launcher's fixture line. Mutation: keep the claim mark in ``_close_line`` -> red."""
     live = ("- **`FX-ARCH-RULED` — Ruled row kept whole** · group: queue-row-archive · `tool/queue/queue_grammar.dart`"
             " · RULED 2026-11-01: one archive per queue · REQUIRES linux · READY 2026-11-01"
-            " · **TAKEN 2026-11-02 w1102a-x on box-1 as nekwo in wt-x**")
+            " · **TAKEN 2026-11-02 w1102a-x on box-1 as qa-user in wt-x**")
     fixture = next(row.raw for row in _rows("archive_valid.md") if row.ref.id == "FX-ARCH-RULED")
     closed = grammar.apply(live, Op.CLOSE, who="w1102a-x", date="2026-11-02",
                            payload={"outcome": "DONE", "commit": "3f9c2a1"})
@@ -370,13 +330,13 @@ def test_a_claim_account_with_a_space_still_names_its_machine() -> None:
     ``CLAIM_WHO`` → the machine reads None and the row carries "names no machine"."""
 
     line = ("- **`A-1` — x** · READY 2026-11-02 · **TAKEN 2026-11-02 profile-final-acceptance on "
-            "MUltiversalLabsInc as Maximus Shaban in profile-final-acceptance**")
+            "box-1 as QA User in profile-final-acceptance**")
     row = grammar.parse_row(line, slot="s", note="n", line_no=1)
-    assert row.taken.machine == "MUltiversalLabsInc" and row.defects == ()
+    assert row.taken.machine == "box-1" and row.defects == ()
     who = grammar.CLAIM_WHO.match(row.taken.who)
-    assert who.groups() == ("profile-final-acceptance", "MUltiversalLabsInc", "Maximus Shaban",
+    assert who.groups() == ("profile-final-acceptance", "box-1", "QA User",
                             "profile-final-acceptance", None)
-    assert grammar.CLAIM_WHO.match("w1 on box-1 as Maximus Shaban").group(3) == "Maximus Shaban"
+    assert grammar.CLAIM_WHO.match("w1 on box-1 as QA User").group(3) == "QA User"
 
 
 def test_a_claim_mark_quoted_in_the_title_or_a_code_span_is_not_the_rows_claim() -> None:
@@ -390,7 +350,7 @@ def test_a_claim_mark_quoted_in_the_title_or_a_code_span_is_not_the_rows_claim()
     for line in (in_title, f"- **`A-2` — a title** · `{quoted}` · READY 2026-11-06"):
         row = grammar.parse_row(line, slot="s", note="n", line_no=1)
         assert row.taken is None and row.defects == (), line
-        claimed = grammar.apply(line, grammar.Op.CLAIM, who="w1 on box-1 as nekwo in wt", date="2026-11-06", payload={})
-        assert grammar.parse_row(claimed, slot="s", note="n", line_no=1).taken.who == "w1 on box-1 as nekwo in wt"
+        claimed = grammar.apply(line, grammar.Op.CLAIM, who="w1 on box-1 as qa-user in wt", date="2026-11-06", payload={})
+        assert grammar.parse_row(claimed, slot="s", note="n", line_no=1).taken.who == "w1 on box-1 as qa-user in wt"
         released = grammar.apply(claimed, grammar.Op.RELEASE, who="w1", date="2026-11-06", payload={})
         assert released == line

@@ -1,11 +1,8 @@
-"""The work-queue row grammar — the Python twin of the launcher's ``WorkQueueRowParser``.
+"""The work-queue row grammar.
 
-Grammar home: ``Harness_Brain/30 — Decisions/0011 — One brain per repo, one Mission Control queue
-in the launcher.md`` § Row grammar (with its 2026-10-18 Work W1, 2026-10-19 p10-work S1 ``skills:``
-and 2026-11-02 ``group:`` amendments). The regexes are the
-vault lint's (``tests/tooling/test_work_queue_row_grammar.py``) and the two are proven to agree on
-the shared fixtures (``tests/fixtures/work_queue/``) by
-``tests/agent_runtime/work_store/test_grammar.py::test_the_twin_agrees_with_the_lint_on_every_fixture_row``.
+It is told in ``Harness_Brain/30 — Decisions/0011 — One brain per repo, one Mission Control queue in the launcher.md``
+§ Row grammar, and shown by the example rows in ``tests/fixtures/work_queue/``, which Eternia and the backend run their
+own readers over: a rule changed here changes an example there.
 
 This module is the row's words, patterns and types: the constants and regexes, ``Status``, ``Outcome``, ``Row`` and the
 small readers and renderers over them.
@@ -89,7 +86,6 @@ STATUS = re.compile(r"^(READY|BLOCKED|DEFERRED|NEEDS PLAN|LIVE CHECK|DECISION) (
 RULED = re.compile(r"^RULED \d{4}-\d{2}-\d{2}\b")
 RETIRED = re.compile(r"^(VERDICT|DESIGN|OWNER|PLAN|VERIFY)\b")
 #: A handoff that says something: ``handoff <date>: <words>``, a lane name allowed between the date and the colon.
-#: The launcher parser's ``_handoff`` and the backend lint's ``_HANDOFF`` are the same pattern.
 HANDOFF = re.compile(r"^handoff \d{4}-\d{2}-\d{2}\b[^:]*:\s*\S")
 #: A LIVE CHECK row says why its builder could not read it live (RT-QUEUE-LIVE-CHECK-NEEDS-HANDOFF; owner
 #: 2026-11-12, "yes" to a check for it; the rule is ``EterniaLauncher/docs/agent_context/WORK_TRACKING.md``,

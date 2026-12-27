@@ -1,4 +1,4 @@
-"""What is wrong with one row line: the vault lint's checks, in the twin, worded as the lint words them.
+"""What is wrong with one row line. The one judge: the board, its writer, the queue tools and the vault's check ask it.
 """
 
 from __future__ import annotations
@@ -43,7 +43,7 @@ __all__ = [
     "row_defects",
 ]
 
-# ── defects (the lint's checks, the lint's words) ───────────────────────────
+# ── defects ─────────────────────────────────────────────────────────────────
 
 
 def _id_defects(line: str) -> list[str]:

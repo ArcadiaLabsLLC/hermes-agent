@@ -7,8 +7,8 @@ board's New task calls ``runtime.work.start`` with no ``group``; hermes appended
 
 Every call here goes through ``serve_rpc.handle_request`` with the params Eternia's New task dialog sends
 (``install_id``, ``owner``, ``client_scope``, ``request_id``, ``title``, ``body``, ``slot``, ``note``), against the
-workspace's own Work brain and the real writer. The note the writer produced is then read by the vault's grammar
-gate (``tests/tooling/test_work_queue_row_grammar.py::queue_rows``) and by ``tasks.task_defects``.
+workspace's own Work brain and the real writer. The note the writer produced is then read by the board's own
+reader (``parse_note``) and by ``tasks.task_defects``.
 
 Killing mutations (each recorded red in the commit body):
 * ``store.start`` passes no slug to ``_start_row`` → ``test_new_task_is_saved_as_a_task…``,
@@ -38,7 +38,6 @@ from agent_runtime.serve_methods import DEFERRED, RpcContext
 from agent_runtime.store import WorkspaceStore
 from agent_runtime.work import tasks
 from agent_runtime.work import parse_note
-from tests.tooling.test_work_queue_row_grammar import queue_rows
 
 NOTE = "Work_Brain/20 — Active Initiatives/work-queue.md"
 
@@ -102,8 +101,9 @@ def gate_defects(desk) -> list[str]:
     """What the shared grammar says of the note the writer produced: the row gate's defects, then the task rules'."""
 
     text = brain_note(desk)
-    rows = [f"{line_no}: {defect}" for line_no, _, defects in queue_rows(text) for defect in defects]
-    return rows + tasks.task_defects(parse_note(text, slot="hermes", note=NOTE), [], siblings_visible=True)
+    rows = parse_note(text, slot="hermes", note=NOTE)
+    return [f"{row.line_no}: {defect}" for row in rows for defect in row.defects] + tasks.task_defects(
+        rows, [], siblings_visible=True)
 
 
 def task_slugs(desk) -> dict[str, str | None]:
