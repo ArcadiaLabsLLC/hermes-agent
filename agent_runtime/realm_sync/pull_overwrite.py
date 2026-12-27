@@ -27,19 +27,22 @@ from agent_runtime.realm_sync.ledgers import (
 )
 from agent_runtime.realm_kit import RealmSyncArtifact
 from agent_runtime.vocabulary import canonicalize_text_bytes
-from agent_runtime.realm_sync.record_merge import merge_record_pull
+from agent_runtime.realm_sync.record_merge import _load_record, merge_record_pull
 
 __layer__ = "stores"
 __all__ = ["_local_workspace_realm_id", "_overwrite_generic_families", "_pulled_artifact_bytes"]
 
 
-def _overwrite_generic_families(artifacts: list[RealmSyncArtifact], *, realm: Realm) -> tuple[int, bool]:
+def _overwrite_generic_families(artifacts: list[RealmSyncArtifact], *, realm: Realm) -> tuple[int, bool, list[dict[str, str]]]:
     """The generic overwrite loop: every artifact with a destination (only the
     store-record families have one — ``families.SYNC_PATH_FAMILIES``). Answers how many artifacts it
-    wrote and whether it re-homed a workspace out of another realm."""
+    wrote, whether it re-homed a workspace out of another realm, and the records that are not this realm's
+    here (``realm_families.belongs``), which it leaves alone."""
 
+    from agent_runtime.realm_families import RealmsOwn
     from agent_runtime.work import board_moved
 
+    own, refused = RealmsOwn(realm.id), []
     written = 0
     moved_out = _workspaces_moved_out(artifacts, realm=realm)
     rehomed: list[tuple[str, str]] = []
@@ -47,6 +50,10 @@ def _overwrite_generic_families(artifacts: list[RealmSyncArtifact], *, realm: Re
         if artifact.destination in moved_out:
             continue
         held_by = _local_workspace_realm_id(artifact.destination) if artifact.kind == SyncFamily.WORKSPACE else None
+        code = own.record(artifact.kind, artifact.destination.stem, _load_record(artifact.read_bytes()))
+        if code is not None:
+            refused.append({"key": f"{artifact.kind}:{artifact.destination.stem}", "code": code})
+            continue
         artifact.destination.parent.mkdir(parents=True, exist_ok=True)
         before = artifact.destination.read_bytes() if artifact.destination.exists() else None
         # The workspace and realm records merge field-wise against their baseline (``record_merge``,
@@ -60,11 +67,12 @@ def _overwrite_generic_families(artifacts: list[RealmSyncArtifact], *, realm: Re
         if before is None or canonicalize_text_bytes(before) != canonicalize_text_bytes(data):
             artifact.destination.write_bytes(data)
             written += 1
-        if moves:
+        # One that comes back after a realm let it go here finds its board again, too.
+        if moves or (before is None and artifact.kind == SyncFamily.WORKSPACE):
             board_moved(artifact.destination.stem, left, realm)
         if held_by not in (None, realm.id) and _local_workspace_realm_id(artifact.destination) == realm.id:
             rehomed.append((artifact.destination.stem, held_by))
-    return written, _leave_realms_a_pull_rehomed_from(rehomed)
+    return written, _leave_realms_a_pull_rehomed_from(rehomed), refused
 
 
 def _let_go_of_the_board(workspace_id: str, held_by: str, realm: Realm) -> str | None:
@@ -181,7 +189,7 @@ def _pulled_artifact_bytes(artifact: RealmSyncArtifact, *, realm: Realm) -> byte
        Not gated on ``server_id``: a local-only realm with a sync repo loses a
        tombstone exactly the same way, and the guard is not about identity.
 
-    3. **The archived flag** (every realm) is install-local: the local value is
+    3. **The archived flag, the repository and the server** (every realm) are install-local: the local value is
        kept, whatever the repo says.
 
     Returns the source bytes UNTOUCHED when no reconciliation changes
@@ -208,6 +216,10 @@ def _pulled_artifact_bytes(artifact: RealmSyncArtifact, *, realm: Realm) -> byte
     local_archived = bool(current.get("archived", False))
     if bool(incoming.get("archived", False)) != local_archived:
         merged["archived"] = local_archived
+    # MUTATION: skip this and test_a_realm_without_a_server_keeps_this_computers_repository reddens.
+    for field in ("sync_manifest_ref", "server_id"):
+        if field in current:
+            merged[field] = current[field]
     if realm.server_id:
         for field in _REALM_AUTHORITY_FIELDS:
             if field in current:
@@ -242,6 +254,12 @@ def _pulled_artifact_bytes(artifact: RealmSyncArtifact, *, realm: Realm) -> byte
     # delete (or the move out) may still list it, and adopting their list would have this realm
     # name a workspace its own ledger says left.
     drop_left_workspace_ids(merged)
+    from agent_runtime.realm_families import RealmsOwn
+
+    # Nor is one this computer holds outside the realm: one workspace has one realm.
+    elsewhere = RealmsOwn(realm.id).held_elsewhere
+    if elsewhere.intersection(merged.get("workspace_ids") or ()):
+        merged["workspace_ids"] = [item for item in merged["workspace_ids"] if item not in elsewhere]
     if merged == incoming:
         return data
     return json.dumps(merged, indent=2, sort_keys=True, default=str).encode("utf-8")

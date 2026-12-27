@@ -12,6 +12,7 @@ from collections.abc import Iterable
 from typing import Any
 
 from agent_runtime.realm_families.kept_here import name_portrait, names_in_the_realm
+from agent_runtime.realm_kit import PERSONA_INSTANCE_MODEL_KEYS
 from agent_runtime.vocabulary import SkillPointerError, parse_skill_pointer
 
 __layer__ = "stores"
@@ -50,6 +51,10 @@ def instance_for_realm(body: Any, realm_id: str) -> Any:
     as the agent's own (it may have been made before its workspace moved)."""
 
     shared = without_other_realms(body, realm_id)
+    if isinstance(shared, dict):
+        # An older publisher still sends the model its own computer runs the agent on.
+        # MUTATION: leave them in and test_a_placed_agents_model_stays_each_computers_own reddens.
+        shared = {key: value for key, value in shared.items() if key not in PERSONA_INSTANCE_MODEL_KEYS}
     if isinstance(shared, dict) and "realm_id" in shared:
         # MUTATION: leave it as stored and test_a_publish_names_no_other_realm_and_the_person_keeps_the_skill reddens.
         shared["realm_id"] = realm_id

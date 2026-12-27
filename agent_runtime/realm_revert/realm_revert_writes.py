@@ -81,6 +81,10 @@ def _apply_persona_instance(item: StoreDriftItem, entity, action, *, realm_id: s
         # ``retire_replica`` archives the row and runs no office half, so no ledger entry is minted.
         retire_replica(store, item.item_key, reason="revert_local_only")
         return
+    from agent_runtime.realm_families import RealmsOwn
+
+    if (code := RealmsOwn(str(realm_id or "")).seat_body(item.item_key, entity)) is not None:
+        raise ValueError(code)
     # ``entity`` is the projected BODY: this family's upstream artifact is one document for the whole realm.
     try:
         existing = store.get(item.item_key)

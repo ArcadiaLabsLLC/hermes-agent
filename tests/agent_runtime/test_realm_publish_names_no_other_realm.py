@@ -8,6 +8,7 @@ import pytest
 
 from agent_runtime.agents import AgentStore, PersonaInstanceStore, ensure_persisted_personas
 from agent_runtime.office import OfficeStore
+from agent_runtime.realm_families.persona_config_pull import write_persona_config_baseline
 from agent_runtime.realm_families import apply_persona_instance_pull
 from agent_runtime.realm_sync import publish_realm_sync, pull_realm_sync, realm_sync_status, store_drift_items
 from agent_runtime.runtime_config import load_agent_runtime_config
@@ -87,6 +88,7 @@ def test_a_copy_an_older_build_published_brings_no_other_realm_in(tmp_path):
     changed here."""
     harbour = RealmStore().create(name="Harbour")
     workspace = WorkspaceStore().create(name="Dock", realm_id=harbour.id)
+    write_persona_config_baseline(harbour.id, {"scout": "shared"})
     (tmp_path / "store").mkdir()
     (tmp_path / "store" / "persona_instances.yaml").write_text(yaml_io.dump({
         "kind": "realm_persona_instances", "schema_version": 1, "instances": {AGENT: {

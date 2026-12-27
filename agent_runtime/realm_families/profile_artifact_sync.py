@@ -77,7 +77,7 @@ reader, owner ruling); its publisher republishes in the current layout.
 from __future__ import annotations
 
 from collections.abc import Callable, Collection
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from enum import Enum
 from pathlib import Path
 from typing import Any
@@ -245,7 +245,7 @@ class ProfileArtifactPullSummary:
     retained: list[str] = field(default_factory=list)
     refused: list[dict[str, str]] = field(default_factory=list)
     profiles: list[str] = field(default_factory=list)
-    #: The held ones nobody changed here: a publish sends them as the team has them.
+    #: The held and the refused ones nobody changed here: a publish sends them as the team has them.
     waiting: list[str] = field(default_factory=list)
     kinds: dict[str, int] = field(default_factory=dict)
     source: str | None = None
@@ -308,7 +308,8 @@ def _only_into_the_realms_own(step: _FileStep, realm_id: str, profile: str) -> _
         return step
     if shared_agent_uses(realm_id, profile):
         return _FileStep(step.key, _Outcome.HOLD, waits=True)
-    return _refuse(step.key, "profile_not_shared", "the profile is this computer's own and no shared agent uses it")
+    return replace(_refuse(step.key, "profile_not_shared", "the profile is this computer's own and no shared agent uses it"),
+                   waits=True)
 
 
 def _local_hash(path: Path) -> str | None:

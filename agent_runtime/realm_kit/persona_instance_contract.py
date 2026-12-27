@@ -51,24 +51,16 @@ PROJECTION_RELATIVE_PATH = "store/persona_instances.yaml"
 #:   ``slot_context_files`` (RT-SLOT-CONTEXT-FILE-PICKS) is the same kind of choice
 #:   (which of CLAUDE.md / AGENTS.md load per slot) and travels; its sibling
 #:   ``slot_context_custom`` is a local PATH and is LOCAL_ONLY below.
-#: - ``model_override_issued_at`` is a supersession CLOCK and travels WITH the
-#:   four override fields it orders, or a stale local write silently wins on the
-#:   receiver (``StaleModelOverrideWrite``).
 PERSONA_INSTANCE_ALLOWED_KEYS: frozenset[str] = frozenset(
     {
-        "api_mode",
         "character_assignment",
         "assigned_slots",
         "display_name",
         "id",
         "mode",
-        "model",
-        "model_override_issued_at",
         "persona_id",
         "primary_slot",
-        "provider",
         "realm_id",
-        "reasoning_effort",
         "recall_shared_workspaces",
         "skill_overrides",
         "slot_context_files",
@@ -77,6 +69,13 @@ PERSONA_INSTANCE_ALLOWED_KEYS: frozenset[str] = frozenset(
         "steered_by",
         "workspace_id",
     }
+)
+
+#: Which model answers for a placed agent, and the clock that orders those four: each computer's own, for it runs on
+#: that person's login. A realm's body neither carries nor changes them; the same person's own copy of the agent does
+#: (``settings_travel``).
+PERSONA_INSTANCE_MODEL_KEYS: frozenset[str] = frozenset(
+    {"api_mode", "model", "model_override_issued_at", "provider", "reasoning_effort"}
 )
 
 #: A published key → the spelling the projection HASH reads it under. The hash keeps the Project
@@ -136,9 +135,9 @@ PERSONA_INSTANCE_LOCAL_ONLY_KEYS: frozenset[str] = frozenset(
     }
 )
 
-#: Everything that does not travel — the union of the two sets above.
+#: Everything that does not travel through a realm.
 PERSONA_INSTANCE_NEVER_TRAVELS_KEYS: frozenset[str] = (
-    PERSONA_INSTANCE_DERIVED_KEYS | PERSONA_INSTANCE_LOCAL_ONLY_KEYS
+    PERSONA_INSTANCE_DERIVED_KEYS | PERSONA_INSTANCE_LOCAL_ONLY_KEYS | PERSONA_INSTANCE_MODEL_KEYS
 )
 
 #: The value an ADOPT writes into a travelling field the remote body omits.
@@ -293,6 +292,9 @@ class PersonaInstancePullSummary:
     #: the-desk in one pull would be undone by the very next pull, and a desk the
     #: operator deleted would keep coming back with an agent behind it.
     desk_archived: list[str] = field(default_factory=list)
+    #: ``{key, slots}``: the realm's choice of folders for the agent would put it in one of this person's, so it
+    #: waits for the person, who assigns it there (``kept_here``).
+    folders_waiting: list[dict[str, Any]] = field(default_factory=list)
     source: str | None = None
 
     @property
@@ -313,5 +315,6 @@ class PersonaInstancePullSummary:
             "retired": sorted(set(self.retired)),
             "retire_held": list(self.retire_held),
             "desk_archived": sorted(set(self.desk_archived)),
+            "folders_waiting": list(self.folders_waiting),
             "source": self.source,
         }

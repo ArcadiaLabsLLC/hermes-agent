@@ -433,6 +433,9 @@ class WorkspaceSlotsPullSummary:
 def apply_workspace_slots_pull(realm_id: str, subtree: Path, *, now: float | None = None) -> WorkspaceSlotsPullSummary:
     """Merge every published slot document into this machine's copy (``now``: this machine's clock)."""
 
+    from agent_runtime.realm_families.belongs import RealmsOwn
+
+    own = RealmsOwn(realm_id)
     summary = WorkspaceSlotsPullSummary()
     me, now = known_machine_id(), time.time() if now is None else now
     published = Path(subtree) / PUBLISHED_ROOT
@@ -449,6 +452,9 @@ def apply_workspace_slots_pull(realm_id: str, subtree: Path, *, now: float | Non
         if not isinstance(owner, str) or not owner or workspace_slots_path(owner).name != path.name:
             summary.refused.append({"document": path.name, "reason": REASON_DOCUMENT_MISFILED})
             continue
+        if (code := own.workspace(owner)) is not None:
+            summary.refused.append({"document": path.name, "reason": code})
+            continue
         remote, refused = held_document(remote, me=me, now=now)
         summary.refused.extend({"document": path.name, **row} for row in refused)
         local_path = workspace_slots_dir() / path.name
@@ -460,18 +466,30 @@ def apply_workspace_slots_pull(realm_id: str, subtree: Path, *, now: float | Non
         workspace_id = str(merged.get("workspace_id") or path.stem)
         write_document(workspace_id, merged)
         summary.merged.append(path.stem)
-        _drop_newly_removed(workspace_id, local, merged)
+        _drop_newly_removed(realm_id, workspace_id, local, merged)
     return summary
 
 
-def _drop_newly_removed(workspace_id: str, before: dict[str, Any], after: dict[str, Any]) -> None:
-    """A peer's tombstone that won the merge leaves every local assignment too (§3.3)."""
+def _drop_newly_removed(realm_id: str, workspace_id: str, before: dict[str, Any], after: dict[str, Any]) -> None:
+    """A peer's tombstone that won the merge leaves every local assignment too (§3.3). An agent that worked in a removed
+    slot is left without a folder, never in its next one: that one waits for the person (``kept_here``)."""
 
-    from agent_runtime.agents import drop_removed_slots
+    from agent_runtime.agents import PersonaInstanceStore, drop_removed_slots
+    from agent_runtime.realm_families.kept_here import note_folders
+    from agent_runtime.realm_families.persona_instance_sync.projection import project_persona_instance
+    from agent_runtime.workspaces import bound_path, resolve_primary
 
     was_live = {name for name, slot in (before.get("slots") or {}).items() if not (slot or {}).get("removed_at")}
     now_removed = {name for name, slot in (after.get("slots") or {}).items() if (slot or {}).get("removed_at")}
-    drop_removed_slots(workspace_id, frozenset(was_live & now_removed))
+    removed, store = frozenset(was_live & now_removed), PersonaInstanceStore()
+    worked_in = {row.id for row in store.list_all() if row.workspace_id == workspace_id and resolve_primary(row)[0] in removed}
+    for instance_id in drop_removed_slots(workspace_id, removed):
+        seat = store.get(instance_id)
+        # MUTATION: skip this and test_a_pull_puts_no_agent_in_another_folder reddens.
+        if instance_id in worked_in and any(bound_path(name, workspace_id=workspace_id) for name in seat.assigned_slots):
+            asked = project_persona_instance(seat)
+            seat = store.patch_fields(instance_id, assigned_slots=[], primary_slot=None, slot_context_files={})
+            note_folders(realm_id, instance_id, asked, project_persona_instance(seat))
 
 
 def without_machine_reports(data: bytes | None) -> Any:

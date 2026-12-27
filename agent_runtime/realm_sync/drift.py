@@ -179,6 +179,7 @@ def _persona_definition_store_drift_items(
     ids = published_realm_persona_ids(
         realm, workspaces, records, office_persona_ids=_office_publish_scan(workspaces, visibility=visibility).persona_ids
     )
+    ids = [key for key in ids if key not in _nothing_to_choose(realm, workspaces, ids, visibility)]
     bodies = local_persona_bodies(ids, records=records, realm_id=realm_id)
     baseline = read_persona_config_baseline(realm_id)
     items: list[StoreDriftItem] = []
@@ -196,6 +197,17 @@ def _persona_definition_store_drift_items(
             )
         )
     return items
+
+
+def _nothing_to_choose(realm, workspaces: list[Workspace], ids: list[str], visibility: InstanceVisibility) -> set[str]:
+    """The agents only the team's copy names and that it does not define: no publish sends them, no revert takes one."""
+
+    from agent_runtime.realm_families import read_remote_persona_defs
+    from agent_runtime.realm_git import _realm_subtree, sync_repo_path
+    from agent_runtime.realm_sync.artifacts import named_only_by_the_team
+
+    named = named_only_by_the_team(realm, workspaces, _office_publish_scan(workspaces, visibility=visibility), ids)
+    return set(named) - set(read_remote_persona_defs(_realm_subtree(sync_repo_path(realm), realm.id))[0]) if named else set()
 
 
 def flow_graph_walk_scope(workspaces: list[Workspace], *, visibility: InstanceVisibility | None = None) -> set[str]:

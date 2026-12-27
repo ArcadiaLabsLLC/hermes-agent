@@ -257,7 +257,7 @@ def test_a_realm_pull_that_changed_the_store_rewrites_the_list(tmp_path):
     subprocess.run(["git", "-C", str(tmp_path), "init", "-q", "realm-sync-repo"], check=True)
     realm.sync_manifest_ref = str(repo)
     RealmStore().save(realm)
-    WorkspaceStore().create(name="Pulled", workspace_id="ws-pulled")
+    WorkspaceStore().create(name="Pulled", workspace_id="ws-pulled", realm_id=realm.id)
     record = workspace_path("ws-pulled")
     synced = repo / "realms" / realm.id / "store" / "workspaces" / record.name
     synced.parent.mkdir(parents=True)

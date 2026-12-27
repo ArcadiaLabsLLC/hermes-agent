@@ -163,6 +163,13 @@ def update_persona_instance_baseline_after_publish(
     for instance_id, body_hash in projection.hashes().items():
         baseline[instance_baseline_key(instance_id)] = body_hash
     write_persona_instance_baseline(realm_id, baseline)
+    from agent_runtime.agents import PersonaInstanceStore
+    from agent_runtime.realm_families.kept_here import note_folders
+    from agent_runtime.realm_families.persona_instance_sync.projection import project_persona_instance
+
+    for row in PersonaInstanceStore().list_all():
+        if row.id in projection.instances:
+            note_folders(realm_id, row.id, projection.instances[row.id], project_persona_instance(row))
 
 
 def read_remote_persona_instances(subtree, *, realm_id: str | None = None) -> tuple[dict[str, dict[str, Any]], str | None]:

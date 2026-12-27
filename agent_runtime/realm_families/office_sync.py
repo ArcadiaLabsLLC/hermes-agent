@@ -587,8 +587,10 @@ def apply_office_pull(realm_id: str, subtree: Path, *, event_log: EventLog | Non
     sidecars. Never a silent overwrite of local changes.
     """
 
+    from agent_runtime.realm_families.belongs import RealmsOwn, refusal
     from agent_runtime.realm_kit import refuse_entity
 
+    own = RealmsOwn(realm_id)
     store = OfficeStore(event_log=event_log)
     baseline = read_office_baseline(realm_id)
     summary = OfficePullSummary(
@@ -611,6 +613,9 @@ def apply_office_pull(realm_id: str, subtree: Path, *, event_log: EventLog | Non
                 summary.unreadable_remote += 1
             continue
         workspace_id = remote_surface.workspace_id
+        if (code := own.workspace(workspace_id)) is not None:
+            summary.refused.append(refusal(_surface_key(workspace_id), code).as_dict())
+            continue
         # The LOCAL half has to be knowable before any decision is taken about
         # it, so ``scan.unreadable`` is READ here and not discarded: an actor
         # whose file will not decode is absent from the rows, reaches the
@@ -637,6 +642,9 @@ def apply_office_pull(realm_id: str, subtree: Path, *, event_log: EventLog | Non
             actor_refusal = refuse_entity(
                 _actor_key(workspace_id, actor_key), payload=to_jsonable(remote_actors[actor_key])
             )
+            desk = remote_actors[actor_key]
+            if actor_refusal is None and (code := own.desk(actor_key, desk.persona_id, desk.persona_instance_id)) is not None:
+                actor_refusal = refusal(_actor_key(workspace_id, actor_key), code)
             if actor_refusal is not None:
                 summary.refused.append(actor_refusal.as_dict())
                 refused_actor_keys.add(actor_key)

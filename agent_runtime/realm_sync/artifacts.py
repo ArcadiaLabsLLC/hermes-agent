@@ -58,6 +58,7 @@ __all__ = [
     "_workspace_realm_artifacts",
     "_workspaces_for_realm",
     "artifact_kind_counts",
+    "named_only_by_the_team",
     "published_workspace_record",
     "realm_agent_selection_state",
     "realm_workspace_ids",
@@ -191,6 +192,11 @@ def _resolve_artifacts_with_projection(realm_id: str) -> _ResolvedPublish:
         realm, workspaces, personas, office_persona_ids=office_scan.persona_ids
     )
     profile_files_withheld: list[dict[str, str]] = []
+    # MUTATION: leave ``theirs`` empty and test_an_agent_only_the_realm_names_is_not_published reddens.
+    theirs = named_only_by_the_team(realm, workspaces, office_scan, published_persona_ids)
+    profile_files_withheld.extend({"persona_id": key, "kind": "persona", "reason": "agent_not_shared",
+                                   "message": "only the realm's copy names this agent; place it there to share it"} for key in theirs)
+    published_persona_ids = [key for key in published_persona_ids if key not in theirs]
     bound_profiles: set[str] = set()
     for persona_id in published_persona_ids:
         persona = personas[persona_id]
@@ -257,6 +263,30 @@ def _resolve_artifacts_with_projection(realm_id: str) -> _ResolvedPublish:
     )
 
 
+def named_only_by_the_team(realm: Realm, workspaces: list[Workspace], office_scan: Any, persona_ids: list[str]) -> list[str]:
+    """The agents of this computer that were never shared with the realm and that only the team's copy names: in a
+    workspace's roster, the realm's selection or a desk, as a pull brought them. One the person names goes out."""
+
+    from agent_runtime.realm_families import RealmsOwn, _actor_key, read_office_baseline
+    from agent_runtime.realm_sync.record_merge import team_record
+
+    own = RealmsOwn(realm.id)
+    unshared = [key for key in persona_ids if own.agent(key) is not None]
+    if not unshared:
+        return []
+    named = set(realm.agent_selection or ()) - set(team_record(realm.id, SyncFamily.REALM, realm.id).get("agent_selection") or ())
+    for workspace in workspaces:
+        team = team_record(realm.id, SyncFamily.WORKSPACE, workspace.id)
+        named.update(set(workspace.agent_ids or ()) - set(team.get("agent_ids") or ()))
+    synced = read_office_baseline(realm.id)
+    for artifact in office_scan.artifacts:
+        if artifact.kind == SyncFamily.OFFICE_ACTOR:
+            desk = json.loads(artifact.read_bytes())
+            if _actor_key(desk["workspace_id"], desk["actor_key"]) not in synced:
+                named.add(desk["persona_id"])
+    return [key for key in unshared if key not in named]
+
+
 def _flow_graph_projection(instance_ids: list[str], visibility: InstanceVisibility):
     """The canvas projection for the desks this publish already ships.
 
@@ -315,15 +345,13 @@ def _persona_instance_projection(instance_ids: list[str], realm_id: str, visibil
 
 
 def realm_workspace_ids(realm: Realm) -> list[str]:
-    """Every workspace on this machine the realm holds — named by the realm or naming it — tombstoned or not,
-    sorted. The ONE walk publish (:func:`_workspaces_for_realm`) and status
+    """Every workspace on this machine the realm holds (its record names the realm; what the realm's record lists
+    is the team's word, and no ownership here), tombstoned or not, sorted. The ONE walk publish (:func:`_workspaces_for_realm`) and status
     (``sidecar._workspace_sync_statuses``) both read."""
 
-    workspace_ids = set(realm.workspace_ids or [])
-    for workspace in WorkspaceStore().list_all(include_archived=True):
-        if workspace.realm_id == realm.id:
-            workspace_ids.add(workspace.id)
-    return [workspace_id for workspace_id in sorted(workspace_ids) if workspace_path(workspace_id).exists()]
+    from agent_runtime.realm_families import RealmsOwn
+
+    return sorted(RealmsOwn(realm.id).workspaces)
 
 
 def tombstoned_workspace_ids(realm: Realm) -> list[str]:

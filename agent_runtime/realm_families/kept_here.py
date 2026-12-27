@@ -2,7 +2,8 @@
 
 A pull never writes them over an agent held here (``persona_config_pull``). What the realm has for them is noted beside
 what stands here, so that this computer's copy still compares and publishes as the realm has it until the person changes
-one here. A new shared agent stands in a profile made for it, marked as the realm's; the realm may call it by another
+one here. A placed agent keeps the folders it works in, too, where the realm's choice would put it in another of this
+person's (:func:`note_folders`). A new shared agent stands in a profile made for it, marked as the realm's; the realm may call it by another
 name, which is translated both ways. The note is per realm, never synced and never published.
 """
 
@@ -19,31 +20,40 @@ from agent_runtime.realm_kit import persona_config_baseline_path, persona_kept_h
 from agent_runtime.store import read_sync_baseline
 
 __layer__ = "stores"
-__all__ = ["BUDGET_KEYS", "KEPT_KEYS", "as_the_realm_has_it", "files_as_the_realm_has_them", "is_the_realms_profile",
-           "lower_budget", "make_realm_profile", "name_portrait", "names_here", "names_in_the_realm", "note_what_the_realm_has",
-           "profile_here", "shared_agent_uses"]
+__all__ = ["BUDGET_KEYS", "FOLDER_KEYS", "KEPT_KEYS", "as_the_realm_has_it", "files_as_the_realm_has_them",
+           "folders_as_the_realm_has_them", "folders_waiting", "is_the_realms_profile", "lower_budget", "make_realm_profile",
+           "name_portrait", "names_here", "names_in_the_realm", "note_folders", "note_own_config_agents",
+           "note_what_the_realm_has", "own_config_agents", "profile_here", "shared_agent_uses"]
 
 KEPT_KEYS = frozenset({"hermes_profile", "autonomy", "include_profile_memory", "include_core_context_files",
                        "required_mcp_servers", "chat_lane_restore_toolsets"})
 #: Taken from the realm only when lower than what stands here.
 BUDGET_KEYS = frozenset({"iteration_budget", "max_wall_seconds", "max_api_calls", "max_total_tokens"})
 
+#: A placed agent's folders: which slots of its workspace, which first, which of their files it reads, since when.
+FOLDER_KEYS = ("assigned_slots", "primary_slot", "slot_context_files", "slots_issued_at")
+
 Notes = dict[str, dict[str, dict[str, Any]]]
 
 
-def _notes(realm_id: str) -> Notes:
+def _notes(realm_id: str, kind: str = "agents") -> Notes:
     try:
-        agents = json.loads(persona_kept_here_path(realm_id).read_text(encoding="utf-8"))["agents"]
+        noted = json.loads(persona_kept_here_path(realm_id).read_text(encoding="utf-8"))[kind]
     except (OSError, ValueError, KeyError, TypeError):
         return {}
-    return agents if isinstance(agents, dict) else {}
+    return noted if isinstance(noted, dict) else {}
+
+
+def _write_notes(realm_id: str, **changed: Notes) -> None:
+    from utils import atomic_json_write
+
+    held = {kind: _notes(realm_id, kind) for kind in ("agents", "own", "placed")}
+    atomic_json_write(persona_kept_here_path(realm_id), {"schema_version": 1, **held, **changed}, indent=2, sort_keys=True)
 
 
 def note_what_the_realm_has(realm_id: str, theirs: Mapping[str, Mapping[str, Any]],
                             mine: Mapping[str, Mapping[str, Any]]) -> None:
     """Note, for each agent of ``theirs``, every kept value that differs from the one that stands here."""
-
-    from utils import atomic_json_write
 
     before = _notes(realm_id)
     after = dict(before)
@@ -54,7 +64,7 @@ def note_what_the_realm_has(realm_id: str, theirs: Mapping[str, Mapping[str, Any
         if not after[persona_id]:
             del after[persona_id]
     if after != before:
-        atomic_json_write(persona_kept_here_path(realm_id), {"schema_version": 1, "agents": after}, indent=2, sort_keys=True)
+        _write_notes(realm_id, agents=after)
 
 
 def as_the_realm_has_it(persona_id: str, body: dict[str, Any], realm_id: str) -> dict[str, Any]:
@@ -76,6 +86,53 @@ def files_as_the_realm_has_them(persona: Any, realm_id: str) -> frozenset[str]:
     notes = _notes(realm_id).get(persona.id, {})
     return frozenset(key for key in ("include_profile_memory", "include_core_context_files")
                      if notes.get(key) == {"realm": True, "here": False} and not getattr(persona, key))
+
+
+def note_own_config_agents(realm_id: str, persona_ids: Iterable[str]) -> None:
+    """Note agents of the person's that live in ``config.yaml`` and first reached the realm from here. Once published
+    they look the same as one an earlier pull left there, which is why the note is made then."""
+
+    before = _notes(realm_id, "own")
+    after = {**before, **{persona_id: {} for persona_id in persona_ids}}
+    if after != before:
+        _write_notes(realm_id, own=after)
+
+
+def own_config_agents(realm_id: str) -> frozenset[str]:
+    return frozenset(_notes(realm_id, "own"))
+
+
+def _folders(body: Mapping[str, Any]) -> dict[str, Any]:
+    return {key: body[key] for key in FOLDER_KEYS if body.get(key)}
+
+
+def note_folders(realm_id: str, instance_id: str, theirs: Mapping[str, Any], mine: Mapping[str, Any]) -> None:
+    """Note the folders the realm has a placed agent in beside the ones that stand here, where they differ."""
+
+    before = _notes(realm_id, "placed")
+    after = {key: note for key, note in before.items() if key != instance_id}
+    if _folders(theirs) != _folders(mine):
+        after[instance_id] = {"realm": _folders(theirs), "here": _folders(mine)}
+    if after != before:
+        _write_notes(realm_id, placed=after)
+
+
+def folders_as_the_realm_has_them(instance_id: str, body: dict[str, Any], realm_id: str) -> dict[str, Any]:
+    """``body`` with the realm's folders for the ones kept here, until the person assigns others."""
+
+    note = _notes(realm_id, "placed").get(instance_id)
+    # MUTATION: answer ``body`` and test_a_pull_puts_no_agent_in_another_folder reddens.
+    if note is None or _folders(body) != note["here"]:
+        return body
+    return {**{key: value for key, value in body.items() if key not in FOLDER_KEYS}, **note["realm"]}
+
+
+def folders_waiting(realm_id: str, seats: Mapping[str, Mapping[str, Any]]) -> list[dict[str, Any]]:
+    """The placed agents of ``seats`` (their bodies as they stand here) whose folders wait for the person."""
+
+    noted = _notes(realm_id, "placed")
+    return [{"key": key, "slots": note["realm"].get("assigned_slots", [])} for key, note in sorted(noted.items())
+            if key in seats and _folders(seats[key]) == note["here"]]
 
 
 def lower_budget(theirs: Any, mine: Any) -> bool:

@@ -106,9 +106,9 @@ def _apply_workspace_tombstones(realm_id: str) -> dict[str, list]:
     for workspace_id in ledger:
         if not workspace_path(workspace_id).exists():
             continue
-        if _local_workspace_realm_id(workspace_path(workspace_id)) not in (None, realm_id):
-            # It left this realm for another one (``move_workspace_realm``): the ledger entry says
-            # "gone from THIS realm", and the workspace this machine holds belongs to the other.
+        if _local_workspace_realm_id(workspace_path(workspace_id)) != realm_id:
+            # It left this realm for another one (``move_workspace_realm``), or never was this realm's here: the
+            # ledger entry says "gone from THIS realm", and the workspace this machine holds is not in it.
             continue
         try:
             remove_workspace(workspace_id, reason="realm_sync_tombstone", event_log=store.event_log)

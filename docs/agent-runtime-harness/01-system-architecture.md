@@ -203,9 +203,16 @@ by public id only, never by name or address.
 ### How a pull goes
 
 `realm_sync/pull.py::pull_realm_sync` first writes the workspace and realm records, then runs `PULL_APPLIERS` in
-order. **The order matters:** persona definitions and profile files before instances, because the new instance takes
-its role from the definition; instances before charts, because a chart without its owner looks like an orphan;
+order. **The order matters:** persona definitions and profile files first, because they settle which agents are the
+realm's here and a new instance takes its role from the definition; instances before charts, because a chart without its owner looks like an orphan;
 workspace deletes last.
+
+**A pull writes only what is this realm's here** (`realm_families/belongs.py::RealmsOwn`): a workspace whose record
+names the realm, or that this computer does not hold; an agent shared with it, or a shipped one; a placed agent, desk,
+chart or slot list of one of those workspaces. Anything else is refused with a row in the report (`records_refused`,
+or the family's `refused`), never written and never deleted later, and this computer's publish leaves it in the realm.
+A workspace moved to another realm of a server comes from the target once the realm it left has let it go here. The
+person's own realms, with no server, follow a move at once.
 
 Each family compares three copies, local, team and last agreed, and does one of four things: take the team's, notice
 both are equal, keep the local change, or **hold** when both changed. A pull never overwrites a local change. Something
@@ -219,7 +226,7 @@ into the store's record, not into config, because the store wins.
 | Workspace and realm records (`realm_sync/record_merge.py`) | field | held, the local value stays |
 | Desks (`realm_families/office_sync.py`) | actor | held; a desk the team removed is archived with its agent |
 | Persona definitions (`realm_families/persona_config_pull.py`) | persona | held |
-| Placed agents (`realm_families/persona_instance_sync/`) | instance | held |
+| Placed agents (`realm_families/persona_instance_sync/`) | instance | held. Its model, provider, API mode and reasoning effort never travel; other folders of this person's wait (`folders_waiting`) |
 | Charts, levels, maps, shared prefabs, Lens recipes | whole document | held, the team's copy parked |
 | Profile files such as `MEMORY.md` | file | held; also when the profile was not made here for the realm. Refused when no shared agent runs in it |
 | Skills | git | git's merge |

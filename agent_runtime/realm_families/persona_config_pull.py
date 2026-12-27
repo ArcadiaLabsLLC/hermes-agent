@@ -15,7 +15,9 @@ from agent_runtime.realm_families.kept_here import (
     make_realm_profile,
     name_portrait,
     names_here,
+    note_own_config_agents,
     note_what_the_realm_has,
+    own_config_agents,
 )
 from agent_runtime.realm_families.other_realms import keep_other_realms_skills, without_other_realms
 from agent_runtime.realm_families.persona_config_local import load_raw_config, raw_persona_overrides
@@ -231,7 +233,12 @@ def update_persona_config_baseline_after_publish(realm_id: str, projection: Pers
     """Record the published definition hashes as the new baseline so the next
     pull sees local == baseline (no spurious conflict on my own publish)."""
 
+    from agent_runtime.agents import agent_path
+
     baseline = read_persona_config_baseline(realm_id)
+    # MUTATION: leave this out and test_the_persons_own_agent_of_the_config_keeps_its_profile_and_settings reddens.
+    note_own_config_agents(realm_id, [key for key, body in projection.personas.items() if key not in baseline
+                                      and not is_reference_body(body) and not agent_path(key).is_file()])
     baseline.update(projection.hashes())
     write_persona_config_baseline(realm_id, baseline)
     # MUTATION: leave this out and test_a_setting_put_back_after_a_publish_is_no_other_value reddens.
@@ -430,6 +437,7 @@ def apply_persona_config_pull(
         realm_id=realm_id,
     )
 
+    own = own_config_agents(realm_id)
     step = _PullStep(realm_id, summary, baseline, path, dry_run, Path(subtree))
     for persona_id in sorted(set(remote) | set(baseline)):
         remote_body = remote.get(persona_id)
@@ -455,7 +463,8 @@ def apply_persona_config_pull(
             local_body = remote_body
         local_hash = persona_def_hash(local_body) if local_body else None
         remote_hash = persona_def_hash(remote_body) if remote_body else None
-        if remote_hash is not None and _is_unplaced(persona_id, local_hash, remote_hash, baseline.get(persona_id)):
+        if remote_hash is not None and persona_id not in own and _is_unplaced(
+                persona_id, local_hash, remote_hash, baseline.get(persona_id)):
             _adopt(step, persona_id, remote_body, remote_hash)
             continue
         decision = classify_three_way_pull(local_hash, remote_hash, baseline.get(persona_id))
@@ -490,12 +499,14 @@ def _same_but_for_kept(local_body: dict[str, Any] | None, remote_body: dict[str,
 
 def _is_unplaced(persona_id: str, local_hash: str | None, remote_hash: str, base_hash: str | None) -> bool:
     """A definition the realm has and no record here holds: new, or left in ``config.yaml`` by an earlier pull. Not one
-    the person changed there."""
+    the person changed there, and not one of theirs: that was published from here first (``own_config_agents``), or was
+    never this realm's here."""
 
     from agent_runtime.agents import agent_path
 
     # MUTATION: answer False and test_a_definition_left_in_the_config_gets_its_record reddens.
-    return not agent_path(persona_id).is_file() and local_hash in (None, remote_hash, base_hash)
+    return not agent_path(persona_id).is_file() and (
+        local_hash is None or (base_hash is not None and local_hash in (remote_hash, base_hash)))
 
 
 def _soul_of(subtree: Path, profile: Any) -> bytes | None:

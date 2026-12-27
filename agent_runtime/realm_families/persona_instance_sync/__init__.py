@@ -19,20 +19,23 @@ The operator's ruling (2026-08-31, plan
 
 That sentence is a SPLIT of one 32-field record, and a category ("runtime
 state") is exactly the kind of shorthand that lets one field drift to the wrong
-side of a door. So the split is spelled per FIELD, three disjoint sets whose
+side of a door. So the split is spelled per FIELD, disjoint sets whose
 union is every field of :class:`~agent_runtime.vocabulary.persona_records.PersonaInstance`:
 
-* :data:`PERSONA_INSTANCE_ALLOWED_KEYS` — 14 fields of realm-wide identity and
-  authored definition. These and only these leave the machine.
-* :data:`PERSONA_INSTANCE_DERIVED_KEYS` — 4 fields the MINT re-derives locally
+* :data:`PERSONA_INSTANCE_ALLOWED_KEYS` — realm-wide identity and authored
+  definition. These and only these leave the machine.
+* :data:`PERSONA_INSTANCE_DERIVED_KEYS` — the fields the MINT re-derives locally
   (this box's store root, the pulled definition's role, a fresh durable chat
   root, now()). The profile is no field: an instance reads its
   persona's, which the pull's definition lane brings.
-* :data:`PERSONA_INSTANCE_LOCAL_ONLY_KEYS` — 12 fields that are neither carried
+* :data:`PERSONA_INSTANCE_LOCAL_ONLY_KEYS` — fields that are neither carried
   nor re-derived: writer-less telemetry, the
   conversation-adjacent steer text, the structural version.
 
-:data:`PERSONA_INSTANCE_NEVER_TRAVELS_KEYS` is the union of the last two (16),
+* ``PERSONA_INSTANCE_MODEL_KEYS`` — which model answers: each computer's own.
+  Only the same person's other copy takes it (``settings_travel=True``).
+
+:data:`PERSONA_INSTANCE_NEVER_TRAVELS_KEYS` is the union of the last three,
 because "does this leave the machine" and "is this re-derived on arrival" are
 two different questions about the same field and both have to be answerable.
 

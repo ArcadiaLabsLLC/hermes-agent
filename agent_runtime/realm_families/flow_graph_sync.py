@@ -488,6 +488,9 @@ def apply_flow_graph_pull(
         return summary
     summary.upstream_absent.extend(released)
 
+    from agent_runtime.realm_families.belongs import RealmsOwn, refusal
+
+    own = RealmsOwn(realm_id)
     store = FlowGraphStore()
     baseline = read_flow_graph_baseline(realm_id)
 
@@ -499,6 +502,9 @@ def apply_flow_graph_pull(
     prefix = flow_graph_baseline_key("")
     baselined = {key[len(prefix):] for key in baseline if key.startswith(prefix)}
     for graph_id in sorted(set(remote) | baselined):
+        if graph_id in remote and (code := own.seat(owner_instance_id_of(graph_id))) is not None:
+            summary.refused.append(refusal(graph_id, code).as_dict())
+            continue
         with store.locked(graph_id):
             remote_body = remote.get(graph_id)
             remote_hash = flow_graph_def_hash(remote_body) if remote_body is not None else None

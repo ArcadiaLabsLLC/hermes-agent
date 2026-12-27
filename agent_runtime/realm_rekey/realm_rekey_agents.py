@@ -114,10 +114,10 @@ def step_agents(root: Path, mapping: Any) -> None:
                 raise RekeyAgentBusy(f"realm re-key: {old} has a live run binding; the re-key runs only when idle") from exc
         parents[new] = [mapping.agents.get(parent, parent) for parent in team.steered_by]
         if not persona_instance_path(new).exists():
-            body = project_persona_instance(team)
+            body = project_persona_instance(team, settings_travel=True)
             body.pop("steered_by", None)  # edges are applied below, once every new agent exists
             body["id"] = new  # its realm and workspace are re-pointed with every other row, by the content step
-            replicate_instance(store, body, realm_id=mapping.realm_new)
+            replicate_instance(store, body, realm_id=mapping.realm_new, settings_travel=True)
             kept = {name: getattr(team, name) for name in _KEPT_LOCAL_FIELDS if getattr(team, name, None)}
             if kept:
                 store.patch_fields(new, **kept)

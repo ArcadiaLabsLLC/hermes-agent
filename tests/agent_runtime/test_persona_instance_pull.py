@@ -28,6 +28,7 @@ from agent_runtime.agents import CharacterAssignmentChange, CharacterAssignmentR
 from agent_runtime.store import EventLog
 from agent_runtime.vocabulary import PersonaInstance
 from agent_runtime.agents import PersonaInstanceStore
+from agent_runtime.realm_families.persona_config_pull import write_persona_config_baseline
 from agent_runtime.realm_families.persona_instance_sync.pull import apply_persona_instance_pull
 from agent_runtime.realm_families import replicate_instance
 from agent_runtime.realm_families import (
@@ -46,7 +47,8 @@ INSTANCE_ID = "personainst_dev_agent_9682caf4"
 
 def _realm_workspace() -> tuple[str, str]:
     realm = RealmStore().create(name="Realm", realm_id="realm_home")
-    ws = WorkspaceStore().create(name="WS", realm_id=realm.id)
+    ws = WorkspaceStore().create(name="WS", realm_id=realm.id, workspace_id="ws_testv4_afb811")
+    write_persona_config_baseline(realm.id, {"dev": "shared"})
     realm = RealmStore().get(realm.id)
     realm.workspace_ids.append(ws.id)
     RealmStore().save(realm)
@@ -200,14 +202,13 @@ def test_unchanged_local_moved_remote_adopts_only_travelling_fields(tmp_path):
     chat_root = local.default_chat_session_id = f"persona_chat_{INSTANCE_ID}_0123456789ab"
     PersonaInstanceStore().write(local)
 
-    _write_remote(tmp_path, _body(display_name="Neko II", model="claude-x"))
+    _write_remote(tmp_path, _body(display_name="Neko II"))
     summary = apply_persona_instance_pull(realm_id, tmp_path)
     assert summary.adopted == [INSTANCE_ID]
     assert summary.replicated == []
 
     after = PersonaInstanceStore().get(INSTANCE_ID)
     assert after.display_name == "Neko II"
-    assert after.model == "claude-x"
     # Never touched:
     assert after.chat_head_home == "alice"
     assert after.current_chat_goal == "ship the thing"
@@ -285,7 +286,7 @@ def test_a_refused_row_leaves_the_store_untouched_and_the_pull_continues(tmp_pat
     its other agents."""
 
     realm_id, _ = _realm_workspace()
-    good = _body("personainst_qa_agent_11112222", persona_id="qa", display_name="QA")
+    good = _body("personainst_qa_agent_11112222", display_name="QA")
     hostile = _body(runtime_root=r"X:\Eternia\.hermes")
     _write_remote(tmp_path, good, hostile)
 
@@ -801,6 +802,7 @@ def test_the_pull_ack_carries_the_summary_under_the_contract_key():
         "adopted",
         "converged",
         "desk_archived",
+        "folders_waiting",
         "held",
         "kept_local",
         "refused",

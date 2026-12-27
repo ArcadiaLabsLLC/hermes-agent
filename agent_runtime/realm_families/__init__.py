@@ -4,6 +4,7 @@ The door of the fork feature ``realm-families``, ordered below ``realm-sync`` (t
 applier) and ``realms``: upstream code, the serve's RPC methods and every other fork feature import only the names in
 ``__all__``; the modules here import one another, never this door. Its modules and inner package:
 
+- ``belongs``: what on this computer is a realm's, the one check every record a pull brings passes.
 - ``baseline_holds``: the held rule of a sync baseline: a row a pull held keeps the baseline entry it had.
 - ``office_sync``: the Mission Office family, a per-actor three-way baseline merge with loud conflicts.
 - ``level_sync``: a workspace's level as a synced family.
@@ -31,6 +32,7 @@ __layer__ = "stores"
 
 # name -> module owning it (the single source of truth for __all__ and __getattr__).
 _LAZY_EXPORTS: dict[str, str] = {
+    "RealmsOwn": "agent_runtime.realm_families.belongs",
     "LevelDocumentError": "agent_runtime.realm_families.level_sync",
     "LevelStore": "agent_runtime.realm_families.level_sync",
     "MapDocumentError": "agent_runtime.realm_families.map_sync",

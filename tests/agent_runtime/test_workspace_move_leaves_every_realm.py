@@ -118,12 +118,11 @@ def test_moving_it_back_into_a_local_realm_lifts_the_leave(team):
     assert _lists(studio.id) == ([], [workspace.id])
 
 
-def test_a_workspace_another_member_restored_after_a_move_ends_in_one_realm(team, monkeypatch):
+def test_a_workspace_another_member_restored_after_a_move_stays_the_movers_own(team, monkeypatch):
     """Bob's delete is blocked (a delete guard refuses it), so the tombstone keeps his copy archived; he restores
     it and publishes; Alice — who moved it out — pulls.
 
-    Mutation: in ``_overwrite_generic_families`` drop the ``_leave_realms_a_pull_rehomed_from`` call -> her
-    private realm still lists the workspace the shared realm now owns, red at ``_lists(private.id)``."""
+    Hers stays in her private realm, and the team keeps the copy he restored."""
     shared, workspace = _shared_workspace(team)
     private = RealmStore().create(name="Private")
     _move(workspace_id=workspace.id, realm_id=private.id, confirm_leave_realm=shared.id)
@@ -144,15 +143,12 @@ def test_a_workspace_another_member_restored_after_a_move_ends_in_one_realm(team
     assert team.published_workspace_ids(shared) == {workspace.id}
 
     team.be("alice")
-    pull_realm_sync(shared.id)
-    assert WorkspaceStore().get(workspace.id).realm_id == shared.id
-    assert _lists(shared.id) == ([workspace.id], [])
-    assert _lists(private.id) == ([], [workspace.id])
-    # Her next publish of the shared realm keeps it there, and a second pull changes nothing.
-    publish_realm_sync(shared.id)
-    pull_realm_sync(shared.id)
-    assert team.published_workspace_ids(shared) == {workspace.id}
-    assert WorkspaceStore().get(workspace.id).realm_id == shared.id
+    for _ in range(2):
+        assert [row["code"] for row in pull_realm_sync(shared.id)["records_refused"]] == ["held_elsewhere"]
+        assert WorkspaceStore().get(workspace.id).realm_id == private.id
+        assert _lists(private.id)[0] == [workspace.id]
+        publish_realm_sync(shared.id)
+        assert team.published_workspace_ids(shared) == {workspace.id}
 
 
 def test_a_workspace_moved_out_while_the_realm_was_local_stays_yours_and_the_team_keeps_its_own(tmp_path, monkeypatch):

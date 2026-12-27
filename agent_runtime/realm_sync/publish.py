@@ -57,7 +57,7 @@ from agent_runtime.realm_sync.pull_receipt import last_pull_at
 from agent_runtime.realm_sync.secret_scan import _assert_no_secret_artifacts, new_to_the_team
 from agent_runtime.realm_sync.record_merge import STAMP_FIELDS
 from agent_runtime.realm_sync.unsent import joined_unsent
-from agent_runtime.realm_sync.held_documents import keep_held_documents, keep_held_profile_files
+from agent_runtime.realm_sync.held_documents import keep_held_documents, keep_held_profile_files, waiting_profile_paths
 from agent_runtime.realm_sync.first_pull import clear_subtree_but_skills
 from agent_runtime.realm_sync.workspace_changes import realm_published_in_clone
 
@@ -176,7 +176,7 @@ def _checked_publish(realm, repo: Path, git: dict[str, Any], *, dry_run: bool, c
     # An office document the member did not change, or one a pull HELD for them to choose, is written
     # as the team copy has it (``publish_keep``; RT-REALM-PUBLISH-RESTAMPS-UNCHANGED-FILES and
     # TASK-REALM-DELETE-MEETS-AN-EDIT). The baselines below still read the store.
-    from agent_runtime.realm_sync.publish_keep import keep_team_copies
+    from agent_runtime.realm_sync.publish_keep import keep_team_copies, keep_what_did_not_come_here
 
     resolved, held_files = keep_held_profile_files(realm.id, subtree, resolved)
     written = [*keep_held_documents(realm.id, subtree, resolved), *held_files]
@@ -184,7 +184,7 @@ def _checked_publish(realm, repo: Path, git: dict[str, Any], *, dry_run: bool, c
     # A workspace or realm field a pull HELD ships as the team has it until the member resolves it.
     from agent_runtime.realm_sync.record_merge import keep_team_fields, record_baselines_after_publish
 
-    written = keep_team_fields(realm.id, written)
+    written = keep_what_did_not_come_here(realm, subtree, keep_team_fields(realm.id, written))
     changed, changed_paths = _stage_commit_and_push(
         realm, repo=repo, subtree=subtree, artifacts=written, credential=credential,
         held=held, contents=contents, looked=looked.used,
@@ -627,7 +627,14 @@ def publish_set_changes(
     kind_of_root["skills"] = SyncFamily.SKILL
     realm_rel = f"store/realms/{roots.safe_path_token(realm.id)}.json"
 
+    from agent_runtime.realm_sync.publish_keep import keep_what_did_not_come_here
+
+    stays = {artifact.relative_path for artifact in keep_what_did_not_come_here(realm, subtree, artifacts)} - desired.keys()
+    stays |= waiting_profile_paths(realm.id, subtree)
+
     def _counts(rel: str) -> bool:
+        if rel in stays:
+            return False  # not this computer's, and left to the realm by a publish
         kind = kinds.get(rel) or kind_of_root.get(_path_root(rel))
         # MUTATION: drop this test and
         # test_a_member_reads_nothing_waiting_while_the_owner_lists_a_workspace_it_deleted reddens.

@@ -89,6 +89,7 @@ def test_a_move_out_disconnects_the_board(team, host, monkeypatch):
     back = _move(workspace_id=ws, realm_id=shared.id)["result"]
     assert (back["moved"], back["board_disconnected"]) == (True, False)
     publish_realm_sync(shared.id)
+    publish_realm_sync(mine.id)
     team.join("carol", shared)
     assert _boards(ws) == [(url, False)]
     assert load_document(ws)["categories"]["boards"]["slot"] == "code"
@@ -99,6 +100,7 @@ def test_a_move_out_disconnects_the_board(team, host, monkeypatch):
     assert _boards(ws) == [(url, True)]
     assert "WORK-ALICEA" in _git(shared_board, "show", f"main:{QUEUE_NOTE_PATH}")
     team.be("laptop")
+    pull_realm_sync(mine.id)  # her own realm lets it go first
     pull_realm_sync(shared.id)
     default_brain.ensure_default_brain(ws, issued_at=LATER)
     assert _boards(ws) == [(url, True)] and _write(ws, "WORK-AGAINA")

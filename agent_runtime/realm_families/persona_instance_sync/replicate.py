@@ -30,8 +30,9 @@ from agent_runtime.agents import (
     persona_instances_dir,
     removal_activity,
 )
-from agent_runtime.realm_families.kept_here import name_portrait, names_here
+from agent_runtime.realm_families.kept_here import FOLDER_KEYS, name_portrait, names_here, note_folders
 from agent_runtime.realm_families.other_realms import keep_other_realms_skills
+from agent_runtime.realm_families.persona_instance_sync.projection import project_persona_instance
 from agent_runtime.vocabulary import (
     PersonaInstance,
     _coerce_travel_value,
@@ -42,6 +43,7 @@ from agent_runtime.vocabulary import (
 )
 
 if TYPE_CHECKING:
+    from agent_runtime.realm_families.belongs import RealmsOwn
     from agent_runtime.agents import PersonaInstanceStore
 
 __layer__ = "stores"
@@ -62,6 +64,7 @@ def replicate_instance(
     *,
     realm_id: str,
     adopt_existing: PersonaInstance | None = None,
+    settings_travel: bool = False,
 ) -> PersonaInstance:
     """THE door a realm pull writes a replicated agent through.
 
@@ -95,14 +98,19 @@ def replicate_instance(
     allowlisted keys onto it — so this door cannot express "adopt a live
     binding" even by mistake.
 
+    ``settings_travel`` False (a realm's body): the agent's model stays this computer's, and the slots it works in
+    are taken only where that puts it in no other folder of this person; otherwise they wait
+    (``kept_here.note_folders``). True: the same person's own copy of the agent, taken whole.
+
     No tombstone is minted here, ever: nothing is being deleted. No office
     write happens here either — the desk arrived through its own lane, and
     writing it again would be a second authority over one row.
     """
 
     from agent_runtime.realm_kit import cleared_travel_value
-    from agent_runtime.realm_kit import PERSONA_INSTANCE_TRAVEL_FIELDS
+    from agent_runtime.realm_kit import PERSONA_INSTANCE_MODEL_KEYS, PERSONA_INSTANCE_TRAVEL_FIELDS
 
+    travels = PERSONA_INSTANCE_TRAVEL_FIELDS | PERSONA_INSTANCE_MODEL_KEYS if settings_travel else PERSONA_INSTANCE_TRAVEL_FIELDS
     body = name_portrait(body, names_here(realm_id))
     instance_id = str(body["id"])
     persona_id = str(body["persona_id"])
@@ -120,21 +128,26 @@ def replicate_instance(
     # minted yet.
     # CharacterAssignmentReplication owns this field. It compares against the
     # local row under the write lock, which is empty for a brand-new replica.
-    for name in sorted(PERSONA_INSTANCE_TRAVEL_FIELDS - {"id", "persona_id", "steered_by", "character_assignment"}):
+    before = replace(instance)
+    for name in sorted(travels - {"id", "persona_id", "steered_by", "character_assignment"}):
         value = body.get(name, _MISSING_TRAVEL_FIELD)
         if value is _MISSING_TRAVEL_FIELD:
             value = cleared_travel_value(name)
         if name == "skill_overrides":
             value = keep_other_realms_skills(value, instance.skill_overrides, realm_id)
         setattr(instance, name, _coerce_travel_value(name, value))
+    if not settings_travel:
+        _keep_folders(before, instance)
     instance.updated_at = now()
 
     existing_character = adopt_existing.character_assignment if adopt_existing is not None else None
     instance = store.write(instance, character_change=CharacterAssignmentReplication(
         expected_record=existing_character,
         incoming_record=body.get("character_assignment", existing_character),
-        travel_fields=PERSONA_INSTANCE_TRAVEL_FIELDS,
+        travel_fields=travels,
     ))
+    if not settings_travel:
+        note_folders(realm_id, instance_id, body, project_persona_instance(instance))
     # ``source``/``realm_id`` on the payload: the ``updated_by="realm_sync"``
     # precedent, so an operator reading the log can tell a peer's arrival
     # from their own click without joining against anything.
@@ -148,6 +161,32 @@ def replicate_instance(
         },
     )
     return instance
+
+
+def _folders_of(instance: PersonaInstance) -> tuple[set[Path], Path | None]:
+    """The folders of this computer the agent's slots are bound to, and the one it works in."""
+
+    from agent_runtime.workspaces import bound_path, resolve_primary
+
+    bound = {name: bound_path(name, workspace_id=instance.workspace_id) for name in instance.assigned_slots or ()}
+    return {path for path in bound.values() if path}, bound.get(resolve_primary(instance)[0])
+
+
+def _keep_folders(before: PersonaInstance, after: PersonaInstance) -> None:
+    """``after`` with the slots it had, or none, where its new ones are another folder of this person's."""
+
+    held, worked_in = _folders_of(before)
+
+    def moves() -> bool:
+        folders, works_in = _folders_of(after)
+        return not folders <= held or works_in not in (None, worked_in)
+
+    # MUTATION: answer at once and test_a_pull_puts_no_agent_in_another_folder reddens.
+    if moves():
+        for name in FOLDER_KEYS:
+            setattr(after, name, getattr(before, name))
+    if moves():
+        after.assigned_slots, after.primary_slot, after.slot_context_files = [], None, {}
 
 
 def _replica_row(store: PersonaInstanceStore, instance_id: str, persona_id: str, body: dict[str, Any]) -> PersonaInstance:
@@ -279,7 +318,7 @@ def unpark_replica(store: PersonaInstanceStore, parked_path: Path) -> PersonaIns
 
 
 def apply_replicated_steering(
-    store: PersonaInstanceStore, persona_instance_id: str, parents: list[str], *, realm_id: str
+    store: PersonaInstanceStore, persona_instance_id: str, parents: list[str], *, realm_id: str, own: RealmsOwn | None = None
 ) -> tuple[list[str], list[dict[str, str]]]:
     """Phase TWO of the mint (plan §3.4): the authored steering edges.
 
@@ -288,7 +327,8 @@ def apply_replicated_steering(
     may be a row this realm never published, or one whose own admission was
     refused. ``_validate_no_steering_cycle`` runs per edge, so a hostile or
     corrupt remote graph cannot install a cycle even though every edge in it
-    passed the content door.
+    passed the content door. ``own`` (a pull's): an edge to an agent this computer holds outside the realm is one whose
+    target is absent.
     """
 
     applied: list[str] = []
@@ -297,7 +337,8 @@ def apply_replicated_steering(
         if parent == persona_instance_id:
             dropped.append({"parent": parent, "reason": "self_edge"})
             continue
-        if not persona_instance_path(parent).exists():
+        # MUTATION: leave ``own`` out and test_a_placed_agent_is_one_of_the_realms reddens.
+        if not persona_instance_path(parent).exists() or (own is not None and own.seat(parent) is not None):
             dropped.append({"parent": parent, "reason": "parent_absent"})
             continue
         try:
