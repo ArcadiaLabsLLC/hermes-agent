@@ -14,6 +14,7 @@ Modules:
 - ``interpreter_abi``: Refuses to activate a dependency generation built for another Python version and names the
   interpreter to re-enter.
 - ``child_interpreter``: the one builder of a child interpreter's leading argv.
+- ``manifests_parsed_once``: a plugin's manifest is parsed once a process, not once more for each agent.
 - ``main_declared_parser``: the parser for an argv naming a manifest-declared plugin command.
 - ``main_plugin_cli``: attaching one plugin-provided command, and the argv-named declared command
   first, importing only its own plugin.
@@ -21,6 +22,7 @@ Modules:
   plugin, and their ``parent``-aware command key.
 - ``shipped_plugins``: the bundled edition runs only the plugins and hooks that come with it.
 - ``starts_itself``: the bundled edition starts itself, never a ``hermes`` found on PATH.
+- ``start_without_sweeps``: a chat owner and the Eternia service start without Python's memory sweeps.
 - ``plugins_manifest_cli_commands``: the parser of a plugin manifest's ``cli_commands`` entries.
 - ``plugins_declared_cli_cache``: the fingerprint cache for the declared-command scan.
 - ``read_only_invocation``: whether this process is a read-only CLI invocation that must leave its
