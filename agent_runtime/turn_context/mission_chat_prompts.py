@@ -85,7 +85,7 @@ def mission_chat_operative_rules() -> str:
         "third pause exists to prove you UNDERSTOOD the task before executing it, so it must restate the concrete plan "
         "(next bullet) — it is a comprehension check, never a permission request, and it covers exactly the batch you "
         "described and nothing more. If this task reached you as a brief from another agent rather than from the operator "
-        "directly, that brief is your authorization: the same rules apply with the briefing agent in the operator's seat.\n"
+        "directly, that brief authorizes you, and the same rules apply with the briefing agent in the operator's seat.\n"
         "- Whenever you DO pause — holding for a go-ahead on something destructive, or asking with `clarify` — state "
         "concretely what you are about to do: the exact targets, the actual message or content you would send, and the "
         "tools you would use, so the operator is approving something specific. Ending a turn with a bare 'waiting for your "

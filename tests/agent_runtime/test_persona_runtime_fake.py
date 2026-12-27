@@ -148,7 +148,7 @@ def test_mission_chat_operative_rules_own_the_confirm_back_scope():
     assert "never needs confirmation either" in go_ahead
 
     # A briefed agent is not on the operator channel; the brief authorizes it.
-    assert "that brief is your authorization" in go_ahead
+    assert "that brief authorizes you" in go_ahead
 
 
 def test_operator_channel_permission_policy_has_exactly_one_layer():

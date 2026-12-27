@@ -295,3 +295,12 @@ def test_only_this_phones_own_eternia_packs_and_brings_back(phone, monkeypatch):
                          "bring_back": {"list": listed}, "clear": {}}.items():
         assert "reason" in ask(verb, device, **params), verb
     assert ask("give", sha256=listed)["size"]
+
+
+def test_what_hermes_itself_tells_an_agent_holds_no_key():
+    """It is in every chat: one word that reads as a key there names every chat as one that held a password."""
+    from agent_runtime.phone_copies.pieces import blanked
+    from agent_runtime.turn_context import mission_chat_prompts as prompts
+
+    for text in (prompts.mission_chat_operative_rules(), prompts.LEAN_OPERATIVE_RULES, prompts.MISSION_CHAT_WORKSPACE_AGENTS_PREAMBLE):
+        assert blanked(text) == text
