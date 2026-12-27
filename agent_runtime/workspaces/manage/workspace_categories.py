@@ -29,7 +29,7 @@ from agent_runtime.workspaces.slots.workspace_slots import (
     ARTIFACTS, BOARDS, CATEGORIES, CHATS, DOCUMENTS, category, enforce_share_rule,
     source_controlled,
 )
-from agent_runtime.workspaces.slots.workspace_slots import REASON_INVALID_DECLARATION, REASON_SLOT_NOT_DECLARED, SlotRefused, _inside_checkout, live_slots, load_document, refuse_stale, require_publish_right, write_document
+from agent_runtime.workspaces.slots.workspace_slots import REASON_INVALID_DECLARATION, REASON_SLOT_NOT_DECLARED, SlotRefused, _inside_checkout, live_slots, load_document, load_shareable, refuse_stale, require_publish_right, write_document
 
 __layer__ = "stores"
 
@@ -184,7 +184,7 @@ def category_context(workspace_id: str, load: Any) -> tuple[list[tuple[str, str,
         if folder is None:
             receipts.append({**base, "included": False, "status": "folder_not_here"})
             continue
-        loaded = load(str(folder / file), allowed_names=None)
+        loaded = load_shareable(folder, file, load)
         receipt = dict(getattr(loaded, "receipt", None) or {})
         receipt.pop("preview", None)
         receipts.append({**receipt, **base})

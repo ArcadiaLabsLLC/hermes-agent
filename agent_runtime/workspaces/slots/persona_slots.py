@@ -45,6 +45,8 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any, Callable
 
+from agent_runtime.workspaces.slots.workspace_slots import load_shareable
+
 __layer__ = "stores"
 
 #: The turn's context-file loader, ``load(path, allowed_names=None)`` -> a loaded file with ``content`` and
@@ -215,8 +217,8 @@ def default_context_files(record: dict[str, Any], path: Path | str, load: Contex
     if files:
         return [str(name) for name in files]
     root = Path(path)
-    agents = getattr(load(str(root / "AGENTS.md"), allowed_names=None), "content", None)
-    claude = getattr(load(str(root / "CLAUDE.md"), allowed_names=None), "content", None)
+    agents = getattr(load_shareable(root, "AGENTS.md", load), "content", None)
+    claude = getattr(load_shareable(root, "CLAUDE.md", load), "content", None)
     chosen, _reason = default_context_choice(agents, claude)
     return [chosen] if chosen else []
 
@@ -224,10 +226,10 @@ def default_context_files(record: dict[str, Any], path: Path | str, load: Contex
 def _default_file_receipts(slot: str, path: Path, load: ContextLoader) -> tuple[list[dict[str, Any]], list[SlotContextSection]]:
     """The one-file default for one bound slot: the chosen file loaded, the other one's receipt saying why not."""
 
-    loaded = {"AGENTS.md": load(str(path / "AGENTS.md"), allowed_names=None)}
+    loaded = {"AGENTS.md": load_shareable(path, "AGENTS.md", load)}
     agents = getattr(loaded["AGENTS.md"], "content", None)
     if not agents or points_at(agents, "CLAUDE.md"):
-        loaded["CLAUDE.md"] = load(str(path / "CLAUDE.md"), allowed_names=None)
+        loaded["CLAUDE.md"] = load_shareable(path, "CLAUDE.md", load)
     chosen, reason = default_context_choice(agents, getattr(loaded.get("CLAUDE.md"), "content", None))
     receipts: list[dict[str, Any]] = []
     sections: list[SlotContextSection] = []
@@ -255,7 +257,7 @@ def _override_file_receipts(slot: str, path: Path, override: dict[str, Any],
             receipts.append({"slot": slot, "file": file, "label": f"{slot}/{file}", "kind": "workspace_context",
                              "included": False, "status": "override_off", "evidence": OVERRIDE_CHOICE})
             continue
-        loaded = load(str(path / file), allowed_names=None)
+        loaded = load_shareable(path, file, load)
         receipts.append(_file_receipt(slot, file, loaded) | {"override_choice": OVERRIDE_CHOICE})
         if getattr(loaded, "content", None):
             sections.append(SlotContextSection(slot, file, loaded.content))
@@ -317,7 +319,7 @@ def load_slot_context(instance: Any, load: ContextLoader) -> SlotContext | None:
             sections.extend(default_sections)
             continue
         for file in files:
-            loaded = load(str(Path(path) / file), allowed_names=None)
+            loaded = load_shareable(path, file, load)
             receipts.append(_file_receipt(slot, file, loaded))
             if getattr(loaded, "content", None):
                 sections.append(SlotContextSection(slot, file, loaded.content))

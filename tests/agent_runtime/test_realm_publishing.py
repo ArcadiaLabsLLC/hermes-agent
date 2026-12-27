@@ -218,9 +218,9 @@ def test_a_secret_left_in_the_folder_refuses_the_publish_naming_it(tmp_path, rem
 
 @pytest.mark.parametrize("rel", ["id_rsa.pub", "id_ed25519", "a/server.PEM", "cert.p12", "credentials.json"])
 def test_publishing_adds_its_own_secret_names(tmp_path, remote, asks, rel):
-    """The publishing name patterns beside realm sync's markers, case-insensitive (``SECRET_NAME_PATTERNS``):
+    """The publishing name patterns beside realm sync's markers, case-insensitive (``is_secret_file_name``):
     none of these is a ``SECRET_PATH_MARKERS`` part, so each is refused only by publishing's own list. Red if
-    ``_secret_name`` answers False."""
+    ``is_secret_file_name`` answers False."""
     folder = _site(tmp_path / "out", {"index.html": "x", rel: "bytes"})
     with pytest.raises(RealmSyncError) as refused:
         publish_folder(REALM, str(folder), credential=RealmSyncCredential.parse(_payload(remote)), dry_run=True)

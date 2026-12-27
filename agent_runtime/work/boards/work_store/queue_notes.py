@@ -67,5 +67,8 @@ def brief_text(row: "Row", worktree: Path | None) -> str:
 
     segment = next((s for s in row.segments[1:] if s.startswith("brief:")), None)
     pointer = next((p for p in row.pointers if segment and f"`{p}`" in segment), None)
-    path = worktree / pointer if worktree and pointer else None
-    return path.read_bytes().decode("utf-8") if path and path.is_file() else ""
+    path = (worktree / pointer).resolve() if worktree and pointer else None
+    # A task's text is the team's: it names a note of the board's own checkout, never another file of this computer.
+    # MUTATION: drop the containment and test_a_brief_is_a_note_of_the_boards_checkout reddens.
+    inside = path is not None and path.is_relative_to(worktree.resolve()) and ".git" not in path.relative_to(worktree.resolve()).parts
+    return path.read_bytes().decode("utf-8") if inside and path.is_file() else ""

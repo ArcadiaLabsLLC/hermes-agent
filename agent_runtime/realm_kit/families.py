@@ -13,12 +13,13 @@ imports no applier.
 
 from __future__ import annotations
 
+import fnmatch
 import hashlib
 import re
 from collections.abc import Callable
 from dataclasses import dataclass
 from enum import StrEnum
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import Final
 
 from agent_runtime.store import realms_dir, workspaces_dir
@@ -48,6 +49,7 @@ __all__ = [
     "content_hash",
     "entity_key",
     "is_realm_bookkeeping_path",
+    "is_secret_file_name",
     "is_secretish_path",
     "published_relative_path",
     "split_entity_key",
@@ -378,6 +380,34 @@ def _kind_for_sync_path(rel: str) -> str:
 def is_secretish_path(rel: str) -> bool:
     parts = {part.lower() for part in Path(rel).parts}
     return bool(parts & SECRET_PATH_MARKERS)
+
+
+#: File-name globs (case-insensitive, matched against each path part) that never leave a folder, beside
+#: ``SECRET_PATH_MARKERS``: the ruled ``.env*``, ``id_rsa*``, ``*.pem``, ``*.key`` and the usual key and
+#: credential files. ``.env*`` only bites through a path the default skip does not hide; it stays as ruled.
+_SECRET_NAME_PATTERNS = (
+    ".env*",
+    "id_rsa*",
+    "id_dsa*",
+    "id_ecdsa*",
+    "id_ed25519*",
+    "*.pem",
+    "*.key",
+    "*.p12",
+    "*.pfx",
+    "*.jks",
+    "*.keystore",
+    "credentials.*",
+    "*.credentials",
+    "service-account*.json",
+)
+
+
+def is_secret_file_name(rel: str) -> bool:
+    """A key or credential file by its name, or one filed under such a name."""
+
+    # MUTATION: return False here and test_publishing_adds_its_own_secret_names reddens.
+    return any(fnmatch.fnmatchcase(part.lower(), pattern) for part in PurePosixPath(rel).parts for pattern in _SECRET_NAME_PATTERNS)
 
 
 def _is_hard_excluded_path(rel: str) -> bool:
