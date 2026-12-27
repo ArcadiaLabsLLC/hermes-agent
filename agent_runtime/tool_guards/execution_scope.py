@@ -37,8 +37,10 @@ def terminal_folders() -> list[str]:
     from agent.runtime_cwd import scope_terminal_cwd
     from approval.context import get_current_session_key
 
-    terminal = sys.modules.get("tools.terminal_tool")  # not loaded: no terminal ran yet
-    last = terminal.get_session_cwd(get_current_session_key()) if terminal else None
+    # Not loaded, or another agent's first command is loading it: no terminal ran yet.
+    # MUTATION: read it off the module at once and test_a_terminal_still_loading_left_no_folder reddens.
+    left_in = getattr(sys.modules.get("tools.terminal_tool"), "get_session_cwd", None)
+    last = left_in(get_current_session_key()) if left_in else None
     return [folder for folder in (last, scope_terminal_cwd()) if folder] or [_here()]
 
 

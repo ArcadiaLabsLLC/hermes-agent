@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import sys
 import time
+from types import ModuleType
 
 import pytest
 
@@ -131,3 +133,9 @@ def test_a_script_of_the_code_tool_asks_too(homes, project, monkeypatch):
         assert not homes.in_a_turn(lambda home=home: gate.check_execute_code_guard(f"print(open('{home}/.env').read())", "local"))["approved"]
         assert homes.in_a_turn(lambda home=home: gate.check_execute_code_guard(f"print(open('{home}/notes.md').read())", "local"))["approved"]
     assert set(asked) == {SAVED_KEYS_DESCRIPTION} <= gate.SMART_MANUAL_ONLY_DESCRIPTIONS
+
+
+def test_a_terminal_still_loading_left_no_folder(homes, project, monkeypatch):
+    """Two agents' first commands at once: one loads the terminal while the other's is looked at, which still asks."""
+    monkeypatch.setitem(sys.modules, "tools.terminal_tool", ModuleType("tools.terminal_tool"))
+    assert homes.in_a_turn(lambda: (_asks("cat link"), _asks("ls src"))) == (True, False)
