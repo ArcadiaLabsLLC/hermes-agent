@@ -46,7 +46,9 @@ SCHEDULE_MANAGE_SCHEMA: dict[str, Any] = {
                 "description": "arm, instead of prompt: {workspace_id, slot, task_id, persona_instance_id, "
                                "goal_mode: none|until_done, note?} — omit note to bind the unique task at arm.",
             },
-            "replace": {"type": "boolean", "description": "arm: overwrite the schedule already under the key."},
+            "replace": {"type": "boolean", "description": "arm: overwrite the schedule already under the key. A paused one stays "
+                                                           "paused unless enabled is true."},
+            "enabled": {"type": "boolean", "description": "arm: false arms it paused, true turns a paused one on."},
             "ends": {"type": "object",
                      "description": "arm: {after_fires: <runs, >= 1>, until: <ISO time with offset>} — when it stops."},
             "skip_while_running": {"type": "boolean",
@@ -93,6 +95,7 @@ def handle_schedule_manage(args: dict[str, Any], **kwargs: Any) -> str:
         params["replace"] = args.get("replace") is True
         params["ends"] = args.get("ends")
         params["skip_while_running"] = args.get("skip_while_running")
+        params["enabled"] = args.get("enabled")
     who = f"tool:schedule_manage:{kwargs.get('task_id') or '-'}"
     asker = turn_requester()
     try:

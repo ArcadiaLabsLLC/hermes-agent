@@ -20,6 +20,10 @@ from agent_runtime.serve_methods import serve_rpc
 from agent_runtime.vocabulary import REASON_SCOPE_DENIED
 from agent_runtime.vocabulary import UNKNOWN_CALLER
 from agent_runtime.running_work import lanes_chat_turn, lanes_delegation, lanes_dispatch, lanes_process, ownership, surface
+from agent_runtime.running_work.running import lanes_schedule
+from agent_runtime.running_work.running.lanes_schedule import unnamed_scheduled_run
+from agent_runtime.running_work.running.scoped import running_work_in_scope
+from agent_runtime.turn_requests.run_record import SentMessage
 from agent_runtime.running_work import RowContext
 from agent_runtime.running_work import work_row
 from agent_runtime.running_work.running.rows import _source
@@ -312,6 +316,37 @@ def test_a_chats_scope_answers_the_agents_it_started_and_another_chats_does_not(
     assert _ids(_call({"session_id": "chat-b-for-a"})) == sorted([f"chat_turn:{target}", f"tool_call:{target}:call-1"])
     assert _ids(_call({"session_id": "chat-b"})) == ["chat_turn:turn-b-running"]
     assert _ids(_call({"persona_instance_id": "inst-a"})) == ["chat_turn:turn-a-running"]
+
+
+def test_a_scheduled_runs_turn_names_the_run_beside_it(home, monkeypatch):
+    """One run, two rows, and the turn's names the other as its reader sees it, or nothing where that one is not answered.
+    Mutations, each red: link in ``link_turns_to_their_runs`` without asking ``runs``; use the run's own id there; answer
+    the rows as they are in ``without_absent_runs``."""
+
+    _chat("inst-a", "chat-a")
+    home.start("chat-a", submission_id="sched:daily@1")
+    _turn(home, "inst-b", "chat-b", "turn-b-running")
+    monkeypatch.setattr(lanes_schedule, "scheduled_sends", lambda: [SentMessage(
+        "chat-a", "sched:daily@1", "daily", {"schedule": "daily"}, "2026-12-23T10:00:00+00:00", False)])
+
+    def told(**asked):
+        rows = asked.pop("answer", running_work_in_scope)(**asked)
+        rows = rows.get("rows") or rows["items"]
+        assert not any("sent_as" in row for row in rows)
+        return {(row["kind"], row["owner"]["session_id"]): (row["work_id"], row.get("parent_work_id")) for row in rows}
+
+    def unnamed(row):
+        return row if row["kind"] != "scheduled_turn" else unnamed_scheduled_run(row)
+
+    for answer in (running_work_in_scope, surface.running_work_listing):
+        rows = told(answer=answer)
+        assert rows["scheduled_turn", "chat-a"][0] == "scheduled_turn:chat-a/sched:daily@1"
+        assert rows["chat_turn", "chat-a"][1] == rows["scheduled_turn", "chat-a"][0]
+        assert rows["chat_turn", "chat-b"][1] is None
+        assert told(answer=answer, kind="chat_turn")["chat_turn", "chat-a"][1] is None
+        seen = told(answer=answer, sees=unnamed)
+        assert seen["chat_turn", "chat-a"][1] == seen["scheduled_turn", "chat-a"][0] and "daily" not in str(seen)
+        assert told(answer=answer, sees=lambda row: row["kind"] == "chat_turn" and row)["chat_turn", "chat-a"][1] is None
 
 
 def test_a_cycle_of_parents_answers_each_row_once(home, monkeypatch):

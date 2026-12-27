@@ -16,6 +16,7 @@ from agent_runtime.running_work.running.ended import (
     mark_ended,
 )
 from agent_runtime.running_work.running.ownership import _owner_of
+from agent_runtime.running_work.running.lanes_schedule import SENT_AS
 from agent_runtime.running_work.running.row_context import ASKED_BY_DELIVERY, RowContext, plan_items
 from agent_runtime.vocabulary import bounded_operator_text
 from agent_runtime.running_work.running.rows import (
@@ -32,6 +33,7 @@ from agent_runtime.running_work.running.rows import (
 from agent_runtime.running_work.running.vocabulary import (
     KIND_CHAT_TURN,
     KIND_DISPATCH,
+    KIND_SCHEDULED_TURN,
     KIND_TOOL_CALL,
     LANE_DURABLE,
     LANE_LIVE,
@@ -132,6 +134,7 @@ class ChatTurnLane(LanePass):
             if chat.waiting:
                 row["status"] = STATUS_RUNNING
         self.rows[-1].update({"asked_by": None, **self.asked(turn.submission_id)})  # it carries no marker of who asked
+        self.rows[-1][SENT_AS] = work_id_of(KIND_SCHEDULED_TURN, f"{turn.session_id}/{turn.submission_id}")
 
     def asked(self, submission_id: str) -> dict[str, Any]:
         """Who asked for a turn the session owner runs, and the request it answers, when another agent did."""

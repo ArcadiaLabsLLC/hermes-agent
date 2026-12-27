@@ -22,7 +22,8 @@ Manual by default: nothing fires unless an operator armed it (``runtime.schedule
   is marked repeating, so the row tool's ``done`` leaves the row open and unclaimed, and a fire that finds the row gone removes the
   schedule (``schedule.abandoned``, ``reason: row_gone``).
 * **``arm(..., replace=True)``** overwrites the record under the key (an edit); without it a second arm
-  joins the first. An edit keeps the schedule's ``fires`` count and its ``last_result``.
+  joins the first. An edit keeps the schedule's ``fires`` count, its ``last_result`` and, unless ``enabled`` says
+  otherwise, whether it is paused.
 * **A missed slot fires once.** A record due while no serve ran (or held past several slots) fires ONCE
   on the next tick and its next fire counts from now; the slots it stood in for are counted (up to
   :data:`MAX_COUNTED_SLOTS`) into the record's ``missed``, which its ``last_result`` carries.
@@ -216,9 +217,10 @@ class ServeTickScheduler:
 
     def arm(self, key: str, trigger: Trigger, action: Action, *, armed_by: str = "operator",
             replace: bool = False, ends: tuple[int | None, datetime | None] = (None, None),
-            skip_while_running: bool | None = None) -> Armed:
+            skip_while_running: bool | None = None, enabled: bool | None = None) -> Armed:
         """Idempotent by key: a second arm JOINS the first and returns it unchanged — unless ``replace``,
-        which overwrites the record under the key (an edit: new trigger, new action, ``next_fire`` from now)."""
+        which overwrites the record under the key (an edit: new trigger, new action, ``next_fire`` from now).
+        ``enabled`` False arms it paused, True turns a paused one on; None leaves an edited one as it was."""
 
         if not KEY.match(str(key or "")):
             raise WorkRefused(Reason.SCHEDULE_INVALID, f"schedule key {key!r}")
@@ -234,11 +236,15 @@ class ServeTickScheduler:
                 now = self._clock()
                 if not replaced:
                     schedule_store.remove(key)  # a result file a removed schedule's late settle left behind
+                # MUTATION: leave ``existing.enabled`` out and test_an_edit_leaves_a_paused_schedule_paused reddens.
+                on = enabled if enabled is not None else not replaced or existing.enabled
+                if replaced and on and not existing.enabled:
+                    self._clear_own_pause(key)
                 skip = isinstance(action, RunTask) and skip_while_running is not False
                 existing = ScheduleRecord(key, trigger, action, _NEXT_FIRE[trigger.kind](trigger, now), now,
                                           owner_machine=self._machine(), armed_by=armed_by,
                                           ends_after_fires=ends[0], ends_until=ends[1], skip_while_running=skip,
-                                          fires=existing.fires if replaced else 0, device=self.device)
+                                          fires=existing.fires if replaced else 0, device=self.device, enabled=on)
                 schedule_store.save(existing)
                 joined = False
             else:
@@ -270,8 +276,7 @@ class ServeTickScheduler:
                 if enabled:
                     now = self._clock()
                     changes["device"] = self.device
-                    if (schedule_store.last_result(key) or {}).get("verdict") == schedule_store.PAUSED:
-                        schedule_store.clear_result(key)
+                    self._clear_own_pause(key)
                     # MUTATION: keep the stored next_fire and test_serve_tick_scheduler's "resume counts
                     # from now" reddens (the paused fires all run at once).
                     changes["next_fire"] = _NEXT_FIRE[record.trigger.kind](record.trigger, now)
@@ -281,6 +286,13 @@ class ServeTickScheduler:
                 schedule_store.save(record)
         receipts.emit("schedule.resume" if enabled else "schedule.pause", key=key, next_fire=record.next_fire)
         return record
+
+    @staticmethod
+    def _clear_own_pause(key: str) -> None:
+        """A schedule that runs again no longer says why the scheduler paused it."""
+
+        if (schedule_store.last_result(key) or {}).get("verdict") == schedule_store.PAUSED:
+            schedule_store.clear_result(key)
 
     def armed(self) -> list[Armed]:
         return [record.armed() for record in schedule_store.load_all()]

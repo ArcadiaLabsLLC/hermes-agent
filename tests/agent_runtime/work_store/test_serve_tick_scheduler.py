@@ -348,6 +348,23 @@ def test_arm_with_replace_overwrites_the_record_under_the_key():
     assert schedule_store.load_one("a").action == TASK
 
 
+def test_an_edit_leaves_a_paused_schedule_paused():
+    """Until its caller says otherwise. MUTATION: in ``arm`` answer ``on = True`` for an edit and it fires, red."""
+    scheduler, clock = _scheduler()
+    scheduler.arm("p", Trigger.every(5), PROMPT)
+    scheduler.set_enabled("p", False)
+    assert scheduler.arm("p", Trigger.every(9), PROMPT, replace=True).enabled is False
+    assert scheduler.tick(clock.now + timedelta(hours=1)) == [] and schedule_store.load_one("p").trigger.minutes == 9
+    assert scheduler.set_enabled("p", False).enabled is False  # Eternia pauses again after an edit
+
+    def armed(**more):
+        return schedule_ops.execute("arm", {"key": "p", "trigger": {"kind": "every", "minutes": 7}, "replace": True, "action": {
+            "type": "persona_prompt", "persona_instance_id": "inst-1", "prompt": "ping"}, **more},
+            armed_by="operator", scheduler=scheduler)["schedule"]["enabled"]
+
+    assert (armed(), armed(enabled=True), armed(), armed(enabled=False)) == (False, True, True, False)
+
+
 def test_the_serve_binds_run_task_to_its_row_door():
     import threading
 
