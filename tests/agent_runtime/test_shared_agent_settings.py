@@ -144,13 +144,14 @@ def test_a_setting_put_back_after_a_publish_is_no_other_value(tmp_path):
     from agent_runtime.realm_families import project_persona_definitions, update_persona_config_baseline_after_publish
 
     _held()
-    _pull(_realm(tmp_path, {"dev": {**_as_shared(), "autonomy": "autonomous"}}))
-    for include in (True, False):  # the person's own choice goes out, there and back
-        AgentStore().save(replace(AgentStore().get("dev"), include_profile_memory=include, autonomy="propose_only"))
-        body = _as_shared()
-        assert (body["include_profile_memory"], body["autonomy"]) == (include, "autonomous")
+    _profile("alice")
+    _pull(_realm(tmp_path, {"dev": {**_as_shared(), "hermes_profile": "team-dev"}}))
+    assert _as_shared()["hermes_profile"] == "team-dev"
+    for chosen in ("alice", "mine"):  # the person's own choice goes out, there and back
+        record = AgentStore().save(replace(AgentStore().get("dev"), hermes_profile=chosen))
+        assert _as_shared()["hermes_profile"] == chosen
         update_persona_config_baseline_after_publish(REALM, project_persona_definitions(
-            ["dev"], records={"dev": AgentStore().get("dev")}, realm_id=REALM))
+            ["dev"], records={"dev": record}, realm_id=REALM))
 
 
 def test_a_definition_left_in_the_config_gets_its_record(tmp_path):
