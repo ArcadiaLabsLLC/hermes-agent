@@ -31,6 +31,7 @@ __all__ = [
     "parked_agents_dir",
     "persona_config_baseline_path",
     "persona_instance_baseline_path",
+    "persona_kept_here_path",
     "persona_instance_dropped_steering_path",
     "profile_artifact_baseline_path",
     "realm_publishing_clone_dir",
@@ -78,6 +79,12 @@ def office_baseline_path(realm_id: str) -> Path:
 def persona_config_baseline_path(realm_id: str) -> Path:
     # realm-sync baseline sidecar; NEVER synced, NEVER published
     return realm_sync_root() / install_roots.safe_path_token(realm_id) / "persona_config_baseline.json"
+
+
+def persona_kept_here_path(realm_id: str) -> Path:
+    # what the realm has for the settings each shared agent keeps here (``realm_families.kept_here``);
+    # NEVER synced, NEVER published
+    return realm_sync_root() / install_roots.safe_path_token(realm_id) / "persona_kept_here.json"
 
 
 def persona_instance_baseline_path(realm_id: str) -> Path:

@@ -88,6 +88,7 @@ _MINTED_SUFFIX = re.compile(r"_[0-9a-f]{6}$")
 #: the local copy and the server's realm alike, and what this install and the team last agreed on about it
 #: is still true at a re-join. Kept at the leave, handed to the fresh realm (:func:`restore_team_catalogues`).
 CATALOGUE_BASELINES = ("map_baseline.json", "persona_config_baseline.json",
+                       "persona_kept_here.json",
                        "profile_artifact_baseline.json")
 
 

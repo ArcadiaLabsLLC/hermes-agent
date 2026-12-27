@@ -20,6 +20,7 @@ from pathlib import Path
 import pytest
 
 from agent_runtime import realm_kit
+from agent_runtime.agents import AGENT_OWNER_FILE
 import agent_runtime.realm_git.git_redaction as git_redaction
 from agent_runtime import realm_sync
 import agent_runtime.realm_sync.persona_artifacts  # noqa: F401 - the door is lazy: binds realm_sync.persona_artifacts
@@ -54,7 +55,10 @@ def homes(monkeypatch, tmp_path):
 
     profiles_root = tmp_path / "profiles"
     active_home = profiles_root / "alice"
-    active_home.mkdir(parents=True)
+    # Both made here for the realm's agents: the person's own are test_shared_agent_settings'.
+    for name in ("alice", "bob"):
+        (profiles_root / name).mkdir(parents=True)
+        (profiles_root / name / AGENT_OWNER_FILE).write_text(f"realm:{REALM}")
     # Every realm_sync module that reads either name as a global.
     from agent_runtime.agent_readiness import profile_context  # profile_home_for_token's home (lane LAYERS L4)
 
@@ -163,7 +167,7 @@ def test_publish_and_pull_agree_on_every_destination(homes, tmp_path, monkeypatc
         return AgentPersona(**base)
 
     prefix = f"{PROFILE_FILES_ROOT}/alice/"
-    artifacts, withheld = _persona_artifacts(_make())
+    artifacts, withheld = _persona_artifacts(_make(), SimpleNamespace(id=REALM))
     published = sorted(item.relative_path for item in artifacts)
     assert published == [
         f"{prefix}AGENTS.md",
@@ -369,18 +373,6 @@ def test_named_profiles_stay_isolated(homes, tmp_path):
     assert (homes / "bob" / "memories" / "MEMORY.md").read_bytes() == b"bob memory\n"
 
 
-def test_materialized_profile_homes_are_reported(homes, tmp_path):
-    subtree = tmp_path / "subtree"
-    _publish(subtree, "alice", MEMORY_DESTINATION, "a\n")
-    _publish(subtree, "rook", MEMORY_DESTINATION, "n\n")
-
-    summary = apply_profile_artifact_pull(REALM, subtree)
-
-    # alice is the ACTIVE profile (never "created"); rook is materialized here. (Not ``neko``:
-    # a shipped agent's profile home is never written by a pull, RT-REALM-SHARES-A-SHIPPED-AGENT-BY-REFERENCE.)
-    assert summary.created_profiles == ["rook"]
-
-
 def test_publish_tail_is_the_destination_so_a_prompt_round_trips(homes, tmp_path, monkeypatch):
     """The orphan fix, end to end: the published tail is the profile-relative
     destination, so the publisher's ``SOUL.md`` lands at the member's ``SOUL.md``,
@@ -406,7 +398,7 @@ def test_publish_tail_is_the_destination_so_a_prompt_round_trips(homes, tmp_path
         display_name="Neko",
     )
 
-    artifacts, withheld = _persona_artifacts(persona)
+    artifacts, withheld = _persona_artifacts(persona, SimpleNamespace(id=REALM))
 
     assert [item.relative_path for item in artifacts] == [
         f"{PROFILE_FILES_ROOT}/alice/SOUL.md"

@@ -28,7 +28,7 @@ from agent_runtime.realm_kit import (
     REFUSAL_UNEXPECTED_KEY,
 )
 
-__layer__ = "policy"
+__layer__ = "stores"
 
 
 # --- projection ---------------------------------------------------------------

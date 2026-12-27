@@ -57,7 +57,7 @@ from agent_runtime.realm_sync.pull_receipt import last_pull_at
 from agent_runtime.realm_sync.secret_scan import _assert_no_secret_artifacts, new_to_the_team
 from agent_runtime.realm_sync.record_merge import STAMP_FIELDS
 from agent_runtime.realm_sync.unsent import joined_unsent
-from agent_runtime.realm_sync.held_documents import keep_held_documents
+from agent_runtime.realm_sync.held_documents import keep_held_documents, keep_held_profile_files
 from agent_runtime.realm_sync.first_pull import clear_subtree_but_skills
 from agent_runtime.realm_sync.workspace_changes import realm_published_in_clone
 
@@ -178,7 +178,8 @@ def _checked_publish(realm, repo: Path, git: dict[str, Any], *, dry_run: bool, c
     # TASK-REALM-DELETE-MEETS-AN-EDIT). The baselines below still read the store.
     from agent_runtime.realm_sync.publish_keep import keep_team_copies
 
-    written = keep_held_documents(realm.id, subtree, resolved)
+    resolved, held_files = keep_held_profile_files(realm.id, subtree, resolved)
+    written = [*keep_held_documents(realm.id, subtree, resolved), *held_files]
     written = keep_team_copies(realm.id, _workspaces_for_realm(realm), subtree, written, visibility=resolved.visibility)
     # A workspace or realm field a pull HELD ships as the team has it until the member resolves it.
     from agent_runtime.realm_sync.record_merge import keep_team_fields, record_baselines_after_publish

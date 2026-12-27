@@ -141,7 +141,7 @@ def test_an_agent_that_also_works_elsewhere_keeps_the_persons_own(tmp_path, else
 
     published = local_persona_bodies(["qa"], realm_id=realm.id)["qa"]
     assert published["skills"] == ["local/triage", f"realm/{realm.id}/review"]
-    adopt_persona_def("qa", published | {"display_name": "Renamed"}, realm_id=realm.id)
+    adopt_persona_def("qa", published | {"display_name": "Renamed"}, realm_id=realm.id, settings_travel=False)
     assert _points()["qa"] == ["local/triage", "local/review"]
 
 

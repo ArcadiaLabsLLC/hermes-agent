@@ -200,7 +200,7 @@ def _resolve_artifacts_with_projection(realm_id: str) -> _ResolvedPublish:
             # build holds the agent (RT-REALM-SHARES-A-SHIPPED-AGENT-BY-REFERENCE).
             profile_files_withheld.append(shipped_withheld_row(persona_id))
             continue
-        persona_artifacts, withheld = _persona_artifacts(persona)
+        persona_artifacts, withheld = _persona_artifacts(persona, realm)
         artifacts.extend(persona_artifacts)
         profile_files_withheld.extend(withheld)
     # ONE synthesized, portable persona-definition document for the whole realm,
@@ -223,7 +223,7 @@ def _resolve_artifacts_with_projection(realm_id: str) -> _ResolvedPublish:
     instance_projection = _persona_instance_projection(office_scan.instance_ids, realm_id, visibility)
     if instance_projection.instances:
         artifacts.append(_persona_instance_artifact(instance_projection))
-    portrait_artifacts, portrait_withheld = _instance_portrait_artifacts(instance_projection)
+    portrait_artifacts, portrait_withheld = _instance_portrait_artifacts(instance_projection, realm_id)
     artifacts.extend(portrait_artifacts)
     profile_files_withheld.extend(portrait_withheld)
     # The CANVAS projection: the operator's drawing for those same desks, on the

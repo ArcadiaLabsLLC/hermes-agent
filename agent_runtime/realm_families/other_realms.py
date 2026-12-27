@@ -11,9 +11,10 @@ from __future__ import annotations
 from collections.abc import Iterable
 from typing import Any
 
+from agent_runtime.realm_families.kept_here import name_portrait, names_in_the_realm
 from agent_runtime.vocabulary import SkillPointerError, parse_skill_pointer
 
-__layer__ = "policy"
+__layer__ = "stores"
 __all__ = ["instance_for_realm", "keep_other_realms_skills", "without_other_realms"]
 
 
@@ -52,7 +53,8 @@ def instance_for_realm(body: Any, realm_id: str) -> Any:
     if isinstance(shared, dict) and "realm_id" in shared:
         # MUTATION: leave it as stored and test_a_publish_names_no_other_realm_and_the_person_keeps_the_skill reddens.
         shared["realm_id"] = realm_id
-    return shared
+    # Its portrait lies in the profile as the realm calls it.
+    return name_portrait(shared, names_in_the_realm(realm_id)) if isinstance(shared, dict) else shared
 
 
 def keep_other_realms_skills(incoming: list[str] | None, mine: Iterable[str] | None, realm_id: str) -> list[str] | None:

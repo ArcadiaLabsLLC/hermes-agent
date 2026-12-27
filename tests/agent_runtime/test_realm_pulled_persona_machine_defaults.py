@@ -30,7 +30,6 @@ from agent_runtime.office import OfficeStore
 from agent_runtime.realm_sync import publish_realm_sync, pull_realm_sync
 from agent_runtime.store import WorkspaceStore
 from agent_runtime.agents import AgentStore
-from agent_runtime.realm_families.persona_config_local import load_raw_config, raw_persona_overrides
 from hermes_cli.config import get_config_path
 from tests.agent_runtime.test_workspace_move_out_of_server_realm import _Team
 from utils import atomic_roundtrip_yaml_update
@@ -51,9 +50,9 @@ def _unpublished(realm_id: str) -> tuple[bool, list[tuple]]:
 
 
 def _pulled_persona_id() -> str:
-    """The one persona the pull wrote into this member's ``config.yaml`` (the placed agent's own)."""
-    (persona_id,) = raw_persona_overrides(load_raw_config())
-    return persona_id
+    """The one agent the pull gave this member (the placed agent's own)."""
+    (persona,) = AgentStore().list_all()
+    return persona.id
 
 
 def _shared_agent_without_settings(team: _Team, *, bob_default_model: str | None = None):

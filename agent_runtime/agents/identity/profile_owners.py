@@ -7,25 +7,12 @@ from collections.abc import Iterable
 from pathlib import Path
 from typing import Any
 
-from agent_runtime.install_roots import resolve_persona_profile
-from agent_runtime.vocabulary import NotFound
+from agent_runtime.agents.identity.agent_records import agent_home
 
 __layer__ = "lanes"
-__all__ = ["agent_home", "let_go_of_chats", "profile_agent", "profile_seats"]
+__all__ = ["let_go_of_chats", "profile_agent", "profile_seats"]
 
 logger = logging.getLogger(__name__)
-
-
-def agent_home(persona_id: str) -> Path | None:
-    """The home of the agent's own profile, where its turns run and its skills load; None for an unknown agent or one
-    with no profile of its own."""
-
-    from agent_runtime.agents.identity.agent_records import read_agent
-
-    try:
-        return resolve_persona_profile(read_agent(persona_id)).profile_home
-    except NotFound:
-        return None
 
 
 def profile_agent(home: Path, instance_id: object) -> tuple[str, str] | None:

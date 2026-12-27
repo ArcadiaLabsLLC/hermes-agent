@@ -221,7 +221,7 @@ into the store's record, not into config, because the store wins.
 | Persona definitions (`realm_families/persona_config_pull.py`) | persona | held |
 | Placed agents (`realm_families/persona_instance_sync/`) | instance | held |
 | Charts, levels, maps, shared prefabs, Lens recipes | whole document | held, the team's copy parked |
-| Profile files such as `MEMORY.md` | file | held |
+| Profile files such as `MEMORY.md` | file | held; also when the profile was not made here for the realm. Refused when no shared agent runs in it |
 | Skills | git | git's merge |
 
 A whole document is kept as the bytes it came in, and taken, kept or held whole, never merged
@@ -248,6 +248,12 @@ too.
 - **Definition** (`realm_families/persona_config_projection.py::PERSONA_DEF_ALLOWED_KEYS`): an
   allowlist, built from the resolved record. Model, provider, API mode and `repo_scope` stay: they depend on the
   computer. An agent Hermes ships goes as a reference only.
+  A shared agent keeps the receiving computer's own settings (`realm_families/kept_here.py`): its profile, autonomy,
+  memory and context files, MCP servers and restored toolsets are never written by a pull or a revert, and a budget is
+  only lowered. What the realm has for them is noted, so the agent still compares and publishes as the realm has it until
+  the person changes one here. An agent this computer has no record of gets one, with the narrowest settings, in a
+  profile made for it; when the realm's profile name is taken here it gets another, translated both ways. A phone copy is
+  the same person's own agent and brings its settings (`settings_travel`).
 - **Instance** (`realm_kit/persona_instance_contract.py`): every field is in exactly one of three sets: travels,
   worked out again on arrival, or stays. A test fails for a new field in none of them. An instance arrives only
   through `replicate_instance`, never as a raw file, and tells `persona_instance.replicated`: nobody here made it.

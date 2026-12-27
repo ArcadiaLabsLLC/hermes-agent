@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 from collections.abc import Callable
+from dataclasses import replace
 from datetime import UTC
 from pathlib import Path
 from typing import Any
@@ -21,7 +22,8 @@ from agent_runtime.realm_kit import document_hash, held_tokens, read_document_ba
 from agent_runtime.realm_kit import write_document_baseline
 
 __layer__ = "stores"
-__all__ = ["DOCUMENT_FAMILIES", "choosable_document", "document_label", "keep_held_documents", "settle_document"]
+__all__ = ["DOCUMENT_FAMILIES", "choosable_document", "document_label", "keep_held_documents",
+           "keep_held_profile_files", "settle_document"]
 
 
 def _map() -> DocumentFamily:
@@ -83,6 +85,25 @@ def keep_held_documents(realm_id: str, subtree: Path, resolved: Any) -> list[Rea
             path = family.document_path(token)
             kept.append(RealmSyncArtifact(kind=family.sync_kind, source=path, relative_path=rel, destination=path, content=team))
     return kept
+
+
+def keep_held_profile_files(realm_id: str, subtree: Path, resolved: Any) -> tuple[Any, list[RealmSyncArtifact]]:
+    """``resolved`` without the profile files that wait for the person's yes and were not changed here, and those files as the
+    team has them."""
+
+    from agent_runtime.realm_families import apply_profile_artifact_pull
+    from agent_runtime.realm_kit import classify_destination, published_relative_path, split_entity_key
+
+    team: dict[str, RealmSyncArtifact] = {}
+    for key in apply_profile_artifact_pull(realm_id, subtree, dry_run=True).waiting:
+        profile, dest = split_entity_key(key)
+        path = subtree / (rel := published_relative_path(profile, dest))
+        if path.is_file():
+            team[rel] = RealmSyncArtifact(kind=classify_destination(dest), source=path, relative_path=rel,
+                                          destination=path, content=path.read_bytes())
+    mine = [artifact for artifact in resolved.artifacts if artifact.relative_path.replace("\\", "/") not in team]
+    # MUTATION: answer ``resolved`` and no files and test_a_members_publish_keeps_the_files_it_does_not_use reddens.
+    return replace(resolved, artifacts=mine), list(team.values())
 
 
 def choosable_document(family: DocumentFamily, subtree: Path, token: str) -> bytes | None:

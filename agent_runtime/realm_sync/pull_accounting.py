@@ -67,7 +67,7 @@ def _pull_accounting(run: _PullRun, install_results: list[Any]) -> dict[str, Any
     if run.profile_files.source is not None or run.persona.source is not None:
         rows["profile_sync"] = {
             "profiles": sorted(set(run.profile_files.profiles)),
-            "created": sorted(set(run.profile_files.created_profiles)),
+            "created": sorted(set(run.persona.profiles_made)),
             "personas": run.persona.as_dict(),
             "files": run.profile_files.as_dict(),
         }

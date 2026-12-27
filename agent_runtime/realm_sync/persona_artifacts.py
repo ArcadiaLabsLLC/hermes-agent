@@ -16,7 +16,7 @@ from hermes_constants import get_config_path, get_hermes_home
 
 from agent_runtime.install_roots import roots
 from agent_runtime.agents import persona_instances_dir
-from agent_runtime.vocabulary import AgentPersona, Workspace
+from agent_runtime.vocabulary import AgentPersona, Realm, Workspace
 from agent_runtime.install_roots import resolve_persona_profile
 from agent_runtime.install_roots import active_profile_name
 from agent_runtime.realm_kit import BASE_PROFILE_NAME, RealmSyncArtifact, RealmSyncError
@@ -109,7 +109,7 @@ def _profile_files_row(
     return {"published": published, "withheld": list(withheld)}
 
 
-def _persona_artifacts(persona: AgentPersona) -> tuple[list[RealmSyncArtifact], list[dict[str, str]]]:
+def _persona_artifacts(persona: AgentPersona, realm: Realm) -> tuple[list[RealmSyncArtifact], list[dict[str, str]]]:
     """Per-profile FILES a persona carries: its profile's ``SOUL.md``, memory, core
     context. Returns ``(artifacts, withheld rows)``.
 
@@ -130,6 +130,8 @@ def _persona_artifacts(persona: AgentPersona) -> tuple[list[RealmSyncArtifact], 
     its turn reads it.
     """
 
+    from agent_runtime.realm_families import files_as_the_realm_has_them, names_in_the_realm
+    from agent_runtime.realm_git import _realm_subtree, sync_repo_path
     from agent_runtime.realm_kit import (
         CORE_CONTEXT_FILENAMES,
         KIND_PERSONA_PROMPT,
@@ -141,10 +143,11 @@ def _persona_artifacts(persona: AgentPersona) -> tuple[list[RealmSyncArtifact], 
     binding = resolve_persona_profile(persona)
     profile_home = binding.profile_home or get_hermes_home()
     profile = roots.safe_path_token(binding.hermes_profile or active_profile_name() or "default")
+    profile = names_in_the_realm(realm.id).get(profile, profile)
     artifacts: list[RealmSyncArtifact] = []
     withheld: list[dict[str, str]] = []
 
-    def _add(kind: str, source: Path, dest_rel: str) -> None:
+    def _add(kind: str, source: Path, dest_rel: str, content: bytes | None = None) -> None:
         # Publish through the SAME admissibility authority the pull side applies.
         # Without it the two sides can disagree and a file publishes into a realm
         # that every member then refuses — a silent one-way loss. That shipped for
@@ -167,6 +170,7 @@ def _persona_artifacts(persona: AgentPersona) -> tuple[list[RealmSyncArtifact], 
                 relative_path=published_relative_path(profile, dest_rel),
                 destination=source,
                 persona_id=persona.id,
+                content=content,
             )
         )
 
@@ -185,6 +189,15 @@ def _persona_artifacts(persona: AgentPersona) -> tuple[list[RealmSyncArtifact], 
             context = profile_home / name
             if context.exists():
                 _add("core_context", context, name)
+    # Files the realm shares and this computer keeps out of the agent's turns stay in the realm as the team has them.
+    team = _realm_subtree(sync_repo_path(realm), realm.id) if (asked := files_as_the_realm_has_them(persona, realm.id)) else None
+    for key, kind, names in (("include_profile_memory", "profile_memory", (MEMORY_DESTINATION,)),
+                             ("include_core_context_files", "core_context", CORE_CONTEXT_FILENAMES)):
+        for name in names if key in asked else ():
+            shared = team / published_relative_path(profile, name)
+            if shared.is_file():
+                # MUTATION: leave this out and test_a_members_publish_keeps_the_files_it_does_not_use reddens.
+                _add(kind, profile_home / name, name, shared.read_bytes())
     return artifacts, withheld
 
 
@@ -202,12 +215,14 @@ def _raw_active_config() -> dict[str, Any]:
     return load_raw_config()
 
 
-def _instance_portrait_artifacts(projection) -> tuple[list[RealmSyncArtifact], list[dict[str, str]]]:
+def _instance_portrait_artifacts(projection, realm_id: str) -> tuple[list[RealmSyncArtifact], list[dict[str, str]]]:
     """Bytes for exactly the admitted realm instances, never a second census."""
     from agent_runtime.agents import AVATAR_UPLOAD_MAX_BYTES, AvatarRefusal, ProfileAvatarRefused, agent_portrait_asset_path
     from agent_runtime.chat_media import handle_for_bytes
+    from agent_runtime.realm_families import names_here
     from agent_runtime.realm_kit import KIND_PROFILE_PORTRAIT, published_relative_path
 
+    here = names_here(realm_id)
     artifacts: list[RealmSyncArtifact] = []
     withheld: list[dict[str, str]] = []
     seen: set[tuple[str, str]] = set()
@@ -220,7 +235,7 @@ def _instance_portrait_artifacts(projection) -> tuple[list[RealmSyncArtifact], l
             continue
         seen.add(identity)
         try:
-            source = agent_portrait_asset_path(*identity)
+            source = agent_portrait_asset_path(here.get(identity[0], identity[0]), identity[1])
             if not 0 < source.stat().st_size <= AVATAR_UPLOAD_MAX_BYTES or handle_for_bytes(source.read_bytes()) != identity[1]:
                 raise ProfileAvatarRefused(AvatarRefusal.UNAVAILABLE)
             destination = f"assets/portraits/{identity[1][7:]}.png"

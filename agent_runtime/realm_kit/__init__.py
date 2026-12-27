@@ -153,6 +153,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "payload_refusal": "agent_runtime.realm_kit.sync_admission",
     "persona_config_baseline_path": "agent_runtime.realm_kit.realm_locations",
     "persona_instance_baseline_path": "agent_runtime.realm_kit.realm_locations",
+    "persona_kept_here_path": "agent_runtime.realm_kit.realm_locations",
     "persona_instance_dropped_steering_path": "agent_runtime.realm_kit.realm_locations",
     "profile_artifact_baseline_path": "agent_runtime.realm_kit.realm_locations",
     "realm_binding_path": "agent_runtime.realm_kit.realm_locations",

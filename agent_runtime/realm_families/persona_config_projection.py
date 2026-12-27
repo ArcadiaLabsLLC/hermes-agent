@@ -64,6 +64,7 @@ from collections.abc import Callable
 from typing import Any
 
 from agent_runtime.realm_families.persona_config_local import load_raw_config, raw_persona_overrides, resolved_persona_records
+from agent_runtime.realm_families.kept_here import as_the_realm_has_it
 from agent_runtime.realm_families.other_realms import without_other_realms
 from agent_runtime.vocabulary import canonical_json_sha256
 
@@ -415,6 +416,7 @@ def project_persona_definitions(
 
     No body names a skill of a realm other than ``realm_id`` (``other_realms``), and one of the person's own that the
     realm holds a copy of is named as that copy: the other members have no other (:func:`names_the_realms_copies`).
+    A setting this computer keeps its own of reads as the realm has it (``kept_here``).
 
     No body carries a model: an agent's model is its profile's, not realm-shared
     (owner 2026-12-20; :data:`PERSONA_DEF_ALLOWED_KEYS`).
@@ -465,6 +467,7 @@ def project_persona_definitions(
             contributed += 1
         if realm_id is not None:
             body = names_the_realms_copies(without_other_realms(body, realm_id), realm_id)
+            body = as_the_realm_has_it(persona_id, body, realm_id)
         if not body:
             missing.append(persona_id)
             continue

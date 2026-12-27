@@ -601,7 +601,8 @@ def _make_persona(document: Mapping[str, Any], persona_id: str, profile: str | N
     body = {**body, "display_name": name, "hermes_profile": profile}
     known = AgentPersona.__dataclass_fields__
     AgentStore().save(from_jsonable(AgentPersona, {"id": persona_id, **{k: v for k, v in body.items() if k in known}}))
-    adopt_persona_def(persona_id, body, realm_id=DEFAULT_REALM_ID)
+    # The same person's own agent on their other device: its settings come with it.
+    adopt_persona_def(persona_id, body, realm_id=DEFAULT_REALM_ID, settings_travel=True)
 
 
 def _workspace_for(key: Any, here: _Here) -> Any:

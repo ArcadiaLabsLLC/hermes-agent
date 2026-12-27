@@ -66,7 +66,7 @@ def test_a_publish_names_no_other_realm_and_the_person_keeps_the_skill(tmp_path,
     assert _lists(workspace.id) == (whole,) * 3
 
     team.join("bob", harbour)
-    assert _lists(workspace.id)[::2] == (shared, shared)  # an agent's own list is read from its record, which Bob has not
+    assert _lists(workspace.id) == (shared,) * 3
     assert PersonaInstanceStore().get(AGENT).realm_id == harbour.id
     more = [OWN, "local/tides", nets]  # a workspace keeps its list sorted
     PersonaInstanceStore().patch_fields(AGENT, skill_overrides=more)

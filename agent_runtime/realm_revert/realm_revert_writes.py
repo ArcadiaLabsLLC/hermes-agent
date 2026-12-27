@@ -125,7 +125,7 @@ def _apply_persona_def(item: StoreDriftItem, entity, action, *, realm_id: str | 
     # ``AgentStore.save`` and never deletes a persona.
     from agent_runtime.realm_families import adopt_persona_def
 
-    adopt_persona_def(item.item_key, entity, realm_id=str(realm_id or ""))
+    adopt_persona_def(item.item_key, entity, realm_id=str(realm_id or ""), settings_travel=False)
 
 
 def _apply_skill(

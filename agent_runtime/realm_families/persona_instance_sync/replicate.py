@@ -30,6 +30,7 @@ from agent_runtime.agents import (
     persona_instances_dir,
     removal_activity,
 )
+from agent_runtime.realm_families.kept_here import name_portrait, names_here
 from agent_runtime.realm_families.other_realms import keep_other_realms_skills
 from agent_runtime.vocabulary import (
     PersonaInstance,
@@ -102,6 +103,7 @@ def replicate_instance(
     from agent_runtime.realm_kit import cleared_travel_value
     from agent_runtime.realm_kit import PERSONA_INSTANCE_TRAVEL_FIELDS
 
+    body = name_portrait(body, names_here(realm_id))
     instance_id = str(body["id"])
     persona_id = str(body["persona_id"])
     created = adopt_existing is None
