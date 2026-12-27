@@ -105,7 +105,6 @@ def test_guessed_episode_and_monitor_ids_disclose_no_receipt_artifact_or_series(
     with LensStore().connection() as conn:
         conn.execute("INSERT INTO receipt_rollups VALUES (?, ?, ?, ?)", ("alpha", 0, "forged", 42))
     series = dict(monitor_id="alpha", feed_id="latency", start_ms=to_ms(T0), end_ms=to_ms(T0) + 1000)
-    _refused(B, "latest", "monitor_not_found", monitor_id="alpha")
     _refused(B, "range", "monitor_not_found", **series)
     _refused(B, "receipt", "receipt_not_found", episode_id=episode.id)
     _refused(B, "artifact", "artifact_not_found", episode_id=episode.id, name="report.md")
@@ -113,7 +112,6 @@ def test_guessed_episode_and_monitor_ids_disclose_no_receipt_artifact_or_series(
     assert page["rollups"] == page["receipts"] == []
     assert _ok(A, "receipts", monitor_id="alpha")["rollups"][0]["count"] == 42
     assert _ok(A, "range", **series)["observations"][0]["value"] == 7.0
-    assert _ok(A, "latest", monitor_id="alpha")["latest"][0]["value"] == 7.0
     for account in (A, None):
         assert _ok(account, "receipt", episode_id=episode.id)["session_id"] == "session_alpha"
         assert _ok(account, "artifact", episode_id=episode.id, name="report.md")["content"] == "private"

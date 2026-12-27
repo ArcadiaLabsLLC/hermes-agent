@@ -98,10 +98,11 @@ def shared_homes(own: Path | None = None) -> _Shared | None:
     from hermes_constants import get_default_hermes_root, get_hermes_home
 
     # Asked some three hundred times while a helper looks for a model: the folders are worked out once a run.
-    held, asked = _HELD.get(), ("asked", own, get_hermes_home(), get_hermes_auth_home(), get_hermes_head_home(), os.environ.get("HERMES_HOME"))
+    root = get_default_hermes_root()
+    held, asked = _HELD.get(), ("asked", own, root, get_hermes_home(), get_hermes_auth_home(), get_hermes_head_home())
     if held is not None and asked in held:
         return held[asked]
-    shared = _shared_homes_now(own, get_default_hermes_root().resolve(), get_hermes_home())
+    shared = _shared_homes_now(own, root.resolve(), get_hermes_home())
     if held is not None and shared is not None:
         held[asked] = shared
     return shared

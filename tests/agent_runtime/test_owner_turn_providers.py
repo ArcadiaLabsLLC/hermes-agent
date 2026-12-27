@@ -1,6 +1,6 @@
 """An agent's chat on the session owner asks the provider saved at the install, at the install's address with the
-install's key, whatever entry of the same name its own profile holds. Real turns; two loopback models note who was
-asked and with which key."""
+install's key, whatever entry of the same name its own profile holds. Under Eternia an agent's own key comes first,
+then Connections'. Real turns; two loopback models note who was asked and with which key."""
 
 from __future__ import annotations
 
@@ -100,21 +100,27 @@ def test_the_installs_provider_is_asked_with_the_installs_key(two, how, own, mon
 
 
 def _connections_comes_first(authority, chat, installs, others, monkeypatch):
-    """The same open chat, once Eternia's Connections (``profiles/base``) has the provider too. Then a new one, when the agent's
-    own setup sends its model elsewhere. MUTATION: hold the homes for good (``provider_homes_held``) and the message goes where the one before went."""
+    """The same open chat, once Eternia's Connections (``profiles/base``) has the provider too: the agent's own key pays
+    (owner 2026-12-26), and Connections' once the agent's entry has none. Then a new one, when the agent's own setup sends its
+    model elsewhere. MUTATION: hold the homes for good (``provider_homes_held``) and the message goes where the one before went."""
     base = get_profile_dir("base")
     base.mkdir(parents=True, exist_ok=True)
     monkeypatch.setenv("HERMES_HEAD_HOME", str(base))
     monkeypatch.setattr("agent_runtime.providers.homes.launcher_spawned", lambda _env: True)
-    address = (authority.home / "config.yaml").read_text(encoding="utf-8").split("base_url: ")[1].split()[0]
+    config = authority.home / "config.yaml"
+    address = config.read_text(encoding="utf-8").split("base_url: ")[1].split()[0]
     (base / "config.yaml").write_text(
         f"providers:\n  shared:\n    base_url: {address}\n    api_key: connections-key\n", encoding="utf-8")
     installs.clear()
     try:
         assert authority.turn("and now", session_id=chat).outcome == "completed"
+        assert installs == [] and set(others) == {"Bearer profiles-key"}
+        others.clear()
+        config.write_text(config.read_text(encoding="utf-8").replace("    api_key: profiles-key\n", ""), encoding="utf-8")
+        assert authority.turn("without its key", session_id=chat).outcome == "completed"
         assert installs == [] and set(others) == {"Bearer connections-key"}
         others.clear()
-        (authority.home / "config.yaml").write_text(
+        config.write_text(
             "model:\n  provider: deepseek\n  default: m\n  base_url: http://127.0.0.1:9/v1\n", encoding="utf-8")
         (base / ".env").write_text("DEEPSEEK_API_KEY=another-key\n", encoding="utf-8")
         refused = authority.turn("a new chat")
