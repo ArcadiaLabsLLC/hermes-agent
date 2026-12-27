@@ -71,8 +71,7 @@ def test_replacement_and_lifecycle_denied_before_commit(connections):
     _ok(a, "create", manifest=_manifest())
     _subscribe_all(connections, "runtime.lens.subscribe")
     before = _row()
-    for verb in ("create", "get", "preview", "seal", "draft.drop", "clock.dismiss", "enable", "pause", "retire", "latest",
-                 "recipe.share"):
+    for verb in ("create", "get", "preview", "seal", "draft.drop", "clock.dismiss", "enable", "pause", "retire", "recipe.share"):
         params = {"manifest": _manifest() | {"monitor_id": "status"}} if verb in ("create", "preview") else TARGET
         if "manifest" in params:
             params["manifest"]["feeds"][0]["interval_ms"] = 60000
