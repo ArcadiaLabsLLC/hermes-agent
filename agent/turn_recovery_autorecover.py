@@ -98,6 +98,8 @@ def auto_recover_after_exhaustion(
         "%sProvider unavailable (%s) — auto-recovery cycle %d/%d, retrying in %.0fs %s",
         agent.log_prefix, classified.reason.value, cycle, total, wait_s, agent._client_log_context(),
     )
+    from agent_runtime.providers import emit_provider_retry_wait  # fork seam: the chat's viewers hear this wait as they do a retry's
+    emit_provider_retry_wait(agent, classified, None, wait_seconds=wait_s, attempt=cycle, max_attempts=total)
     interrupted = interruptible_backoff_sleep(
         agent, wait_s, _retry, messages=messages, conversation_history=conversation_history,
         api_call_count=api_call_count,

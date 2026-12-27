@@ -196,3 +196,32 @@ def test_a_millisecond_epoch_reset_is_not_read_as_millennia():
 
     in_two_minutes_ms = int((time.time() + 120) * 1000)
     assert 100 <= ProviderRefusal(status_code=429, reset_at=in_two_minutes_ms).resets_in_seconds() <= 120
+
+
+def test_the_longer_wait_after_the_retries_is_told_too(told, monkeypatch):
+    """KILL: drop the call in ``auto_recover_after_exhaustion`` and the chat goes on naming the last, shorter wait."""
+    from agent.error_classifier import classify_api_error
+    from agent.turn_recovery_autorecover import auto_recover_after_exhaustion
+
+    class _Outage(Exception):
+        status_code = 503
+        response = None
+        body = None
+
+    agent = _Waiting()
+    outage = _Outage("overloaded")
+    monkeypatch.setattr("agent.turn_interrupt_exit.interruptible_backoff_sleep", lambda *_, **__: None)
+    monkeypatch.setattr("agent.turn_recovery_autorecover.ladder_wait_seconds", lambda *_: 45.0)
+    answered = auto_recover_after_exhaustion(
+        agent, outage, classify_api_error(outage, provider="custom"), SimpleNamespace(restart_with_redirected_messages=False),
+        messages=[], conversation_history=None, api_call_count=1)
+    assert answered == {"action": "continue"}
+    assert [(event[1:3], event[3]["wait_seconds"], event[3]["attempt"]) for event in told] == [(("s1", "retry_wait"), 45, 1)]
+
+
+class _Waiting:
+    session_id, provider, platform, log_prefix = "s1", "custom", "cli", ""
+    _auto_recovery_cycles, _current_streamed_assistant_text = 5, ""
+
+    def __getattr__(self, name):
+        return lambda *_, **__: False
