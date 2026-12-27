@@ -107,7 +107,6 @@ def replicate_instance(
     writing it again would be a second authority over one row.
     """
 
-    from agent_runtime.realm_kit import cleared_travel_value
     from agent_runtime.realm_kit import PERSONA_INSTANCE_MODEL_KEYS, PERSONA_INSTANCE_TRAVEL_FIELDS
 
     travels = PERSONA_INSTANCE_TRAVEL_FIELDS | PERSONA_INSTANCE_MODEL_KEYS if settings_travel else PERSONA_INSTANCE_TRAVEL_FIELDS
@@ -120,22 +119,8 @@ def replicate_instance(
     else:
         instance = _replica_row(store, instance_id, persona_id, body)
 
-    # The travelling SURFACE, wholesale. A key the publisher cleared clears
-    # here too — a locally stale override that outlived the upstream write
-    # removing it is the same clobber class the record split exists to end.
-    # ``steered_by`` is deliberately NOT applied here: the edges are phase
-    # two (plan §3.4), because an edge may name a parent this pass has not
-    # minted yet.
-    # CharacterAssignmentReplication owns this field. It compares against the
-    # local row under the write lock, which is empty for a brand-new replica.
     before = replace(instance)
-    for name in sorted(travels - {"id", "persona_id", "steered_by", "character_assignment"}):
-        value = body.get(name, _MISSING_TRAVEL_FIELD)
-        if value is _MISSING_TRAVEL_FIELD:
-            value = cleared_travel_value(name)
-        if name == "skill_overrides":
-            value = keep_other_realms_skills(value, instance.skill_overrides, realm_id)
-        setattr(instance, name, _coerce_travel_value(name, value))
+    _take_surface(instance, body, travels, realm_id)
     if not settings_travel:
         _keep_folders(before, instance)
     instance.updated_at = now()
@@ -161,6 +146,28 @@ def replicate_instance(
         },
     )
     return instance
+
+
+def _take_surface(instance: PersonaInstance, body: dict[str, Any], travels: frozenset[str], realm_id: str) -> None:
+    """The travelling SURFACE of ``body``, wholesale. A key the publisher cleared clears
+    here too — a locally stale override that outlived the upstream write
+    removing it is the same clobber class the record split exists to end.
+
+    ``steered_by`` is deliberately NOT applied here: the edges are phase
+    two (plan §3.4), because an edge may name a parent this pass has not
+    minted yet. ``character_assignment`` is CharacterAssignmentReplication's: it compares
+    against the local row under the write lock, which is empty for a brand-new replica.
+    """
+
+    from agent_runtime.realm_kit import cleared_travel_value
+
+    for name in sorted(travels - {"id", "persona_id", "steered_by", "character_assignment"}):
+        value = body.get(name, _MISSING_TRAVEL_FIELD)
+        if value is _MISSING_TRAVEL_FIELD:
+            value = cleared_travel_value(name)
+        if name == "skill_overrides":
+            value = keep_other_realms_skills(value, instance.skill_overrides, realm_id)
+        setattr(instance, name, _coerce_travel_value(name, value))
 
 
 def _folders_of(instance: PersonaInstance) -> tuple[set[Path], Path | None]:

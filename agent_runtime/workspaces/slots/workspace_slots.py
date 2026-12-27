@@ -261,7 +261,7 @@ def normalize_declaration(entry: Any) -> tuple[str, dict[str, Any]]:
     if not clone_url and isinstance(repo, dict) and repo.get("local") is True:
         # A LOCAL slot (the Work default brain, work-on-markdown §4): no remote until one is declared.
         return name, {
-            "repo": {"clone_url": None, "default_branch": _branch(repo), "local": True},
+            "repo": {"clone_url": None, "default_branch": _declared_branch(repo), "local": True},
             "toolchain": _toolchain(entry.get("toolchain")),
             "context": _context(entry.get("context")),
         }
@@ -270,7 +270,7 @@ def normalize_declaration(entry: Any) -> tuple[str, dict[str, Any]]:
     if url_carries_credential(clone_url):
         raise SlotRefused(REASON_CLONE_URL_CARRIES_CREDENTIAL, "a clone URL names no userinfo; the machine's git authenticates")
     return name, {
-        "repo": {"clone_url": clone_url, "default_branch": _branch(repo)},
+        "repo": {"clone_url": clone_url, "default_branch": _declared_branch(repo)},
         "toolchain": _toolchain(entry.get("toolchain")),
         "context": _context(entry.get("context")),
     }
@@ -296,7 +296,7 @@ def slot_revision(slot: dict[str, Any]) -> int:
         return 0
 
 
-def _branch(repo: dict[str, Any]) -> str:
+def _declared_branch(repo: dict[str, Any]) -> str:
     """The declared branch, ``main`` when none; only a branch's plain name, which is all git is ever given it as."""
 
     branch = str(repo.get("default_branch") or "main")

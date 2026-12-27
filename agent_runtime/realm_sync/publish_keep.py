@@ -149,7 +149,7 @@ def _filter_kept_office(artifacts: list[RealmSyncArtifact], visibility) -> list[
     return result
 
 
-def _json(path: Path) -> dict:
+def _json_or_empty(path: Path) -> dict:
     try:
         value = json.loads(path.read_bytes())
     except (OSError, ValueError):
@@ -167,7 +167,7 @@ def keep_what_did_not_come_here(realm: Realm, subtree: Path, artifacts: list[Rea
 
     own, store, left = RealmsOwn(realm.id), subtree / "store", set(realm.deleted_workspace_ids or ())
     outside = {path.stem for path in (store / "workspaces").glob("*.json")
-               if (key := _json(path).get("id")) not in own.workspaces and key not in left}
+               if (key := _json_or_empty(path).get("id")) not in own.workspaces and key not in left}
     files = [path for path in (store / "realms").glob("*.json") if path.stem != roots.safe_path_token(realm.id)]
     for family in ("workspaces", "office", "levels", "workspace_slots", "lens_recipes"):
         for token in outside:
@@ -199,7 +199,7 @@ def _desks_not_taken(realm_id: str, workspaces, store: Path) -> tuple[list[Path]
         mine = office.own_archived_actor_keys(workspace_id) if office.surface_exists(workspace_id) else set()
         archived |= mine
         for path in (store / "office" / roots.safe_path_token(workspace_id) / "actors").glob("*.json"):
-            key = str(_json(path).get("actor_key") or "")
+            key = str(_json_or_empty(path).get("actor_key") or "")
             if _actor_key(workspace_id, key) not in synced and key not in mine and not office_actor_path(workspace_id, key).exists():
                 found.append(path)
     return found, archived
@@ -227,7 +227,7 @@ def _rows_not_taken(realm_id: str, own, subtree: Path, written: dict[str, RealmS
     found = {}
     for rel, name, stays in ((DEFINITIONS, "personas", definition), (SEATS, "instances", seat),
                              (FLOW_GRAPH_PROJECTION_RELATIVE_PATH, "graphs", lambda key: owner_instance_id_of(key) in kept_seats)):
-        team, mine = _yaml(subtree / rel), _yaml_of(written.get(rel))
+        team, mine = _yaml_or_empty(subtree / rel), _yaml_of(written.get(rel))
         rows, ours = team.get(name), mine.get(name) or {}
         kept = {key: row for key, row in rows.items() if key not in ours and stays(key)} if isinstance(rows, dict) else {}
         if kept:
@@ -236,7 +236,7 @@ def _rows_not_taken(realm_id: str, own, subtree: Path, written: dict[str, RealmS
     return found
 
 
-def _yaml(path: Path) -> dict:
+def _yaml_or_empty(path: Path) -> dict:
     try:
         value = yaml_io.load(path.read_text(encoding="utf-8"))
     except (OSError, UnicodeDecodeError, yaml_io.YAMLError):
@@ -252,7 +252,7 @@ def _list_what_the_team_lists(realm: Realm, store: Path, settled: set[str], writ
     """The realm's record goes out listing the workspaces the team lists and this computer has no say in."""
 
     rel = f"store/realms/{roots.safe_path_token(realm.id)}.json"
-    listed = _json(store / "realms" / f"{roots.safe_path_token(realm.id)}.json").get("workspace_ids") or []
+    listed = _json_or_empty(store / "realms" / f"{roots.safe_path_token(realm.id)}.json").get("workspace_ids") or []
     if rel not in written or not (theirs := [key for key in listed if key not in settled]):
         return
     record = json.loads(written[rel].read_bytes())

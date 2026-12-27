@@ -393,6 +393,17 @@ def local_persona_bodies(
     ).personas
 
 
+def _fill_from_override(body: dict[str, Any], override: dict[str, Any]) -> tuple[list[str], list[str]]:
+    """Puts what only ``override`` has into ``body``. The keys it filled, and those both have with another value: the
+    record is runtime truth, and naming the divergence is how a config-vs-store drift stops being invisible until a
+    member pulls a definition their publisher never read."""
+
+    contributed = sorted(override.keys() - body.keys())
+    shadowed = sorted(name for name in override.keys() & body.keys() if body[name] != override[name])
+    body.update((name, override[name]) for name in contributed)
+    return contributed, shadowed
+
+
 def project_persona_definitions(
     persona_ids: list[str] | set[str],
     *,
@@ -453,18 +464,9 @@ def project_persona_definitions(
         override_body = (
             allowlist_persona_def(persona_id, raw_override, dropped) if raw_override is not None else {}
         )
-        contributed = 0
-        for name in sorted(override_body):
-            if name in body:
-                # Both sources carry it. The record is runtime truth; naming the
-                # divergence is how a config-vs-store drift stops being invisible
-                # until a member pulls a definition their publisher never read.
-                if body[name] != override_body[name]:
-                    config_shadowed.append(f"personas.{persona_id}.{name}")
-                continue
-            body[name] = override_body[name]
-            config_contributed.append(f"personas.{persona_id}.{name}")
-            contributed += 1
+        contributed, shadowed = _fill_from_override(body, override_body)
+        config_contributed.extend(f"personas.{persona_id}.{name}" for name in contributed)
+        config_shadowed.extend(f"personas.{persona_id}.{name}" for name in shadowed)
         if realm_id is not None:
             body = names_the_realms_copies(without_other_realms(body, realm_id), realm_id)
             body = as_the_realm_has_it(persona_id, body, realm_id)

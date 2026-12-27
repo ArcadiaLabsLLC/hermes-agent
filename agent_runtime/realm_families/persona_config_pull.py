@@ -465,7 +465,7 @@ def apply_persona_config_pull(
         remote_hash = persona_def_hash(remote_body) if remote_body else None
         if remote_hash is not None and persona_id not in own and _is_unplaced(
                 persona_id, local_hash, remote_hash, baseline.get(persona_id)):
-            _adopt(step, persona_id, remote_body, remote_hash)
+            _adopt_definition(step, persona_id, remote_body, remote_hash)
             continue
         decision = classify_three_way_pull(local_hash, remote_hash, baseline.get(persona_id))
         handler = _PULL_HANDLERS.get(decision.action)
@@ -522,7 +522,7 @@ def _soul_of(subtree: Path, profile: Any) -> bytes | None:
     return None if found is None else found.data
 
 
-def _adopt(step: _PullStep, persona_id: str, remote_body: dict[str, Any], remote_hash: str) -> None:
+def _adopt_definition(step: _PullStep, persona_id: str, remote_body: dict[str, Any], remote_hash: str) -> None:
     from agent_runtime.agents import agent_path, persona_profiles
 
     if not step.dry_run:
@@ -574,7 +574,7 @@ def _pull_write_remote(step: _PullStep, persona_id: str, remote_body: Any, remot
         step.summary.converged.append(persona_id)
         step.baseline[persona_id] = remote_hash or ""
     else:
-        _adopt(step, persona_id, remote_body, remote_hash or "")
+        _adopt_definition(step, persona_id, remote_body, remote_hash or "")
 
 
 _PULL_HANDLERS: dict[PullAction, Callable[[_PullStep, str, Any, str | None, PullDecision], None]] = {

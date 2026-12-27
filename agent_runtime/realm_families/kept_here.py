@@ -36,7 +36,7 @@ FOLDER_KEYS = ("assigned_slots", "primary_slot", "slot_context_files", "slots_is
 Notes = dict[str, dict[str, dict[str, Any]]]
 
 
-def _notes(realm_id: str, kind: str = "agents") -> Notes:
+def _kept_notes(realm_id: str, kind: str = "agents") -> Notes:
     try:
         noted = json.loads(persona_kept_here_path(realm_id).read_text(encoding="utf-8"))[kind]
     except (OSError, ValueError, KeyError, TypeError):
@@ -47,7 +47,7 @@ def _notes(realm_id: str, kind: str = "agents") -> Notes:
 def _write_notes(realm_id: str, **changed: Notes) -> None:
     from utils import atomic_json_write
 
-    held = {kind: _notes(realm_id, kind) for kind in ("agents", "own", "placed")}
+    held = {kind: _kept_notes(realm_id, kind) for kind in ("agents", "own", "placed")}
     atomic_json_write(persona_kept_here_path(realm_id), {"schema_version": 1, **held, **changed}, indent=2, sort_keys=True)
 
 
@@ -55,7 +55,7 @@ def note_what_the_realm_has(realm_id: str, theirs: Mapping[str, Mapping[str, Any
                             mine: Mapping[str, Mapping[str, Any]]) -> None:
     """Note, for each agent of ``theirs``, every kept value that differs from the one that stands here."""
 
-    before = _notes(realm_id)
+    before = _kept_notes(realm_id)
     after = dict(before)
     for persona_id, body in theirs.items():
         here = mine.get(persona_id) or {}
@@ -71,7 +71,7 @@ def as_the_realm_has_it(persona_id: str, body: dict[str, Any], realm_id: str) ->
     """``body`` with the realm's own value for each kept one nobody changed here since it was noted."""
 
     seen = name_portrait(body, names_in_the_realm(realm_id))
-    for key, note in _notes(realm_id).get(persona_id, {}).items():
+    for key, note in _kept_notes(realm_id).get(persona_id, {}).items():
         # MUTATION: skip this and test_a_taken_profile_name_is_left_alone reddens.
         if seen.get(key) == note["here"]:
             seen = {name: value for name, value in seen.items() if name != key}
@@ -83,7 +83,7 @@ def as_the_realm_has_it(persona_id: str, body: dict[str, Any], realm_id: str) ->
 def files_as_the_realm_has_them(persona: Any, realm_id: str) -> frozenset[str]:
     """Which of the two file settings the realm has on and this computer keeps off for ``persona``."""
 
-    notes = _notes(realm_id).get(persona.id, {})
+    notes = _kept_notes(realm_id).get(persona.id, {})
     return frozenset(key for key in ("include_profile_memory", "include_core_context_files")
                      if notes.get(key) == {"realm": True, "here": False} and not getattr(persona, key))
 
@@ -92,14 +92,14 @@ def note_own_config_agents(realm_id: str, persona_ids: Iterable[str]) -> None:
     """Note agents of the person's that live in ``config.yaml`` and first reached the realm from here. Once published
     they look the same as one an earlier pull left there, which is why the note is made then."""
 
-    before = _notes(realm_id, "own")
+    before = _kept_notes(realm_id, "own")
     after = {**before, **{persona_id: {} for persona_id in persona_ids}}
     if after != before:
         _write_notes(realm_id, own=after)
 
 
 def own_config_agents(realm_id: str) -> frozenset[str]:
-    return frozenset(_notes(realm_id, "own"))
+    return frozenset(_kept_notes(realm_id, "own"))
 
 
 def _folders(body: Mapping[str, Any]) -> dict[str, Any]:
@@ -109,7 +109,7 @@ def _folders(body: Mapping[str, Any]) -> dict[str, Any]:
 def note_folders(realm_id: str, instance_id: str, theirs: Mapping[str, Any], mine: Mapping[str, Any]) -> None:
     """Note the folders the realm has a placed agent in beside the ones that stand here, where they differ."""
 
-    before = _notes(realm_id, "placed")
+    before = _kept_notes(realm_id, "placed")
     after = {key: note for key, note in before.items() if key != instance_id}
     if _folders(theirs) != _folders(mine):
         after[instance_id] = {"realm": _folders(theirs), "here": _folders(mine)}
@@ -120,7 +120,7 @@ def note_folders(realm_id: str, instance_id: str, theirs: Mapping[str, Any], min
 def folders_as_the_realm_has_them(instance_id: str, body: dict[str, Any], realm_id: str) -> dict[str, Any]:
     """``body`` with the realm's folders for the ones kept here, until the person assigns others."""
 
-    note = _notes(realm_id, "placed").get(instance_id)
+    note = _kept_notes(realm_id, "placed").get(instance_id)
     # MUTATION: answer ``body`` and test_a_pull_puts_no_agent_in_another_folder reddens.
     if note is None or _folders(body) != note["here"]:
         return body
@@ -130,7 +130,7 @@ def folders_as_the_realm_has_them(instance_id: str, body: dict[str, Any], realm_
 def folders_waiting(realm_id: str, seats: Mapping[str, Mapping[str, Any]]) -> list[dict[str, Any]]:
     """The placed agents of ``seats`` (their bodies as they stand here) whose folders wait for the person."""
 
-    noted = _notes(realm_id, "placed")
+    noted = _kept_notes(realm_id, "placed")
     return [{"key": key, "slots": note["realm"].get("assigned_slots", [])} for key, note in sorted(noted.items())
             if key in seats and _folders(seats[key]) == note["here"]]
 
@@ -142,7 +142,7 @@ def lower_budget(theirs: Any, mine: Any) -> bool:
 # --- profiles ----------------------------------------------------------------
 
 
-def _token(profile: Any) -> str | None:
+def _profile_token(profile: Any) -> str | None:
     from hermes_cli.profiles import normalize_profile_name
 
     try:
@@ -154,8 +154,8 @@ def _token(profile: Any) -> str | None:
 def names_in_the_realm(realm_id: str) -> dict[str, str]:
     """``{profile here: what the realm calls it}``, the differing ones only."""
 
-    pairs = [note.get("hermes_profile") or {} for note in _notes(realm_id).values()]
-    named = {_token(pair.get("here")): _token(pair.get("realm")) for pair in pairs}
+    pairs = [note.get("hermes_profile") or {} for note in _kept_notes(realm_id).values()]
+    named = {_profile_token(pair.get("here")): _profile_token(pair.get("realm")) for pair in pairs}
     return {here: theirs for here, theirs in named.items() if here and theirs and here != theirs}
 
 
@@ -205,7 +205,7 @@ def _used_by(persona_id: str | None) -> set[str | None]:
 
     from agent_runtime.agents import persona_profiles
 
-    return {_token(profile) for owner, profile in persona_profiles().items() if owner != persona_id}
+    return {_profile_token(profile) for owner, profile in persona_profiles().items() if owner != persona_id}
 
 
 def shared_agent_uses(realm_id: str, token: str) -> bool:
@@ -217,7 +217,7 @@ def shared_agent_uses(realm_id: str, token: str) -> bool:
     shared: Iterable[str] = read_sync_baseline(persona_config_baseline_path(realm_id))
     profiles = persona_profiles()
     ambient = active_profile_name() or "default"  # where an agent bound to none keeps its files
-    return any(_token(profiles[persona_id] or ambient) == token for persona_id in shared if persona_id in profiles)
+    return any(_profile_token(profiles[persona_id] or ambient) == token for persona_id in shared if persona_id in profiles)
 
 
 def make_realm_profile(realm_id: str, persona_id: str, asked: Any, soul: bytes | None) -> str:
@@ -226,7 +226,7 @@ def make_realm_profile(realm_id: str, persona_id: str, asked: Any, soul: bytes |
     from agent_runtime.agent_lifecycle import create_agent_profile, free_profile_name
     from agent_runtime.agents import shipped_profile_tokens
 
-    token = _token(asked) or _token(persona_id) or "shared-agent"
+    token = _profile_token(asked) or _profile_token(persona_id) or "shared-agent"
     used = _used_by(persona_id)
     # A pull that stopped half way left the profile it had made.
     if is_the_realms_profile(realm_id, here := profile_here(realm_id, token)) and here not in used:

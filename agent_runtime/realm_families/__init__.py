@@ -6,6 +6,7 @@ applier) and ``realms``: upstream code, the serve's RPC methods and every other 
 
 - ``belongs``: what on this computer is a realm's, the one check every record a pull brings passes.
 - ``baseline_holds``: the held rule of a sync baseline: a row a pull held keeps the baseline entry it had.
+- ``kept_here``: what stays this computer's of an agent it shares with a realm, and what the realm has for it.
 - ``office_sync``: the Mission Office family, a per-actor three-way baseline merge with loud conflicts.
 - ``level_sync``: a workspace's level as a synced family.
 - ``map_sync``: the map catalogue as a synced family.
