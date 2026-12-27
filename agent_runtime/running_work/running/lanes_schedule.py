@@ -3,7 +3,8 @@
 RT-SCHEDULE-TURN-RUNNING-WORK (RULED 2026-10-18: a scheduled fire is a new kind ``scheduled_turn``, not
 ``cron_job``). A fire of ``work_store/serve_scheduler.py::ServeTickScheduler`` is one lent run of the agent's chat on its
 session owner whose origin names its schedule, until that is over. ``phase`` says whether the turn waits for its chat
-(``queued``) or runs (``running``); while it runs the chat-turn lane also carries the turn itself.
+(``queued``) or runs (``running``); while it runs the chat-turn lane also carries the turn itself, which names this row
+as its parent wherever both are answered (:func:`link_turns_to_their_runs`).
 """
 
 from __future__ import annotations
@@ -21,7 +22,12 @@ from agent_runtime.running_work.running.rows import LanePass, _source, elapsed_s
 from agent_runtime.running_work.running.vocabulary import KIND_SCHEDULED_TURN, LANE_DURABLE, SOURCE_OK, SOURCE_UNAVAILABLE, STATUS_RUNNING
 
 __layer__ = "lanes"
-__all__ = ["ScheduledTurnLane", "_collect_scheduled_turns", "unnamed_scheduled_run"]
+__all__ = ["SENT_AS", "ScheduledTurnLane", "_collect_scheduled_turns", "link_turns_to_their_runs", "unnamed_scheduled_run",
+           "without_absent_runs"]
+
+#: On a chat turn's row until the rows are put together: the id its message's row has if a schedule sent it. It may name
+#: the schedule, so no answer carries it.
+SENT_AS = "sent_as"
 
 
 def unnamed_scheduled_run(row: dict[str, Any]) -> dict[str, Any]:
@@ -31,6 +37,26 @@ def unnamed_scheduled_run(row: dict[str, Any]) -> dict[str, Any]:
     named = hashlib.sha256(str(row["work_id"]).encode("utf-8")).hexdigest()[:16]
     return {**row, "work_id": work_id_of(KIND_SCHEDULED_TURN, named), "label": "a scheduled run", "cancellable": False,
             "schedule_key": None, "fire": None, "work_request": None}
+
+
+def link_turns_to_their_runs(rows: list[dict[str, Any]], runs: dict[str, str]) -> None:
+    """Gives each chat turn that a schedule started its run's row as ``parent_work_id``. ``runs``: the scheduled rows of
+    the answer, ``{id: the id its reader sees}``."""
+
+    for row in rows:
+        sent_as = row.pop(SENT_AS, None)
+        # MUTATION: link without asking ``runs`` and a turn a person started names a run that is not there.
+        if sent_as in runs:
+            row["parent_work_id"] = runs[sent_as]
+
+
+def without_absent_runs(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """*rows* without the links to a scheduled run that a filter or a cut left out of them."""
+
+    here = {row.get("work_id") for row in rows}
+    return [{key: value for key, value in row.items() if key != "parent_work_id"}
+            if (parent := str(row.get("parent_work_id") or "")).startswith(f"{KIND_SCHEDULED_TURN}:") and parent not in here
+            else row for row in rows]
 
 
 def _epoch(stamp: Any) -> float | None:

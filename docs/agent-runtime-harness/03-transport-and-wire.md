@@ -1072,7 +1072,7 @@ A slot with none of these is red.
 Upstream's own cron and its `cronjob_manage` tool are something else.
 
 `arm` takes a `key`, a `trigger` and an `action`. Arming a key that exists returns it; `replace: true`
-changes it.
+changes it, and a paused one stays paused. `enabled` says otherwise: true turns it on, false arms it paused.
 
 | Trigger `kind` | Fires |
 | --- | --- |

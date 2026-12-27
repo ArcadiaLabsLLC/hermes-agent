@@ -47,6 +47,7 @@ from collections.abc import Callable
 from typing import Any
 
 from agent_runtime.running_work.running.lanes_chat_turn import MODEL_ROUTE
+from agent_runtime.running_work.running.lanes_schedule import without_absent_runs
 from agent_runtime.running_work.running.row_context import RowContext
 from agent_runtime.running_work.running.rows import _iso
 from agent_runtime.running_work.running.surface import UnknownWorkKind, build_running_work, running_counts
@@ -202,6 +203,7 @@ def running_work_in_scope(
     if scope is None:
         rows.sort(key=lambda row: str(row.get("started_at") or ""), reverse=True)
         rows = rows[:UNSCOPED_RECENT]
+    rows = without_absent_runs(rows)
     revision = _revision(rows, sources, counts)
     named = None if scope is None else {scope[0]: scope[1]}
     if since_revision and since_revision == revision:

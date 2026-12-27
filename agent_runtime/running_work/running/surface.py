@@ -231,7 +231,8 @@ from agent_runtime.running_work.running.lanes_delegation import _collect_delegat
 from agent_runtime.running_work.running.lanes_dispatch import _collect_dispatches
 from agent_runtime.running_work.running.lanes_process import _collect_background_tool_calls, _collect_mcp_jobs, _collect_terminal
 from agent_runtime.running_work.running.lanes_messaging import _collect_messaging_turns
-from agent_runtime.running_work.running.lanes_schedule import _collect_scheduled_turns
+from agent_runtime.running_work.running.lanes_schedule import (
+    _collect_scheduled_turns, link_turns_to_their_runs, without_absent_runs)
 from agent_runtime.running_work.running.approval_presence import pending_approvals
 from agent_runtime.running_work.running.ownership import _ambient_context
 from agent_runtime.running_work.running.rows import _source
@@ -287,6 +288,7 @@ def build_running_work(
     now = time.time()
     rows: list[dict[str, Any]] = []
     sources: dict[str, Any] = {}
+    runs: dict[str, str] = {}  # each scheduled run's id, and the one its reader sees
 
     for name, collector, takes_now in _COLLECTORS:
         lane_accountant = accountant if sees is None else None
@@ -302,12 +304,18 @@ def build_running_work(
             )
         if sees is not None:
             # MUTATION: skip this and a paired device reads another account's running rows and counts.
-            lane_rows = [seen for row in lane_rows if (seen := sees(row))]
-            if accountant is not None:
-                accountant.consider(len(lane_rows))
-                accountant.include(len(lane_rows))
+            shown = [(row, seen) for row in lane_rows if (seen := sees(row))]
+        else:
+            shown = [(row, row) for row in lane_rows]
+        lane_rows = [seen for _, seen in shown]
+        if name == KIND_SCHEDULED_TURN:
+            runs = {row["work_id"]: seen["work_id"] for row, seen in shown}
+        if sees is not None and accountant is not None:
+            accountant.consider(len(lane_rows))
+            accountant.include(len(lane_rows))
         rows.extend(lane_rows)
         sources[name] = source
+    link_turns_to_their_runs(rows, runs)
 
     return {
         "rows": rows,
@@ -397,7 +405,7 @@ def running_work_listing(*, kind: str = "", limit: int | None = None, sort: str 
     truncated = False
     if isinstance(limit, int) and not isinstance(limit, bool) and limit > 0 and len(rows) > limit:
         rows, truncated = rows[:limit], True
-    envelope = list_envelope("running_work", rows, truncated=truncated)
+    envelope = list_envelope("running_work", without_absent_runs(rows), truncated=truncated)
     # Health rides the SAME envelope as the rows: a reader of the rows without it
     # would read an unreadable lane as "nothing running".
     envelope["sources"] = projection["sources"]

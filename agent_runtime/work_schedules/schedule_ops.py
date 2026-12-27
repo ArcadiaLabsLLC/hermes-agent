@@ -10,7 +10,8 @@ record already under the key (an edit) where a plain second arm joins it. A run_
 queue note; otherwise the scheduler binds it from the board when creating the record.
 
 ``arm`` also takes ``ends`` (``{after_fires: <int >= 1> | null, until: <aware ISO time> | null}``) and
-``skip_while_running`` (default true for a ``run_task``). ``pause`` / ``resume`` take ``key`` and answer
+``skip_while_running`` (default true for a ``run_task``). ``enabled``: false arms it paused, true turns a paused one on;
+without it a replaced schedule stays paused or on, as it was. ``pause`` / ``resume`` take ``key`` and answer
 ``{schedule}``; a key nothing is armed under refuses ``schedule_not_found``. A schedule a paired device armed or
 resumed carries ``device`` and is paused once that device is removed; whoever resumes it, it is theirs. Every answered
 record is ``schedule_store.record_wire``: the stored record plus ``last_result``
@@ -61,7 +62,7 @@ def _arm(scheduler: ServeTickScheduler, params: Mapping[str, Any], armed_by: str
         raise WorkRefused(Reason.INVALID, "action is required")
     scheduler.arm(key, _trigger(params.get("trigger")), schedule_store.action_from_wire(raw_action), armed_by=armed_by,
                   replace=params.get("replace") is True, ends=schedule_store.ends_from_wire(params.get("ends")),
-                  skip_while_running=_flag(params, "skip_while_running"))
+                  skip_while_running=_flag(params, "skip_while_running"), enabled=_flag(params, "enabled"))
     record = schedule_store.load_one(key)
     return {"schedule": None if record is None else schedule_store.record_wire(record)}
 
