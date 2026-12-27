@@ -72,7 +72,7 @@ def parse_row(line: str, *, slot: str, note: str, line_no: int, heading: str = "
     review = next((s[len("review:"):].strip() for s in said if s.startswith("review:")), None)
     return Row(
         ref=RowRef(slot, note, id_match.group(1) if id_match else ""),
-        title=title.group(1).strip() if title else "",
+        title=title.group(1).strip() if title else segments[0].partition("` — ")[2],
         status=Status(status.group(1)) if status else None,
         status_date=status.group(2) if status else None,
         status_body=(status.group(3) or "").strip() if status else "",

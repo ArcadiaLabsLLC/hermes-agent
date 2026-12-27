@@ -148,6 +148,9 @@ def wake_dependents(text: str, closed_id: str, close_date: str, how: str, *, liv
         entries = blockers_of(row.status_body)
         if (closed_id, OWN_BRAIN) not in entries:
             continue
+        if row.defects:  # never rewritten on a guess: left as it stands, for its reader to mend
+            stepped.stranded.append(row.ref.id)
+            continue
         reason = blocked_on(row.status_body)[0]
         head, _, _, tail = _opening_list(row.status_body)
         brain_of: dict[str, str] = {}
