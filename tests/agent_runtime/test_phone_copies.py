@@ -170,6 +170,25 @@ def test_a_new_phone_gets_its_chats_back_whole(phone, new_phone):
     assert ask("give", sha256=damaged)["reason"] == "file_not_found"
 
 
+@pytest.mark.parametrize("source", ["local", "desktop"])
+def test_a_chat_that_came_back_opens_on_another_phone(phone, new_phone, source):
+    from gateway.session_local_migration import legacy_row
+    from session_rules.legacy_local import validate_legacy_row
+
+    db, _chats, seat = phone
+    chat = "local-" + "4e" * 32
+    db.sessions.create(NewSession(session_id=chat, source=source, user_id="uid:10217", model_config={
+        "client_scope": MINE, "persona_id": "neko_supervisor", "persona_instance_id": seat, "mission_chat_root_id": chat}))
+    db.messages.append(chat, NewMessage(role="user", content="what does it cost?"))
+    answer, files, _items, _removed = _packed()
+
+    new_phone()
+    _taken(files)
+    assert _back(answer["list"])[f"chat:{chat}"] == "restored"
+    with closing(open_test_store(db_path=get_profile_dir("neko") / "state.db")) as new:
+        validate_legacy_row("neko", legacy_row(new.sessions.get(chat)), subject="uid:10305")
+
+
 def test_an_unchanged_clean_chat_is_not_checked_again(phone, monkeypatch):
     """Only exactly what was found clean, by the check as it is now, goes in unchecked."""
     _db, chats, _seat = phone

@@ -209,12 +209,22 @@ def _take_back(key: str, data: bytes, client_scope: str | None, gone: Collection
     places = files_back.places(root_id, parts, scope.head_home) if scope else []
     outcome = "already_here"
     if here is None:
-        here = with_new_places(parts, places)
+        here = with_new_places([_for_this_phone(part) for part in parts], places)
         if (outcome := _import(here, scope)) != "restored":
             return [TakenBack(key, title, outcome)]
     _set_default(root_id, default_chats)
     # After the chat: a stop between the two leaves a chat that looks for its files, and the next run puts them there.
     return [TakenBack(key, title, outcome), *files_back.put(places, here)]
+
+
+def _for_this_phone(part: dict[str, Any]) -> dict[str, Any]:
+    """The part as a chat this phone opens. The session owner's route is not in the copy, and a ``local`` row without one
+    is damaged to it: listed, and never opened. Without a route and a name it is adopted when it is opened. The name is the
+    number the lost phone gave the app, and another phone gives another one."""
+
+    # MUTATION: hand the part on as it is and test_a_chat_that_came_back_opens_on_another_phone finds it refused.
+    kept = {key: value for key, value in part.items() if key != "user_id"}
+    return {**kept, "source": "desktop"} if part.get("source") == "local" else kept
 
 
 def _parts_here(db: Any, root_id: str) -> list[dict[str, Any]]:
