@@ -112,9 +112,8 @@ def claude_file_row(pool: Any, entry: Any, borrowed_from: Path | None) -> Any:
         return entry
     from agent_runtime.secret_files import secret_files
     from agent_runtime.upstream_doors import anthropic_oauth_file
-    from utils.files import read_json_or_empty
 
-    held = read_json_or_empty(secret_files.view(borrowed_from or anthropic_oauth_file()))
+    held = secret_files.read_json_or_empty(borrowed_from or anthropic_oauth_file())
     if not (held.get("accessToken") and held.get("refreshToken")) or held["refreshToken"] == entry.refresh_token:
         return entry
     # A renewal writes the file first (``_commit_anthropic_rotation``), so it is never behind; should it be, the row stays.

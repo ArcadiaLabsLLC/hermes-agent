@@ -203,6 +203,15 @@ def view(path: PathLike) -> Any:
     return path if isinstance(path, HostSecretFile) else HostSecretFile(path)
 
 
+def read_json_or_empty(path: PathLike) -> dict:
+    """``utils.files.read_json_or_empty`` for a secret file: that one opens a disk path, which a kept file does not have."""
+    try:
+        data = json.loads(view(path).read_text(encoding="utf-8-sig"))
+    except (OSError, ValueError):
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
 def is_view(path: Any) -> bool:
     return isinstance(path, HostSecretFile)
 

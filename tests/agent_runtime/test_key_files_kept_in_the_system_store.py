@@ -210,6 +210,17 @@ def test_a_process_that_was_running_follows(root):
     assert config.load_env()["OPENROUTER_API_KEY"] == WORD + "later" and leaks(root) == []
 
 
+def test_an_agents_own_accounts_are_found_in_the_store(root):
+    """Every turn asks for them first; a kept file has no disk path to open."""
+    from agent_runtime.providers import own_accounts
+
+    start()
+    claude = root / "profiles/neko/.anthropic_oauth.json"
+    assert own_accounts._claude_file(claude.parent) == {"accessToken": WORD + "claude"}
+    secret_files.view(claude).unlink()
+    assert own_accounts._claude_file(claude.parent) == {}
+
+
 def test_an_old_file_never_brings_back_what_was_removed(root, caplog):
     """A whole file says nothing of its time, so the store's stays and the file's content is put aside, told once."""
     start()

@@ -89,9 +89,8 @@ def _read_home(home: Path, config: dict) -> _Setup:
 
 def _claude_file(home: Path) -> dict:
     from agent_runtime.secret_files import secret_files
-    from utils.files import read_json_or_empty
 
-    return read_json_or_empty(secret_files.view(home / ".anthropic_oauth.json"))
+    return secret_files.read_json_or_empty(home / ".anthropic_oauth.json")
 
 
 def _tokens_in(held: Any) -> Iterator[str]:
