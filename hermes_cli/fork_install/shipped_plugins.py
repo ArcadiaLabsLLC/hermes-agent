@@ -19,8 +19,8 @@ it is. The job is kept, and its run says why it did not start.
 
 :func:`hold_to_shipped_plugins` puts these in place as each module is imported. ``hermes_bootstrap`` calls it before
 any of them is, and the phone's start does. The edition is asked at each call: at a process's start its stamp may not
-be readable yet. The Developer Edition is upstream's. It puts in place what ``starts_itself`` and
-``manifests_parsed_once`` hold too.
+be readable yet. The Developer Edition is upstream's. It puts in place what ``starts_itself``,
+``manifests_parsed_once`` and ``around_upstream`` hold too.
 
 In both editions Eternia's own plugins get longer to load than upstream's ten seconds (:data:`_OWN_LOADS_WITHIN_S`).
 """
@@ -35,7 +35,7 @@ import sys
 from pathlib import Path
 
 from agent_runtime.vocabulary import function_in, on_import
-from hermes_cli.fork_install import manifests_parsed_once, starts_itself
+from hermes_cli.fork_install import around_upstream, manifests_parsed_once, starts_itself
 
 logger = logging.getLogger(__name__)
 _PLUGINS = Path(__file__).resolve().parents[2] / "plugins"
@@ -189,6 +189,7 @@ _HELD = (
     ("hermes_cli.plugins_loader", "_resolve_plugin_load_timeout", _longer_for_our_own),
     *starts_itself.HELD,
     *manifests_parsed_once.HELD,
+    *around_upstream.HELD,
 )
 
 

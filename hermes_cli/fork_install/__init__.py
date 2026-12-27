@@ -14,6 +14,7 @@ Modules:
 - ``interpreter_abi``: Refuses to activate a dependency generation built for another Python version and names the
   interpreter to re-enter.
 - ``child_interpreter``: the one builder of a child interpreter's leading argv.
+- ``around_upstream``: what Eternia adds around upstream's own functions, most of it for key files in the computer's store.
 - ``manifests_parsed_once``: a plugin's manifest is parsed once a process, not once more for each agent.
 - ``main_declared_parser``: the parser for an argv naming a manifest-declared plugin command.
 - ``main_plugin_cli``: attaching one plugin-provided command, and the argv-named declared command

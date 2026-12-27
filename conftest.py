@@ -77,6 +77,7 @@ _DIRECTORY_PLUGINS = {
     "tui_gateway": "tests._downstream.tui_gateway_conftest",
     "terminal_backends": "tests._downstream.terminal_backends_conftest",
     "browser": "tests._downstream.browser_conftest",
+    "approval": "tests._downstream.approval_conftest",
     "bots": "tests._downstream.bots_conftest",
     "speech": "tests._downstream.speech_conftest",
 }

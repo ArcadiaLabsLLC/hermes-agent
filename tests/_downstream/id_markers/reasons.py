@@ -71,6 +71,9 @@ GIT_OPTIONAL_LOCKS_ON_MARK = "git_optional_locks_on"
 #: Upstream's e2e history helper's ``identity`` (the message as the model sees it) also reads an
 #: assistant row's ``api_content`` sidecar, which the fork writes for a person-stopped turn (c1500e565b).
 ASSISTANT_API_CONTENT_IDENTITY_MARK = "assistant_api_content_identity"
+#: The test's own name for ``profile_serve_signature`` asks the gateway's current one, which the harness plugin
+#: extends by the agents' bots once it loads.
+SERVE_SIGNATURE_ASKED_LATE_MARK = "serve_signature_asked_late"
 #: Upstream's own mark (read by ``tests/conftest.py``'s live-system guard, used by
 #: upstream tests); nobody registers it.
 SPAWNS_GATEWAY_LOOKALIKE_MARK = "spawns_gateway_lookalike"
@@ -168,6 +171,7 @@ _MANAGED_PYTHON_FOLLOWS = getattr(pytest.mark, MANAGED_PYTHON_FOLLOWS_GET_PYTHON
 _TEST_PYTHON_ON_PATH = getattr(pytest.mark, TEST_PYTHON_ON_PATH_MARK)
 _GIT_OPTIONAL_LOCKS_ON = getattr(pytest.mark, GIT_OPTIONAL_LOCKS_ON_MARK)
 _ASSISTANT_API_CONTENT_IDENTITY = getattr(pytest.mark, ASSISTANT_API_CONTENT_IDENTITY_MARK)
+_SERVE_SIGNATURE_ASKED_LATE = getattr(pytest.mark, SERVE_SIGNATURE_ASKED_LATE_MARK)
 _COLD_PLUGIN_DISCOVERY = getattr(pytest.mark, COLD_PLUGIN_DISCOVERY_MARK)
 _HARNESS_HOOKS_OFF = getattr(pytest.mark, HARNESS_HOOKS_OFF_MARK)
 _PLUGINS_LOADED_FIRST = getattr(pytest.mark, PLUGINS_LOADED_FIRST_MARK)
