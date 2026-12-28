@@ -121,8 +121,8 @@ def _target(board, params):
 
 
 def _row_write(scope, params, op: Op, who: str, payload: Mapping[str, Any], *, context, request: str | None = None,
-               gate: Callable[[Row], None] | None = None):
-    view, board = synced_to_write(scope.workspace_id, params.get("slot"))
+               gate: Callable[[Row], None] | None = None, found=None):
+    view, board = found or synced_to_write(scope.workspace_id, params.get("slot"))
     writer = view.writers[board.key]
     row = _target(board, params)
     if row is None and op is Op.CLOSE and "guard" in params:
@@ -217,13 +217,13 @@ def lend_skills(scope, params, actor, *, context=None, check=lambda row, skills:
     if mode not in LEND_MODES or not isinstance(asked, list) or not asked:
         raise WorkRefused(Reason.INVALID, "skills is a non-empty list and mode is lend | revoke")
     asked = list(dict.fromkeys(text(skill, maximum=128) for skill in asked))
-    _, board = synced_to_write(scope.workspace_id, params.get("slot"))
-    row = _target(board, params)
+    found = synced_to_write(scope.workspace_id, params.get("slot"))
+    row = _target(found[1], params)
     if mode == "lend":
         check(row, asked)
     held = list(row.skills) if row is not None else []
     writer, receipt = _row_write(scope, params, Op.SET_SKILLS, _writer_who(params, actor),
-                                 {"skills": LEND_MODES[mode](held, asked)}, context=context)
+                                 {"skills": LEND_MODES[mode](held, asked)}, context=context, found=found)
     return {"task": _task(writer, receipt.ref, context), "receipt": receipt.wire()}
 
 
@@ -249,10 +249,11 @@ def claim(scope, params, actor, *, context=None):
         parent.update(parent_task(scope.workspace_id, row) or {})
         _refuse_a_start(turns, scope.workspace_id, instance)
 
-    target = _target(synced_to_write(scope.workspace_id, params.get("slot"))[1], params)
+    found = synced_to_write(scope.workspace_id, params.get("slot"), claims=True)
+    target = _target(found[1], params)
     branch = lane_branch_of(scope.workspace_id, target) if target is not None else None
     writer, receipt = _row_write(scope, params, Op.CLAIM, turns.claimant(instance, branch), {}, context=context,
-                                 gate=gate)
+                                 gate=gate, found=found)
     start_claimed(turns, scope.workspace_id, writer, [receipt.ref], persona=instance, goal_mode=goal_mode,
                   claim_request=text(params.get("request_id")) or receipt.commit or "")
     return {"task": _task(writer, receipt.ref, context), "receipt": receipt.wire(), "parent_task": parent or None,
@@ -311,7 +312,7 @@ def move(scope, params, actor, *, context=None):
     """
 
     if "drop_id" in params:
-        view, board = synced_to_write(scope.workspace_id, params.get("slot"))
+        view, board = synced_to_write(scope.workspace_id, params.get("slot"), claims="persona_instance_id" in params)
         return drop(scope, params, actor, view, board, context=context)
     to = params.get("to")
     if to not in MOVE_COLUMNS:

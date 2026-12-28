@@ -38,6 +38,7 @@ import re
 import subprocess
 import threading
 from collections.abc import Callable, Mapping
+from copy import copy
 from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime, tzinfo
 from pathlib import Path, PurePosixPath
@@ -243,6 +244,8 @@ class Writer(WorktreeKeeper, NoteCommitTimes):
         self.machine_id = machine_id
         self._worktree: Path | None = None
         self.stale = False
+        #: This writer has just synced with the remote: the write that follows does not ask it again.
+        self.asked = False
         self._run = run
         self._now = now or (lambda: datetime.now(UTC))
         #: The zone a row's day is stamped in; None is this machine's own (a check pins one portably).
@@ -553,7 +556,7 @@ class Writer(WorktreeKeeper, NoteCommitTimes):
                 job.wake.set()
                 return
             job = _SENDING[key] = _Sending()
-        threading.Thread(target=contextvars.copy_context().run, args=(self._send_all, key, job), name="work-send",
+        threading.Thread(target=contextvars.copy_context().run, args=(copy(self)._send_all, key, job), name="work-send",
                          daemon=True).start()
 
     def _send_all(self, key: tuple[str, str], job: _Sending) -> None:
@@ -599,8 +602,9 @@ class Writer(WorktreeKeeper, NoteCommitTimes):
         worktree is free while the push runs."""
 
         self._go_where_it_writes_now()
+        self._fetch(self._clone(), stale_ok=False)
         with self.admitted():
-            self.sync()
+            self.sync(ask=False)
             if not self.ahead():
                 return None
             commit = self._tip_sha or ""
@@ -684,7 +688,7 @@ class Writer(WorktreeKeeper, NoteCommitTimes):
 
     def apply(self, op: RowOp, *, later: bool = False) -> Receipt:
         """Steps 0–9 for one row operation; a typed :class:`WorkRefused` on every failure branch. ``later``: answered once
-        it is committed here, whether or not the remote answers, and pushed behind the answer (module docstring)."""
+        it is committed here, with nothing asked of the remote, and pushed behind the answer (module docstring)."""
 
         self._validate(op)
         self._go_where_it_writes_now()
@@ -716,7 +720,8 @@ class Writer(WorktreeKeeper, NoteCommitTimes):
     def _apply(self, op: RowOp, later: bool) -> Receipt:
         tips: list[str] = []
         for replays in range(self._budget):
-            self.sync(stale_ok=later)
+            self.sync(ask=not (later or self.asked))
+            self.asked = False  # a push the remote refuses asks it again
             hit = self._replayed(op.request_id, op.intent) if op.intent else self._replayed(op.request_id)
             if hit is not None:
                 return self._replay_receipt(op, hit, replays)

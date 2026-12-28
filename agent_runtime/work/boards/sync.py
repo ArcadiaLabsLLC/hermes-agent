@@ -83,7 +83,7 @@ def worktree_brain(board: Board) -> Board:
 SYNC_WORKERS = 8
 
 
-def synced(workspace_id: str, *, stale_ok: bool = False, slot: str | None = None) -> Synced:
+def synced(workspace_id: str, *, stale_ok: bool = False, slot: str | None = None, ask: bool = True) -> Synced:
     """Every bound board's worktree synced to its tip (``Writer.sync``), the boards read from them.
 
     The boards sync AT ONCE (RT-WORK-LIST-SYNC-SERIAL-BOARDS: one after another, four boards' fetches and
@@ -116,7 +116,7 @@ def synced(workspace_id: str, *, stale_ok: bool = False, slot: str | None = None
         answers: dict[str, WorkRefused | None] = {}
         for board_key, writer in group:
             try:
-                writer.sync(stale_ok=stale_ok)
+                writer.sync(stale_ok=stale_ok, ask=ask)
                 answers[board_key] = None
             except WorkRefused as refusal:
                 # One board's refusal is that board's answer, never the whole read's
@@ -198,13 +198,13 @@ def observed(workspace_id: str, *, slot: str | None = None, but: str | None = No
     return Synced(boards_store.workspace_boards(workspace_id, read_roots=roots), writers, stale)
 
 
-def synced_to_write(workspace_id: str, slot: Any) -> tuple[Synced, Board]:
-    """The view a write of one row works on: its own board synced, every other as this machine holds it. No other
-    board's remote is asked, and none can refuse the write."""
+def synced_to_write(workspace_id: str, slot: Any, *, claims: bool = False) -> tuple[Synced, Board]:
+    """The view a write of one row works on: every board as this machine holds it. Only a write that ``claims`` asks a
+    remote first, its own board's."""
 
     text = str(slot)
     # MUTATION: sync them all and test_a_write_waits_for_no_other_boards_remote is refused, or waits.
-    here, rest = synced(workspace_id, slot=text, stale_ok=True), observed(workspace_id, but=text)
+    here, rest = synced(workspace_id, slot=text, ask=claims), observed(workspace_id, but=text)
     writers = {**rest.writers, **here.writers}
     roots = {key: writer.worktree for key, writer in writers.items()}
     view = Synced(boards_store.workspace_boards(workspace_id, read_roots=roots), writers, here.stale, here.refused)
@@ -239,12 +239,12 @@ def _create_target(workspace_id: str, slot: Any) -> tuple[Synced, Board]:
     workspace to write one (RT-WORK-START-SYNCS-EVERY-BOARD). A candidate whose sync refuses yields to the next."""
 
     if slot is not None:
-        view = synced(workspace_id, slot=slot, stale_ok=True)
+        view = synced(workspace_id, slot=slot, ask=False)
         return view, _view_board(view, slot)
     found = [b for b in map(worktree_brain, boards_store.preferred(boards_store.workspace_boards(workspace_id)))
              if b.bound_here and b.brain_dir]
     for candidate in [*(b for b in found if not b.is_default), *(b for b in found if b.is_default)]:
-        view = synced(workspace_id, slot=candidate.slot, stale_ok=True)
+        view = synced(workspace_id, slot=candidate.slot, ask=False)
         if candidate.key in view.writers:
             return view, next(b for b in view.boards if b.key == candidate.key)
     raise WorkRefused(Reason.NO_BRAIN, "the workspace has no board with a brain on this machine")

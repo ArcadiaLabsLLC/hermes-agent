@@ -18,6 +18,7 @@ from agent_runtime.vocabulary import git_cmd
 from agent_runtime.work import WorkRefused, WorkScope, send_unsent
 from agent_runtime.work.boards import listing, service, store
 from agent_runtime.work.boards.work_store import writer as writer_module
+from agent_runtime.work.boards.work_store import worktrees
 from tests.waiting import wait_until
 
 from work_store_support import bind_here, declare_slots, list_with_times, slot_decl
@@ -54,9 +55,15 @@ def desk(tmp_path, workspace, monkeypatch):
     gate.set()
     pushes: list = []
     answers: list = []
+    asked: list = []
+    silent = threading.Event()  # cleared: the remote answers nothing
+    silent.set()
     real = git_cmd.run_git
 
     def run(args, *rest, **kwargs):
+        if args[0] in ("ls-remote", "fetch", "push"):
+            asked.append(args[0])
+            assert silent.wait(20)
         if args[0] == "push":
             pushes.append(args)
             assert gate.wait(20)
@@ -86,9 +93,10 @@ def desk(tmp_path, workspace, monkeypatch):
         wait_until(lambda: board(observe=True)["unsent"]["count"] == 0, timeout=20)
         return git("show", f"main:{NOTE}", cwd=origin)
 
-    yield SimpleNamespace(scope=scope, origin=origin, clone=clone, gate=gate, pushes=pushes, answers=answers, status=status,
-                          board=board, mates=mates, sent=sent, remote=lambda: git("show", f"main:{NOTE}", cwd=origin))
+    yield SimpleNamespace(scope=scope, origin=origin, clone=clone, gate=gate, pushes=pushes, asked=asked, silent=silent, answers=answers,
+                          status=status, board=board, mates=mates, sent=sent, remote=lambda: git("show", f"main:{NOTE}", cwd=origin))
     gate.set()
+    silent.set()
     wait_until(lambda: not any(job.alive for job in writer_module._SENDING.values()), timeout=20)
 
 
@@ -117,6 +125,42 @@ def test_an_edit_is_answered_before_its_push(desk):
     desk.gate.set()
     assert desk.sent().count(LATER) == 2
     assert desk.status("A", "r1")["receipt"]["pushed"] is True
+
+
+def _claim(desk, task_id: str) -> dict:
+    from tests.agent_runtime.persona_instance_mint import mint_instance
+
+    turns = SimpleNamespace(claimant=lambda instance, branch=None: f"persona:{instance} on box",
+                            refusal=lambda *a: None, start=lambda *a, **k: None)
+    return store.claim(desk.scope, {"slot": "hermes", "task_id": task_id, "who": f"persona:{mint_instance('alice').id}",
+                                    "request_id": f"c-{task_id}", "_turns": turns}, "operator")
+
+
+def test_an_edit_waits_for_no_remote(desk, monkeypatch):
+    """The remote never answers: every write that claims nothing is committed and answered while the first one's push is
+    still asking it, and a claim is refused. MUTATION: hold the admission while the sender fetches -> red."""
+    desk.board()
+    desk.asked.clear()
+    desk.silent.clear()
+    where = {"slot": "hermes", "task_id": "RT-B"}
+    desk.status("A", "r1")
+    wait_until(lambda: desk.asked == ["ls-remote"], timeout=20)
+    store.move(desk.scope, {**where, "to": "DEFERRED", "request_id": "r2"}, "operator")
+    store.lend_skills(desk.scope, {**where, "skills": ["qa"], "request_id": "r3"}, "operator")
+    made = store.start(desk.scope, {"slot": "hermes", "title": "One more", "request_id": "r4"}, "operator")["task"]["id"]
+    store.done(desk.scope, {"slot": "hermes", "task_id": "RT-C", "result": "did it", "request_id": "r5"}, "operator")
+    kept = desk.board(observe=True)
+    assert desk.asked == ["ls-remote"] and kept["unsent"]["count"] == 5
+    assert _rows(kept)["RT-A"] == _rows(kept)["RT-B"] == "DEFERRED" and "RT-C" not in _rows(kept)
+    with monkeypatch.context() as short, pytest.raises(WorkRefused) as refused:
+        short.setattr(worktrees, "ASK_REMOTE_SECONDS", 0.2)
+        _claim(desk, "RT-A")
+    assert refused.value.reason == "fetch_failed"
+    desk.silent.set()
+    assert "`RT-C`" not in desk.sent()
+    wait_until(lambda: not any(job.alive for job in writer_module._SENDING.values()), timeout=20)
+    desk.asked.clear()
+    assert _claim(desk, made)["receipt"]["pushed"] is True and desk.asked == ["ls-remote", "push"]
 
 
 def test_an_edit_a_restart_cut_off_is_sent_at_the_next_start(desk, monkeypatch):
@@ -170,21 +214,11 @@ def test_an_edit_the_board_moved_past_waits_for_the_person(desk):
 
 def test_a_claim_is_pushed_before_its_answer_and_one_claimer_wins(desk, monkeypatch):
     """MUTATION: apply a claim ``later`` too -> both claimers are answered, red."""
-    from tests.agent_runtime.persona_instance_mint import mint_instance
-
-    alice = mint_instance("alice")
-    turns = SimpleNamespace(claimant=lambda instance, branch=None: f"persona:{instance} on box",
-                            refusal=lambda *a: None, start=lambda *a, **k: None)
-
-    def claim(name: str) -> dict:
-        return store.claim(desk.scope, {"slot": "hermes", "task_id": f"RT-{name}", "who": f"persona:{alice.id}",
-                                        "request_id": f"c-{name}", "_turns": turns}, "operator")
-
     with monkeypatch.context() as stopped:
         stopped.setattr(writer_module.Writer, "send_soon", lambda self, **_: None)
         desk.status("C", "r1")
-    assert claim("A")["receipt"]["pushed"] is True
-    assert f"persona:{alice.id}" in desk.remote() and LATER in desk.remote()  # what waited went first
+    assert _claim(desk, "RT-A")["receipt"]["pushed"] is True
+    assert "persona:" in desk.remote() and LATER in desk.remote()  # what waited went first
     sync = writer_module.Writer.sync
 
     def beaten(self, **kwargs):
@@ -195,8 +229,8 @@ def test_a_claim_is_pushed_before_its_answer_and_one_claimer_wins(desk, monkeypa
 
     monkeypatch.setattr(writer_module.Writer, "sync", beaten)
     with pytest.raises(WorkRefused) as lost:
-        claim("B")
-    assert lost.value.reason == "already_taken" and desk.remote().count("**TAKEN") == 2
+        _claim(desk, "RT-B")
+    assert lost.value.reason == "row_changed" and desk.remote().count("**TAKEN") == 2
     assert desk.board()["unsent"] | {"since": None} == writer_module.NOTHING_UNSENT
 
 

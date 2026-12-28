@@ -53,6 +53,15 @@ def start(work, request_id="request-1", **overrides):
     return call(work, "start", **{"request_id": request_id, "title": "Review", "body": "Review the change.", **overrides})
 
 
+def test_the_unsent_answers_name_whose_they_are(work):
+    """The app takes an answer without these three for a failed call. MUTATION: answer ``unsent`` alone -> red."""
+    for operation, params in (("unsent.retry", {}), ("unsent.dismiss", {"id": "gone"})):
+        reply = rpc._work_reply("r", operation, {**work.scope, "board": "brain", **params},
+                                minted(f"runtime.work.{operation}", caller=STDIO_OWNER))
+        assert {"version": 2, "install_id": work.scope["install_id"], "owner": work.scope["owner"]}.items() <= reply["result"].items()
+        assert reply["result"]["unsent"]["count"] == 0
+
+
 def test_capabilities_lists_one_owner_per_workspace_before_explicit_setup(work):
     caps = work.caps
     assert caps["version"] == 2 and caps["chat_scopes"] is True

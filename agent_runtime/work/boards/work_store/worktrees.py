@@ -451,14 +451,22 @@ class WorktreeKeeper:
 
         return str(self.worktree) in (getattr(_ADMITTED, "keys", None) or set())
 
-    def sync(self, *, stale_ok: bool = False) -> Path:
-        """Steps 0–3: the worktree at the tip; ``stale`` is set when a tolerated fetch failed."""
+    def sync(self, *, stale_ok: bool = False, ask: bool = True) -> Path:
+        """Steps 0–3: the worktree at the tip; ``stale`` is set when a tolerated fetch failed. Without ``ask``: at the tip
+        this machine last saw, the remote left alone, but for a worktree not made yet."""
 
         self._read_tip = None
-        with self.admitted():
-            clone = self._clone()
-            self._ensure_worktree(clone)
+        clone = self._clone()
+        here = (self.worktree / ".git").exists()
+        # The remote is asked before the admission is taken: an edit never waits for a list's fetch, or the sender's.
+        # MUTATION: ask whatever the caller says and test_an_edit_waits_for_no_remote reddens.
+        if here and ask:
             self._fetch(clone, stale_ok=stale_ok)
+        with self.admitted():
+            self._ensure_worktree(clone)
+            if not here:
+                self._fetch(clone, stale_ok=stale_ok or not ask)
+            self.asked = ask or not here
             self._reset()
             if (was := self._left_at(self._tip_sha or "")) and self._git(
                     ["diff", "--quiet", was, "HEAD", "--", self.brain_root], repo=self.worktree).returncode:

@@ -25,8 +25,6 @@ def intent(params, action):
 
 def reviewed(scope, params, original, action, view):
     index = RowIndex(scope, view, params, live=False)
-    # An edit is taken on what is held while the remote is silent; a claim asks the remote itself.
-    index.authority = replace(index.authority, stale=frozenset())
     ref = original.ref
     if ref.slot in {*index.refused, *view.refused}:
         raise WorkRefused(Reason.BOARD_STALE)

@@ -1019,7 +1019,7 @@ A list never waits for the commit times: `updated_at` and `committed_at` are nul
 
 **Writing.** Each write is one commit, and the commit is the save: the answer comes then (`receipt.pushed` false), and Hermes
 pushes behind it. A `claim` (and a card dropped on the active column) is pushed before its answer, since that push decides
-between two claimers. While a remote is silent every other write is still taken. Each board of `list` says what waits:
+between two claimers. No other write asks the remote anything first: it goes on the rows this machine holds. Each board of `list` says what waits:
 `unsent {count, since, state, reason, attention}`.
 
 - `state` is `sending`, `waiting` (it failed and is tried again by itself: soon, then once a minute) or `failed` (a sign-in or
