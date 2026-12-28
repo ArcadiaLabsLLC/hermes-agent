@@ -204,11 +204,20 @@ def synced_to_write(workspace_id: str, slot: Any) -> tuple[Synced, Board]:
 
     text = str(slot)
     # MUTATION: sync them all and test_a_write_waits_for_no_other_boards_remote is refused, or waits.
-    here, rest = synced(workspace_id, slot=text), observed(workspace_id, but=text)
+    here, rest = synced(workspace_id, slot=text, stale_ok=True), observed(workspace_id, but=text)
     writers = {**rest.writers, **here.writers}
     roots = {key: writer.worktree for key, writer in writers.items()}
     view = Synced(boards_store.workspace_boards(workspace_id, read_roots=roots), writers, here.stale, here.refused)
     return view, _view_board(view, text)
+
+
+def send_unsent() -> None:
+    """At a serve's start: push the edits the last one committed and did not get to send."""
+
+    for workspace_id in (*boards_store.workspace_ids(), boards_store.PERSONAL_BOARD_ID):
+        for writer in observed(workspace_id).writers.values():
+            if writer.ahead():
+                writer.send_soon()
 
 
 def _view_board(view: Synced, slot: Any) -> Board:
@@ -230,12 +239,12 @@ def _create_target(workspace_id: str, slot: Any) -> tuple[Synced, Board]:
     workspace to write one (RT-WORK-START-SYNCS-EVERY-BOARD). A candidate whose sync refuses yields to the next."""
 
     if slot is not None:
-        view = synced(workspace_id, slot=slot)
+        view = synced(workspace_id, slot=slot, stale_ok=True)
         return view, _view_board(view, slot)
     found = [b for b in map(worktree_brain, boards_store.preferred(boards_store.workspace_boards(workspace_id)))
              if b.bound_here and b.brain_dir]
     for candidate in [*(b for b in found if not b.is_default), *(b for b in found if b.is_default)]:
-        view = synced(workspace_id, slot=candidate.slot)
+        view = synced(workspace_id, slot=candidate.slot, stale_ok=True)
         if candidate.key in view.writers:
             return view, next(b for b in view.boards if b.key == candidate.key)
     raise WorkRefused(Reason.NO_BRAIN, "the workspace has no board with a brain on this machine")

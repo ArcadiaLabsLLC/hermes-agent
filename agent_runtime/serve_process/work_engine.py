@@ -38,11 +38,20 @@ def start_serve_work_engine(session: Any) -> Any:
     with home_scope(home):
         session.work_executor = PersonaTurnExecutor(draining=lambda: session.drain_state is not None)
         session.start_row = functools.partial(fire_row, session.work_executor, **engine_hooks())
+    if shipped("agent_runtime.work.boards.sync"):
+        start_serve_thread(_send_unsent, name="harness-serve-unsent-edits", args=(home,))
     start_serve_scheduler(session)
     if shipped("agent_runtime.shared_chats.workspace_chat_fold"):
         # A realm-less workspace's shared chats ride no realm pull (RT-PROJECT-CHAT-FOLD-REALMLESS).
         start_realmless_fold_ticker(stop_event=session.liveness_stop, home=home)
     return session.work_executor
+
+
+def _send_unsent(home: Any) -> None:
+    from agent_runtime.work import home_scope, send_unsent
+
+    with home_scope(home):
+        send_unsent()
 
 
 def start_serve_scheduler(session: Any) -> Any:

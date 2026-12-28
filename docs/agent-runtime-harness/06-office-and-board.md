@@ -231,15 +231,19 @@ instead of making one, and moves the rows it already had into it with their IDs,
 1. Hermes keeps its own worktree of each repository
    (`<store_root>/work/<ws>/worktrees/<slot>-<checkout token>`), holding only the brain folder. The person's
    checkout is not touched, except that a brain with no remote moves its checked-out branch forward.
-2. It fetches, resets to the tip, and answers a `request_id` that one of the newest 5,000 commits carries. Only
+2. It fetches, resets to the tip (with edits not sent yet: rebases them onto it), and answers a `request_id` that one of the newest 5,000 commits carries. Only
    the board the row is on is fetched and asked for its rules: another repository that is slow or gone refuses
    nothing here, and a stale board offers nothing on its own rows alone.
 3. It checks the row at the tip: a claim wants it free; anything on a taken row is its holder's or the
    person's.
 4. It edits one line by ID, never a text merge. A note whose rows break the grammar is not edited
    (`grammar_invalid`).
-5. It commits under Hermes's own name and pushes fast-forward only; a refused push starts again from the
-   fetch, at most 8 times (`push_contended`).
+5. It commits under Hermes's own name: that is the save, and the caller is answered. The push follows on one thread per
+   worktree. What waits is what the branch holds past the remote's (`refs/hermes/unsent/<worktree>` marks where), so a
+   restart sends it on (`send_unsent`), and nothing runs while nothing waits. When a teammate pushed first, those commits
+   are rebased. Git calls edits of neighbouring rows a conflict: the commit is then made again row by row, by ID. One whose
+   own row moved is kept at `refs/hermes/attention/<worktree>/<id>` until the person dismisses it. A claim is pushed before
+   its answer; a refused push starts again from the fetch, at most 8 times (`push_contended`).
 6. Done means the row is deleted; the commit's `result:` is what `runtime.work.inspect` answers as `ending`.
 
 **Running a row** (`work_store/engine.py`). A claim or a schedule starts the agent's turn at once; there is

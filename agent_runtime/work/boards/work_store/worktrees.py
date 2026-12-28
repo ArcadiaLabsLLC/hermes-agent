@@ -27,7 +27,7 @@ from pathlib import Path, PurePosixPath
 from agent_runtime.install_roots import roots
 from agent_runtime.work.locations import work_worktrees_dir, work_worktree_dir
 from agent_runtime.observability import receipts
-from agent_runtime.vocabulary import ORIGIN_PUSH_URL, VERIFY_HEAD
+from agent_runtime.vocabulary import ORIGIN_PUSH_URL
 from agent_runtime.work.boards.work_store.reasons import Reason, WorkRefused
 
 __layer__ = "stores"
@@ -266,7 +266,9 @@ class WorktreeKeeper:
             shutil.rmtree(self.worktree)
             self._git(["worktree", "prune"], repo=clone)
         self.worktree.parent.mkdir(parents=True, exist_ok=True)
-        start = self.tip if self._git(["rev-parse", "-q", "--verify", self.tip], repo=clone).returncode == 0 else "HEAD"
+        # A worktree cut again goes on from its own branch while that holds commits not sent yet.
+        kept = self.branch if self.ahead(repo=clone) else self.tip
+        start = kept if self._git(["rev-parse", "-q", "--verify", kept], repo=clone).returncode == 0 else "HEAD"
         self._must(["worktree", "add", "-q", "--no-checkout", str(self.worktree), "-B", self.branch, start],
                    Reason.WORKTREE_FAILED, repo=clone)
         self._must(["sparse-checkout", "set", "--no-cone", f"/{self.brain_root}/"], Reason.WORKTREE_FAILED,
@@ -302,13 +304,14 @@ class WorktreeKeeper:
             return
         if self._git(["remote", "get-url", "origin"], repo=clone).returncode != 0:
             raise WorkRefused(Reason.REMOTE_MISSING, self.board.slot)
-        done = self._remote_git(["ls-remote", "origin", self._remote_branch], repo=clone, timeout=ASK_REMOTE_SECONDS)
+        done = asked = self._remote_git(["ls-remote", "origin", self._remote_branch], repo=clone, timeout=ASK_REMOTE_SECONDS)
         if done.returncode == 0:
             if self._tracks(clone, done.stdout):
                 return
             done = self._remote_git(["fetch", "-q", "origin", self.board.default_branch], repo=clone,
                                     timeout=REMOTE_SECONDS)
-            if done.returncode == 0:
+            # A push of this process that lands meanwhile moves the same ref, and git refuses the second to move it.
+            if done.returncode == 0 or self._tracks(clone, asked.stdout):
                 return
         if "couldn't find remote ref" in str(done.stderr):
             raise WorkRefused(Reason.BRANCH_MISSING, self.board.default_branch)
@@ -337,35 +340,67 @@ class WorktreeKeeper:
     def _dirty(self) -> bool:
         return bool(self._must(["status", "--porcelain"], Reason.WORKTREE_DIRTY, repo=self.worktree).strip())
 
-    def _reset_to_tip(self) -> None:
-        """``reset --hard`` to the tip; a failure is ``branch_missing`` only when the tip does not resolve —
+    @property
+    def _unsent_ref(self) -> str:
+        """Here only while commits wait to be sent: the commit they stand on. Without it what is ahead of the tip is no
+        edit of ours (the remote's history was rewritten) and the reset drops it."""
+
+        return f"refs/hermes/unsent/{self.branch.removeprefix('work/')}"
+
+    def ahead(self, *, repo: Path | None = None) -> list[tuple[str, str, str]] | None:
+        """The edits committed here and not at the tip: ``(commit, parent, date)``, newest first; None with none waiting.
+        Read off the branch: ``HEAD`` leaves it while they are rebased."""
+
+        # MUTATION: leave ``^unsent`` out and test_rewritten_tip_discards_cached_times_and_rows sends the old history back.
+        done = self._git(["log", "--format=%H %P %aI", self.branch, f"^{self._unsent_ref}", f"^{self.tip}"],
+                         repo=repo or self.worktree)
+        return [tuple(line.split()) for line in str(done.stdout).splitlines()] if done.returncode == 0 else None
+
+    def _reset_to(self, tip: str) -> None:
+        """``reset --hard`` to ``tip``; a failure is ``branch_missing`` only when the tip does not resolve —
         a tip that resolves and still will not check out is ``worktree_failed`` with git's own words."""
 
         try:
-            self._must(["reset", "-q", "--hard", self.tip], Reason.BRANCH_MISSING, repo=self.worktree)
+            self._must(["reset", "-q", "--hard", tip], Reason.BRANCH_MISSING, repo=self.worktree)
         except WorkRefused as refused:
             if refused.reason is not Reason.BRANCH_MISSING:
                 raise
-            if self._git(["rev-parse", "-q", "--verify", self.tip], repo=self.worktree).returncode == 0:
+            if self._git(["rev-parse", "-q", "--verify", tip], repo=self.worktree).returncode == 0:
                 raise WorkRefused(Reason.WORKTREE_FAILED, refused.detail) from refused
             raise
 
     def _reset(self) -> None:
+        """The worktree clean at the tip, with the edits not sent yet on top of it."""
+
+        if self._rebasing():  # a process that ended in the middle of one: the branch still holds every commit
+            self._must(["rebase", "--abort"], Reason.WORKTREE_FAILED, repo=self.worktree)
+        ahead = self.ahead()
+        to = "HEAD" if ahead else self.tip
         try:
-            self._reset_to_tip()
+            self._reset_to(to)
         except WorkRefused as refused:
             # A corrupt index or a stale lock: moved aside and the reset retried ONCE; a second failure
             # is the refusal (a held lock stays ``index_locked``, never ``branch_missing``).
             heal = {Reason.INDEX_CORRUPT: self._heal_index, Reason.INDEX_LOCKED: self._heal_lock}.get(refused.reason)
             if heal is None or not heal():
                 raise
-            self._reset_to_tip()
+            self._reset_to(to)
         if self._dirty():
             self._git(["clean", "-fdq"], repo=self.worktree)
             if self._dirty():
                 raise WorkRefused(Reason.WORKTREE_DIRTY, self.board.slot)
+        if ahead:
+            self._base_sha = self._rebase(ahead[-1][1])
+        elif ahead is not None:  # all of them arrived
+            self._git(["update-ref", "-d", self._unsent_ref], repo=self.worktree)
         self._read_tip = self._tip_sha = self._must(["rev-parse", "HEAD"], Reason.BRANCH_MISSING,
                                                     repo=self.worktree).strip()
+        if not ahead:
+            self._base_sha = self._tip_sha
+
+    def _rebasing(self) -> bool:
+        link = (self.worktree / ".git").read_text(encoding="utf-8").strip().removeprefix("gitdir: ")
+        return (self.worktree / link / "rebase-merge").exists()
 
     def holds_rows(self) -> bool:
         """The worktree is here with its brain: what its last sync left can still be listed."""
@@ -373,11 +408,9 @@ class WorktreeKeeper:
         return (self.worktree / ".git").exists() and (self.worktree / str(self.board.brain_dir)).is_dir()
 
     def at_tip(self) -> bool:
-        """Read-only: the existing worktree's HEAD is the local tip (no fetch, no reset)."""
+        """Read-only: the existing worktree's HEAD holds all of the local tip (no fetch, no reset)."""
 
-        head = self._git(list(VERIFY_HEAD), repo=self.worktree)
-        tip = self._git(["rev-parse", "-q", "--verify", self.tip], repo=self.worktree)
-        return head.returncode == 0 and tip.returncode == 0 and head.stdout.strip() == tip.stdout.strip()
+        return self._git(["merge-base", "--is-ancestor", self.tip, "HEAD"], repo=self.worktree).returncode == 0
 
     @contextlib.contextmanager
     def admitted(self) -> Iterator[Path]:

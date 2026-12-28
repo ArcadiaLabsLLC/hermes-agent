@@ -26,6 +26,7 @@ from agent_runtime.work import sync as work_sync
 from agent_runtime.workspaces import bind
 from agent_runtime.workspace_admin.workspace_slot_declare import declare
 
+from tests.waiting import wait_until
 from work_store_support import list_with_times
 
 T0 = "2026-11-10T10:00:00+00:00"
@@ -177,7 +178,8 @@ def test_a_list_at_an_unmoved_tip_asks_git_no_log_and_no_prune(tmp_path, workspa
         for board in read["boards"]:
             assert board["sync"].pop("checked_at") == read["read_at"]
     assert again["boards"] == first["boards"]
-    assert [args for args in calls if args[0] in ("log", "diff-tree", "rev-list")] == []
+    # What waits to be sent is asked for past the tip alone, never of the history.
+    assert [args for args in calls if args[0] in ("log", "diff-tree", "rev-list") and "^origin/main" not in args] == []
     assert [args for args in calls if args[:2] == ["worktree", "prune"]] == []
     # Freshness unchanged: every board still asks origin for its tip; the tip has not moved, so none fetches.
     assert sum(1 for args in calls if args[0] == "ls-remote") == 2
@@ -317,7 +319,7 @@ def test_a_list_answers_while_its_times_are_unknown(tmp_path, workspace, monkeyp
     calls = _git_calls(monkeypatch)
     observed = work_listing.list_work(scope, {"observe": True})
     assert observed["times_pending"] is False and _times(observed, "alpha")["a.md"] == 1_700_000_000
-    assert not [args for args in calls if args[0] in ("ls-remote", "fetch", "log")]
+    assert not [args for args in calls if args[0] in ("ls-remote", "fetch", "log") and "^origin/main" not in args]
     card = first["boards"][0]["queues"][0]["rows"][0]
     moved = work_store.move(scope, {"slot": "alpha", "task_id": card["id"], "to": "DEFERRED", "request_id": "m1",
                                     "revision": card["revision"]}, "operator")["task"]
@@ -367,4 +369,4 @@ def test_a_write_waits_for_no_other_boards_remote(tmp_path, workspace):
                                    "revision": card["revision"], "guard": card["board"]["guard"],
                                    "drop_id": drop["drop_id"], "question": "which one?"}, "operator")
     assert done["task"]["status"] == "DECISION"
-    assert "which one?" in git("show", f"main:{BRAIN}/a.md", cwd=alpha.origin)
+    wait_until(lambda: "which one?" in git("show", f"main:{BRAIN}/a.md", cwd=alpha.origin), timeout=20)

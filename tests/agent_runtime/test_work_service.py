@@ -60,7 +60,8 @@ def test_capabilities_lists_one_owner_per_workspace_before_explicit_setup(work):
     assert owner == {"owner": WorkScope(caps["install_id"], work.ws).owner, "workspace_id": work.ws,
                      "kind": "workspace", "label": "Desk",
                      "operations": ["inspect", "start", "edit", "assign", "claim", "release", "set_status", "move", "answer", "pull",
-                                    "done", "close", "create_brain", "lend_skills", "board_links", "link_board", "unlink_board", "copy_spec"]}
+                                    "done", "close", "create_brain", "lend_skills",
+                               "unsent.retry", "unsent.dismiss", "board_links", "link_board", "unlink_board", "copy_spec"]}
     assert len({row["owner"] for row in caps["owners"]}) == len(caps["owners"])
     assert caps["default_brain"][work.ws] == {"state": "missing"}
     assert (default_brain_dir(work.ws) / ".git").is_dir()

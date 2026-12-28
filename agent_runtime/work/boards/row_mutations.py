@@ -25,6 +25,8 @@ def intent(params, action):
 
 def reviewed(scope, params, original, action, view):
     index = RowIndex(scope, view, params, live=False)
+    # An edit is taken on what is held while the remote is silent; a claim asks the remote itself.
+    index.authority = replace(index.authority, stale=frozenset())
     ref = original.ref
     if ref.slot in {*index.refused, *view.refused}:
         raise WorkRefused(Reason.BOARD_STALE)
@@ -103,8 +105,9 @@ def drop(scope, params, actor, view, board, *, context):
         raise WorkRefused(Reason.DROP_NOT_ALLOWED)
 
     op = RowOp(ref, Op.SET_STATUS, actor, request, review=prepare, intent=intent(params, "drop"))
-    receipt = writer.apply(op)
-    if "persona_instance_id" in params:
+    claims = "persona_instance_id" in params
+    receipt = writer.apply(op, later=not claims)
+    if claims:
         start_claimed(_turns(params), scope.workspace_id, writer, list(receipt.affected) or [ref],
                       persona=text(params.get("persona_instance_id")), goal_mode="none", claim_request=request)
     return {"task": _task(writer, ref, context), "receipt": receipt.wire(), "unchanged": False,
@@ -146,5 +149,5 @@ def start_claimed(turns: Any, workspace_id: str, writer: Any, refs: list[RowRef]
             # MUTATION: release on every refusal and test_a_row_whose_start_is_not_known's second claim gets the row too.
             if refusal.reason is Reason.UNKNOWN:
                 raise
-            writer.apply(RowOp(ref, Op.RELEASE, row.taken.who, f"{claim_request}:{ref.id}:unstarted", {}))
+            writer.apply(RowOp(ref, Op.RELEASE, row.taken.who, f"{claim_request}:{ref.id}:unstarted", {}), later=True)
             raise

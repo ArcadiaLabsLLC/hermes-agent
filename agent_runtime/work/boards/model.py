@@ -33,6 +33,7 @@ _READS: dict[str, tuple[str, ...]] = {
 
 #: What an owner advertises on the wire (``capabilities`` / ``context`` are not owner operations).
 OPERATIONS = ("inspect", "start", "edit", "assign", "claim", "release", "set_status", "move", "answer", "pull", "done", "close", "create_brain", "lend_skills",
+              "unsent.retry", "unsent.dismiss",
               "board_links", "link_board", "unlink_board", "copy_spec")
 WORK_METHODS = ("capabilities", "context", "list", *OPERATIONS)
 _LINKS = ("client_scope", "credential", "install_id", "owner", "workspace_id")
@@ -41,6 +42,8 @@ _CHANGES = {
     "runtime.work.board_links": _LINKS,
     "runtime.work.create_brain": ("client_scope", "install_id", "join", "kind", "owner", "promote", "request_id", "slot"),
     "runtime.work.pull": ("client_scope", "install_id", "kind", "owner", "request_id", "slot", "sync_guard"),
+    "runtime.work.unsent.retry": tuple(sorted((*_SCOPED, "board", "kind"))),
+    "runtime.work.unsent.dismiss": tuple(sorted((*_SCOPED, "board", "id", "kind"))),
     "runtime.work.link_board": _CHANGE,
     "runtime.work.unlink_board": _CHANGE,
     "runtime.work.copy_spec": ("board_kind", "client_scope", "install_id", "owner"),

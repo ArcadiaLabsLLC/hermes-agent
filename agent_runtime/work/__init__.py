@@ -127,6 +127,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "RowRef": "agent_runtime.work.boards.work_store.grammar.rows",
     "scheduler_hooks": "agent_runtime.work.boards.serve_hooks",
     "SEPARATOR": "agent_runtime.work.boards.work_store.grammar.rows",
+    "send_unsent": "agent_runtime.work.boards.sync",
     "service": "agent_runtime.work.boards.service",
     "settle_runs": "agent_runtime.work.boards.work_store.engine",
     "sibling_checkout": "agent_runtime.work.boards.work_store.sibling_queues",

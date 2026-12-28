@@ -154,7 +154,8 @@ def settle_runs(sync: Callable[[str], Any] | None = None, workspaces: Callable[[
                 raise
             if (row.taken is not None and row.taken.persona_instance_id == origin.get("persona_instance_id")
                     and _live_run_of(ref) is None):
-                writer.apply(RowOp(row.ref, Op.RELEASE, row.taken.who, f"{origin['work']}:{os.urandom(4).hex()}", {}))
+                writer.apply(RowOp(row.ref, Op.RELEASE, row.taken.who, f"{origin['work']}:{os.urandom(4).hex()}", {}),
+                             later=True)
 
     settle_lent_runs(AuthorityClient(), release)
 
@@ -199,7 +200,7 @@ def fire_row(executor: Any, ref: RowRef, persona: str, request_id: str, goal_mod
                          goal_mode=goal_mode, origin={**dict(origin), REPEATS_ORIGIN_KEY: repeats})
     # MUTATION: keep it and test_a_fire_whose_answer_is_lost's row is taken with nobody working it.
     if free and isinstance(run, LentRun) and run.phase == "over":  # sent before its answer was lost, and done since
-        writer.apply(RowOp(row.ref, Op.RELEASE, who, f"{request_id}:over-{os.urandom(2).hex()}", {}))
+        writer.apply(RowOp(row.ref, Op.RELEASE, who, f"{request_id}:over-{os.urandom(2).hex()}", {}), later=True)
     return run
 
 

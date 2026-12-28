@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import os
 import subprocess
+import threading
 from pathlib import Path
 from types import SimpleNamespace
 from agent_runtime.work import WorkScope
@@ -122,7 +123,8 @@ def _synced_slots(monkeypatch) -> list[str]:
     real = work_store.Writer.sync
 
     def sync(self, *args, **kwargs):
-        seen.append(self.board.slot)
+        if threading.current_thread() is threading.main_thread():  # not the push behind an answer
+            seen.append(self.board.slot)
         return real(self, *args, **kwargs)
 
     monkeypatch.setattr(work_store.Writer, "sync", sync)

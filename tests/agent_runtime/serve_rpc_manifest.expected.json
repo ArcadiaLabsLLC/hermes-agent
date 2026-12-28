@@ -392,6 +392,8 @@
     "runtime.work.set_status",
     "runtime.work.start",
     "runtime.work.unlink_board",
+    "runtime.work.unsent.dismiss",
+    "runtime.work.unsent.retry",
     "runtime.workspace.archive",
     "runtime.workspace.artifacts.list",
     "runtime.workspace.category.set",
@@ -1549,6 +1551,23 @@
       "request_id",
       "revision",
       "workspace_id"
+    ],
+    "runtime.work.unsent.dismiss": [
+      "board",
+      "client_scope",
+      "conversation",
+      "id",
+      "install_id",
+      "kind",
+      "owner"
+    ],
+    "runtime.work.unsent.retry": [
+      "board",
+      "client_scope",
+      "conversation",
+      "install_id",
+      "kind",
+      "owner"
     ],
     "runtime.workspace.artifacts.list": [
       "workspace_id"

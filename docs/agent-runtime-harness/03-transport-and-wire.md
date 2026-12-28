@@ -1016,7 +1016,17 @@ A list never waits for the commit times: `updated_at` and `committed_at` are nul
 `times_pending: true` says some are not. Hermes works them out behind the answer and keeps them
 (`work_store/commit_times.py`). A card's `revision` does not depend on them.
 
-**Writing.** Each write is one commit.
+**Writing.** Each write is one commit, and the commit is the save: the answer comes then (`receipt.pushed` false), and Hermes
+pushes behind it. A `claim` (and a card dropped on the active column) is pushed before its answer, since that push decides
+between two claimers. While a remote is silent every other write is still taken. Each board of `list` says what waits:
+`unsent {count, since, state, reason, attention}`.
+
+- `state` is `sending`, `waiting` (it failed and is tried again by itself: soon, then once a minute) or `failed` (a sign-in or
+  a right is missing: tried again at the next edit, or at `runtime.work.unsent.retry {owner, board}`).
+- `attention` holds the edits whose own row a teammate changed, claimed or removed first: `{id, row_id, title, action, reason,
+  at}`. `reason` is `row_changed`, `row_gone`, `already_taken`,
+  `id_exists` or `grammar_invalid`. They are neither forced nor lost; `runtime.work.unsent.dismiss {owner, board, id}` lets one go. Repeating such a
+  request is refused with the same reason. Both calls answer the board's `unsent`; `board` is its slot.
 
 - `request_id` makes it safe to repeat: the same one returns the first receipt with `replayed: true`, and the
   same one with other content is `idempotency_conflict`.

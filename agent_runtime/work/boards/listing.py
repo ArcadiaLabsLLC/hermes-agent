@@ -8,7 +8,7 @@ from agent_runtime.work.boards.work_store import board as boards_store
 from agent_runtime.work.boards.work_store.board import Board
 from agent_runtime.work.boards.work_store.grammar import GROUP_SLUG, Row, RowRef, find, parse_note
 from agent_runtime.work.boards.work_store.tasks import subtasks_of, task_holds_subtasks, task_of
-from agent_runtime.work.boards.work_store.writer import Writer
+from agent_runtime.work.boards.work_store.writer import NOTHING_UNSENT, Writer
 from agent_runtime.work.boards.model import text
 from agent_runtime.work.boards.work_store.reasons import Reason, WorkRefused
 from agent_runtime.work.boards.assignee import _assignee_token
@@ -86,7 +86,7 @@ def list_work(scope, params, *, context=None, assignees: frozenset[str] | None =
 
 
 def _check_remotes(group, view, index, at: str, observe: bool) -> None:
-    """Each board's ``sync``: its own checkout against the remote, asked at most once a minute and never by an
+    """Each board's ``unsent`` (edits a stopped process left are sent on), and its ``sync``: its own checkout against the remote, asked at most once a minute and never by an
     observation. A remote the board's sync could not reach is not asked again."""
 
     for board, part in group:
@@ -94,6 +94,9 @@ def _check_remotes(group, view, index, at: str, observe: bool) -> None:
         if not observe and board.checkout and not board.local and not (writer and writer.stale):
             fetch_if_stale(board.checkout, "workspace" if board.is_default else "slot",
                            fetched=writer.tip if writer else None)
+        part["unsent"] = writer.unsent() if writer else NOTHING_UNSENT
+        if writer and part["unsent"]["count"] and not observe:
+            writer.send_soon()
         part["sync"] = evidence(board, None if board.key in index.refused else writer, at, index.authority.principal)
 
 

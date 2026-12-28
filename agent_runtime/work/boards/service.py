@@ -63,7 +63,8 @@ def _refuse_unloadable(workspace_id: str, row: Any, skills: list[str]) -> None:
 #: The owner operations; each takes ``(scope, params, actor, *, context)``.
 _WRITES = {"start": store.start, "edit": store.edit, "assign": store.assign, "claim": store.claim, "release": store.release,
            "set_status": store.set_status, "move": store.move, "answer": store.answer, "pull": store.pull, "done": store.done,
-           "close": store.close, "create_brain": store.create_brain, "lend_skills": _lend_skills}
+           "close": store.close, "create_brain": store.create_brain, "lend_skills": _lend_skills,
+           "unsent.retry": store.retry_unsent, "unsent.dismiss": store.dismiss_unsent}
 def _list_work(scope, params, *, context=None):
     """``list`` with ``agent_runs``: the rows running against the workspace's lane cap ("4 of 4 running"), read now."""
 
