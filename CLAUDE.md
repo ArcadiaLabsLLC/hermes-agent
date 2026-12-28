@@ -74,6 +74,10 @@ Which tests exist (owner 2026-12-20, carrying Eternia's IMPLEMENTATION_DISCIPLIN
 
 - **Don't overcomplicate or over-engineer** (owner 2026-12-27): build the simplest thing that does the job. Use what the
   tool already does (a git commit is a save, `git push` sends it) before adding a queue, store, layer or setting.
+- **No blind changes: test, then fix** (owner 2026-12-28). When something misbehaves, trace it with a test that fails
+  the way the person saw it, through the real path, before changing any code.
+- **Check for what is confusing and report it** (owner 2026-12-28): in the code you touch and the words on screen, such
+  as a label that does not say what it does, or two ways to do one thing.
 No state machine over what a turn or the store records; no fork daemons around a turn; legacy is deleted with no
 converter; delete whole over chiseling; lines drop, never churn; near-duplicates fold; deletes before moves. In full:
 `docs/agent-runtime-harness/reference/fork-extraction-runbook.md#the-owners-design-rules`.
