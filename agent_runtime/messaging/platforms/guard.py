@@ -277,7 +277,7 @@ def _settle(config: Any) -> None:
 def _guard(gateway: Any, adapter: Any, profile: str, platform: Platform) -> None:
     may = functools.partial(bots.admits, profile, platform)
     take, card, prompt = adapter.handle_message, adapter.send_exec_approval, adapter._send_exec_approval_prompt
-    parts = adapter._extract_response_content
+    parts, beside = adapter._extract_response_content, adapter._dispatch_inline_reply
     writes_there: dict[str, str] = {}  # chat -> the one person in it
     to_guests: dict[str, str] = {}  # chat -> the agent's last answer there
 
@@ -349,6 +349,14 @@ def _guard(gateway: Any, adapter: Any, profile: str, platform: Platform) -> None
         to_guests[chat_id] = found.text_content
         return found
 
+    async def _dispatch_inline_reply(event, **how):
+        """The answer to a command beside a running turn, which passes ``answer_parts`` by."""
+        # MUTATION: leave it out and test_a_guests_new_in_the_middle_of_a_reply hears nothing.
+        if event.get_command() != "new" or may(event.source.user_id, event.source.chat_type, owner=True):
+            return await beside(event, **how)
+        await adapter._message_handler(event)
+        await adapter.send(event.source.chat_id, NEW)
+
     async def _send_exec_approval_prompt(asked):
         asked.actions = [row for row in asked.actions if row[1] in _CHOICES]
         return await prompt(asked)
@@ -357,6 +365,7 @@ def _guard(gateway: Any, adapter: Any, profile: str, platform: Platform) -> None
     adapter.edit_message, adapter.send_draft = masked(adapter.edit_message, 2), masked(adapter.send_draft, 2)
     adapter.handle_message, adapter.send_exec_approval = handle_message, send_exec_approval
     adapter._send_exec_approval_prompt, adapter._extract_response_content = _send_exec_approval_prompt, answer_parts
+    adapter._dispatch_inline_reply = _dispatch_inline_reply
     adapter.extract_local_files = lambda content, *_a, **_k: ([], content)  # a path in a sentence is not a file to send
     adapter._eternia_guard = True
 

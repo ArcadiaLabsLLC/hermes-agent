@@ -693,3 +693,41 @@ def test_a_bot_has_an_instance_of_its_agent_for_itself(desk):
     store.delete(own.id) if hasattr(store, "delete") else persona_instance_path(own.id).unlink()
     again = call("bot.add", **desk.agent)["bot"]["persona_instance_id"]
     assert again not in (own.id, named) and store.get(again).persona_id == own.persona_id
+
+
+@pytest.mark.parametrize("who", [OWNER, GUEST])
+def test_a_chat_begun_with_new_is_the_bots_copys_and_is_listed(desk, who):
+    """Also where the chat before it was another copy's, as one from before the bot had a copy of its own."""
+    from agent_runtime.chat_history.instance_history import read_instance_chats
+    from agent_runtime.messaging.platforms import bots
+    from agent_runtime.messaging.platforms.models import Platform
+
+    def answers_as(copy):
+        bots.change_bot(desk.home.name, Platform.TELEGRAM, lambda bot: bot.update(persona_instance_id=copy))
+
+    answers_as(desk.agent["persona_instance_id"])
+    desk.model.script[:] = [{"text": "one"}, {"text": "two"}, {"text": "three"}]
+    desk.says(desk.app.push_message, "hi", user_id=who)
+    (before,) = desk.app_chats()
+    answers_as(desk.own)
+    desk.says(desk.app.push_message, "/new", user_id=who)
+    desk.says(desk.app.push_message, "hi", user_id=who)
+    (after,) = set(desk.app_chats()) - {before}
+    with open_chat(before) as (old, _), open_chat(after) as (new, _):
+        assert (old.instance_id, new.instance_id) == (desk.agent["persona_instance_id"], desk.own)
+    assert after in [row["session_id"] for row in read_instance_chats(desk.own, limit=20)[0]]
+    desk.says(desk.app.push_message, "still there?", user_id=who)  # the same chat goes on
+    assert set(desk.app_chats()) == {before, after}
+
+
+def test_a_guests_new_in_the_middle_of_a_reply_is_answered(desk):
+    """Upstream answers a command beside a running turn on a way of its own."""
+    held, asked = threading.Event(), len(desk.model.requests)
+    desk.model.script[:] = [{"text": "the long one", "until": held}, {"text": "afresh"}]
+    desk.app.push_message("tell me a story", user_id=GUEST)
+    wait_until(lambda: len(desk.model.requests) > asked, timeout=20)
+    try:
+        assert desk.says(desk.app.push_message, "/new", user_id=GUEST) == ["A new chat begins."]
+    finally:
+        held.set()
+    assert desk.says(desk.app.push_message, "hi", user_id=GUEST) == ["afresh"]

@@ -195,7 +195,12 @@ def _claimed(seen, ctx, store):
     from hermes_constants import get_hermes_home
 
     chat, home = chats.chat_in(store, ctx.session_id), get_hermes_home()
-    if (chat is not None and chat.instance_id is not None) or (stamp := whose_outside(home, ctx.source)) is None:
+    held = chat is not None and chat.instance_id is not None
+    if held:  # one begun with /new reads as the copy's whose chat was before it, until it is claimed for itself
+        own = store.sessions.get(ctx.session_id).model_config or {}
+        # MUTATION: leave it out and test_a_chat_begun_with_new's chat stays the old copy's, in no list.
+        held = not own.get("_reset_from") or bool(own.get("persona_instance_id") or chat.root.get("message_count"))
+    if held or (stamp := whose_outside(home, ctx.source)) is None:
         return chat
     if (agent := profile_agent(home, stamp["persona_instance_id"])) is None:
         _refuse(seen, "retired_persona_instance", "The agent of this bot was removed, so nothing was sent.")

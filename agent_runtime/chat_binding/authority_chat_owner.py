@@ -77,8 +77,9 @@ def stamp_chat_owner(params: dict[str, Any], *, session_id: str | None,
         branch = bool(config.get("_branched_from")) and {key: settled.get(key) for key in held} == stamp
         # Using an untagged chat never tags it (``require_session_owner``): only a new one is stamped.
         # MUTATION: drop this and test_authority_chat_owner's used chat is taken by whoever stamps it.
+        # One begun with /new says only which chat was before it, whose account was asked for above.
         if not branch and (any(held.values()) or row.get("message_count") or (
-                row.get(UNSTAMPED) is not True and session_client_scope(row))):
+                not config.get("_reset_from") and row.get(UNSTAMPED) is not True and session_client_scope(row))):
             raise ConversationOwnerError("conversation_owner_changed")
         db.sessions.patch_model_config(session_id, {key: value for key, value in {**stamp, **origin}.items() if value})
         _title_chat(db, row, params.get("title"))
