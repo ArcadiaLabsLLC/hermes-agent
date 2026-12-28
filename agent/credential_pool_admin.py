@@ -71,8 +71,7 @@ class CredentialPoolAdminMixin:
             return len(stale)
 
     def remove_index(self, index: int) -> Optional[PooledCredential]:
-        from agent_runtime.secret_files import secret_files as _host_secrets  # fork seam: the version a removal replaces goes at once
-        with _host_secrets.removal(), self._lock:
+        with self._lock:
             if index < 1 or index > len(self._entries):
                 return None
             removed = self._entries.pop(index - 1)

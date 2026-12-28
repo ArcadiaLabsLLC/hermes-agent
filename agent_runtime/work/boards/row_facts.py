@@ -102,8 +102,7 @@ class RowIndex:
             note = path.relative_to(board.read_root).as_posix()
             rows = self._rows_of(board, note, path.read_text(encoding="utf-8"), archived)
             if archived:
-                # How it ended is what counts it; old wording elsewhere on a closed line is nobody's to mend.
-                valid = [row for row in rows if row.outcome and row.ref.id]
+                valid = [row for row in rows if row.outcome and not row.defects]
                 self.complete &= len(rows) == len(valid)
                 self.archive.extend(valid)
                 rows = [row for row in valid if row.outcome.date[:7] == self.month]

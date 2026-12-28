@@ -22,3 +22,8 @@ Closed rows of `fixture-queue.md` for 2026-11; appended by the close commits, ne
 - **`FX-ARCH-RESULT` — Row with a result** · DONE 2026-11-02 3f9c2a1 · result: red recorded: dropping `|here` made the DONE-here row BAD OUTCOME
 - **`FX-ARCH-REVIEW` — Reviewed row** · DONE 2026-11-02 3f9c2a1 · review: owner looked 2026-11-03
 - **`FX-ARCH-RULED` — Ruled row kept whole** · group: queue-row-archive · `tool/queue/queue_grammar.dart` · RULED 2026-11-01: one archive per queue · REQUIRES linux · DONE 2026-11-02 3f9c2a1
+- **`FX-ARCH-LONGEST-RESULT` — Longest result row** · DONE 2026-11-02 here · result: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+- **`FX-ARCH-UNDATED-RULING` — Closed row older than the ruling's date rule** · RULED owner 2026-10-01: yes · DONE 2026-11-02 here
+- **`FX-ARCH-RETIRED-WORD` — Closed row older than the retired words** · OWNER RULING 2026-10-01: yes · DONE 2026-11-02 here
+- **`FX-ARCH-WAITS` — Closed row with two waits, one in prose** · waits: v0.1 · waits: a mac · DONE 2026-11-02 here
+- **`FX-ARCH-OPEN-LEAD` — Closed row whose lead never closes · DONE 2026-11-02 here

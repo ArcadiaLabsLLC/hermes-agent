@@ -9,8 +9,10 @@ import pytest
 
 from agent.error_surface import build_error_surface_from_result
 from agent_runtime.providers import answering_account, own_sign_ins, pays_itself, provider_kept
+from hermes_cli.fork_install import hold_to_shipped_plugins
 from tests.agent_runtime.provider_homes import CHOSEN, KEY, deepseek, held, homes, shared
 
+hold_to_shipped_plugins()  # as every Hermes process begins
 CODEX = "model:\n  provider: openai-codex\n  default: gpt-5-codex\n"
 CLAUDE = "model:\n  provider: anthropic\n  default: m\n"
 FALLBACK = "fallback_providers:\n  - provider: openai-api\n    model: spare\n"
@@ -193,3 +195,27 @@ def test_the_detail_of_an_agent_names_the_account(held):
     assert resolve_persona_profile(persona).readiness == "ready"
     assert [_with_its_account(persona, {"effective_provider": provider})["provider_account"]
             for provider in ("deepseek", "openai-codex", None)] == ["own", "connections", None]
+
+
+def test_a_turn_whose_own_account_fails_midway_spends_nobody_elses(held, monkeypatch):
+    """MUTATION: leave the fallback row out of ``around_upstream.HELD`` and the shared model is tried."""
+    from unittest.mock import MagicMock
+
+    from agent import route_binding
+    from agent.chat_completion_helpers import try_activate_fallback
+
+    config = held.path["connections"] / "config.yaml"
+    config.write_text(config.read_text(encoding="utf-8") + FALLBACK, encoding="utf-8")
+    _dead_sign_in(held)
+    tried = []
+    monkeypatch.setattr(route_binding, "bind_route_entry", lambda _agent, entry, *_: tried.append(entry["model"]))
+
+    def fails():
+        agent = MagicMock(provider="openai-codex", model="gpt-5-codex", _fallback_index=0, _unavailable_fallback_keys=set(),
+                          _fallback_chain=[{"provider": "openai-api", "model": "spare"}], _credential_pool=None, _rate_limited_until=0)
+        return try_activate_fallback(agent)
+
+    held.save("own", CODEX)
+    assert not held.in_a_turn(fails) and tried == []
+    held.save("own", CODEX + FALLBACK)  # a list of the agent's own is its choice
+    assert not held.in_a_turn(fails) and tried == ["spare"]

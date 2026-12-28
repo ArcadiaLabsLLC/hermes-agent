@@ -220,6 +220,9 @@ def _task_step(queue_dir: Path, closed: Row, woken: list[str], texts: dict[Path,
         task = next((row for row in rows if row.task == slug), None)
         if task is None:
             continue
+        if task.ref.slot == own and task.defects:
+            said.append(f"task `{task.ref.id}` is left as it stands, its line cannot be read: {task.defects[0]}")
+            continue
         subtasks = subtasks_of(task, rows)
         if slug == slugs[0] and not subtasks:
             said += _close_task(queue_dir, closed, task, texts, archives, payload, siblings, who,

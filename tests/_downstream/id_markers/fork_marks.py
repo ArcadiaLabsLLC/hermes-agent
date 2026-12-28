@@ -33,6 +33,7 @@ from tests._downstream.id_markers.reasons import (
     _TEST_PYTHON_ON_PATH,
     _GIT_OPTIONAL_LOCKS_ON,
     _HARNESS_HOOKS_OFF,
+    _SERVE_SIGNATURE_ASKED_LATE,
     _PLUGINS_LOADED_FIRST,
     _ASSISTANT_API_CONTENT_IDENTITY,
     _fork_replaces,
@@ -193,6 +194,11 @@ _EVERY_HOST: dict[str, tuple[pytest.MarkDecorator, ...]] = {
     # past the fork's --timeout=30.
     "tests/approval/test_approval_scan_incomplete_human_only.py::"
     "test_approvals_test_matches_the_runtime": (pytest.mark.timeout(120),),
+    # Upstream lets a copy OUT of the vault pass as no write; the fork asks before a command opens a saved key
+    # (tests/agent_runtime/test_saved_keys_ask.py).
+    "tests/approval/test_approval_hermes_home_floor.py::test_writes_beside_directory_stores_stay_clean"
+    '[cp {p} /tmp/k-vault/vault.key-"$HERMES_HOME/{}"]': (
+        pytest.mark.xfail(strict=True, reason="the fork asks before a command opens a saved key"),),
     # v1.0.7: the retry's second `import openai` meets the first Gate again, which waits out its own
     # 30 s release bound before falling through (by the test's design): 31.9 s alone, 2026-12-19,
     # past the fork's --timeout=30. 120 s sits above that wait and below the test's 300 s child bound.
@@ -1024,6 +1030,8 @@ _EVERY_HOST: dict[str, tuple[pytest.MarkDecorator, ...]] = {
         )
         for node in (
             "test_failure_preserves_original_receipt_before_build[plan]",
+            "test_failure_preserves_original_receipt_before_build[import]",
+            "test_failure_preserves_original_receipt_before_build[activation]",
             "test_interrupt_after_verification_closed_the_run_keeps_gateway_status_0",
             "test_missing_desktop_observation_uses_installed_products",
             "test_pre_pull_restart_enters_current_cli_with_original_arguments",
@@ -1031,6 +1039,12 @@ _EVERY_HOST: dict[str, tuple[pytest.MarkDecorator, ...]] = {
             "test_refused_gateway_resume_after_commit_is_a_followup_not_exit_1",
         )
     },
+    # They import the function that says what a profile is served by before the harness plugin loads and adds the
+    # agents' bots to it, then compare the two answers.
+    **{f"tests/gateway/test_multiplex_hot_serve.py::{node}": (_SERVE_SIGNATURE_ASKED_LATE,) for node in (
+        "test_created_then_credentialed_profile_is_served_without_restart",
+        "test_transient_secret_hydrate_failure_retries_through_real_start_path",
+    )},
     # The store-Python "no generation" premise: the fork's borrowed-home activation finds this checkout's
     # real install under ~/.hermes (owning_home_root) and boots on it, so the children get a tmp $HOME.
     **{

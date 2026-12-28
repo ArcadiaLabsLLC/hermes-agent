@@ -23,12 +23,14 @@ from agent_runtime.secret_files import binding, desktop, kept_files, secret_file
 from agent_runtime.providers.account import _env_files_defining
 from gateway.pairing import PairingStore
 from hermes_cli import namespace_cmd, profile_channels, profiles
+from hermes_cli.fork_install import hold_to_shipped_plugins
 from hermes_cli.fork_install import desktop_secure_store as bind
 from hermes_cli.fork_install import secure_store_move as move
 from plugins.web.openai_native.provider import has_codex_credentials
 from tools.connectors.mcp_ops import commit_env_secrets
 from tools.mcp.auth.storage import HermesTokenStorage
 
+hold_to_shipped_plugins()  # as every Hermes process begins
 NS = "acct-0123456789abcdef"
 WORD = "made-up-key-"
 HERE = bind.windows_namespace  # what this computer answers, which is no Windows
@@ -299,6 +301,80 @@ def test_readers_that_open_the_file_themselves_have_the_content(root, monkeypatc
     tokens.remove()
     tokens.restore(held)
     assert WORD + "mcp" in secret_files.view(root / "profiles/base/mcp-tokens/srv.json").read_text() and leaks(root) == []
+
+
+def test_what_upstream_reads_itself_comes_out_of_the_store(root, monkeypatch):
+    """MUTATION: leave a reader's row out of ``around_upstream.HELD`` and its line reddens."""
+    from gateway.platform_activation import activation_predicate
+    from hermes_cli import auth, profile_provision
+    from hermes_cli.backup_keep_host import policy
+    from hermes_cli.install_state import Evidence, Places, root_evidence
+    from hermes_cli.left_core_migration.feature_use import spotify_in_use
+
+    start()
+    base = root / "profiles/base"
+    with auth._auth_store_lock():
+        store = auth._load_auth_store()
+        store["providers"]["spotify"] = {"access_token": WORD + "music"}
+        auth._save_auth_store(store)
+    assert "Nous Portal sign-in" in policy.kept_summary(base)[2]
+    assert policy.KeepHostImport.skips(None, ("secure-store", "a.dpapi"))
+    secret_files.write_bytes(root / "profiles/solo/auth.json", files()["auth.json"])  # no other sign of use beside it
+    assert root_evidence(root / "profiles/solo", Places((), ())).evidence is Evidence.PROVIDER_LOGIN
+    assert spotify_in_use(base) and activation_predicate(home=base)("openai-codex")
+
+    monkeypatch.setattr(profile_provision, "mirror_launch_credentials", lambda *_args, **_kw: ("openai-codex",))
+    made = profile_provision.provision_profile(profile_provision.ProfileCreateRequest(
+        "copy", clone_from="base", clone_all=True, alias=False))
+    assert any("the profile uses the credential copied with it" in warning for warning in made.warnings), made.warnings
+
+    monkeypatch.setenv("HERMES_HOME", str(root / "profiles/neko"))
+    pairs = PairingStore()
+    assert pairs.generate_code("telegram", "77") and pairs.generate_code("telegram", "88")
+    assert pairs.revoke("telegram", "77") and [each["user_id"] for each in pairs.list_pending("telegram")] == ["88"]
+
+
+def test_every_way_to_sign_out_takes_the_replaced_version_along(root):
+    """MUTATION: leave a removal's row out of ``around_upstream.HELD`` and its line reddens."""
+    from types import SimpleNamespace
+
+    from starlette.testclient import TestClient
+
+    from agent.credential_sources import find_removal_step
+    from hermes_cli import auth, auth_commands, credential_lifecycle, plugin_oauth, web_server
+
+    start()
+    base = root / "profiles/base"
+
+    def row(name, source, **more):
+        return {"id": name, "source": source, "auth_type": "oauth", "access_token": WORD + name, **more}
+
+    with auth._auth_store_lock():
+        store = auth._load_auth_store()
+        store["credential_pool"] |= {"custom:srv": [row("env", "env:SRV_API_KEY")], "anthropic": [
+            row("own", "manual", auth_type="api_key"), row("minted", "manual:hermes_pkce", refresh_token="r")]}
+        store["providers"]["minimax-oauth"] = {"access_token": WORD + "max"}
+        auth._save_auth_store({**store, plugin_oauth._SECTION: {
+            "weather:sky": {"access_token": WORD + "sky"}, "news:day": {"access_token": WORD + "day"}}})
+    web_server.app.state.bound_host, web_server.app.state.auth_required = "127.0.0.1", False
+    web = TestClient(web_server.app, base_url="http://127.0.0.1",
+                     headers={web_server._SESSION_HEADER_NAME: web_server._SESSION_TOKEN})
+    nobody = SimpleNamespace(source="", label="", id="")
+    ways = {
+        "a key's rows": lambda: credential_lifecycle.remove_provider_env_credential("SRV_API_KEY"),
+        "a plugin taken out": lambda: plugin_oauth.forget_plugin_grants("news"),
+        "hermes auth logout": lambda: plugin_oauth.handle_auth_action("logout", None, "weather:sky"),
+        "the web page": lambda: web.delete("/api/providers/oauth/anthropic").raise_for_status(),
+        "nous": lambda: find_removal_step("nous", "device_code").remove_fn("nous", nobody),
+        "minimax": lambda: find_removal_step("minimax-oauth", "oauth").remove_fn("minimax-oauth", nobody),
+        "hermes auth remove": lambda: auth_commands.auth_remove_command(SimpleNamespace(provider="openai-codex", target="1")),
+    }
+    for name, person in ways.items():
+        was = (base / "auth.json").read_bytes()
+        old = opened(root).contents.blob_path(kept_files.parse(base / "auth.json", was)[0]).name
+        assert old in contents(root)
+        person()
+        assert (base / "auth.json").read_bytes() != was and old not in contents(root), name
 
 
 def test_another_installs_files_are_read_as_they_are(root, tmp_path):

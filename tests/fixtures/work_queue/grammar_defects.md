@@ -37,3 +37,24 @@ status: open
 - **`FX-OWNER-NO-RECOMMEND` — Owner decision with no recommendation row** · BLOCKED 2026-11-12: owner decision — amber or cyan
 - **`FX-RULED-UNDATED` — Ruling with no date first row** · READY 2026-11-28 · RULED owner 2026-11-23: stays deferred
 - **`FX-LEAD-ID-ALONE`** — **Lead whose ID stands alone in its bold row** · READY 2026-11-28
+- [ ] **`FX-CHECKBOX` — Checkbox row** · NEEDS PLAN 2026-10-16: whatever
+- **`fx-lower` — Lowercase ID row** · READY 2026-12-27
+- **`FX-OPEN-LEAD` — Lead that never closes row · READY 2026-12-27
+- **`FX-RUNS-ON-UNINDENTED` — Row running on with no indent** · READY 2026-12-27
+to a second line
+- **`FX-TWO-WAITS` — Two waits segments row** · DEFERRED 2026-12-27: later · waits: v0.1 · waits: mac-sitting
+- **`FX-EMPTY-WAITS` — Empty waits row** · DEFERRED 2026-12-27: later · waits:
+- **`FX-UNKNOWN-WAIT` — Unknown wait row** · DEFERRED 2026-12-27: later · waits: a mac
+- **`FX-WAITS-PROSE` — Wait with prose after it row** · DEFERRED 2026-12-27: later · waits: `FX-READY` (its look)
+- **`FX-ASSIGNEE-NO-SPACE` — Assignee with no space row** · assignee:persona:alice · READY 2026-12-27
+- **`FX-NO-HOST` — REQUIRES naming no host row** · READY 2026-12-27 · REQUIRES
+- **`FX-REPEATED-HOST` — Host named twice row** · READY 2026-12-27 · REQUIRES linux, linux
+- **`FX-CLAIM-NO-MACHINE` — Claim with an account and no machine row** · READY 2026-12-27 · **TAKEN 2026-12-27 lane-a as qa-user in wt-a**
+- **`FX-EMPTY-TASK` — Empty task row** · task: · READY 2026-12-27
+- **`FX-UPPER-TASK` — Uppercase task row** · task: Pills · READY 2026-12-27
+- **`FX-TWO-TASKS` — Two task segments row** · task: a · task: b · READY 2026-12-27
+- **`FX-TASK-IN-GROUP` — Task in a group row** · task: a · group: b · READY 2026-12-27
+- **`FX-RETIRED-VERDICT` — Retired verdict opener row** · READY 2026-12-27 · VERDICT 2026-10-15: keep
+- **`FX-RETIRED-DESIGN` — Retired design opener row** · READY 2026-12-27 · DESIGN: one door
+- **`FX-RETIRED-VERIFY` — Retired verify opener row** · READY 2026-12-27 · VERIFY on the desktop
+- **`FX-LIVE-CHECK-UNDATED-HANDOFF` — Live check whose handoff has no date row** · LIVE CHECK 2026-12-27: read the pill · handoff: context spent

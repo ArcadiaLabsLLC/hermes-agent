@@ -116,6 +116,30 @@ def test_a_held_lock_is_index_locked_and_a_stale_one_is_moved_aside(tmp_path, wo
     assert not two.lock.exists() and list(two.lock.parent.glob("index.lock.stale-*"))
 
 
+def test_an_old_closed_row_stays_in_the_history_and_the_board_reads_whole(tmp_path, workspace):
+    """Closed rows older than a rule for live rows were hidden, and the board said it could not be read whole.
+    Mutation: judge a closed row's segments as a live row's -> ``complete`` is False and ``done`` 0."""
+    repo = _repo(tmp_path, "alpha", "AL-1")
+    archive = repo.clone / "Launcher_Brain/80 — Archive/Queues/q-2026-10.md"
+    archive.parent.mkdir(parents=True)
+    old = "".join(f"- **`{row_id}` — {row_id}{says} · DONE 2026-10-20 here\n" for row_id, says in {
+        "OLD-1": "** · RULED owner 2026-10-01: yes", "OLD-2": "** · OWNER RULING 2026-10-01: yes",
+        "OLD-3": "** · waits: v0.1 · waits: a mac", "OLD-4": ""}.items())
+
+    def listed(text: str) -> tuple:
+        archive.write_text(f"---\ntype: queue-archive\nmonth: 2026-10\n---\n\n{text}", encoding="utf-8", newline="\n")
+        git("add", "-A", cwd=repo.clone)
+        git("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "archive", cwd=repo.clone)
+        git("push", "-q", "origin", "main", cwd=repo.clone)
+        counts = work_listing.list_work(WorkScope("install", workspace), {"history_month": "2026-10"})["counts"]
+        return counts["open"], counts["done"], counts["complete"]
+
+    _slots(workspace, alpha=repo)
+    assert listed(old) == (1, 4, True)
+    # A closed row with no outcome is truly unreadable: still said, never counted.
+    assert listed(old + "- **`OLD-5` — x** · READY 2026-10-01\n") == (1, 4, False)
+
+
 def _synced_slots(monkeypatch) -> list[str]:
     """Every ``Writer.sync`` from here on, by the board's slot (a sync is a worktree add, fetch and reset)."""
 

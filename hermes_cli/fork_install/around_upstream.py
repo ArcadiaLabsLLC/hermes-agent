@@ -1,0 +1,116 @@
+"""What Eternia adds around upstream's own functions, where nothing inside them has to change.
+
+Most of it is for key files that may be kept in the computer's own store (``agent_runtime.secret_files``): a reader is
+handed the kept file, a removal takes the version it replaces along. Without such a store each does what upstream does.
+``shipped_plugins`` puts it in place; a function that upstream renames stops the start instead of losing its row. Only
+a function that is looked up at each call belongs here: one that upstream keeps in a table, or that another of its
+modules imports by name as it loads, is edited in place.
+A process that starts without ``hermes_bootstrap`` has none of this. It has no such store either, and runs no agent.
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+
+def _kept():
+    from agent_runtime.secret_files import secret_files  # at the call: this loads before the app's modules
+
+    return secret_files
+
+
+def _reads_the_kept_file(read):
+    """Its first argument is the path of a key file."""
+
+    def reads(path, *args, **kwargs):
+        return read(_kept().view(path), *args, **kwargs)
+
+    return reads
+
+
+def _reads_the_kept_sign_ins(read):
+    def reads(path, parse):
+        return read(_kept().view(path) if path.name in ("auth.json", "nous_auth.json") else path, parse)
+
+    return reads
+
+
+def _the_homes_pool_names(read):
+    def names(home):
+        if home is None or not _kept().bound():
+            return read(home)
+        pool = _kept().read_json_or_empty(home / "auth.json").get("credential_pool")
+        return {str(name) for name in pool} if isinstance(pool, dict) else set()
+
+    return names
+
+
+def _removes(write):
+    def removing(*args, **kwargs):
+        with _kept().removal():
+            return write(*args, **kwargs)
+
+    return removing
+
+
+def _removes_with_no_row(write):
+    def writing(key, row):
+        with _kept().removal(row is None):
+            return write(key, row)
+
+    return writing
+
+
+def _removes_a_profile(remove):
+    def removing(folder, *args, **kwargs):
+        with _kept().removing(folder):
+            return remove(folder, *args, **kwargs)
+
+    return removing
+
+
+def _saves_where_the_keys_are(save):
+    def saving(key, value, *, env_path: Path | None = None):
+        return save(key, value, env_path=None if _kept().bound() else env_path)
+
+    return saving
+
+
+def _keeps_this_computers_store(skips):
+    """What this computer's store holds stays at a restore, and another computer's does not open here."""
+
+    def skipping(self, parts):
+        return (len(parts) > 1 and parts[0] == "secure-store") or skips(self, parts)
+
+    return skipping
+
+
+def _spares_the_shared_account(skips):
+    """After an account of the agent's own no shared one is spent."""
+
+    def skipping(agent, entry, *args, **kwargs):
+        from agent_runtime.providers import spares_the_shared
+
+        return spares_the_shared(getattr(agent, "provider", ""), entry) or skips(agent, entry, *args, **kwargs)
+
+    return skipping
+
+
+#: Module, function, and what goes around it.
+HELD = (
+    ("hermes_cli.backup_keep_host.policy", "_live", _reads_the_kept_file),
+    ("hermes_cli.backup_keep_host.policy", "KeepHostImport.skips", _keeps_this_computers_store),
+    ("hermes_cli.profile_provision", "_pool_providers_with_rows", _reads_the_kept_file),
+    ("hermes_cli.install_state", "_read_mapping", _reads_the_kept_sign_ins),
+    ("gateway.platform_activation", "_credential_pool_names", _the_homes_pool_names),
+    ("gateway.pairing", "_read_pending_strict", _reads_the_kept_file),
+    ("hermes_cli.auth", "clear_provider_auth", _removes),
+    ("hermes_cli.web_routers.oauth", "_clear_anthropic_auth", _removes),
+    ("agent.credential_pool_admin", "CredentialPoolAdminMixin.remove_index", _removes),
+    ("hermes_cli.credential_lifecycle", "_prune_env_pool_entries", _removes),
+    ("hermes_cli.plugin_oauth", "forget_plugin_grants", _removes),
+    ("hermes_cli.plugin_oauth", "_write_grant", _removes_with_no_row),
+    ("hermes_cli.profiles", "_rmtree_with_retry", _removes_a_profile),
+    ("tools.connectors.mcp_ops", "save_env_value", _saves_where_the_keys_are),
+    ("agent.chat_completion_helpers", "_should_skip_fallback_candidate", _spares_the_shared_account),
+)

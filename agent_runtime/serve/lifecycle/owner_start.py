@@ -22,12 +22,6 @@ __all__ = ["quicken_owner_start", "shorten_the_gateways_start"]
 
 def quicken_owner_start() -> None:
     """Called at each profile's registration; each half takes hold once a process."""
-    from hermes_cli import plugins_manifest
-
-    # Upstream parses all its manifests a second time for their version alone, again for each profile. Kept by the
-    # text, so a changed file is read anew.
-    if not hasattr(plugins_manifest.declared_version, "cache_info"):
-        plugins_manifest.declared_version = functools.lru_cache(maxsize=256)(plugins_manifest.declared_version)
     when_whole("agent.bedrock_adapter", "amazon-metadata", _ask_amazon_only_where_it_answers)
     when_whole("persistence.sqlite._state.dbfile", "one-look-at-a-time", _look_for_lost_logs_in_turn)
 

@@ -70,7 +70,7 @@ or registry entry names something real).
 | gate | kind | guarantees |
 | --- | --- | --- |
 | `scripts/doc_cite_adjacency.py` | claims | a canon cite lands on the thing the sentence names (run with `--exclude archive --exclude planned`) |
-| `tests/tooling/test_work_queue_row_grammar.py` | claims | every `type: queue` row under `Harness_Brain/` is in the launcher's row grammar (ID, one line, exactly one status, valid BLOCKED reason) so the Mission Control board can read it |
+| `tests/tooling/test_work_queue_row_grammar.py` | claims | every `type: queue` row under `Harness_Brain/` is one the Tasks board can read and edit, by the board's own judge, and that judge answers the shared example rows (`tests/fixtures/work_queue/`) as their files say |
 | `scripts/work_row.py` ↔ `tests/tooling/test_work_row_script.py` | runtime | a row change commits only its own file and pushes; a lost race is retried on the fetched tip, a lost claim is refused (`already_taken`), and `close --done <sha>` refuses a commit that is not on the target branch |
 | `Harness_Brain/.gitattributes` ↔ `tests/tooling/test_queue_archive_union_merge.py` | runtime | the closed-row archive month files merge with git's union driver, so two branches that each closed a row merge and rebase without a conflict on the file's last line; the live queues keep the default merge |
 

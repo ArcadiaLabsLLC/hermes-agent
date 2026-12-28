@@ -32,7 +32,7 @@ from agent_runtime.work.boards.work_store.checked_out import advance
 from agent_runtime.work.boards.work_store.close_step import brain_of_folder, brain_siblings, close_and_step
 from agent_runtime.work.boards.work_store.commit_times import NoteCommitTimes
 from agent_runtime.work.boards.work_store.brain_skeleton import IDENTITY_PAIRS
-from agent_runtime.work.boards.work_store.grammar import Claim, Op, Row, RowRef, claim_mark, apply as apply_line, find, is_queue, local_day, parse_note, row_defects
+from agent_runtime.work.boards.work_store.grammar import Claim, Op, Row, RowRef, claim_mark, apply as apply_line, is_queue, local_day, parse_note, row_defects
 from agent_runtime.work.boards.work_store.models import OPERATOR
 from agent_runtime.work.boards.work_store.queue_notes import is_note_file
 from agent_runtime.work.boards.work_store.reasons import Reason, WorkRefused
@@ -165,16 +165,25 @@ def _holder_or_operator(op: RowOp, row: Row) -> None:
         raise WorkRefused(Reason.NOT_CLAIMANT, row.taken.who)
 
 
-def _claimable(op: RowOp, row: Row | None) -> None:
+def _sound(op: RowOp, row: Row | None) -> Row:
+    """The row an op edits: there, and readable. Its neighbours are not asked: every edit replaces whole lines of its
+    own, so one unreadable line never stops the rest of the note."""
+
     if row is None:
         raise WorkRefused(Reason.ROW_GONE, op.ref.id)
+    if row.defects:
+        raise WorkRefused(Reason.GRAMMAR_INVALID, f"{row.ref.note}:{row.line_no}: {row.defects[0]}")
+    return row
+
+
+def _claimable(op: RowOp, row: Row | None) -> None:
+    row = _sound(op, row)
     if row.taken is not None:
         raise WorkRefused(Reason.ALREADY_TAKEN, row.taken.who)
 
 
 def _held(op: RowOp, row: Row | None) -> None:
-    if row is None:
-        raise WorkRefused(Reason.ROW_GONE, op.ref.id)
+    row = _sound(op, row)
     if row.taken is None:
         raise WorkRefused(Reason.NOT_CLAIMANT, "the row is not taken")
     _holder_or_operator(op, row)
@@ -183,8 +192,7 @@ def _held(op: RowOp, row: Row | None) -> None:
 def _present(op: RowOp, row: Row | None) -> None:
     """SET_STATUS / DELETE / ASSIGN / SET_SKILLS: the row exists; a taken row answers only its holder or the operator."""
 
-    if row is None:
-        raise WorkRefused(Reason.ROW_GONE, op.ref.id)
+    row = _sound(op, row)
     _holder_or_operator(op, row)
     if "expected_raw" in op.payload:
         if row.raw != op.payload["expected_raw"]:
@@ -270,11 +278,7 @@ class Writer(WorktreeKeeper, NoteCommitTimes):
         text = path.read_bytes().decode("utf-8")
         if not is_queue(text):
             raise WorkRefused(Reason.NOTE_MISSING, ref.note)
-        rows = parse_note(text, slot=ref.slot, note=ref.note)
-        bad = next((row for row in rows if row.defects), None)
-        if bad is not None:
-            raise WorkRefused(Reason.GRAMMAR_INVALID, f"{ref.note}:{bad.line_no}: {bad.defects[0]}")
-        return path, text, rows
+        return path, text, parse_note(text, slot=ref.slot, note=ref.note)
 
     def _write_files(self, files: Mapping[str, str]) -> list[str]:
         written = []
@@ -321,9 +325,12 @@ class Writer(WorktreeKeeper, NoteCommitTimes):
             {i for i in new_ids if new_ids.count(i) > 1})
         if clash:
             raise WorkRefused(Reason.ID_EXISTS, ",".join(sorted(clash)))
+        updated = text + ("" if text.endswith("\n") or not text else "\n") + "".join(line + "\n" for line in lines)
+        if not set(new_ids) <= {row.ref.id for row in parse_note(updated, slot=op.ref.slot, note=op.ref.note)}:
+            raise WorkRefused(Reason.GRAMMAR_INVALID, f"{op.ref.note}: a code fence is never closed, so a row added at "
+                                                      "the end would not be read")
         written = self._write_files(files) + self._append_files(appends)
-        body = "".join(line + "\n" for line in lines)
-        write_text_atomic(path, text + ("" if text.endswith("\n") or not text else "\n") + body)
+        write_text_atomic(path, updated)
         return [op.ref.note, *written]
 
     def _bulk_delete(self, op: RowOp) -> list[str]:
@@ -332,7 +339,8 @@ class Writer(WorktreeKeeper, NoteCommitTimes):
         path, text, rows = self._note_rows(op.ref)
         ids = [str(i) for i in op.payload["ids"]]
         for row_id in ids:
-            _present(replace(op, ref=replace(op.ref, id=row_id)), find(rows, row_id))
+            _present(replace(op, ref=replace(op.ref, id=row_id)),
+                     RowTargets(rows).resolve(op.ref.slot, row_id, note=op.ref.note))
         drop = {row.line_no - 1 for row in rows if row.ref.id in ids}
         kept = [line for i, line in enumerate(text.split("\n")) if i not in drop]
         write_text_atomic(path, "\n".join(kept))

@@ -1,0 +1,38 @@
+"""What stands around upstream's functions is met by every caller: no table or import holds the bare one."""
+
+from __future__ import annotations
+
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[3]
+_CHILD = """
+import gc, importlib, sys, types
+from hermes_cli.fork_install.around_upstream import HELD
+from agent_runtime.vocabulary import function_in
+
+for name in (*{row[0] for row in HELD}, "agent.credential_pool", "agent.credential_sources",
+             "hermes_cli.backup", "hermes_cli.left_core_migration", "hermes_cli.setup"):
+    importlib.import_module(name)
+import hermes_bootstrap  # last: what a module took by name as it loaded is the bare function
+for module, qualname, _around in HELD:
+    held = function_in(importlib.import_module(module), qualname)[2]
+    bare = held.__wrapped__
+    for holder in gc.get_referrers(bare):
+        if holder is held.__dict__ or holder is globals() or isinstance(holder, (types.CellType, types.FrameType)):
+            continue
+        # A function that comes from another module is held under this module's name alone.
+        if isinstance(holder, dict) and "__spec__" in holder and bare.__module__ != module:
+            continue
+        sys.exit(f"{module} {qualname} is held bare by {type(holder).__name__} {holder!r}"[:300])
+"""
+
+
+def test_nobody_holds_the_bare_function(tmp_path):
+    # MUTATION: put a function there that upstream keeps in a table, ("agent.credential_sources", "_remove_auth_store_oauth"),
+    # and its two steps are named; ("hermes_cli.config", "remove_env_value"), and hermes_cli.setup is.
+    said = subprocess.run([sys.executable, "-c", _CHILD], cwd=ROOT, capture_output=True, text=True, timeout=30, check=False, env={
+        **os.environ, "PYTHONPATH": str(ROOT), "HERMES_HOME": str(tmp_path), "HOME": str(tmp_path)})
+    assert said.returncode == 0, said.stderr[-2000:]
