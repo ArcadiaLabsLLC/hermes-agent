@@ -1138,7 +1138,9 @@ is its account's own: another account's call answers `unknown_instance`.
   again).
 - `switch {on, keep_answering}` is one switch for all bots of the account. While it is on they answer as long as Eternia
   is open; with `keep_answering` also after Eternia is closed.
-- `bot.add` makes the agent's bot. `bot.remove` takes it away and clears its token.
+- `bot.add` makes the agent's bot and, beside the named copy, a copy of the agent for the bot alone, from the agent's
+  profile: the answer's `persona_instance_id`, whose chats the app's are. `bot.remove` takes the bot away and clears its
+  token; the copy and its chats stay, and the bot added again gets it back.
 - `person.allow {user_id, name, owner}` and `person.revoke` say who may write to it, by the app's own id, in a direct
   message only. It counts from the next message on. That list is changed only here, never from the app.
 - `token.set {token}` and `token.clear` write the agent profile's own `.env`. They and `bot.remove` work on this computer

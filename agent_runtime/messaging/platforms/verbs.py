@@ -6,12 +6,15 @@ that profile's keys, written and read by Hermes' own hand, and never leaves: eve
 
 from __future__ import annotations
 
+import hashlib
 import re
+import uuid
 from collections.abc import Callable, Mapping
 from pathlib import Path
 from typing import Any
 
 from agent_runtime.messaging.platforms import bots
+from agent_runtime.messaging.platforms.chats import LABELS
 from agent_runtime.messaging.platforms.models import MessagingRefused, Platform, Reason, platform_of
 from agent_runtime.observability import emit
 from agent_runtime.vocabulary import TIER_CONSOLE
@@ -118,14 +121,44 @@ def _refuse_anothers(home: Path, platform: Platform, params: Mapping[str, Any]) 
 
 
 def _add(params: Mapping[str, Any]) -> dict[str, Any]:
-    """The agent's bot on the app, made when there is none."""
-    instance = _agent(params)[0]
+    """The agent's bot on the app, made when there is none, with a copy of the agent for itself: its chats are that
+    copy's, so what a person does with the one they named (its model, its chats, removing it) is not the bot's."""
+    platform = platform_of(params.get("platform"))
+    instance, home = _agent(params)
+    _refuse_anothers(home, platform, params)
+    own = _own_copy(instance, platform, params["client_scope"])
 
     def change(bot: dict[str, Any]) -> None:
-        bot.setdefault("persona_instance_id", instance)
+        bot["persona_instance_id"] = own
         bot.setdefault("client_scope", params["client_scope"])
 
     return _change(params, change, make=True)
+
+
+def _own_copy(named: str, platform: Platform, account: str | None) -> str:
+    """The copy of ``named``'s agent this bot answers as, placed beside it from the agent's profile. A bot that was
+    removed and is added again gets the same one back, unless that was removed too."""
+    from agent_runtime.agent_lifecycle import place_agent_seat
+    from agent_runtime.agents import PersonaInstanceStore, persona_instance_path
+    from agent_runtime.workspaces import DEFAULT_WORKSPACE_ID
+
+    copy = PersonaInstanceStore().get(named)
+    agent, workspace = copy.persona_id, copy.workspace_id or DEFAULT_WORKSPACE_ID
+    key = hashlib.sha256(f"{account}|{agent}|{workspace}|{platform.value}".encode()).hexdigest()[:32]
+    # MUTATION: leave the second key out and test_a_bot_has_an_instance_of_its_agent_for_itself's removed copy is named.
+    for again in ("", f"-{uuid.uuid4().hex}"):
+        placed = place_agent_seat({
+            "persona_id": agent, "workspace_id": workspace, "idempotency_key": f"bot-{key}{again}", "without_chat": True,
+            "display_name": f"{_name_of(agent)} · {LABELS[platform]}", **({"client_scope": account} if account else {})})
+        if placed.result is not None and persona_instance_path(placed.result["persona_instance_id"]).exists():
+            return placed.result["persona_instance_id"]
+    raise MessagingRefused(Reason.UNKNOWN_INSTANCE, "persona_instance_id")
+
+
+def _name_of(agent: str) -> str:
+    from agent_runtime.agents import AgentStore
+
+    return AgentStore().get(agent).display_name
 
 
 def _switch(params: Mapping[str, Any]) -> dict[str, Any]:

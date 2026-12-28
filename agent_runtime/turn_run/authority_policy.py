@@ -306,6 +306,7 @@ def _policy(turn_runner, run, record, lent, seen, held):
     from gateway.session_authorities import active_authority
     from gateway.session_persistence import authority_persistence
     from gateway.session_policy import active_policy
+    from hermes_cli.runtime_provider import frozen_runtime_config
     from hermes_constants import get_hermes_home
 
     ctx = turn_runner._ctx
@@ -323,7 +324,12 @@ def _policy(turn_runner, run, record, lent, seen, held):
         chat = chats.chat_in(store, ctx.session_id)
     thinking = None
     if active_policy() is None:  # once the chat is its agent's; what a stored policy resolves to has it already
-        ctx.user_config, thinking = unstored_chat_config(ctx.user_config or {}, store, ctx.session_id)
+        profiles = ctx.user_config or {}
+        ctx.user_config, thinking = unstored_chat_config(profiles, store, ctx.session_id)
+        if ctx.user_config.get("model") != profiles.get("model"):
+            # Upstream takes the model from here and its provider from the profile's file.
+            # MUTATION: leave it out and test_an_agents_own_provider_answers_in_a_messaging_app asks the profile's.
+            held.enter_context(frozen_runtime_config(ctx.user_config))
     root = str(chat.root["id"]) if chat is not None else ctx.session_id
     agents: list = []
     given, folder_is_chosen = TurnGiven(), (
