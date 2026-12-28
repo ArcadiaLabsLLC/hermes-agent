@@ -118,18 +118,25 @@ def waiting_files(realm: Realm) -> WaitingFiles:
     return WaitingFiles(files, resolved.artifacts)
 
 
-def changed_rows(waiting: WaitingFiles) -> list[dict[str, Any]]:
-    """One row per file, by path. A file that holds several drifted agents names each in ``item_keys``."""
+def changed_rows(realm: Realm, waiting: WaitingFiles) -> list[dict[str, Any]]:
+    """One row per file, by path. A file that holds several drifted agents names each in ``item_keys``, with its name at the
+    same place in ``item_names``. A row carries its ``diff`` while the answer has room (:data:`_MOST_TEXT` in all), so a
+    screen opens a file with no second call; past that the file is asked for by its path."""
 
-    names = names_told([list(file.named_by) for file in waiting.files.values()])
-    rows = []
+    keys = [list(file.named_by) + [_item_of(key) for key in file.item_keys] for file in waiting.files.values()]
+    names, room, rows = names_told(keys), _MOST_TEXT, []
     for file in waiting.files.values():
         diff = readable_diff(file.path, file.old, file.new)
         added, deleted = _line_counts(diff.text) if diff.body == "text" else (None, None)
-        rows.append({"path": file.path, "family": str(file.family), "item_key": next(iter(file.item_keys), None),
-                     "item_keys": list(file.item_keys), "name": _name(file, names),
-                     "change": _CHANGE_WORDS.get(diff.change, "changed"), "added": added, "deleted": deleted,
-                     "kept_here": _kept_here(file)})
+        row = {"path": file.path, "family": str(file.family), "item_key": next(iter(file.item_keys), None),
+               "item_keys": list(file.item_keys), "item_names": [names.get(_item_of(key)) for key in file.item_keys],
+               "name": _name(file, names), "change": _CHANGE_WORDS.get(diff.change, "changed"),
+               "added": added, "deleted": deleted, "kept_here": _kept_here(file)}
+        if len(diff.text) <= room:
+            told = _told(realm, file, diff)
+            room -= len(told["text"])
+            row["diff"] = told
+        rows.append(row)
     return rows
 
 
@@ -137,14 +144,21 @@ def changed_file(realm: Realm, file: WaitingFile) -> dict[str, Any]:
     """One file's unified diff from the team's copy to what the publish would write."""
 
     diff = readable_diff(file.path, file.old, file.new)
-    row = {"path": file.path, "change": _CHANGE_WORDS.get(diff.change, "changed"), "text": "", "truncated": False}
+    return {"path": file.path, "change": _CHANGE_WORDS.get(diff.change, "changed")} | _told(realm, file, diff)
+
+
+def _told(realm: Realm, file: WaitingFile, diff: Any) -> dict[str, Any]:
     # MUTATION: skip this and test_only_a_listed_file_is_shown_and_never_one_with_a_key reddens.
     if _held_back(realm, file):
-        return row | {"body": "withheld"}
+        return {"body": "withheld", "text": "", "truncated": False}
     text = diff.text
     if len(text) > _MOST_TEXT:
         text = text[:text.rfind("\n", 0, _MOST_TEXT) + 1]
-    return row | {"body": _BODY_WORDS.get(diff.body, diff.body), "text": text, "truncated": len(text) < len(diff.text)}
+    return {"body": _BODY_WORDS.get(diff.body, diff.body), "text": text, "truncated": len(text) < len(diff.text)}
+
+
+def _item_of(key: str) -> str:
+    return key.split(":", 2)[2]
 
 
 class _TeamCopy:
@@ -223,7 +237,7 @@ def _named_by(rel: str, family: SyncFamily, items: Iterable[str], persona_id: st
         return (rel.split("/")[2].removesuffix(".json"),)
     if family == SyncFamily.SKILL:
         return ()
-    return tuple(item.split(":", 2)[2] for item in items) or ((persona_id,) if persona_id else ())
+    return tuple(_item_of(item) for item in items) or ((persona_id,) if persona_id else ())
 
 
 def _name(file: WaitingFile, names: Mapping[str, str]) -> str | None:

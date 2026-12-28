@@ -63,7 +63,7 @@ def _changes(scope, p):
     waiting = waiting_files(realm)
     if path is None:
         return {"realm_id": realm.id, "revision": sync_revision(realm, scope.key, waiting.artifacts),
-                "changes": changed_rows(waiting)}
+                "changes": changed_rows(realm, waiting)}
     # MUTATION: diff any file of the clone and test_only_a_listed_file_is_shown_and_never_one_with_a_key reddens.
     if not isinstance(path, str) or path not in waiting.files:
         invalid("path")

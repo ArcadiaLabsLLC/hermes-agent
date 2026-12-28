@@ -101,7 +101,10 @@ def test_each_waiting_file_is_listed_and_diffed_as_the_publish_would_send_it(sha
     [memory] = [row for path, row in rows.items() if path.endswith("/MEMORY.md")]
     assert (memory["family"], memory["change"], memory["name"]) == ("profile_file", "changed", "Dev")
 
+    assert settings["item_names"] == ["Dev"]
     diff = _ask(realm, path=level)["result"]
+    # The list carries each diff, the same one the path is answered with.
+    assert rows[level]["diff"] == {key: diff[key] for key in ("body", "text", "truncated")}
     assert (diff["body"], diff["change"], diff["truncated"]) == ("text", "changed", False)
     assert '-  "b": 1,' in diff["text"] and '+  "b": 2,' in diff["text"] and '   "a": "kept",' in diff["text"]
     assert "+v2" in _ask(realm, path="skills/review/SKILL.md")["result"]["text"]
@@ -149,6 +152,7 @@ def test_only_a_listed_file_is_shown_and_never_one_with_a_key(shared):
         assert call("sync.changes", **p, path=path)["error"]["data"]["reason"] == "invalid_request", path
     answer = call("sync.changes", **p, path="skills/review/SKILL.md")["result"]
     assert (answer["body"], answer["text"]) == ("withheld", "")
+    assert _rows(realm)["skills/review/SKILL.md"]["diff"] == {"body": "withheld", "text": "", "truncated": False}
 
 
 def test_what_a_failed_push_left_behind_still_waits(shared, monkeypatch):
