@@ -54,6 +54,9 @@ engines        (none)                                          a process of this
                                                                or uses it after all; or another process
                                                                of the chats has its own and can be asked;
                                                                ``runtime.engines.in_use``
+boards         ``workspace_id``, ``change``                    a task board's sync brought ``rows``, its
+                                                               commit ``times`` are known, or what of it is
+                                                               ``unsent`` moved; ``runtime.work.list``
 =============  ==============================================  =======================================
 
 A call's change is published here by the peer calls themselves (``peer_calls.pair_call.changes``), and a
@@ -126,6 +129,7 @@ class ListKind(StrEnum):
     CALLS = "calls"
     BUILD = "build"
     ENGINES = "engines"
+    BOARDS = "boards"
 
 
 #: A store event's type prefix -> the list it moves.
@@ -153,6 +157,8 @@ def _list_move(event: Any) -> tuple[ListKind, dict[str, Any]] | None:
                                   if key in event.payload}
     if event.type == ENGINES_CHANGED:
         return ListKind.ENGINES, {}
+    if event.type == "work_board.changed":
+        return ListKind.BOARDS, dict(event.payload)
     if event.type == "persona.updated":
         return ListKind.AGENTS, {"persona_id": event.payload["persona_id"]}
     kind = next((kind for prefix, kind in _EVENT_KINDS.items() if event.type.startswith(prefix)), None)

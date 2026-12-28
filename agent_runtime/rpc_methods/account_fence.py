@@ -558,6 +558,18 @@ def _hears_agent(check, facts: dict):
     return unasked or Access.DENIED
 
 
+def _hears_board(check, facts: dict):
+    """A task board's notice is heard where the board is read (:func:`workspace_reader`)."""
+
+    from agent_runtime.work import PERSONAL_BOARD_ID
+    from agent_runtime.workspace_access import Access
+
+    if facts.get("workspace_id") == PERSONAL_BOARD_ID:
+        # MUTATION: return ALLOWED here and test_a_stranger_hears_no_notice_of_another_accounts_workspace hears the personal board.
+        return Access.ALLOWED if check.reader.operator or check.reader.own else Access.DENIED
+    return check.placed(facts.get("workspace_id"))
+
+
 def _hears_calls(check, facts: dict):
     """A call notice is heard where ``runtime.gateway.call.calls`` is read: this computer's operator alone
     (``LOCAL_CONSOLE_METHODS``), never a paired device's account."""
@@ -575,4 +587,4 @@ def _notice_rules() -> dict:
     from agent_runtime.serve import ListKind
 
     return {ListKind.WORKSPACES: _hears_workspace, ListKind.REALMS: _hears_realm, ListKind.AGENTS: _hears_agent,
-            ListKind.CALLS: _hears_calls}
+            ListKind.CALLS: _hears_calls, ListKind.BOARDS: _hears_board}

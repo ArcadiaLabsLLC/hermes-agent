@@ -646,6 +646,7 @@ The read calls behind each screen ask the owning feature (`rpc_methods/agent_rea
 | `chats` | `persona_instance_id`, `session_id`, `change` | created, deleted, archived, unarchived, renamed, titled, moved, `standing_rule_changed`, `turn_started`, `turn_ended`, `asked`, `answered`, `approvals_changed`, `permission_changed`, `model_changed` |
 | `calls` | | [a call](#the-call-one-connection-between-two-devices) came or went; operator only |
 | `build` | | this install's own build moved |
+| `boards` | `workspace_id`, `change` | a task board's sync brought `rows`, its commit `times` are known, or what of it is `unsent` moved. Hermes fetches only when a board is read: nothing here runs on a timer |
 
 A saved chart is told on the same subscription as its own notification, `flow_graph.changed {graph_id,
 owner_instance_id, revision}`. The follower reads the event log at least every half second

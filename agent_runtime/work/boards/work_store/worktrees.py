@@ -27,7 +27,7 @@ from pathlib import Path, PurePosixPath
 from agent_runtime.install_roots import roots
 from agent_runtime.work.locations import work_worktrees_dir, work_worktree_dir
 from agent_runtime.observability import receipts
-from agent_runtime.vocabulary import ORIGIN_PUSH_URL
+from agent_runtime.vocabulary import ORIGIN_PUSH_URL, register_process_state
 from agent_runtime.work.boards.work_store.reasons import Reason, WorkRefused
 
 __layer__ = "stores"
@@ -55,6 +55,10 @@ NO_PROMPT = {"GIT_TERMINAL_PROMPT": "0", "GCM_INTERACTIVE": "never", "GIT_ASKPAS
 
 #: The worktrees this thread already holds the writer admission of (reentrancy across Writer instances).
 _ADMITTED = threading.local()
+
+#: ``worktree -> the commit this process last left it at``: past it, a sync brought something.
+_LEFT_AT: dict[str, str] = {}
+register_process_state(__name__, _LEFT_AT.clear, holds=("_LEFT_AT",))
 
 
 def _tail(text: str | None) -> str:
@@ -456,7 +460,26 @@ class WorktreeKeeper:
             self._ensure_worktree(clone)
             self._fetch(clone, stale_ok=stale_ok)
             self._reset()
+            if (was := self._left_at(self._tip_sha or "")) and self._git(
+                    ["diff", "--quiet", was, "HEAD", "--", self.brain_root], repo=self.worktree).returncode:
+                self.tell("rows")
             return self.worktree
+
+    def _left_at(self, commit: str) -> str | None:
+        """Note where this process leaves the worktree; the commit it left it at before, when that is another."""
+
+        was, _LEFT_AT[str(self.worktree)] = _LEFT_AT.get(str(self.worktree)), commit
+        return was if was != commit else None
+
+    def tell(self, change: str) -> None:
+        """``runtime.lists.changed {kind: boards}``: whoever has the board open reads it again. The event log carries it, so
+        the serve tells of an edit made in the chats' process too. Only a board has a ``to_write``; a chats folder has none."""
+
+        from agent_runtime.store import EventLog, emit_store_event
+
+        if self._to_write is not None:
+            emit_store_event(EventLog(), "work_board.changed",
+                             {"workspace_id": self.board.workspace_id, "change": change}, domain="store")
 
 
 def git_shipped():

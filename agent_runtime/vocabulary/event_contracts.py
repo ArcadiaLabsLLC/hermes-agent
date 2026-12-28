@@ -200,6 +200,8 @@ _EVENT_CONTRACTS: dict[str, EventContract] = {
     # Last used (a chat's turn ended in it, or its board moved) in another minute than before.
     "agent.terminal_change": EventContract("agent.terminal_change", "An agent ran a harness command that changes something, from its terminal", ("actor", "command"), ()),
     "workspace.used": EventContract("workspace.used", "Workspace last used", ("workspace_id",), ()),
+    # A task board of the workspace has news: ``change`` is ``rows``, ``times`` or ``unsent``.
+    "work_board.changed": EventContract("work_board.changed", "Task board changed", ("workspace_id", "change"), ()),
     "workspace.archived": EventContract("workspace.archived", "Workspace archived", ("workspace_id",), ("name",)),
     # Hard delete (archive stays the reversible path). ``reason`` is
     # "operator_delete" or "realm_sync_tombstone" — the resurrection-guard

@@ -88,6 +88,7 @@ class NoteCommitTimes:
                 if missing := notes - self._known().get(head, {}).keys():
                     self._keep(head, self._read_times(head, missing))
                     then()
+                    self.tell("times")
             except Exception:
                 logger.warning("commit times of %s were not read", key, exc_info=True)
 

@@ -442,6 +442,7 @@ class Writer(WorktreeKeeper, NoteCommitTimes):
         commit, at = self._must(["log", "-1", "--format=%H %ct"], Reason.COMMIT_FAILED, repo=self.worktree).split()
         self._keep_own(self._tip_sha or "", commit, int(at), changed)
         self._read_tip = commit
+        self._left_at(commit)
         return commit
 
     # ── an edit sent behind its answer ───────────────────────────────────
@@ -528,6 +529,7 @@ class Writer(WorktreeKeeper, NoteCommitTimes):
     def dismiss(self, kept: str) -> None:
         if kept in {item["id"] for item in self.attention()}:
             self._git(["update-ref", "-d", f"{self._aside}/{kept}"], repo=self.worktree)
+            self.tell("unsent")
 
     def unsent(self) -> dict[str, Any]:
         """What this board still has to send, and what waits for the person."""
@@ -572,19 +574,25 @@ class Writer(WorktreeKeeper, NoteCommitTimes):
                 if failed is None:
                     if sent is None and not job.wake.is_set():
                         _SENDING.pop(key, None)
-                        return
+                        break
                     wait = SEND_AGAIN_SECONDS[0]
                     continue
                 if job.wake.is_set():
                     continue
+                news = job.state == "sending"
                 job.alive = failed.reason in _TRANSIENT and not _NOT_TRANSIENT.search(failed.detail)
-                if job.state == "sending":
+                if news:
                     logger.warning("edits of %s wait to be pushed: %s", key[0], failed.detail or failed.reason.value)
                 job.state, job.reason = "waiting" if job.alive else "failed", failed.reason.value
-                if not job.alive:
-                    return
+            if not job.alive:
+                break
+            if news:  # said once, not at every try
+                self.tell("unsent")
             job.wake.wait(wait)
             wait = min(wait * 2, SEND_AGAIN_SECONDS[1])
+        else:
+            return
+        self.tell("unsent")
 
     def _send(self) -> str | None:
         """One try: the commit pushed (or refused because the branch moved, and tried again), None with none waiting. The
@@ -738,6 +746,7 @@ class Writer(WorktreeKeeper, NoteCommitTimes):
             if later:
                 # MUTATION: push here and test_an_edit_is_answered_before_its_push waits for the remote.
                 self.send_soon(again=True)
+                self.tell("unsent")
                 return self._receipt(op, commit, replays=replays, pushed=False, replayed=False)
             try:
                 if self._push(commit):

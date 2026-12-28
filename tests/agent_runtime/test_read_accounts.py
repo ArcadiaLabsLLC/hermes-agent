@@ -389,12 +389,16 @@ def test_a_stranger_hears_no_notice_of_another_accounts_workspace(world):
         publish_list_change(ListKind.WORKSPACES, {"workspace_id": WORKSPACE, "change": "workspace.updated"})
         # An agent placed in no workspace is every paired account's, so every one hears it.
         publish_list_change(ListKind.AGENTS, {"persona_instance_id": world["loose"], "workspace_ids": []})
+        # A task board's news goes where the board is read: the personal one is this computer's account's alone.
+        for workspace_id in (TEAM, "personal"):
+            publish_list_change(ListKind.BOARDS, {"workspace_id": workspace_id, "change": "rows"})
         all_told()
     finally:
         for account in heard:
             call(account, "runtime.lists.subscribe", watch=False)
     kinds = lambda account: [(f["params"]["kind"], f["params"].get("workspace_id")) for f in heard[account]]
-    assert kinds(MEMBER) == [("workspaces", TEAM), ("agents", None), ("workspaces", WORKSPACE), ("agents", None)]
+    assert kinds(MEMBER) == [("workspaces", TEAM), ("agents", None), ("workspaces", WORKSPACE), ("agents", None),
+                             ("boards", TEAM)]
     assert kinds(STRANGER) == [("workspaces", WORKSPACE), ("agents", None)]
 
 

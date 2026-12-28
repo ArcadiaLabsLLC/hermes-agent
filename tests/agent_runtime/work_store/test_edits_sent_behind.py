@@ -20,7 +20,7 @@ from agent_runtime.work.boards import listing, service, store
 from agent_runtime.work.boards.work_store import writer as writer_module
 from tests.waiting import wait_until
 
-from work_store_support import bind_here, declare_slots, slot_decl
+from work_store_support import bind_here, declare_slots, list_with_times, slot_decl
 
 NOTE = "Harness_Brain/20 — Active Initiatives/q.md"
 ROWS = [f"- **`RT-{name}` — the {name} task** · READY 2026-12-01\n" for name in "ABC"]
@@ -221,3 +221,28 @@ def test_a_refused_sign_in_is_said_at_once_and_waits_for_the_person(desk):
     desk.answers.clear()
     assert service._WRITES["unsent.retry"](desk.scope, {"board": "hermes"}, "operator")["unsent"]["state"] == "sending"
     assert LATER in desk.sent()
+
+
+def test_an_open_board_hears_a_teammates_rows_its_times_and_what_is_unsent(desk):
+    """``runtime.lists.changed {kind: boards}``, read off the event log as the serve's follower reads it.
+    MUTATION: drop any one ``tell`` -> its word is not heard, red; tell of every sync -> a quiet board is told, red."""
+    from agent_runtime.serve.socket.list_changes import _list_move
+    from agent_runtime.store import EventLog
+
+    def heard() -> list[str]:
+        moves = [_list_move(event) for _, event in EventLog().iter_from_offset(0)]
+        told = [facts for kind, facts in filter(None, moves) if kind == "boards"]
+        assert {facts["workspace_id"] for facts in told} <= {desk.scope.workspace_id}
+        return [facts["change"] for facts in told]
+
+    list_with_times(lambda: listing.list_work(desk.scope, {}))
+    wait_until(lambda: heard() == ["times"], timeout=20)
+    desk.board()
+    assert heard() == ["times"]
+    desk.mates(ROWS[1], ROWS[1].replace("READY", "DEFERRED"))
+    assert "rows" not in heard()  # nobody looked: nothing is fetched
+    desk.board()
+    wait_until(lambda: sorted(heard()) == ["rows", "times", "times"], timeout=20)
+    desk.status("A", "r1")
+    desk.sent()
+    wait_until(lambda: heard().count("unsent") == 2, timeout=20)  # saved here, then sent
