@@ -6,6 +6,7 @@ import only the names in ``__all__``; the modules here import one another, never
 
 - ``contract``: parses the ``launcher_beat`` op and the Quit left in a file.
 - ``policy``: the pure transition table (Quit vs crash vs hang, the owed return, the restart budget).
+- ``presence``: whether Eternia is open, for whoever acts only while it is.
 - ``relaunch``: the process I/O: identity, the one-pid kill, the detached spawn.
 - ``watchdog``: wires the policy to the parent watch and the beat clock.
 - ``game_watch``: watches a handed-over game, resumed after a harness restart.
@@ -26,6 +27,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "ack": "agent_runtime.launcher_supervision.play_sessions",
     "BeatRefused": "agent_runtime.launcher_supervision.contract",
     "game_watch": "agent_runtime.launcher_supervision.game_watch",
+    "eternia_is_open": "agent_runtime.launcher_supervision.presence",
     "GameRecord": "agent_runtime.launcher_supervision.game_watch",
     "GameWatcher": "agent_runtime.launcher_supervision.game_watch",
     "launcher_quit_note_path": "agent_runtime.launcher_supervision.locations",

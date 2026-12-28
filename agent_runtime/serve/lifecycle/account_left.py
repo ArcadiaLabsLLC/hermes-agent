@@ -10,7 +10,7 @@ import os
 
 from agent_runtime.agents import account_signed_out
 from agent_runtime.install_roots import NamespaceRefused, launcher_spawned, namespace_stamp, reachable_outside
-from agent_runtime.serve.lifecycle.owner_start import eternia_is_open
+from agent_runtime.launcher_supervision import eternia_is_open
 
 __layer__ = "lanes"
 __all__ = ["ACCOUNT_LEFT", "account_left_refusal"]
