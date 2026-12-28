@@ -67,6 +67,7 @@ _making: ContextVar[bool] = ContextVar("eternia_bot_making", default=False)
 _gateway: list[Any] = [None]
 #: ``profile.app`` -> the adapter of its latest attempt. Asked for what stopped it, so a new attempt starts with no reason.
 _latest: dict[str, Any] = {}
+_eternia_open: list[Callable[[], bool] | None] = [None]
 
 
 def put_the_guard_on(eternia_open: Callable[[], bool]) -> None:
@@ -79,6 +80,7 @@ def put_the_guard_on(eternia_open: Callable[[], bool]) -> None:
         from gateway.run import GatewayRunner
 
         _put_on(GatewayRunner, eternia_open)
+        _eternia_open[0] = eternia_open
         _problem[0] = None
     except Exception as exc:
         _problem[0] = f"{type(exc).__name__}: {exc}"
@@ -382,7 +384,8 @@ def _why_not(adapter: Any) -> str:
 
 def bots_here() -> dict[str, Any]:
     """For the owner's ``identify`` answer: ``{"problem"}`` when the guard is not on, each bot that is connected, why each
-    other one that was tried is not, and the apps this Hermes cannot run because it came without their package."""
+    other one that was tried is not, whether Eternia counts as open, and the apps this Hermes cannot run because it came
+    without their package."""
     gateway = _gateway[0]() if _gateway[0] is not None else None
     connected: list[str] = []
     why: dict[str, str] = {}
@@ -390,5 +393,8 @@ def bots_here() -> dict[str, Any]:
         connected = [f"{name}.{app.value}" for name, apps in (gateway._profile_adapters if gateway else {}).items()
                      for app in apps]
         why = {bot: _why_not(adapter) for bot, adapter in dict(_latest).items() if bot not in connected}
-    return {"problem": _problem[0], "connected": sorted(connected), "why": why,
+    is_open = None
+    with contextlib.suppress(Exception):
+        is_open = _eternia_open[0]() if _eternia_open[0] is not None else None
+    return {"problem": _problem[0], "connected": sorted(connected), "why": why, "eternia_open": is_open,
             "left_out": sorted(app.value for app, package in _NEEDS.items() if not shipped(package))}

@@ -421,6 +421,8 @@ def test_a_bot_stops_with_eternia_unless_it_was_told_to_go_on(desk):
     state.write_text(json.dumps({"quit": eternia, "last_beat": eternia}), encoding="utf-8")
     desk.look()
     assert not desk.connected()
+    # Nothing failed and nothing is under way. MUTATION: word the last attempt and it is "connecting" for good.
+    assert call("bot.list")["bots"][0]["why"] == "eternia_closed"
     state.unlink()
     desk.open = False
     desk.look()

@@ -91,7 +91,10 @@ def _list_bots(params: Mapping[str, Any]) -> dict[str, Any]:
         else:
             state = "running" if f"{bot['profile']}.{bot['platform']}" in said["connected"] else "not_connected"
         # An owner that started before this was said has no "why"; the row then has none either.
-        why = said.get("why", {}).get(f"{bot['profile']}.{bot['platform']}") if state == "not_connected" else None
+        why = None
+        if state == "not_connected":
+            kept_off = not switches["keep_answering"] and said.get("eternia_open") is False
+            why = "eternia_closed" if kept_off else said.get("why", {}).get(f"{bot['profile']}.{bot['platform']}")
         rows.append({**row, "state": state, **({"why": why} if why else {})})
     # An earlier set-up is not taken over, and its file still holds a token: the page says where, so it can be deleted.
     earlier = get_hermes_head_home() / "messaging" / "credentials.json"

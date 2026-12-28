@@ -1132,9 +1132,10 @@ is its account's own: another account's call answers `unknown_instance`.
 - `state` is `running` or says why not: `off`, `token_absent`, `refused_in_settings` (a person wrote
   `gateway.platform_adapters: false` into the agent's own `config.yaml`), `not_serving` (no chat owner runs), `guard_missing`,
   `app_left_out` (this Hermes came without the app's package; nothing is downloaded for it), `not_connected`.
-- `why` stands beside `not_connected` alone, and only once the chat owner has tried: `connecting`, `token_rejected` (never
+- `why` stands beside `not_connected` alone: `eternia_closed` (`keep_answering` is off and the chat owner takes Eternia for
+  closed, so it does not try), or how its latest attempt stands: `connecting`, `token_rejected` (never
   tried again until the token is saved anew), `token_in_use` (something else polls with the token) or `unreachable` (tried
-  again). It speaks of the latest attempt.
+  again).
 - `switch {on, keep_answering}` is one switch for all bots of the account. While it is on they answer as long as Eternia
   is open; with `keep_answering` also after Eternia is closed.
 - `bot.add` makes the agent's bot. `bot.remove` takes it away and clears its token.
