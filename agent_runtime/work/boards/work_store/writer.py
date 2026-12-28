@@ -52,6 +52,10 @@ __layer__ = "stores"
 __all__ = ["OPERATOR", "REPLAY_BUDGET", "Receipt", "RowOp", "Writer"]
 
 REPLAY_BUDGET = 8
+#: A repeated request is looked for in this many of the newest commits. A client repeats one whose answer it lost, within
+#: minutes; the busiest board's repository gains some 300 commits a day, so this is two weeks. Past it a
+#: row's own guards refuse a second write; a second ``start`` would file its task again.
+REQUESTS_WITHIN = 5000
 REQUEST_ID = re.compile(r"^[A-Za-z0-9_.:-]{1,200}$")
 
 
@@ -174,7 +178,10 @@ class Writer(WorktreeKeeper, NoteCommitTimes):
 
     def _replayed(self, request_id: str, intent: str = "") -> tuple[str, str] | None:
         pattern = "^request_id: " + request_id.replace(".", "\\.") + "$"
-        out = self._git(["log", "-n", "1", "-E", f"--grep={pattern}", "--format=%H%n%s%n%b", self.tip],
+        older = self._git(["rev-list", "-n", "1", f"--skip={REQUESTS_WITHIN}", "HEAD"], repo=self.worktree)
+        bound = [f"^{commit}" for commit in str(older.stdout or "").split()]
+        # MUTATION: leave the bound out and test_a_repeated_request_is_looked_for_in_the_newest_commits reddens.
+        out = self._git(["log", "-n", "1", "-E", f"--grep={pattern}", "--format=%H%n%s%n%b", "HEAD", *bound],
                         repo=self.worktree)
         lines = str(out.stdout or "").splitlines() if out.returncode == 0 else []
         if lines and intent and f"work_intent: {intent}" not in lines[2:]:

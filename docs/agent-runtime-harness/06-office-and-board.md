@@ -231,7 +231,9 @@ instead of making one, and moves the rows it already had into it with their IDs,
 1. Hermes keeps its own worktree of each repository
    (`<store_root>/work/<ws>/worktrees/<slot>-<checkout token>`), holding only the brain folder. The person's
    checkout is not touched, except that a brain with no remote moves its checked-out branch forward.
-2. It fetches, resets to the tip, and answers a `request_id` the tip already carries.
+2. It fetches, resets to the tip, and answers a `request_id` that one of the newest 5,000 commits carries. Only
+   the board the row is on is fetched and asked for its rules: another repository that is slow or gone refuses
+   nothing here, and a stale board offers nothing on its own rows alone.
 3. It checks the row at the tip: a claim wants it free; anything on a taken row is its holder's or the
    person's.
 4. It edits one line by ID, never a text merge. A note whose rows break the grammar is not edited

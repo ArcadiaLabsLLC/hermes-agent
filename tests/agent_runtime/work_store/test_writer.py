@@ -152,6 +152,19 @@ def test_replay_by_request_id_returns_the_recorded_commit(repo):
     assert git("rev-parse", "main", cwd=repo.origin).strip() == first.commit
 
 
+def test_a_repeated_request_is_looked_for_in_the_newest_commits(repo, monkeypatch):
+    """A repeat inside the bound returns the first receipt; git never reads the history behind it."""
+    from agent_runtime.work.boards.work_store import writer as writer_module
+
+    monkeypatch.setattr(writer_module, "REQUESTS_WITHIN", 2)
+    writer = Writer(repo.board, machine_id="m1")
+    first = writer.apply(op(Op.CLAIM))
+    writer.apply(op(Op.RELEASE, rid="r2"))
+    assert writer.apply(op(Op.CLAIM)).commit == first.commit
+    writer.apply(op(Op.SET_STATUS, rid="r3", status="DEFERRED 2026-10-18: later"))
+    assert writer.apply(op(Op.CLAIM)).replayed is False
+
+
 def test_push_contended_after_eight_replays(repo):
     calls: list[list[str]] = []
     rejected = subprocess.CompletedProcess(["git", "push"], 1, "", " ! [rejected]        main (fetch first)\n")

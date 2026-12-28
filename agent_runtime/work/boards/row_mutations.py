@@ -25,9 +25,9 @@ def intent(params, action):
 
 def reviewed(scope, params, original, action, view):
     index = RowIndex(scope, view, params, live=False)
-    if index.refused or view.refused:
-        raise WorkRefused(Reason.BOARD_STALE)
     ref = original.ref
+    if ref.slot in {*index.refused, *view.refused}:
+        raise WorkRefused(Reason.BOARD_STALE)
     row = RowTargets(index.rows).resolve(ref.slot, ref.id, note=ref.note)
     if row is None or row.raw != original.raw:
         raise WorkRefused(Reason.ROW_CHANGED)

@@ -87,7 +87,7 @@ class RowIndex:
                 parked.update(child.ref for child in self.children[task.task])
         self.authority = Authority(
             principal=fingerprint([scope.owner, params.get("_principal")]), actor=params.get("_actor", ""),
-            board_kind=kind, stale=view.stale or bool(view.refused or self.refused),
+            board_kind=kind, stale=view.stale_boards | self.refused.keys(),
             bindings={board.key: binding(board) for board in view.boards}, parked=frozenset(parked))
         self.runs, self.verified = (params["_runs"](scope)
                                     if live and not self.month and "_runs" in params else ({}, False))

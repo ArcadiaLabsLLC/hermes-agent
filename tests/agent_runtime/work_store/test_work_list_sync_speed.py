@@ -348,3 +348,23 @@ def test_a_remote_that_never_answers_holds_up_no_other_board(tmp_path, workspace
     assert mute["refused"]["reason"] == "fetch_failed" and listed["stale"] is True
     assert [row["id"] for queue in mute["queues"] for row in queue["rows"]] == ["ALPHA-A1", "ALPHA-B1"]
     assert fine["refused"] is None and fine["readable"] is True
+
+
+def test_a_write_waits_for_no_other_boards_remote(tmp_path, workspace):
+    """A card of one board is dropped with the guard it was drawn with while the other board's remote is gone.
+    MUTATION: sync every board in ``synced_to_write`` and refuse on any refusal in ``reviewed`` -> ``board_stale``, red;
+    offer nothing on any board while one is stale (``Authority.stale`` true for all) -> the card offers no move, red."""
+    alpha, beta = _repo(tmp_path, "alpha"), _repo(tmp_path, "beta")
+    scope = _bound(workspace, alpha=alpha, beta=beta)
+    work_listing.list_work(scope, {})
+    git("remote", "set-url", "origin", str(tmp_path / "gone.git"), cwd=beta.clone)
+    fine, gone = work_listing.list_work(scope, {})["boards"]
+    card, held = (board["queues"][0]["rows"][0] for board in (fine, gone))
+    assert held["board"]["offers"]["edit"] == {"offered": False, "reason": "board_stale", "detail": None}
+    assert card["board"]["offers"]["edit"]["offered"] is True
+    drop = next(drop for drop in card["board"]["drops"] if drop["column"] == "needs_you")
+    done = work_store.move(scope, {"slot": "alpha", "task_id": card["id"], "note": card["note"], "request_id": "m1",
+                                   "revision": card["revision"], "guard": card["board"]["guard"],
+                                   "drop_id": drop["drop_id"], "question": "which one?"}, "operator")
+    assert done["task"]["status"] == "DECISION"
+    assert "which one?" in git("show", f"main:{BRAIN}/a.md", cwd=alpha.origin)

@@ -16,7 +16,7 @@ def test_guarded_owner_completion_rejects_stale_note_and_claim_then_archives(rep
     writer = Writer(repo.board, machine_id="m1")
     writer.sync()
     board = replace(repo.board, read_root=writer.worktree)
-    monkeypatch.setattr(store, "synced", lambda *a, **kw: Synced([board], {board.key: writer}, False))
+    monkeypatch.setattr(store, "synced_to_write", lambda *a, **kw: (Synced([board], {board.key: writer}, False), board))
     scope = WorkScope("install", repo.ws)
     row = board_rows(board)[0]
     params = {"request_id": "owner-done", "slot": board.slot, "task_id": row.ref.id,
@@ -71,7 +71,7 @@ def test_brief_edit_versions_content_preserves_identity_and_rejects_stale_or_cla
     writer = Writer(repo.board, machine_id="m1")
     writer.sync()
     board = replace(repo.board, read_root=writer.worktree)
-    monkeypatch.setattr(store, "synced", lambda *a, **kw: Synced([board], {board.key: writer}, False))
+    monkeypatch.setattr(store, "synced_to_write", lambda *a, **kw: (Synced([board], {board.key: writer}, False), board))
     scope = WorkScope("install", repo.ws)
     row = board_rows(board)[0]
     params = {"request_id": "edit-1", "slot": board.slot, "task_id": row.ref.id, "note": NOTE,

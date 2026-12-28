@@ -46,6 +46,12 @@ class Synced:
     def read_roots(self) -> dict[str, Path]:
         return {key: writer.worktree for key, writer in self.writers.items()}
 
+    @property
+    def stale_boards(self) -> frozenset[str]:
+        """The boards whose rows may be behind their remote's: nothing is offered on them, and on them alone."""
+
+        return frozenset({key for key, writer in self.writers.items() if writer.stale} | self.refused.keys())
+
     def writer_of(self, board: Board) -> Writer | None:
         return self.writers.get(board.key)
 
@@ -163,7 +169,7 @@ def record_activity(workspace_id: str, view: Synced) -> None:
         logger.warning("workspace %s's task activity was not recorded", workspace_id, exc_info=True)
 
 
-def observed(workspace_id: str, *, slot: str | None = None) -> Synced:
+def observed(workspace_id: str, *, slot: str | None = None, but: str | None = None) -> Synced:
     """An OBSERVATION read (RT-WORK-OBSERVATION-READ): the boards as hermes's worktrees hold them now.
 
     No ``Writer.sync`` (no worktree add, fetch, reset or clean), no row
@@ -175,7 +181,7 @@ def observed(workspace_id: str, *, slot: str | None = None) -> Synced:
     writers: dict[str, Writer] = {}
     stale = False
     for board in map(worktree_brain, boards_store.workspace_boards(workspace_id)):
-        if not (board.bound_here and board.brain_dir and slot in (None, board.slot)):
+        if not (board.bound_here and board.brain_dir and slot in (None, board.slot) and board.slot != but):
             continue
         writer = writer_for(board)
         try:
@@ -186,9 +192,23 @@ def observed(workspace_id: str, *, slot: str | None = None) -> Synced:
             stale = True
             continue
         writers[board.key] = writer
-        stale = stale or not writer.at_tip()
+        writer.stale = not writer.at_tip()
+        stale = stale or writer.stale
     roots = {key: writer.worktree for key, writer in writers.items()}
     return Synced(boards_store.workspace_boards(workspace_id, read_roots=roots), writers, stale)
+
+
+def synced_to_write(workspace_id: str, slot: Any) -> tuple[Synced, Board]:
+    """The view a write of one row works on: its own board synced, every other as this machine holds it. No other
+    board's remote is asked, and none can refuse the write."""
+
+    text = str(slot)
+    # MUTATION: sync them all and test_a_write_waits_for_no_other_boards_remote is refused, or waits.
+    here, rest = synced(workspace_id, slot=text), observed(workspace_id, but=text)
+    writers = {**rest.writers, **here.writers}
+    roots = {key: writer.worktree for key, writer in writers.items()}
+    view = Synced(boards_store.workspace_boards(workspace_id, read_roots=roots), writers, here.stale, here.refused)
+    return view, _view_board(view, text)
 
 
 def _view_board(view: Synced, slot: Any) -> Board:
