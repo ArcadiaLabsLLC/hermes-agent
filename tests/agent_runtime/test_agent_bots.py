@@ -655,6 +655,16 @@ def test_an_agents_own_model_answers_in_a_messaging_app(desk):
     desk.says(desk.app.push_message, "hi", user_id=OWNER)
     asked = desk.model.requests[-1]
     assert (asked["model"], asked["reasoning_effort"]) == ("its-own", "low")
+    # Its /new says what the next message runs on, and the next message runs on it.
+    (said,) = desk.says(desk.app.push_message, "/new", user_id=OWNER)
+    assert "its-own" in said and "test-model" not in said, said
+    # /model says it too, to its owner; anybody else is told what there is.
+    (said,) = desk.says(desk.app.push_message, "/model", user_id=OWNER)
+    assert "its-own" in said and "in Eternia" in said, said
+    (said,) = desk.says(desk.app.push_message, "/model", user_id=GUEST)
+    assert "its-own" not in said and "/new starts" in said, said
+    desk.says(desk.app.push_message, "hi again", user_id=OWNER)
+    assert desk.model.requests[-1]["model"] == "its-own"
 
 
 def test_an_agents_own_provider_answers_in_a_messaging_app(desk):
@@ -695,6 +705,23 @@ def test_a_bot_has_an_instance_of_its_agent_for_itself(desk):
     store.delete(own.id) if hasattr(store, "delete") else persona_instance_path(own.id).unlink()
     again = call("bot.add", **desk.agent)["bot"]["persona_instance_id"]
     assert again not in (own.id, named) and store.get(again).persona_id == own.persona_id
+
+
+def test_an_agent_made_for_its_bot_gets_no_second_copy(desk):
+    """The person made it a moment ago, for this bot: it is the bot's own, and named so."""
+    from agent_runtime.agents import PersonaInstanceStore
+
+    store, named = PersonaInstanceStore(), desk.agent["persona_instance_id"]
+    call("bot.remove", **desk.agent)
+    before = {copy.id for copy in store.list_all()}
+    assert call("bot.add", **desk.agent, made_for_it=True)["bot"]["persona_instance_id"] == named
+    assert store.get(named).display_name.endswith(" · Telegram")
+    # Asked again without the word, or removed and added again, it stays the same one.
+    assert call("bot.add", **desk.agent)["bot"]["persona_instance_id"] == named
+    call("bot.remove", **desk.agent)
+    assert call("bot.add", **desk.agent)["bot"]["persona_instance_id"] == named
+    assert {copy.id for copy in store.list_all()} == before
+    assert call("bot.add", **desk.agent, made_for_it="yes")["data"]["reason"] == "invalid_request"
 
 
 @pytest.mark.parametrize("who", [OWNER, GUEST])

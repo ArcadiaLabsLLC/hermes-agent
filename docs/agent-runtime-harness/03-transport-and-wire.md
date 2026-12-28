@@ -1142,7 +1142,8 @@ is its account's own: another account's call answers `unknown_instance`.
 - `switch {on, keep_answering}` is one switch for all bots of the account. While it is on they answer as long as Eternia
   is open; with `keep_answering` also after Eternia is closed.
 - `bot.add` makes the agent's bot and, beside the named copy, a copy of the agent for the bot alone, from the agent's
-  profile: the answer's `persona_instance_id`, whose chats the app's are. `bot.remove` takes the bot away and clears its
+  profile: the answer's `persona_instance_id`, whose chats the app's are. With `made_for_it: true` the named copy was
+  created just now for the bot: it is the bot's own itself, named after the app, and no second one is made. `bot.remove` takes the bot away and clears its
   token; the copy and its chats stay, and the bot added again gets it back.
 - `person.allow {user_id, name, owner}` and `person.revoke` say who may write to it, by the app's own id, in a direct
   message only. It counts from the next message on. That list is changed only here, never from the app.
@@ -1165,7 +1166,8 @@ asked at every turn.
   agent goes on in it (`chat_binding/chat_bind.py`).
 
 A person marked `owner` gets an approval as a message with buttons, once or deny. Anybody else is told that it waits in
-Eternia. In the chat `/new` starts a new chat and `/stop` ends the running reply; no other command does anything.
+Eternia. In the chat `/new` starts a new chat and `/stop` ends the running reply. `/model` tells the
+owner which model answers and changes nothing; no other command does anything.
 
 Every change has the chat owner look at the bots at once; read `bot.list` for the result. Refusals: `invalid_request`,
 `unknown_platform`, `unknown_instance`, `profile_missing`, `token_invalid`.

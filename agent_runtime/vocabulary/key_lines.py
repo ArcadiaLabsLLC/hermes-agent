@@ -1,7 +1,8 @@
 """Which line of a text holds a key: the test of what is about to leave this computer (realm sync, skill sharing,
 website publishing).
 
-The shapes are ``redaction``'s and upstream's scrubber's; none is listed here. What this module adds is the question a
+The shapes are ``redaction``'s and upstream's scrubber's; only a bot's token is listed here, which the scrubber's words
+miss inside an address or with a dash in every run. What this module adds is the question a
 refusal needs and a scrubber does not: is the value a real one? A scrubber may hide ``sk-your-key-here`` for nothing;
 a refusal over it stops a person's work (``is_made_up``).
 """
@@ -32,6 +33,9 @@ _WORD_RE = re.compile(r"[^\s'\"`<>(),;]{12,}")
 _WORD_MAX = 4096
 _ADDRESS_RE = re.compile(
     r"(?<![A-Za-z0-9+.-])[A-Za-z][A-Za-z0-9+.-]{1,20}://([^\s/@:'\"<>]{0,200}):([^\s/@'\"<>]{1,400})@([^\s/:'\"<>?#]{1,253})")
+
+#: Telegram's token of a bot, alone or as an address has it (``/bot<token>/getMe``).
+_BOT_TOKEN_RE = re.compile(r"(?<!\d)\d{8,12}:([A-Za-z0-9_-]{35})(?![A-Za-z0-9_-])")
 
 #: Words a person writes where the key would stand, and runs no key maker gives.
 _MADE_UP_RE = re.compile(
@@ -83,6 +87,10 @@ def _key_places(text: str) -> Iterator[int]:
     for found in _ADDRESS_RE.finditer(text):
         _user, password, host = found.groups()
         if len(password) >= 6 and not is_made_up(password) and not _HOSTS_OF_NOBODY_RE.search(host):
+            yield found.start()
+    # MUTATION: leave it out and test_a_key_is_found_whatever_way_it_is_written lets a bot's address go.
+    for found in _BOT_TOKEN_RE.finditer(text):
+        if not _MADE_UP_RE.search(found.group(1)):
             yield found.start()
     yield from _bare_keys(text)
 

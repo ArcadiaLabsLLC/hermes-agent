@@ -23,6 +23,8 @@ from tests.agent_runtime.test_realm_sync import _git_in, _realm_with_remote, pub
 pytestmark = pytest.mark.usefixtures("isolate_agent_runtime_root")
 
 MADE = "Zq7madeup0Value1For2Probe3xyz"
+#: A bot's token as Telegram makes them; the second has no long run of letters and digits.
+BOT, BOT_WITH_DASHES = "7093316482:AAF" + "k3Zq9Xw_Lm2Pd7-RtYvBn4Hs6JcQe1Gu", "7093316482:AAF" + "_q-Zr_bV-x9_kP-sD_f3-Gh_Jk-Lz_Xc-Wm"[:32]
 KEYS = {
     "a name in a longer name": f"OPENAI_API_KEY={MADE}",
     "after export": f"export AWS_SECRET_ACCESS_KEY='{MADE}'",
@@ -38,6 +40,9 @@ KEYS = {
     "bearer with a colon": f"Bearer: {MADE}",
     "a key that begins like a path": f"AWS_SECRET_ACCESS_KEY=/{MADE}/ab+cd",
     "a password that begins with a sign": f"DB_PASSWORD=@{MADE}",
+    "a bot's token": f"the bot has {BOT} now",
+    "a bot's token with dashes": f"`{BOT_WITH_DASHES}`",
+    "a bot's address": f"curl https://api.telegram.org/bot{BOT}/getMe",
     "an address": f"postgres://joe:{MADE}@db.team.io/main",
 }
 NO_KEYS = [
@@ -50,6 +55,7 @@ NO_KEYS = [
     "row_key: 728daf98-226c-4555-9757-a37e4f81739b", 'api_key = os.environ["OPENAI_API_KEY_2026"]',
     "SSL_KEY=/etc/ssl/private/server2026key01.pem", "TLS_KEY=./certs/abc123def456ghi", "SSH_PRIVATE_KEY=~/.ssh/id_ed25519abc123def",
     "API_TOKEN=%MY_TOKEN_2026%", "Authorization: Bearer <token>", "Authorization: Bearer $API_TOKEN_2026_LONG1",
+    "123456:ABC-DEF1234ghIkl-zyx57W2v1u123ew11", "bot7093316482:AAxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
     "Authorization: Bearer your-token-here-12345678", "raw_token = base64.urlsafe_b64encode(raw)",
 ]
 
@@ -249,3 +255,28 @@ def test_no_key_goes_up_with_a_site(tmp_path, remote, asks):
                        confirmed_paths=["app.js", "index.html"])
     assert (refused.value.safe_details["paths"], refused.value.safe_details["lines"]) == (["app.js"], {"app.js": 2})
     assert MADE not in str(refused.value) and not _git_in(remote, "for-each-ref").stdout
+
+
+def test_a_bots_token_and_its_people_stay_on_this_computer(tmp_path):
+    """The agent goes to the team; the token, which stands in its profile's ``.env``, and who may write to it do not."""
+    from agent_runtime.messaging.platforms import bots
+    from agent_runtime.messaging.platforms.models import Platform
+
+    realm, _repo, home = _shared_realm(tmp_path)
+    (home / "SOUL.md").write_text("You are kind.\n", encoding="utf-8")
+    (home / ".env").write_text(f"TELEGRAM_BOT_TOKEN={BOT}\n", encoding="utf-8")
+
+    def change(bot):
+        bot.update(persona_instance_id="personainst_qa_1", client_scope="a" * 64, people={"5550042": {"name": "Ana Bot", "owner": True}})
+
+    bots.change_bot("qa", Platform.TELEGRAM, change, make=True)
+    publish_realm_sync(realm.id)
+
+    pushed = _pushed(tmp_path)
+    assert "You are kind." in pushed
+    assert [secret for secret in (BOT, BOT.split(":")[1], "5550042", "Ana Bot", ".env") if secret in pushed] == []
+
+    (home / "SOUL.md").write_text(f"You are kind.\nMy bot: https://api.telegram.org/bot{BOT}/getMe\n", encoding="utf-8")
+    with pytest.raises(RealmSyncError) as refused:
+        publish_realm_sync(realm.id)
+    assert refused.value.code == "sync_secret_excluded" and BOT not in str(refused.value) + _pushed(tmp_path)
