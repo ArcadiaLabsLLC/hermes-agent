@@ -707,6 +707,23 @@ def test_a_bot_has_an_instance_of_its_agent_for_itself(desk):
     assert again not in (own.id, named) and store.get(again).persona_id == own.persona_id
 
 
+def test_an_agent_made_for_its_bot_gets_no_second_copy(desk):
+    """The person made it a moment ago, for this bot: it is the bot's own, and named so."""
+    from agent_runtime.agents import PersonaInstanceStore
+
+    store, named = PersonaInstanceStore(), desk.agent["persona_instance_id"]
+    call("bot.remove", **desk.agent)
+    before = {copy.id for copy in store.list_all()}
+    assert call("bot.add", **desk.agent, made_for_it=True)["bot"]["persona_instance_id"] == named
+    assert store.get(named).display_name.endswith(" · Telegram")
+    # Asked again without the word, or removed and added again, it stays the same one.
+    assert call("bot.add", **desk.agent)["bot"]["persona_instance_id"] == named
+    call("bot.remove", **desk.agent)
+    assert call("bot.add", **desk.agent)["bot"]["persona_instance_id"] == named
+    assert {copy.id for copy in store.list_all()} == before
+    assert call("bot.add", **desk.agent, made_for_it="yes")["data"]["reason"] == "invalid_request"
+
+
 @pytest.mark.parametrize("who", [OWNER, GUEST])
 def test_a_chat_begun_with_new_is_the_bots_copys_and_is_listed(desk, who):
     """Also where the chat before it was another copy's, as one from before the bot had a copy of its own."""
