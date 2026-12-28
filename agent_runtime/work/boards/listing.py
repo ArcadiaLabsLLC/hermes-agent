@@ -155,7 +155,7 @@ def archived_ending(board: Board, writer: Writer, task_id: str) -> dict[str, Any
     for path in boards_store.archive_notes(board):
         note = path.relative_to(board.read_root).as_posix()
         row = find(parse_note(path.read_text(encoding="utf-8"), slot=board.slot, note=note, archived=True), task_id)
-        if row is None or row.outcome is None or row.defects:
+        if row is None or row.outcome is None:
             continue
         history = writer.history(row.ref) or {}
         outcome = row.outcome

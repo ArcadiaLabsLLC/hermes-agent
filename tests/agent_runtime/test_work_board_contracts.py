@@ -102,6 +102,27 @@ def test_history_read_only_and_sync_evidence(work):
     assert not rows_of(call(work, "list", history_month="2000-01"))
 
 
+def test_a_closed_task_with_old_wording_still_counts(work):
+    """How it ended is what is read of it; one whose ending cannot be read still leaves the count unfinished.
+    MUTATION: ask ``not row.defects`` of a closed row in ``RowIndex._read`` -> done stays 1 and incomplete, red;
+    drop ``row.outcome`` there -> the last line counts, red."""
+    task = start(work)["task"]
+    ended = call(work, "close", request_id="archive", slot="brain", task_id=task["id"], line=task["raw"])["ending"]
+    brain = default_brain_dir(work.ws)
+
+    def archived(line: str) -> dict:
+        note = brain / ended["archive_note"]
+        note.write_text(note.read_text(encoding="utf-8").rstrip("\n") + f"\n- **{line}\n", encoding="utf-8")
+        subprocess.run(["git", "-C", str(brain), "commit", "-qam", "an older hand's line"], check=True)
+        return call(work, "list")["counts"]
+
+    counts = archived(f"`OLD-1` — an old task** · DONE {ended['date']} 333ff5bf11 · waits: old words · waits: more")
+    assert (counts["done"], counts["complete"]) == (2, True)
+    assert call(work, "inspect", slot="brain", task_id="OLD-1")["ending"]["commit"] == "333ff5bf11"
+    counts = archived("`OLD-2` — never said how it ended**")
+    assert (counts["done"], counts["complete"]) == (2, False)
+
+
 def test_rejected_second_edit_resets_the_first_before_readers_return(work, monkeypatch):
     """MUTATION: omit the reset in Writer._apply after the second child refuses."""
     from agent_runtime.work import Writer
