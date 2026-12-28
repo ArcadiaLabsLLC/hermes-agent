@@ -72,6 +72,8 @@ Which tests exist (owner 2026-12-20, carrying Eternia's IMPLEMENTATION_DISCIPLIN
 
 ## Design rules (owner 2026-12-20)
 
+- **Don't overcomplicate or over-engineer** (owner 2026-12-27): build the simplest thing that does the job. Use what the
+  tool already does (a git commit is a save, `git push` sends it) before adding a queue, store, layer or setting.
 No state machine over what a turn or the store records; no fork daemons around a turn; legacy is deleted with no
 converter; delete whole over chiseling; lines drop, never churn; near-duplicates fold; deletes before moves. In full:
 `docs/agent-runtime-harness/reference/fork-extraction-runbook.md#the-owners-design-rules`.
