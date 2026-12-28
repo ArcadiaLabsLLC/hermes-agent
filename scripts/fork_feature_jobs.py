@@ -18,7 +18,7 @@ from __future__ import annotations
 
 import ast
 import re
-from pathlib import Path
+from pathlib import PurePosixPath
 from typing import TYPE_CHECKING, Callable
 
 if TYPE_CHECKING:
@@ -60,7 +60,7 @@ def read_jobs(features: list[Feature], owner: dict[str, Owner], read: Callable[[
     for path, o in owner.items():
         if path.endswith(".py") and not path.endswith("__init__.py"):
             mine.setdefault(o.feature, []).append(path)
-    dirs = {str(Path(p).parent) + "/" for p in tracked}
+    dirs = {str(PurePosixPath(p).parent) + "/" for p in tracked}
     for feature in features:
         home = feature.home
         if not home.endswith("/"):
@@ -94,7 +94,7 @@ def read_jobs(features: list[Feature], owner: dict[str, Owner], read: Callable[[
 
 
 def _nearest_init(path: str, home: str, tracked: set[str]) -> str:
-    folder = Path(path).parent
+    folder = PurePosixPath(path).parent
     while str(folder) + "/" != home and f"{folder}/__init__.py" not in tracked:
         folder = folder.parent
     return f"{folder}/__init__.py"
