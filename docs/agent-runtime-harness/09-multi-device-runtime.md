@@ -372,7 +372,8 @@ How it ends and what it writes is [04](04-boot-and-lifecycle.md)'s.
   until Eternia was started; only a failed start is retried, on the crash budget. A returned Eternia is not
   waited for, since a person may quit it at once.
 - **Quit is final** for that process, named by its pid and start time and kept in the same file: no later or
-  late beat of it counts, whatever its `seq`, which starts again inside one process.
+  late beat of it counts, whatever its `seq`, which starts again inside one process. The first beat of an Eternia opened
+  after it is saved too: the agents' bots read from this file whether Eternia is open.
 - **A Quit no link could carry** is a file: Eternia writes `launcher_supervision/quit.json`
   (`{version, pid, executable, at}`) in the store when a person quits it and its `quitting` beat gets no answer.
   Hermes reads it before it decides to bring Eternia back, and at its start. It counts for the last beat's process, and

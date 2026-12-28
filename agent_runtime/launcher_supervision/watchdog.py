@@ -108,8 +108,14 @@ def _load_state(parent_pid: int | None, *, service: bool, signin: Callable[[], s
 
 
 def _facts(state: SupervisionState) -> tuple[Any, ...]:
-    """What must be on disk before a beat is answered: who quit, and who is owed which return."""
-    return state.quit, state.owed, state.owed and (state.last_beat.pid, state.created)
+    """What must be on disk before a beat is answered: who quit, whether another Eternia was opened since, and who is
+    owed which return."""
+    beat = state.last_beat
+    # The agents' bots read from the file whether Eternia is open (``owner_start.eternia_is_open``).
+    # MUTATION: leave ``opened`` out and test_a_bot_that_stopped_with_eternia_answers_again reddens.
+    opened = state.quit is not None and beat is not None and not policy.same_process(
+        state.quit, (beat.pid, state.created))
+    return state.quit, opened, state.owed, state.owed and (beat.pid, state.created)
 
 
 class LauncherWatchdog:
