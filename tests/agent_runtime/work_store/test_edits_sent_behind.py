@@ -181,15 +181,24 @@ def test_an_edit_a_restart_cut_off_is_sent_at_the_next_start(desk, monkeypatch):
     assert LATER in desk.sent()
 
 
-def test_a_teammates_push_first_and_every_edit_still_lands(desk):
+def test_a_teammates_push_first_and_every_edit_still_lands(desk, monkeypatch):
     """The teammate changed the row beside, and added one where ours was added.
-    MUTATION: compare whole notes, not rows, in ``_merge_rows`` -> attention, red."""
+    MUTATION: compare whole notes, not rows, in ``_merge_rows`` -> attention, red;
+    take the note that was in use once for the remote's refusal -> never sent, red."""
     desk.gate.clear()
     desk.status("B", "r1")
     desk.status("B", "r2", "READY 2026-12-27")
     made = store.start(desk.scope, {"slot": "hermes", "title": "One more", "request_id": "r3"}, "operator")["task"]["id"]
     desk.mates(ROWS[2], ROWS[2].replace("READY", "DEFERRED") + "- **`RT-D` — a fourth** · READY 2026-12-01\n")
     head = git("rev-parse", "HEAD", cwd=desk.clone)
+    in_use, again = [PermissionError(13, "Access is denied")], writer_module.Writer._make_again
+
+    def make_again(self, commit):
+        if in_use:
+            raise in_use.pop()
+        again(self, commit)
+
+    monkeypatch.setattr(writer_module.Writer, "_make_again", make_again)
     desk.gate.set()
     text = desk.sent()
     assert "`RT-B` — the B task** · READY 2026-12-27" in text and "`RT-C` — the C task** · DEFERRED" in text
@@ -326,3 +335,32 @@ def test_an_open_board_hears_a_teammates_rows_its_times_and_what_is_unsent(desk)
     desk.status("A", "r1")
     desk.sent()
     wait_until(lambda: heard().count("unsent") == 2, timeout=20)  # saved here, then sent
+
+
+def test_an_observation_asks_git_for_no_history_it_has_read(desk, monkeypatch):
+    """Opening the history is what made it slow; what it says of the same commits cannot change, and new ones are counted.
+    MUTATION: keep no answer in ``history`` -> asked again, red; key it by the verb alone -> behind stays 2, red."""
+    desk.status("A", "r1")
+    desk.sent()
+
+    def mate_pushes(old: str, new: str) -> None:
+        desk.mates(old, new)
+        git("fetch", "-q", "origin", cwd=desk.clone)
+
+    mate_pushes(ROWS[1], ROWS[1].replace("READY", "DEFERRED"))
+    first = desk.board(observe=True)
+    assert (first["sync"]["behind"], first["sync"]["ahead"], first["sync"]["dirty"]) == (2, 0, False)
+    verbs: list[str] = []
+    run = git_cmd.run_git
+
+    def heard(args, *rest, **kwargs):
+        verbs.append(args[0])
+        return run(args, *rest, **kwargs)
+
+    with monkeypatch.context() as listening:
+        listening.setattr(git_cmd, "run_git", heard)
+        again = desk.board(observe=True)
+    assert verbs and not {"log", "rev-list", "merge-base"} & set(verbs)
+    assert {**again["sync"], "checked_at": None} == {**first["sync"], "checked_at": None}
+    mate_pushes(ROWS[2], ROWS[2].replace("READY", "DEFERRED"))
+    assert desk.board(observe=True)["sync"]["behind"] == 3

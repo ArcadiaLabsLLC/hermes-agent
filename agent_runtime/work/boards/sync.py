@@ -144,12 +144,13 @@ def synced(workspace_id: str, *, stale_ok: bool = False, slot: str | None = None
 
 
 def side_by_side(jobs: list[Callable[[], Any]]) -> list[Any]:
-    """Every job's answer, in order; more than one run at once, each in this thread's context."""
+    """Every job's answer, in order; they run at once: the first in this thread, the others in its context."""
 
     if len(jobs) < 2:
         return [job() for job in jobs]
-    with ThreadPoolExecutor(max_workers=min(SYNC_WORKERS, len(jobs)), thread_name_prefix="work-sync") as pool:
-        return [done.result() for done in [pool.submit(copy_context().run, job) for job in jobs]]
+    with ThreadPoolExecutor(max_workers=min(SYNC_WORKERS, len(jobs) - 1), thread_name_prefix="work-sync") as pool:
+        rest = [pool.submit(copy_context().run, job) for job in jobs[1:]]
+        return [jobs[0](), *(done.result() for done in rest)]
 
 
 def record_activity(workspace_id: str, view: Synced) -> None:
@@ -178,22 +179,21 @@ def observed(workspace_id: str, *, slot: str | None = None, but: str | None = No
     fetched here, so "not stale" means "at the last fetched tip", never "at the remote".
     """
 
-    writers: dict[str, Writer] = {}
-    stale = False
-    for board in map(worktree_brain, boards_store.workspace_boards(workspace_id)):
-        if not (board.bound_here and board.brain_dir and slot in (None, board.slot) and board.slot != but):
-            continue
+    def held(board: Board) -> Writer | None:
         writer = writer_for(board)
         try:
-            present = (writer.worktree / ".git").exists()
+            if not (writer.worktree / ".git").exists():
+                return None
         except WorkRefused:
-            present = False
-        if not present:
-            stale = True
-            continue
-        writers[board.key] = writer
+            return None
         writer.stale = not writer.at_tip()
-        stale = stale or writer.stale
+        return writer
+
+    boards = [board for board in map(worktree_brain, boards_store.workspace_boards(workspace_id))
+              if board.bound_here and board.brain_dir and slot in (None, board.slot) and board.slot != but]
+    found = side_by_side([partial(held, board) for board in boards])
+    writers = {board.key: writer for board, writer in zip(boards, found) if writer is not None}
+    stale = any(writer is None or writer.stale for writer in found)
     roots = {key: writer.worktree for key, writer in writers.items()}
     return Synced(boards_store.workspace_boards(workspace_id, read_roots=roots), writers, stale)
 

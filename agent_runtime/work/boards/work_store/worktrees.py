@@ -22,6 +22,7 @@ import shutil
 import subprocess
 import threading
 from collections.abc import Callable, Iterator
+from functools import partial
 from pathlib import Path, PurePosixPath
 
 from agent_runtime.install_roots import roots
@@ -59,6 +60,33 @@ _ADMITTED = threading.local()
 #: ``worktree -> the commit this process last left it at``: past it, a sync brought something.
 _LEFT_AT: dict[str, str] = {}
 register_process_state(__name__, _LEFT_AT.clear, holds=("_LEFT_AT",))
+
+#: What git answered about commits named by their shas, which never changes. Opening a repository's history is the slow
+#: part of a read (0.6 s in one of 4,000 packs), and between two reads the commits are mostly the same.
+_HISTORY: dict[tuple[str, ...], str] = {}
+register_process_state(__name__ + ".history", _HISTORY.clear, holds=("_HISTORY",))
+
+
+def history(git: Callable[[list[str]], subprocess.CompletedProcess[str] | None], *args: str) -> str | None:
+    """``git``'s answer to ``args``, which name every commit by its sha; asked once. None when it fails."""
+
+    if args not in _HISTORY:
+        done = git(list(args))
+        if done is None or done.returncode != 0:
+            return None
+        if len(_HISTORY) >= 500:
+            _HISTORY.clear()
+        _HISTORY[args] = str(done.stdout)
+    return _HISTORY[args]
+
+
+def apart(git: Callable[[list[str]], subprocess.CompletedProcess[str] | None], one: str, other: str) -> tuple[int, int] | None:
+    """How many commits ``one`` has that ``other`` lacks, and the reverse."""
+
+    if one == other:
+        return 0, 0
+    counts = (history(git, "rev-list", "--left-right", "--count", f"{one}...{other}") or "").split()
+    return (int(counts[0]), int(counts[1])) if len(counts) == 2 else None
 
 
 def _tail(text: str | None) -> str:
@@ -355,10 +383,33 @@ class WorktreeKeeper:
         """The edits committed here and not at the tip: ``(commit, parent, date)``, newest first; None with none waiting.
         Read off the branch: ``HEAD`` leaves it while they are put on a moved tip."""
 
+        where = repo or self.worktree
+        refs = self._refs(where)
+        branch, unsent, tip = (refs.get(ref) for ref in (f"refs/heads/{self.branch}", self._unsent_ref, self._tip_ref))
+        if not (branch and unsent and tip):
+            return None
+        if branch in (unsent, tip):
+            return []
         # MUTATION: leave ``^unsent`` out and test_rewritten_tip_discards_cached_times_and_rows sends the old history back.
-        done = self._git(["log", "--format=%H %P %aI", self.branch, f"^{self._unsent_ref}", f"^{self.tip}"],
-                         repo=repo or self.worktree)
-        return [tuple(line.split()) for line in str(done.stdout).splitlines()] if done.returncode == 0 else None
+        said = history(partial(self._git, repo=where), "log", "--format=%H %P %aI", branch, f"^{unsent}", f"^{tip}")
+        return None if said is None else [tuple(line.split()) for line in said.splitlines()]
+
+    @property
+    def _tip_ref(self) -> str:
+        return f"refs/{'heads' if self.board.local else 'remotes'}/{self.tip}"
+
+    def _refs(self, repo: Path) -> dict[str, str]:
+        """Where this board's refs and ``HEAD`` are now, in one git call that opens no commit."""
+
+        done = self._git(["for-each-ref", "--format=%(HEAD) %(objectname) %(refname)", f"refs/heads/{self.branch}",
+                          self._tip_ref, self._unsent_ref], repo=repo)
+        refs = {}
+        for line in str(done.stdout).splitlines():
+            sha, ref = line[2:].split(" ", 1)
+            refs[ref] = sha
+            if line[0] == "*":
+                refs["HEAD"] = sha
+        return refs
 
     def _reset_to(self, tip: str) -> None:
         """``reset --hard`` to ``tip``; a failure is ``branch_missing`` only when the tip does not resolve —
@@ -408,7 +459,11 @@ class WorktreeKeeper:
     def at_tip(self) -> bool:
         """Read-only: the existing worktree's HEAD holds all of the local tip (no fetch, no reset)."""
 
-        return self._git(["merge-base", "--is-ancestor", self.tip, "HEAD"], repo=self.worktree).returncode == 0
+        refs = self._refs(self.worktree)
+        self._read_tip = refs.get("HEAD")  # else (off its branch) read when it is asked for
+        head, tip = self._head(), refs.get(self._tip_ref)
+        counts = apart(partial(self._git, repo=self.worktree), head, tip) if head and tip else None
+        return counts is not None and counts[1] == 0
 
     @contextlib.contextmanager
     def admitted(self) -> Iterator[Path]:

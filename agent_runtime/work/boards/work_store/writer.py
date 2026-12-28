@@ -542,9 +542,10 @@ class Writer(WorktreeKeeper, NoteCommitTimes):
                     failed = WorkRefused(Reason.PUSH_CONTENDED, "the push did not move the branch")
             except WorkRefused as refused:
                 failed = refused
-            except Exception as error:
+            except Exception:
+                # No answer of the remote's, so tried again: on Windows a note being read cannot be replaced, "access denied".
                 logger.warning("the push of %s failed", key[0], exc_info=True)
-                failed = WorkRefused(Reason.PUSH_REFUSED, str(error))
+                failed = WorkRefused(Reason.PUSH_REFUSED, "it stopped here, before the remote")
             with _SENDING_LOCK:
                 if failed is None:
                     if sent is None and not job.wake.is_set():

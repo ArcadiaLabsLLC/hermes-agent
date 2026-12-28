@@ -16,7 +16,7 @@ from collections.abc import Callable, Iterable
 from functools import partial
 from pathlib import Path, PurePosixPath
 
-from agent_runtime.vocabulary import read_json_dict, register_process_state, write_json_atomic
+from agent_runtime.vocabulary import VERIFY_HEAD, read_json_dict, register_process_state, write_json_atomic
 from agent_runtime.work.boards.work_store.note_history import advanced_note_times, batch_note_times
 from agent_runtime.work.boards.work_store.worktrees import _REPO_CONFIG
 from agent_runtime.work.locations import work_workspace_dir
@@ -94,7 +94,7 @@ class NoteCommitTimes:
 
     def _head(self) -> str | None:
         if self._read_tip is None:
-            done = self._git(["rev-parse", "-q", "--verify", "HEAD^{commit}"], repo=self.worktree)
+            done = self._git(list(VERIFY_HEAD), repo=self.worktree)
             self._read_tip = str(done.stdout or "").strip() if done.returncode == 0 else ""
         return self._read_tip or None
 

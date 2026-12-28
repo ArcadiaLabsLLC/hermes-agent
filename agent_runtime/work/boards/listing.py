@@ -14,7 +14,7 @@ from agent_runtime.work.boards.work_store.reasons import Reason, WorkRefused
 from agent_runtime.work.boards.assignee import _assignee_token
 from agent_runtime.work.boards.sync import _view_board, observed, record_activity, side_by_side, synced
 from agent_runtime.work.boards.wire import _now, board_wire, project, status_word
-from agent_runtime.work.boards.row_facts import RowIndex, archive_summary
+from agent_runtime.work.boards.row_facts import RowIndex, archive_summary, principal_of
 from agent_runtime.work.boards.sync_evidence import evidence
 from agent_runtime.work.boards.work_store.checkout_remote import fetch_if_stale
 
@@ -53,24 +53,35 @@ def list_work(scope, params, *, context=None, assignees: frozenset[str] | None =
     keep = _row_filter(params, assignees)
     slot = params.get("slot")
     listed = [b for b in view.boards if slot is None or b.slot == slot]
-    index = RowIndex(scope, view, params)
     at = _now().isoformat(timespec="seconds")
-    summary = index.summary(keep, slot)
-    boards, unknown = [], {}
-    # MUTATION: work the times out here and test_a_list_answers_while_its_times_are_unknown waits for them.
+    unknown: dict[str, set[str]] = {}
+
+    def read_rows():
+        index = RowIndex(scope, view, params)
+        summary, boards = index.summary(keep, slot), []
+        # MUTATION: work the times out here and test_a_list_answers_while_its_times_are_unknown waits for them.
+        for board in listed:
+            writer = None if board.key in index.refused else view.writer_of(board)
+            refusal = index.refused.get(board.key) or view.refused.get(board.key)
+            part, missing = _listed_board(board, writer, refusal, keep, context, index)
+            boards.append(part)
+            if missing:
+                unknown[board.key] = missing
+        return index, summary, boards
+
+    checks: dict[str, list[Board]] = {}
     for board in listed:
-        writer = None if board.key in index.refused else view.writer_of(board)
-        refusal = index.refused.get(board.key) or view.refused.get(board.key)
-        part, missing = _listed_board(board, writer, refusal, keep, context, index)
-        boards.append(part)
-        if missing:
-            unknown[board.key] = missing
-    checks: dict[str, list[tuple[Board, dict[str, Any]]]] = {}
-    for board, part in zip(listed, boards):
         writer = view.writer_of(board)
         # Boards of one repository are looked at one after another: one fetch of its refs at a time.
-        checks.setdefault(writer.checkout_key if writer else board.key, []).append((board, part))
-    side_by_side([partial(_check_remotes, group, view, index, at, observe) for group in checks.values()])
+        checks.setdefault(writer.checkout_key if writer else board.key, []).append(board)
+    who = principal_of(scope, params)
+    (index, summary, boards), *looked = side_by_side(
+        [read_rows, *(partial(_check_remotes, group, view, who, at, observe) for group in checks.values())])
+    found = {key: facts for group in looked for key, facts in group.items()}
+    for board, part in zip(listed, boards):
+        part.update(found[board.key])
+        if board.key in index.refused:
+            part["sync"] = evidence(board, None, at, who)
     summary["counts"]["on_board"] = sum(1 for board in boards for queue in board["queues"] for row in queue["rows"]
                                          if row["board"]["kind"] == "task" and row["board"]["column"])
     if not observe:
@@ -85,19 +96,21 @@ def list_work(scope, params, *, context=None, assignees: frozenset[str] | None =
             "times_pending": bool(unknown), **summary}
 
 
-def _check_remotes(group, view, index, at: str, observe: bool) -> None:
+def _check_remotes(group: list[Board], view, principal: str, at: str, observe: bool) -> dict[str, dict[str, Any]]:
     """Each board's ``unsent`` (edits a stopped process left are sent on), and its ``sync``: its own checkout against the remote, asked at most once a minute and never by an
     observation. A remote the board's sync could not reach is not asked again."""
 
-    for board, part in group:
+    found = {}
+    for board in group:
         writer = view.writer_of(board)
         if not observe and board.checkout and not board.local and not (writer and writer.stale):
             fetch_if_stale(board.checkout, "workspace" if board.is_default else "slot",
                            fetched=writer.tip if writer else None)
-        part["unsent"] = writer.unsent() if writer else NOTHING_UNSENT
-        if writer and part["unsent"]["count"] and not observe:
+        unsent = writer.unsent() if writer else NOTHING_UNSENT
+        if writer and unsent["count"] and not observe:
             writer.send_soon()
-        part["sync"] = evidence(board, None if board.key in index.refused else writer, at, index.authority.principal)
+        found[board.key] = {"unsent": unsent, "sync": evidence(board, writer, at, principal)}
+    return found
 
 
 def _listed_board(board: Board, writer: Writer | None, refusal, keep, context, index) -> tuple[dict[str, Any], set[str]]:

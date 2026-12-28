@@ -42,6 +42,10 @@ def archive_summary(row):
             "result": row.result, "archive_note": row.ref.note}
 
 
+def principal_of(scope, params) -> str:
+    return fingerprint([scope.owner, params.get("_principal")])
+
+
 class RowIndex:
     def __init__(self, scope, view, params, *, live=True):
         self.scope = scope
@@ -86,7 +90,7 @@ class RowIndex:
             if task.task and task_holds_subtasks(task, (child.ref.id for child in self.children[task.task])):
                 parked.update(child.ref for child in self.children[task.task])
         self.authority = Authority(
-            principal=fingerprint([scope.owner, params.get("_principal")]), actor=params.get("_actor", ""),
+            principal=principal_of(scope, params), actor=params.get("_actor", ""),
             board_kind=kind, stale=view.stale_boards | self.refused.keys(),
             bindings={board.key: binding(board) for board in view.boards}, parked=frozenset(parked))
         self.runs, self.verified = (params["_runs"](scope)
