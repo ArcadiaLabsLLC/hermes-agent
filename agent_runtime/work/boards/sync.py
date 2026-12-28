@@ -9,8 +9,11 @@ its rows into the first repo brain); a slot-less ``start`` still lands in a repo
 from __future__ import annotations
 
 import logging
+from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
+from contextvars import copy_context
 from dataclasses import dataclass, field, replace
+from functools import partial
 from pathlib import Path
 from typing import Any
 from agent_runtime.work.boards.work_store import board as boards_store
@@ -35,7 +38,8 @@ class Synced:
     #: Keyed by :attr:`Board.key` (the slot).
     writers: dict[str, Writer]
     stale: bool
-    #: Keyed like ``writers``: the board whose sync refused, and why (RT-WORK-LIST-ONE-BOARD-REFUSAL).
+    #: Keyed like ``writers``: the board whose sync refused, and why (RT-WORK-LIST-ONE-BOARD-REFUSAL). One whose
+    #: remote did not answer keeps its writer too: the rows it held are listed, stale.
     refused: dict[str, WorkRefused] = field(default_factory=dict)
 
     @property
@@ -116,29 +120,35 @@ def synced(workspace_id: str, *, stale_ok: bool = False, slot: str | None = None
 
     answers = run(inline)
     batches = list(groups.values())
-    if len(batches) == 1:
-        answers.update(run(batches[0]))
-    elif batches:
-        with ThreadPoolExecutor(max_workers=min(SYNC_WORKERS, len(batches)),
-                                thread_name_prefix="work-sync") as pool:
-            for done in [pool.submit(run, batch) for batch in batches]:
-                answers.update(done.result())
+    for done in side_by_side([partial(run, batch) for batch in batches]):
+        answers.update(done)
     every = {board_key: writer for board_key, writer in [*inline, *(pair for batch in batches for pair in batch)]}
     for board_key in order:
         if board_key in refused:
             continue
-        if answers[board_key] is not None:
-            refused[board_key] = answers[board_key]
-        else:
-            writers[board_key] = every[board_key]
+        writer, refusal = every[board_key], answers[board_key]
+        if refusal is not None:
+            refused[board_key] = refusal
+        # MUTATION: list it with no rows and test_a_remote_that_never_answers's silent board is empty.
+        if refusal is None or (refusal.reason is Reason.FETCH_FAILED and writer.holds_rows()):
+            writers[board_key] = writer
     roots = {key: writer.worktree for key, writer in writers.items()}
     return Synced(boards_store.workspace_boards(workspace_id, read_roots=roots), writers,
                   any(writer.stale for writer in writers.values()), refused)
 
 
+def side_by_side(jobs: list[Callable[[], Any]]) -> list[Any]:
+    """Every job's answer, in order; more than one run at once, each in this thread's context."""
+
+    if len(jobs) < 2:
+        return [job() for job in jobs]
+    with ThreadPoolExecutor(max_workers=min(SYNC_WORKERS, len(jobs)), thread_name_prefix="work-sync") as pool:
+        return [done.result() for done in [pool.submit(copy_context().run, job) for job in jobs]]
+
+
 def record_activity(workspace_id: str, view: Synced) -> None:
     """The workspace card's task counts and task time (``activity.record_view``) from a whole-workspace synced view,
-    after a Work list read (its commit times already read) or a row write: they rode the Work engine's 15 s board
+    after a Work list read, once its commit times are known, or a row write: they rode the Work engine's 15 s board
     sweep, which is gone (RT-SM-THE-WORK-TICKS-RIDERS-GET-A-HOME-OR-GO-WITH-THE-TICK). A failure is logged, never
     the caller's."""
 

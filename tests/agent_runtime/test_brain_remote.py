@@ -109,7 +109,7 @@ def test_the_work_views_list_fetches_the_upstream_once_a_minute_and_an_observe_r
     bind(work.ws, "app", str(brain), issued_at="2026-11-02T22:00:00+00:00")
     fetched: list[str] = []
     real = brain_remote.check_brain
-    monkeypatch.setattr(brain_remote, "check_brain", lambda path, kind: fetched.append(path) or real(path, kind))
+    monkeypatch.setattr(brain_remote, "check_brain", lambda path, kind, **asked: fetched.append(path) or real(path, kind, **asked))
 
     def behind(**params) -> int | None:
         listed = call(work, "list", **params)

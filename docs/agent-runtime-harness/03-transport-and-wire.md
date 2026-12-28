@@ -1007,9 +1007,14 @@ its fields. Send the `owner` it gave with `install_id` on every other call. An o
 `work_owner_changed`.
 
 **Reading.** `list` answers one board per slot, each with its queues. A board that cannot be read is listed
-with `readable: false` and `refused`, and does not fail the others. `kind: agent` answers one agent's rows
-over every board. `inspect` answers one task, or how it ended. `observe: true` on `capabilities`, `list` and
-`inspect` reads only what is on disk: no fetch, no write.
+with `readable: false` and `refused`, and does not fail the others. One whose remote did not answer (it is asked
+for 10 s, a fetch gets 60) has `refused: fetch_failed` and still lists the rows it held, with `stale: true` on the
+answer. `kind: agent` answers one agent's rows over every board. `inspect` answers one task, or how it ended.
+`observe: true` on `capabilities`, `list` and `inspect` reads only what is on disk: no fetch, no write.
+
+A list never waits for the commit times: `updated_at` and `committed_at` are null while they are not known, and
+`times_pending: true` says some are not. Hermes works them out behind the answer and keeps them
+(`work_store/commit_times.py`). A card's `revision` does not depend on them.
 
 **Writing.** Each write is one commit.
 

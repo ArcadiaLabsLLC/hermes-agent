@@ -167,7 +167,7 @@ class Writer(WorktreeKeeper, NoteCommitTimes):
         self._tip_sha: str | None = None
         #: The clone's git common dir, read once per Writer (the worktree token and the worktree check share it).
         self._clone_common: str | None = None
-        #: The tip's commit as the commit-time reads resolved it; forgotten by ``sync`` and ``_push``.
+        #: The worktree's ``HEAD`` as the commit-time reads resolved it; forgotten by ``sync``.
         self._read_tip: str | None = None
 
     # ── step 4: idempotency ──────────────────────────────────────────────
@@ -345,12 +345,14 @@ class Writer(WorktreeKeeper, NoteCommitTimes):
             body += "\nresult: " + " ".join(str(op.payload["result"]).split())
         self._must(["commit", "-q", "-m", subject, "-m", body], Reason.COMMIT_FAILED, repo=self.worktree,
                    config=IDENTITY_PAIRS(self.machine_id))
-        return self._must(["rev-parse", "HEAD"], Reason.COMMIT_FAILED, repo=self.worktree).strip()
+        commit, at = self._must(["log", "-1", "--format=%H %ct"], Reason.COMMIT_FAILED, repo=self.worktree).split()
+        self._keep_own(self._tip_sha or "", commit, int(at), changed)
+        self._read_tip = commit
+        return commit
 
     def _push(self, commit: str) -> bool:
         """True when the commit is the tip now; False on a non-fast-forward (the caller replays)."""
 
-        self._read_tip = None
         if self.board.local:
             # Through the worktree that has the branch checked out, never under it (``checked_out``).
             return advance(self._git, self.worktree, self.board.default_branch, commit, self._tip_sha or "")

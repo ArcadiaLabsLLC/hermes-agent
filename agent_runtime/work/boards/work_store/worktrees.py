@@ -47,6 +47,12 @@ _INDEX_LOCKED = re.compile(r"Unable to create '([^']*index\.lock)': File exists"
 #: A lock older than this is stale: every git call the writer makes times out at 120 s, so none of ours holds it.
 STALE_LOCK_SECONDS = 300
 
+#: The longest a board's remote is waited for: asked where its branch is, and sent or asked for commits.
+ASK_REMOTE_SECONDS = 10
+REMOTE_SECONDS = 60
+#: A call to a remote never asks the person: it fails, and the board says why.
+NO_PROMPT = {"GIT_TERMINAL_PROMPT": "0", "GCM_INTERACTIVE": "never", "GIT_ASKPASS": "", "SSH_ASKPASS": ""}
+
 #: The worktrees this thread already holds the writer admission of (reentrancy across Writer instances).
 _ADMITTED = threading.local()
 
@@ -149,6 +155,26 @@ class WorktreeKeeper:
         # worktree path passes Windows' 260-character limit and ``reset --hard`` fails "Filename too long".
         return self._run(args, repo=repo, config=(*_REPO_CONFIG, *config),
                          timeout=120)
+
+    def _remote_git(self, args: list[str], *, repo: Path, timeout: float) -> subprocess.CompletedProcess[str]:
+        """A git call that talks to the remote, given up after ``timeout`` as one that failed.
+
+        On its own thread: on Windows a stopped git leaves its transfer helper holding the output, and reading that
+        waits as long as the remote does."""
+
+        answer: list[subprocess.CompletedProcess[str]] = []
+
+        def ask() -> None:
+            with contextlib.suppress(subprocess.TimeoutExpired):
+                answer.append(self._run(args, repo=repo, timeout=timeout, env={**os.environ, **NO_PROMPT},
+                                        config=(*_REPO_CONFIG, "credential.interactive=never")))
+
+        thread = threading.Thread(target=ask, name="work-remote", daemon=True)
+        thread.start()
+        thread.join(timeout + 1)
+        # MUTATION: call ``self._run`` here and test_a_remote_that_never_answers never returns.
+        return answer[0] if answer else subprocess.CompletedProcess(
+            args, 124, "", f"the remote did not answer in {timeout:g} s")
 
     def _must(self, args: list[str], reason: Reason, *, repo: Path, config: tuple[str, ...] = ()) -> str:
         """Run git; a failure refuses ``reason`` — or ``index_corrupt`` when git says the index is unreadable,
@@ -276,18 +302,19 @@ class WorktreeKeeper:
             return
         if self._git(["remote", "get-url", "origin"], repo=clone).returncode != 0:
             raise WorkRefused(Reason.REMOTE_MISSING, self.board.slot)
-        done = self._git(["ls-remote", "origin", self._remote_branch], repo=clone)
+        done = self._remote_git(["ls-remote", "origin", self._remote_branch], repo=clone, timeout=ASK_REMOTE_SECONDS)
         if done.returncode == 0:
             if self._tracks(clone, done.stdout):
                 return
-            done = self._git(["fetch", "-q", "origin", self.board.default_branch], repo=clone)
+            done = self._remote_git(["fetch", "-q", "origin", self.board.default_branch], repo=clone,
+                                    timeout=REMOTE_SECONDS)
             if done.returncode == 0:
                 return
         if "couldn't find remote ref" in str(done.stderr):
             raise WorkRefused(Reason.BRANCH_MISSING, self.board.default_branch)
+        self.stale = True
         if not stale_ok:
             raise WorkRefused(Reason.FETCH_FAILED, _tail(done.stderr))
-        self.stale = True
 
     def _qa_fence(self, clone: Path) -> None:
         """A QA namespace's write never pushes to a network remote (RT-WORK-QA-NAMESPACE-PUSH-FENCE).
@@ -337,7 +364,13 @@ class WorktreeKeeper:
             self._git(["clean", "-fdq"], repo=self.worktree)
             if self._dirty():
                 raise WorkRefused(Reason.WORKTREE_DIRTY, self.board.slot)
-        self._tip_sha = self._must(["rev-parse", "HEAD"], Reason.BRANCH_MISSING, repo=self.worktree).strip()
+        self._read_tip = self._tip_sha = self._must(["rev-parse", "HEAD"], Reason.BRANCH_MISSING,
+                                                    repo=self.worktree).strip()
+
+    def holds_rows(self) -> bool:
+        """The worktree is here with its brain: what its last sync left can still be listed."""
+
+        return (self.worktree / ".git").exists() and (self.worktree / str(self.board.brain_dir)).is_dir()
 
     def at_tip(self) -> bool:
         """Read-only: the existing worktree's HEAD is the local tip (no fetch, no reset)."""

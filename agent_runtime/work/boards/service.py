@@ -344,6 +344,7 @@ def _agent_view(params, context, install, reads=None):
             owners.append({**entry, "boards": [], "refused": refusal.reason.value})
     return {"kind": KIND_AGENT, "assignee": f"persona:{token}", "assignees": sorted(tokens), "owners": owners,
             "read_at": wire._now().isoformat(timespec="seconds"), **_personal_board_kept_back(reads),
+            "times_pending": any(owner.get("times_pending") for owner in owners),
             "stale": any(owner.get("stale") or "refused" in owner for owner in owners)}
 
 

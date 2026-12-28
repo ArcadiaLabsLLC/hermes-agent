@@ -1,6 +1,7 @@
 """Work's batched history agrees with separate, native path-limited logs through a merge."""
 
 import os
+import random
 import subprocess
 
 from agent_runtime.work import note_history
@@ -60,3 +61,46 @@ def test_merge_parent_choice_and_merge_only_edits_match_git(tmp_path, monkeypatc
     } == {"brain": 1_700_002_000, "brain/left.md": 1_700_000_100, "brain/right.md": 1_700_000_900}
     assert note_history.batch_note_times(history_git, clean, ".", {".", "brain/left.md"}) == {
         ".": 1_700_002_000, "brain/left.md": 1_700_000_100}
+
+
+def test_times_carried_to_a_new_tip_equal_gits(tmp_path):
+    """Two hundred commits of plain edits, renames, removals, side branches cut before the old tip, and merges that take
+    either side: from any earlier tip the times carried over are ``git log -1``'s.
+    MUTATION: give a note that leaves the new commits elsewhere than at the old tip the time held there -> red."""
+    rng = random.Random(7)
+    stamp, script, files, parents = 1_700_000_000, [], {}, {}
+
+    def write(mark, tree, *of):
+        script.append(f"commit refs/heads/main\nmark :{mark}\ncommitter t <t@t> {stamp + mark * 10} +0000\ndata 1\nx\n")
+        script.extend(f"{word} :{parent}\n" for word, parent in zip(("from", "merge"), of))
+        script.append("deleteall\n" + "".join(f"M 100644 inline brain/{name}\ndata {len(text)}\n{text}\n"
+                                              for name, text in tree.items()))
+        files[mark], parents[mark] = tree, of
+
+    write(1, {f"n{n}.md": "0" for n in range(8)})
+    for mark in range(2, 202):
+        base = max(1, mark - rng.choice((1, 1, 1, 6)))
+        tree = dict(files[base])
+        name = rng.choice(sorted(tree))
+        other = max(1, mark - rng.randrange(1, 9))
+        if other != base and mark % 4 == 0:
+            tree = {n: rng.choice((files[base], files[other])).get(n, "m") for n in {*tree, *files[other]}}
+            write(mark, tree, base, other)
+            continue
+        if mark % 11 == 0:
+            tree[f"r{mark % 3}.md"] = tree.pop(name)  # a rename
+        else:
+            tree[name] = str(rng.randrange(3))
+        write(mark, tree, base)
+    run = lambda *args, **kw: subprocess.run(["git", "-C", str(tmp_path), *args], capture_output=True, **kw)
+    run("init", "-q", "--bare", check=True)
+    run("fast-import", "--quiet", "--force", "--export-marks=marks", check=True, input="".join(script).encode())
+    shas = dict(line.split() for line in (tmp_path / "marks").read_text().splitlines())
+    names = {"brain", *(f"brain/{name}" for tree in files.values() for name in tree)}
+    history = lambda args, **kw: run(*args, **kw)
+    reach = note_history.batch_note_times(history, shas[":201"], "brain", names)
+    asked = lambda path: run("log", "-1", "--format=%ct", shas[":201"], "--", path).stdout.strip()
+    assert reach == {path: int(said) if (said := asked(path)) else None for path in names}
+    for old in (200, 195, 180, 150, 90, 3):
+        held = note_history.batch_note_times(history, shas[f":{old}"], "brain", names)
+        assert note_history.advanced_note_times(history, shas[f":{old}"], held, shas[":201"], "brain", names) == reach, old

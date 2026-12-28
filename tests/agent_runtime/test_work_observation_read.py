@@ -5,6 +5,7 @@ ordinary calls. An observation call must make ZERO logical writes: every mutatin
 tripwire, and the store's bytes are compared before and after.
 """
 from __future__ import annotations
+from tests.agent_runtime.work_store.work_store_support import list_with_times
 from tests.serve_authority import minted
 
 import hashlib
@@ -112,7 +113,7 @@ def test_observed_list_and_inspect_read_the_rows_and_write_nothing(monkeypatch):
     service.work_request("create_brain", {**scope, "request_id": "setup"}, minted("runtime.work.create_brain", caller=STDIO_OWNER))
     task_id = service.work_request("start", {**scope, "request_id": "request-1", "title": "Review"},
                               minted("runtime.work.start", caller=STDIO_OWNER))["task"]["id"]
-    full = service.work_request("list", scope, minted("runtime.work.list", caller=STDIO_OWNER))
+    full = list_with_times(lambda: service.work_request("list", scope, minted("runtime.work.list", caller=STDIO_OWNER)))
 
     _tripwires(monkeypatch)
     before = _tree_digest()

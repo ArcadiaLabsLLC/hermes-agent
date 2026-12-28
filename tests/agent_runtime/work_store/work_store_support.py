@@ -34,6 +34,16 @@ def checkout(root: Path, brain: str | None = "Harness_Brain", rows: str = "") ->
     return root
 
 
+def list_with_times(read):
+    """``read()``'s list once every commit time in it is known: a list answers before they are."""
+
+    from tests.waiting import wait_until
+
+    answers = []
+    wait_until(lambda: answers.append(read()) or not answers[-1]["times_pending"], timeout=20)
+    return answers[-1]
+
+
 def bind_here(workspace_id: str, **slots: Path) -> None:
     """This machine fills ``slots`` for ``workspace_id`` (``workspace_roots``, the per-workspace fill)."""
 

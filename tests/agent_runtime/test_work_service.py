@@ -548,8 +548,10 @@ def test_list_reads_a_notes_commit_time_once_not_once_per_row(work, monkeypatch)
     # RT-WORK-LIST-OWNER-SIZE-5S: a `git log` per ROW was ~5 s on a 622-row board; every row of a
     # note shares the note's commit time, so the list asks once per note (plus the board's own).
     from agent_runtime.work import Writer
+    from tests.agent_runtime.work_store.work_store_support import list_with_times
 
     ids = [start(work, f"q{n}", title=f"Row {n}")["task"]["id"] for n in range(4)]
+    list_with_times(lambda: call(work, "list"))
     asked = []
     real = Writer.note_commit_times
     def counted(self, notes):
