@@ -163,7 +163,7 @@ def test_only_the_owner_answers_an_approval_and_only_once(desk):
     def asks(**reply):
         victim = desk.home / f"victim{time.monotonic_ns()}"
         victim.mkdir()
-        desk.model.script[:] = [{"tool": "terminal", "args": {"command": f"rm -rf {victim}"}, **reply}, {"text": "done"}]
+        desk.model.script[:] = [{"tool": "terminal", "args": {"command": f"rm -rf {victim.as_posix()}"}, **reply}, {"text": "done"}]
         return victim
 
     # Unmarked while their reply runs: the question is not theirs any more.
@@ -389,7 +389,7 @@ def test_a_guests_chat_takes_only_the_guests_words(desk, tmp_path):
     wait_until(lambda: not store.admissions.list(session_id=chat, pending_only=True), timeout=20)
     assert len(desk.model.requests) == asked + 1 and "about her" not in str(desk.app.sent[sent:])
     # Work somebody left running as the owner, and who is a guest when it ends.
-    waits = f"until [ -e {tmp_path / 'go'} ]; do sleep 0.05; done; echo BUILT"
+    waits = f"until [ -e {(tmp_path / 'go').as_posix()} ]; do sleep 0.05; done; echo BUILT"
     desk.model.script[:] = [{"tool": "terminal", "args": {"command": waits, "background": True, "notify_on_complete": True}},
                             {"text": "started"}]
     assert desk.says(desk.app.push_message, "build it", user_id=OWNER) == ["started"]
@@ -402,7 +402,7 @@ def test_a_guests_chat_takes_only_the_guests_words(desk, tmp_path):
 
 
 def test_work_left_in_the_background_is_told_once_where_it_was_asked_for(desk, tmp_path):
-    waits = f"until [ -e {tmp_path / 'go'} ]; do sleep 0.05; done; echo BUILT"
+    waits = f"until [ -e {(tmp_path / 'go').as_posix()} ]; do sleep 0.05; done; echo BUILT"
     desk.model.script[:] = [{"tool": "terminal", "args": {"command": waits, "background": True, "notify_on_complete": True}},
                             {"text": "started"}, {"text": "it is ready, password: hunter2hunter2"}]
     assert desk.says(desk.app.push_message, "build it") == ["started"]
