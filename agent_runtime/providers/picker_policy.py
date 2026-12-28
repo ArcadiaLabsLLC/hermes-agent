@@ -52,14 +52,16 @@ def model_picker_policy_for(slug: str) -> dict:
             token = read_codex_tokens()["tokens"]["access_token"]
         except Exception:
             token = pool_codex_credential()[0]
-        model_ids = get_verified_codex_model_ids(token) if token else None
-        if model_ids is not None and (not isinstance(model_ids, list) or any(
-            not isinstance(mid, str) or not mid.strip() for mid in model_ids
+        models = get_verified_codex_models(token) if token else None
+        if models is not None and (not isinstance(models, dict) or any(
+            not isinstance(mid, str) or not mid.strip() for mid in models
         )):
             raise ValueError("Malformed live catalog")
-        if model_ids is not None:
+        if models is not None:
             policy["catalog_mode"] = "verified"
-            policy["model_ids"] = list(dict.fromkeys(mid.strip() for mid in model_ids))
+            policy["model_ids"] = list(dict.fromkeys(mid.strip() for mid in models))
+            # What a session on each model gets, not what the direct API sells: the two differ.
+            policy["context_windows"] = {mid.strip(): size for mid, size in models.items() if size}
         else:
             policy["catalog_mode"] = "unavailable"
             policy["error"] = _unavailable_reason(token)
@@ -100,10 +102,10 @@ def _picker_cache_path() -> Path:
     return get_hermes_home() / "cache" / "codex-model-picker.json"
 
 
-def get_verified_codex_model_ids(access_token: str) -> Optional[list[str]]:
-    """Visible live base IDs plus Hermes-local 900K context aliases.
+def get_verified_codex_models(access_token: str) -> Optional[dict[str, Optional[int]]]:
+    """Visible live base IDs plus Hermes-local 900K context aliases, each with its context size.
 
-    None means unverified; an empty list is a valid live empty account catalog.
+    None means unverified; an empty dict is a valid live empty account catalog.
     The bounded disk cache spans short-lived `harness providers` processes.
     No unverified base models (including Astra or Spark) are synthesized.
     """
@@ -118,9 +120,8 @@ def get_verified_codex_model_ids(access_token: str) -> Optional[list[str]]:
         try:
             cached = json.loads(path.read_text(encoding="utf-8-sig"))
             if (cached.get("key") == key and cached.get("expires", 0) > now
-                    and isinstance(cached.get("models"), list)
-                    and all(isinstance(mid, str) for mid in cached["models"])):
-                return list(cached["models"]) if cached.get("verified") else None
+                    and isinstance(cached.get("models"), dict)):
+                return cached["models"] if cached.get("verified") else None
         except (OSError, ValueError, TypeError, AttributeError):
             pass
         models = _fetch_verified_models_from_api(access_token)
@@ -131,7 +132,7 @@ def get_verified_codex_model_ids(access_token: str) -> Optional[list[str]]:
                 mode="w", encoding="utf-8", dir=path.parent, delete=False
             ) as handle:
                 json.dump({"key": key, "expires": time.time() + (300 if models is not None else 30),
-                           "verified": models is not None, "models": models or []}, handle)
+                           "verified": models is not None, "models": models or {}}, handle)
                 temporary = Path(handle.name)
             os.replace(temporary, path)
         except OSError:
@@ -143,7 +144,7 @@ def get_verified_codex_model_ids(access_token: str) -> Optional[list[str]]:
         return models
 
 
-def _fetch_verified_models_from_api(access_token: str) -> Optional[list[str]]:
+def _fetch_verified_models_from_api(access_token: str) -> Optional[dict[str, Optional[int]]]:
     """The account's live catalog through upstream's reader, or None when unverified.
 
     Upstream owns the request: ``codex_account_headers`` (account + residency

@@ -9,7 +9,11 @@
       "model_ids": [
         "example-chat-model",
         "example-chat-model-900k"
-      ]
+      ],
+      "context_windows": {
+        "example-chat-model": 272000,
+        "example-chat-model-900k": 872000
+      }
     },
     "anthropic": {
       "schema": "hermes.model_picker_policy/v1",
