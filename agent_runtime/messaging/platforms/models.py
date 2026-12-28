@@ -20,6 +20,8 @@ class Reason(StrEnum):
     INVALID = "invalid_request"
     UNKNOWN_PLATFORM = "unknown_platform"
     UNKNOWN_INSTANCE = "unknown_instance"
+    UNKNOWN_WORKSPACE = "unknown_workspace"
+    BUSY = "agent_busy"
     NO_PROFILE = "profile_missing"
     TOKEN_INVALID = "token_invalid"
     UNAVAILABLE = "messaging_unavailable"

@@ -707,6 +707,41 @@ def test_a_bot_has_an_instance_of_its_agent_for_itself(desk):
     assert again not in (own.id, named) and store.get(again).persona_id == own.persona_id
 
 
+def test_a_bots_agent_goes_to_another_workspace(desk, monkeypatch):
+    """Into another realm and back, as the same agent: it answers in the same chat, on its own model."""
+    from agent_runtime.agents import PersonaInstanceStore
+    from agent_runtime.office import OfficeStore
+    from agent_runtime.store import RealmStore, WorkspaceStore
+
+    realm = RealmStore().create(name="Ours")
+    WorkspaceStore().create(name="There", workspace_id="ws2", realm_id=realm.id)
+    store, office = PersonaInstanceStore(), OfficeStore()
+
+    def stands_in():
+        return [each for each in office.list_workspaces() for actor in office.scan_actors(each).actors
+                if actor.persona_instance_id == desk.own]
+
+    handle_request({"jsonrpc": "2.0", "id": 1, "method": "runtime.persona.instance.set_model",
+                    "params": {"persona_instance_id": desk.own, "model": "its-own"}}, RpcContext(caller=STDIO_OWNER))
+    desk.says(desk.app.push_message, "hi", user_id=OWNER)
+    (chat,) = desk.app_chats()
+    assert call("bot.move", **desk.agent, workspace_id="ws2")["bot"]["persona_instance_id"] == desk.own
+    moved = store.get(desk.own)
+    assert (moved.workspace_id, moved.realm_id, moved.model, stands_in()) == ("ws2", realm.id, "its-own", ["ws2"])
+    desk.says(desk.app.push_message, "still you?", user_id=OWNER)
+    assert desk.app_chats() == [chat] and desk.model.requests[-1]["model"] == "its-own"
+
+    for workspace, reason in (("nowhere", "unknown_workspace"), ("", "invalid_request")):
+        assert call("bot.move", **desk.agent, workspace_id=workspace)["data"]["reason"] == reason
+    with monkeypatch.context() as patch:
+        patch.setattr(PersonaInstanceStore, "turn_in_flight", staticmethod(lambda *_a, **_k: True))
+        assert call("bot.move", **desk.agent, workspace_id="ws1")["data"]["reason"] == "agent_busy"
+    assert call("bot.move", account=OTHERS, **desk.agent, workspace_id="ws1")["data"]["reason"] == "unknown_instance"
+    assert stands_in() == ["ws2"]
+    call("bot.move", **desk.agent, workspace_id="ws1")
+    assert (store.get(desk.own).workspace_id, stands_in()) == ("ws1", ["ws1"])
+
+
 def test_an_agent_made_for_its_bot_gets_no_second_copy(desk):
     """The person made it a moment ago, for this bot: it is the bot's own, and named so."""
     from agent_runtime.agents import PersonaInstanceStore

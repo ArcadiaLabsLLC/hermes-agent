@@ -163,6 +163,25 @@ def _own_copy(named: str, platform: Platform, account: str | None, made_for_it: 
     raise MessagingRefused(Reason.UNKNOWN_INSTANCE, "persona_instance_id")
 
 
+def _move(params: Mapping[str, Any]) -> dict[str, Any]:
+    """The bot's own agent goes to another workspace; the bot, its token and its people stay as they are."""
+    from agent_runtime.agent_lifecycle import AgentBusy, move_to_workspace
+
+    platform = platform_of(params.get("platform"))
+    _instance, home = _agent(params)
+    _refuse_anothers(home, platform, params)
+    bot = bots.read_bot(home.name, platform)
+    if bot is None:
+        raise MessagingRefused(Reason.INVALID, "bot")
+    try:
+        move_to_workspace(bot["persona_instance_id"], _text(params, "workspace_id"))
+    except KeyError:
+        raise MessagingRefused(Reason.UNKNOWN_WORKSPACE, "workspace_id") from None
+    except AgentBusy:
+        raise MessagingRefused(Reason.BUSY, "persona_instance_id") from None
+    return {"bot": _wire(bot, home)}
+
+
 def _name_of(agent: str) -> str:
     from agent_runtime.agents import AgentStore
 
@@ -235,6 +254,7 @@ def _token_clear(params: Mapping[str, Any]) -> dict[str, Any]:
 MESSAGING_VERBS: dict[str, tuple[str, Callable[[Mapping[str, Any]], dict[str, Any]]]] = {
     "bot.list": (TIER_CONSOLE, _list_bots),
     "bot.add": (TIER_CONSOLE, _add),
+    "bot.move": (TIER_CONSOLE, _move),
     "bot.remove": (TIER_CONSOLE, _remove),
     "person.allow": (TIER_CONSOLE, _allow),
     "person.revoke": (TIER_CONSOLE, _revoke),

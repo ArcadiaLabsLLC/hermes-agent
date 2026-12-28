@@ -1145,6 +1145,8 @@ is its account's own: another account's call answers `unknown_instance`.
   profile: the answer's `persona_instance_id`, whose chats the app's are. With `made_for_it: true` the named copy was
   created just now for the bot: it is the bot's own itself, named after the app, and no second one is made. `bot.remove` takes the bot away and clears its
   token; the copy and its chats stay, and the bot added again gets it back.
+- `bot.move {workspace_id}` takes the bot's own agent to another workspace, of any realm: the same agent, with its chats
+  and its model; its token and people stay on this computer. Refused `unknown_workspace`, and `agent_busy` while it answers.
 - `person.allow {user_id, name, owner}` and `person.revoke` say who may write to it, by the app's own id, in a direct
   message only. It counts from the next message on. That list is changed only here, never from the app.
 - `token.set {token}` and `token.clear` write the agent profile's own `.env`. They and `bot.remove` work on this computer
@@ -1170,7 +1172,7 @@ Eternia. In the chat `/new` starts a new chat and `/stop` ends the running reply
 owner which model answers and changes nothing; no other command does anything.
 
 Every change has the chat owner look at the bots at once; read `bot.list` for the result. Refusals: `invalid_request`,
-`unknown_platform`, `unknown_instance`, `profile_missing`, `token_invalid`.
+`unknown_platform`, `unknown_instance`, `unknown_workspace`, `agent_busy`, `profile_missing`, `token_invalid`.
 
 ## Lens
 
