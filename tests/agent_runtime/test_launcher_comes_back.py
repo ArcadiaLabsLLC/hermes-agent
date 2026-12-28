@@ -252,6 +252,30 @@ def test_a_new_eternia_with_the_old_ones_process_number_is_not_the_one_that_quit
     assert desk.started == [[CRASHED]]
 
 
+@pytest.mark.parametrize("restart", [False, True])
+def test_a_bot_that_stopped_with_eternia_answers_again_once_eternia_is_opened(desk, monkeypatch, restart):
+    from agent_runtime.messaging.platforms import bots
+    from agent_runtime.serve.lifecycle.owner_start import eternia_is_open
+
+    monkeypatch.setattr("agent_runtime.serve.registry.serve_listing.another_serve_is_live", lambda _root: True)
+    bots.change_switches("mine", {"on": True, "keep_answering": False})
+
+    def answers():
+        return bots.answers({"client_scope": "mine"}, eternia_is_open)
+
+    desk.beat(RUNNING)
+    assert answers()
+    desk.beat(QUITTING)
+    desk.hermes._pid_gone(ME)
+    if restart:
+        desk.restart_hermes()
+    assert not answers()
+    desk.beat(RUNNING, pid=os.getppid())  # the next window, at the same Hermes or at one started since
+    assert answers()
+    desk.beat(QUITTING, pid=os.getppid())
+    assert not answers()
+
+
 def test_a_counter_that_starts_again_in_a_live_eternia_is_still_heard(desk):
     desk.beat(RUNNING, seq=500)
     desk.play("A")
