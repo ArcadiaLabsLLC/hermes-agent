@@ -86,6 +86,11 @@ REALM_RIGHTS_METHOD_PARAMS: dict[str, tuple[str, ...]] = {
     "runtime.realm.rights.set": ("client_scope", "rights"),
 }
 
+#: ``runtime.realm.sync.changes`` (``rpc_methods/realm.py``) — method-lane-only, no argv twin.
+REALM_CHANGES_METHOD_PARAMS: dict[str, tuple[str, ...]] = {
+    "runtime.realm.sync.changes": REALM_PARAMS["runtime.realm.sync.changes"],
+}
+
 #: ``runtime.persona.toolset.*`` (``rpc_methods/console_operations.py``) — method-lane-only, no argv twin.
 PERSONA_TOOLSET_METHOD_PARAMS: dict[str, tuple[str, ...]] = {
     "runtime.persona.toolset.approve": ("mode", "persona_id", "reason", "toolset"),
@@ -98,6 +103,7 @@ TWIN_METHOD_PARAMS: dict[str, tuple[str, ...]] = {
     **PETS_METHOD_PARAMS,
     **GATEWAY_ACTION_METHOD_PARAMS,
     **REALM_RIGHTS_METHOD_PARAMS,
+    **REALM_CHANGES_METHOD_PARAMS,
     **PROFILES_METHOD_PARAMS,
     **HEALTH_METHOD_PARAMS,
     **CHAT_VERB_METHOD_PARAMS,

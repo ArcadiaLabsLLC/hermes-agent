@@ -55,6 +55,7 @@ from agent_runtime.realm_sync.publish import publish_set_changes
 
 __layer__ = "lanes"
 __all__ = [
+    "COUNTED_BY_OWN_ROWS",
     "_flow_graph_status_row",
     "_level_status_row",
     "_map_status_row",
@@ -74,7 +75,7 @@ __all__ = [
 #: (RT-REALM-MEMBER-TOLD-UNPUBLISHED-OVER-A-WORKSPACE-NEVER-SHARED). Every family NOT named
 #: here — the realm record, the slot documents, the profile files, the next one — is counted
 #: by the publish compare.
-_COUNTED_BY_OWN_ROWS: frozenset[str] = frozenset(
+COUNTED_BY_OWN_ROWS: frozenset[str] = frozenset(
     str(family)
     for family in (
         SyncFamily.SKILL,
@@ -131,7 +132,7 @@ def realm_sync_status(
     map_row = _map_status_row(realm.id, workspaces)
     prefab_row = _prefab_status_row(realm.id)
     lens_recipe_unpublished = _lens_recipe_unpublished(realm.id, workspaces)
-    publish_changes = publish_set_changes(realm, repo, artifacts, counted_elsewhere=_COUNTED_BY_OWN_ROWS)
+    publish_changes = publish_set_changes(realm, repo, artifacts, counted_elsewhere=COUNTED_BY_OWN_ROWS)
     last_pull = last_pull_at(realm)
     checked_at = _write_sync_sidecar(
         realm,

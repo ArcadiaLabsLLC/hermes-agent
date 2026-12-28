@@ -71,6 +71,7 @@ Lanes (the verbs):
 - ``publish``: ``publish_realm_sync``: commits and pushes this machine's realm data and updates the baselines.
 - ``names``: the names of what a status read tells by id, for whoever draws it.
 - ``status``: ``realm_sync_status``: the realm's sync state: ahead, behind, unpublished changes and conflicts.
+- ``changes``: what the next publish would send, one row per file, and one file's diff.
 - ``history``: the realm's published versions, read-only from ``git log`` over the realm subtree.
 - ``remote``: points a server-less realm at a backup repository, or clears it.
 
@@ -112,6 +113,8 @@ _LAZY_EXPORTS: dict[str, str] = {
     "binding": "agent_runtime.realm_sync.realm_scope",
     "check_install": "agent_runtime.realm_sync.realm_scope",
     "checked_scope": "agent_runtime.realm_sync.realm_scope",
+    "changed_file": "agent_runtime.realm_sync.changes",
+    "changed_rows": "agent_runtime.realm_sync.changes",
     "clear_realm_backup_remote": "agent_runtime.realm_sync.remote",
     "drift_counts": "agent_runtime.realm_sync.drift_counts",
     "DRIFT_KEY_OFFICE_SURFACE": "agent_runtime.realm_sync.drift_items",
@@ -160,6 +163,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "skill_store_drift_items": "agent_runtime.realm_sync.drift",
     "store_drift_family_counts": "agent_runtime.realm_sync.drift_counts",
     "store_drift_items": "agent_runtime.realm_sync.drift",
+    "waiting_files": "agent_runtime.realm_sync.changes",
     "unpublished_skill_places": "agent_runtime.realm_sync.drift",
     "StoreDriftItem": "agent_runtime.realm_sync.drift_items",
     "sync_artifacts_for_workspace_agent": "agent_runtime.realm_sync.artifacts",

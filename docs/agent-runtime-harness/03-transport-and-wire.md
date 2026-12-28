@@ -819,6 +819,11 @@ refused: read again and let the person decide again. Realm calls run one at a ti
   diff, `by_agent`) and stays out of every publish, named in `held_agent_skills`, until one is sent with
   `agent_skills: {skill: content}`, the content the person was shown
   ([why](01-system-architecture.md#a-shared-skill-somebody-changed-waits)).
+- **`.changes {path?}`** lists the files the next publish would send, from this computer's copy alone (it never
+  goes to the network): `revision` (the status's `sync_revision`) and a row per file with `path`, `family`,
+  `change` (`added`, `changed`, `removed`), the counted lines and the `item_key` a revert takes. One file can hold
+  several agents: `item_keys` names every item in it, `item_key` the first. With a listed `path` it answers that
+  file's diff from the team's copy; `body: withheld` is a file that looks like it holds a password or a key.
 - **`.pull`, `.publish`, `.revert`** take `expected_sync_revision` and `dry_run`. Publish, revert and resolve
   act only with `yes: true`. A revert names `all: true` or 1–200 items. A publish says whether it was
   previewed, unchanged, committed here or pushed; only pushed is shared.

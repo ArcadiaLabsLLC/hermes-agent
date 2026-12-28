@@ -315,7 +315,8 @@ CONSOLE_READS = {
     **dict.fromkeys(("runtime.level.get", "runtime.workspace.artifacts.list", "runtime.workspace.recipe.script",
                      "runtime.workspace.recipe.show", "runtime.workspace.slots.show"), {"workspace_id": TEAM}),
     "runtime.persona.instance.slots.show": {"persona_instance_id": "team"},
-    **dict.fromkeys(("runtime.realm.agents.show", "runtime.realm.sync.history", "runtime.realm.sync.status"),
+    **dict.fromkeys(("runtime.realm.agents.show", "runtime.realm.sync.changes", "runtime.realm.sync.history",
+                      "runtime.realm.sync.status"),
                     {"realm_id": "realm"}),
 }
 

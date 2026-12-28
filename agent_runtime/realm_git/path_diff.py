@@ -14,14 +14,17 @@ answer byte for byte the same. Pure: no process, no git.
 from __future__ import annotations
 
 import difflib
+import json
 import os
+from collections import Counter
 from collections.abc import Iterable, Iterator
 from dataclasses import dataclass, replace
 from itertools import islice
 from pathlib import Path
 
 __layer__ = "stores"
-__all__ = ["MAX_SIDE_BYTES", "SHOWN_FILES", "changed_files", "PathDiff", "path_diff", "shown_diff", "working_bytes"]
+__all__ = ["MAX_SIDE_BYTES", "SHOWN_FILES", "changed_files", "PathDiff", "path_diff", "readable_diff", "shown_diff",
+           "working_bytes"]
 
 #: The most bytes either side may hold (the rule spec's ``max_read_bytes``); a larger side is ``too_large``.
 MAX_SIDE_BYTES = 5 * 1024 * 1024
@@ -30,6 +33,8 @@ _BINARY_PROBE = 8192
 _CONTEXT_LINES = 3
 #: What one skill's row shows of its change; the rest is in the skill's folder.
 SHOWN_FILES, _SHOWN_CHARS = 20, 20_000
+#: The most line pairs :func:`readable_diff` lets ``difflib`` try in one pass (about a second); past it a file is ``too_large``.
+_MOST_PAIRS = 2_000_000
 
 
 @dataclass(frozen=True, slots=True)
@@ -113,3 +118,36 @@ def path_diff(path: str, old: bytes | None, new: bytes | None) -> PathDiff:
     except UnicodeDecodeError:
         return PathDiff(path, change, "not_text")
     return PathDiff(path, change, "text", text)
+
+
+def readable_diff(path: str, old: bytes | None, new: bytes | None) -> PathDiff:
+    """:func:`path_diff` for a person: a JSON file somebody stored on one line is compared one value a line, its keys
+    in order, and a pair of texts that would take ``difflib`` too long is ``too_large``."""
+
+    if path.endswith(".json"):
+        # MUTATION: leave this out and test_each_waiting_file_is_listed_and_diffed_as_the_publish_would_send_it reddens.
+        old, new = _spread_json(old, new)
+    if old is not None and new is not None and _pairs(old, new) > _MOST_PAIRS:
+        return PathDiff(path, "modified", "too_large")
+    return path_diff(path, old, new)
+
+
+def _spread_json(old: bytes | None, new: bytes | None) -> tuple[bytes | None, bytes | None]:
+    sides = [side for side in (old, new) if side is not None]
+    if any(len(side) > MAX_SIDE_BYTES for side in sides) or all(b"\n" in side.strip() for side in sides):
+        return old, new
+    try:
+        old, new = (None if side is None else (json.dumps(json.loads(side), indent=2, sort_keys=True, ensure_ascii=False)
+                                               + "\n").encode() for side in (old, new))
+    except (ValueError, RecursionError):
+        pass
+    return old, new
+
+
+def _pairs(old: bytes, new: bytes) -> int:
+    """How many equal line pairs ``difflib`` looks at in its first pass (it skips the lines it calls popular)."""
+
+    before, after = old.splitlines(), Counter(new.splitlines())
+    lines = after.total()
+    popular = lines // 100 + 1 if lines >= 200 else lines
+    return sum(count for line in before if (count := after[line]) <= popular)

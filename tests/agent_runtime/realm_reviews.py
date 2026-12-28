@@ -16,7 +16,7 @@ def reviewed(method, params, request=call):
     if not method.startswith("runtime.realm."):
         return params
     name = method.removeprefix("runtime.realm.")
-    if name not in {"get", "adopt", "revoked", "sync.status", "sync.pull", "sync.publish", "agents.show",
+    if name not in {"get", "adopt", "revoked", "sync.status", "sync.changes", "sync.pull", "sync.publish", "agents.show",
                     "skills.list", "skills.share", "skills.sync", "skills.settle", "skills.put_back", "sync.history"}:
         return params
     identity = ensure_install_identity(roots.store_root()).install_id
