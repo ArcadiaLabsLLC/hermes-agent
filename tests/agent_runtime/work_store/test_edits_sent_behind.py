@@ -6,6 +6,7 @@ is said, not forced and not lost."""
 
 from __future__ import annotations
 
+import shutil
 import subprocess
 import threading
 from pathlib import Path
@@ -34,16 +35,25 @@ def git(*args: str, cwd: Path) -> str:
                           capture_output=True, text=True, encoding="utf-8").stdout
 
 
+@pytest.fixture(scope="module")
+def seeded(tmp_path_factory) -> Path:
+    """The remote every test starts from, made once and copied."""
+    made, bare = tmp_path_factory.mktemp("seed") / "made", tmp_path_factory.mktemp("bare") / "origin.git"
+    (made / NOTE).parent.mkdir(parents=True)
+    (made / NOTE).write_text(HEAD + "".join(ROWS), encoding="utf-8", newline="\n")
+    git("init", "-q", "-b", "main", cwd=made)
+    git("add", "-A", cwd=made)
+    git("commit", "-q", "-m", "seed", cwd=made)
+    git("clone", "-q", "--bare", str(made), str(bare), cwd=made)
+    git("remote", "remove", "origin", cwd=bare)
+    return bare
+
+
 @pytest.fixture
-def desk(tmp_path, workspace, monkeypatch):
+def desk(tmp_path, workspace, monkeypatch, seeded):
     origin, mate, clone = (tmp_path / name for name in ("origin.git", "mate", "clone"))
-    git("init", "-q", "--bare", "-b", "main", str(origin), cwd=tmp_path)
+    shutil.copytree(seeded, origin)
     git("clone", "-q", str(origin), str(mate), cwd=tmp_path)
-    (mate / NOTE).parent.mkdir(parents=True)
-    (mate / NOTE).write_text(HEAD + "".join(ROWS), encoding="utf-8", newline="\n")
-    git("add", "-A", cwd=mate)
-    git("commit", "-q", "-m", "seed", cwd=mate)
-    git("push", "-q", "origin", "HEAD:main", cwd=mate)
     git("clone", "-q", str(origin), str(clone), cwd=tmp_path)
     declare_slots(workspace, slot_decl("hermes"))
     bind_here(workspace, hermes=clone)
