@@ -18,7 +18,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Final
 
-from agent_runtime.install_roots import roots
+from agent_runtime.install_roots import roots, store_root
 from agent_runtime.realm_git import LookedFiles, _realm_subtree, readable_diff, sync_git, sync_repo_path, working_bytes
 from agent_runtime.realm_kit import (
     SYNC_PATH_FAMILIES,
@@ -128,7 +128,8 @@ def changed_rows(waiting: WaitingFiles) -> list[dict[str, Any]]:
         added, deleted = _line_counts(diff.text) if diff.body == "text" else (None, None)
         rows.append({"path": file.path, "family": str(file.family), "item_key": next(iter(file.item_keys), None),
                      "item_keys": list(file.item_keys), "name": _name(file, names),
-                     "change": _CHANGE_WORDS.get(diff.change, "changed"), "added": added, "deleted": deleted})
+                     "change": _CHANGE_WORDS.get(diff.change, "changed"), "added": added, "deleted": deleted,
+                     "kept_here": _kept_here(file)})
     return rows
 
 
@@ -243,6 +244,15 @@ def _title(data: bytes | None) -> str | None:
     except (ValueError, AttributeError):
         return None
     return title if isinstance(title, str) and title.strip() else None
+
+
+def _kept_here(file: WaitingFile) -> bool:
+    """Whether a file leaves the team's copy only because it is no longer shared: a map no shared room uses, or a board an
+    older build shared. This computer's own copy stays where it is."""
+
+    # MUTATION: answer True for any removed file and a map deleted here reads as kept.
+    return (file.new is None and file.family in (SyncFamily.MAP, SyncFamily.ARTIFACT)
+            and (store_root() / file.path.removeprefix("store/")).is_file())
 
 
 def _line_counts(text: str) -> tuple[int, int]:

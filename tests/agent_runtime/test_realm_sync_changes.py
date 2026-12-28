@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 
 from agent_runtime.agents import AgentStore
-from agent_runtime.install_roots import roots
+from agent_runtime.install_roots import roots, store_root
 from agent_runtime.office import OfficeStore
 from agent_runtime.realm_families import LevelStore
 from agent_runtime.realm_git import git_plumbing
@@ -132,7 +132,12 @@ def test_a_card_an_older_build_shared_is_told_by_its_title(shared):
     git.push(None, set_upstream=False)
     record_adopted_head(clone)
     [row] = _rows(realm).values()
-    assert (row["family"], row["change"], row["name"]) == ("artifact", "removed", "Paint the fence")
+    assert (row["family"], row["change"], row["name"], row["kept_here"]) == ("artifact", "removed", "Paint the fence", False)
+    own = store_root() / "boards/b/cards/c.json"
+    own.parent.mkdir(parents=True)
+    own.write_text('{"title": "Paint the fence"}', encoding="utf-8")
+    [row] = _rows(realm).values()
+    assert row["kept_here"] is True
 
 
 def test_only_a_listed_file_is_shown_and_never_one_with_a_key(shared):
