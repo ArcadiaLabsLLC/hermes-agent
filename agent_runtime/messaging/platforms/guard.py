@@ -11,8 +11,8 @@ What the gate and the guard hold, in this order:
 * the app's gate asks who writes before anything of theirs is fetched, kept, logged or shown to a model: people the bot's
   record names, in a chat with the bot alone;
 * upstream's own question whether someone may use the bot is answered by the same record, whatever its settings say;
-* of commands only ``/new`` and ``/stop`` go through, ``/help`` is answered here; every other word with a slash is
-  answered with what there is, and is neither a command nor a skill;
+* of commands only ``/new`` and ``/stop`` go through; ``/model`` is answered here, to the owner alone, and changes
+  nothing; every other word with a slash is answered with what there is, and is neither a command nor a skill;
 * ``@file:`` and its like stay words, as in any outsider's message (``turn_run/authority_text.py``), and a guest's first
   message is not greeted as the owner's: upstream would offer to keep what it learns of them as the agent's own user;
 * an approval is answered by a person marked as the owner alone, with a button, once or deny. Anybody else's waits in
@@ -25,6 +25,7 @@ What the gate and the guard hold, in this order:
 
 from __future__ import annotations
 
+import asyncio
 import contextlib
 import functools
 import logging
@@ -53,6 +54,8 @@ GATES: dict[Platform, Callable[..., None]] = {Platform.TELEGRAM: telegram_gate.g
 _NEEDS = {Platform.TELEGRAM: "telegram"}
 COMMANDS = frozenset({"new", "stop"})
 HELP = "Write what you want to say. /new starts a new chat, /stop ends the running reply."
+OWNERS_HELP = f"{HELP} /model says which model answers."
+CHANGE_IT = "Change it in Eternia, on this bot's card."
 NEW, STOPPED = "A new chat begins.", "Stopped."
 FAILED = "That did not work just now. Please try again later."
 WAITS = "This needs an OK from the owner, in Eternia."
@@ -115,7 +118,7 @@ def _put_on(gateway: Any, eternia_open: Callable[[], bool]) -> None:
             not bots.refused_in_the_settings(Path(home)))
 
     create_guarded, connect_guarded, load_wanted, prepare_opened = _only_ours_connect(gateway, wanted)
-    may_use_by_record, greets_no_guest, begins_at_once = _asked_by_the_record(gateway)
+    may_use_by_record, greets_no_guest, begins_at_once, names_its_own_model = _asked_by_the_record(gateway)
     files_the_agent_made = _only_its_own_files(files_named)
 
     @functools.wraps(signature)
@@ -129,7 +132,7 @@ def _put_on(gateway: Any, eternia_open: Callable[[], bool]) -> None:
     run_adapters.platform_adapters_allowed = functools.wraps(allowed)(lambda: _making.get() or allowed())
     gateway._load_secondary_profile_config = load_wanted
     gateway._is_user_authorized, gateway._hmwa_first_contact_notes = may_use_by_record, greets_no_guest
-    gateway._maybe_confirm_destructive_slash = begins_at_once
+    gateway._maybe_confirm_destructive_slash, gateway._format_session_info = begins_at_once, names_its_own_model
     run_profile_reconcile.profile_serve_signature = with_the_bots  # upstream's own look every 30 s follows the records
     media_policy.media_delivery_strict = functools.wraps(strict)(lambda: _sending.get() or strict())
     media_policy.media_delivery_trust_recent = functools.wraps(trust)(lambda: not _sending.get() and trust())
@@ -202,7 +205,7 @@ def _only_ours_connect(gateway: Any, wanted: Callable[[Any, Any], bool]) -> tupl
 def _asked_by_the_record(gateway: Any) -> tuple[Callable[..., Any], ...]:
     """Upstream's questions about who writes, answered by the bot's record. Puts nothing on by itself."""
     may_use, greet = gateway._is_user_authorized, gateway._hmwa_first_contact_notes
-    ask_first = gateway._maybe_confirm_destructive_slash
+    ask_first, describe = gateway._maybe_confirm_destructive_slash, gateway._format_session_info
 
     @functools.wraps(may_use)
     def may_use_by_record(self, source, **how):
@@ -224,7 +227,28 @@ def _asked_by_the_record(gateway: Any) -> tuple[Callable[..., Any], ...]:
             return await ask_first(self, event=event, execute=execute, **asked)
         return await execute()
 
-    return may_use_by_record, greets_no_guest, begins_at_once
+    @functools.wraps(describe)
+    def names_its_own_model(self, source=None):
+        """What ``/new`` says the chat runs on: upstream names the profile's model, a bot may have one of its own."""
+        ours = _ours(source.platform) if source is not None and _is_chat_owner(self) else None
+        bot = bots.read_bot(source.profile, ours) if ours is not None else None
+        # MUTATION: leave it out and test_an_agents_own_model_answers_in_a_messaging_app reads the profile's model.
+        return describe(self, source) if bot is None else _runs_on(bot["persona_instance_id"])
+
+    return may_use_by_record, greets_no_guest, begins_at_once, names_its_own_model
+
+
+def _runs_on(instance_id: str, picked: dict | None = None) -> str:
+    """The model and provider the bot's own agent answers with, or the ones ``picked`` in a chat."""
+    from agent.i18n import t
+    from agent_runtime.agent_readiness import agent_model_choice
+    from agent_runtime.agents import AgentStore, PersonaInstanceStore
+
+    copy = PersonaInstanceStore().get(instance_id)
+    runs = agent_model_choice(AgentStore().get(copy.persona_id), copy)
+    picked = picked or {}
+    return "\n".join((t("gateway.session.info_model", model=picked.get("model") or runs.model or ""),
+                      t("gateway.session.info_provider", provider=picked.get("provider") or runs.provider or "")))
 
 
 def _only_its_own_files(files_named: Callable[..., Any]) -> Callable[..., Any]:
@@ -285,6 +309,16 @@ def _guard(gateway: Any, adapter: Any, profile: str, platform: Platform) -> None
         """An app's chat with one person mostly has their id; where it has not, it is a guest's until its owner writes."""
         return may(writes_there.get(str(chat_id), str(chat_id)), "dm", owner=True)
 
+    async def answers_now(source) -> str:
+        """The model of the next message: one picked in this chat, else the bot's own."""
+        try:
+            runs = await asyncio.to_thread(_runs_on, bots.read_bot(profile, platform)["persona_instance_id"],
+                                           gateway._session_model_overrides.get(gateway._session_key_for_source(source)))
+        except Exception:
+            logger.warning("the model of a bot does not read", exc_info=True)
+            return FAILED
+        return f"{runs}\n{CHANGE_IT}"
+
     from gateway.platforms.base import SendResult
 
     GATES[platform](adapter, may, functools.partial(bots.note_refused, profile, platform))
@@ -301,7 +335,9 @@ def _guard(gateway: Any, adapter: Any, profile: str, platform: Platform) -> None
         writes_there[str(source.chat_id)] = str(source.user_id)
         words = (event.text or "").strip()
         if words.startswith("/") and event.get_command() not in COMMANDS:
-            await adapter.send(source.chat_id, HELP)
+            owner = may(source.user_id, source.chat_type, owner=True)
+            asks = owner and event.get_command() == "model"
+            await adapter.send(source.chat_id, await answers_now(source) if asks else OWNERS_HELP if owner else HELP)
             return None
         if words.startswith("/stop") and not may(source.user_id, source.chat_type, owner=True):
             await adapter.send(source.chat_id, STOPPED)  # upstream's own word for it is held back

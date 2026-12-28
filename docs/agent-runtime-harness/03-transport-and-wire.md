@@ -1162,7 +1162,8 @@ asked at every turn.
   agent goes on in it (`chat_binding/chat_bind.py`).
 
 A person marked `owner` gets an approval as a message with buttons, once or deny. Anybody else is told that it waits in
-Eternia. In the chat `/new` starts a new chat and `/stop` ends the running reply; no other command does anything.
+Eternia. In the chat `/new` starts a new chat and `/stop` ends the running reply. `/model` tells the
+owner which model answers and changes nothing; no other command does anything.
 
 Every change has the chat owner look at the bots at once; read `bot.list` for the result. Refusals: `invalid_request`,
 `unknown_platform`, `unknown_instance`, `profile_missing`, `token_invalid`.

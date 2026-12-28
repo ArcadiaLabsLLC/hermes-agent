@@ -655,6 +655,16 @@ def test_an_agents_own_model_answers_in_a_messaging_app(desk):
     desk.says(desk.app.push_message, "hi", user_id=OWNER)
     asked = desk.model.requests[-1]
     assert (asked["model"], asked["reasoning_effort"]) == ("its-own", "low")
+    # Its /new says what the next message runs on, and the next message runs on it.
+    (said,) = desk.says(desk.app.push_message, "/new", user_id=OWNER)
+    assert "its-own" in said and "test-model" not in said, said
+    # /model says it too, to its owner; anybody else is told what there is.
+    (said,) = desk.says(desk.app.push_message, "/model", user_id=OWNER)
+    assert "its-own" in said and "in Eternia" in said, said
+    (said,) = desk.says(desk.app.push_message, "/model", user_id=GUEST)
+    assert "its-own" not in said and "/new starts" in said, said
+    desk.says(desk.app.push_message, "hi again", user_id=OWNER)
+    assert desk.model.requests[-1]["model"] == "its-own"
 
 
 def test_an_agents_own_provider_answers_in_a_messaging_app(desk):
