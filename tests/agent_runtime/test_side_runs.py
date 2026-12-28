@@ -44,7 +44,7 @@ def test_a_run_beside_an_agents_chat_is_refused_in_words_and_a_plain_profiles_ru
     chat = authority.turn("hello").session_id
     asked = len(model.requests)
     ran = authority.home / "ran.txt"
-    shell = {"tool": "terminal", "args": {"command": f"touch {ran}"}}
+    shell = {"tool": "terminal", "args": {"command": f"touch {ran.as_posix()}"}}
     for verb, params in (("prompt.background", {"text": "look"}), ("preview.restart", {"url": "http://127.0.0.1:9/"})):
         model.script = [shell, {"text": "ok"}]
         assert _beside(authority, chat, verb, **params) == side_runs.SIDE_RUN_REFUSED
