@@ -661,10 +661,12 @@ def test_an_agents_own_provider_answers_in_a_messaging_app(desk):
     """The agent's model is asked of the agent's provider: the profile's would be asked for a model it does not have."""
     named = _Model()
     (Path(os.environ["HERMES_HOME"]) / "config.yaml").write_text(_named(named), encoding="utf-8")
-    reply = handle_request({"jsonrpc": "2.0", "id": 1, "method": "runtime.persona.instance.set_model",
-                            "params": {"persona_instance_id": desk.own, "model": "named-model",
-                                       "provider": "custom:named"}}, RpcContext(caller=STDIO_OWNER))
-    assert reply["result"]["ok"], reply
+    # Another provider chosen before leaves nothing of how it is spoken to.
+    for model, provider in (("claude-opus-5-5", "anthropic"), ("named-model", "custom:named")):
+        reply = handle_request({"jsonrpc": "2.0", "id": 1, "method": "runtime.persona.instance.set_model",
+                                "params": {"persona_instance_id": desk.own, "model": model, "provider": provider}},
+                               RpcContext(caller=STDIO_OWNER))
+        assert reply["result"]["ok"], reply
     named.script[:] = [{"text": "hello from the other"}]
     said = desk.says(desk.app.push_message, "hi", user_id=OWNER)
     asked = [body["model"] for body in named.requests]
