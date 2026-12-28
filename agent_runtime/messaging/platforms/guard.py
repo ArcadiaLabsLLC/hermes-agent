@@ -65,6 +65,8 @@ _opening: ContextVar[bool] = ContextVar("eternia_bot_opening", default=False)
 _sending: ContextVar[bool] = ContextVar("eternia_bot_sending", default=False)
 _making: ContextVar[bool] = ContextVar("eternia_bot_making", default=False)
 _gateway: list[Any] = [None]
+#: ``profile.app`` -> the adapter of its latest attempt. Asked for what stopped it, so a new attempt starts with no reason.
+_latest: dict[str, Any] = {}
 
 
 def put_the_guard_on(eternia_open: Callable[[], bool]) -> None:
@@ -164,6 +166,7 @@ def _only_ours_connect(gateway: Any, wanted: Callable[[Any, Any], bool]) -> tupl
             _making.reset(token)
         if adapter is not None:
             _gateway[0] = weakref.ref(self)
+            _latest[f"{profile}.{_ours(platform).value}"] = adapter
             _guard(self, adapter, profile, _ours(platform))
         return adapter
 
@@ -362,13 +365,30 @@ def _waits_for_an_answer(adapter: Any, event: Any) -> bool:
     return has_blocking_approval(adapter._event_session_key(event))
 
 
+def _why_not(adapter: Any) -> str:
+    """One word for what keeps a bot from its app, of the adapter's own code; ``connecting`` while nothing has failed."""
+    from gateway.restart import is_foreign_startup_conflict
+    from gateway.run_adapters_recovery import is_token_contention
+
+    code = adapter.fatal_error_code
+    if not code:
+        return "connecting"
+    if code.endswith("_auth_error"):
+        return "token_rejected"
+    if code == "token_in_use_elsewhere" or is_token_contention(code) or is_foreign_startup_conflict(adapter):
+        return "token_in_use"
+    return "unreachable"
+
+
 def bots_here() -> dict[str, Any]:
-    """For the owner's ``identify`` answer: ``{"problem"}`` when the guard is not on, each bot that is connected, and the
-    apps this Hermes cannot run because it came without their package."""
+    """For the owner's ``identify`` answer: ``{"problem"}`` when the guard is not on, each bot that is connected, why each
+    other one that was tried is not, and the apps this Hermes cannot run because it came without their package."""
     gateway = _gateway[0]() if _gateway[0] is not None else None
     connected: list[str] = []
+    why: dict[str, str] = {}
     with contextlib.suppress(Exception):
         connected = [f"{name}.{app.value}" for name, apps in (gateway._profile_adapters if gateway else {}).items()
                      for app in apps]
-    return {"problem": _problem[0], "connected": sorted(connected),
+        why = {bot: _why_not(adapter) for bot, adapter in dict(_latest).items() if bot not in connected}
+    return {"problem": _problem[0], "connected": sorted(connected), "why": why,
             "left_out": sorted(app.value for app, package in _NEEDS.items() if not shipped(package))}

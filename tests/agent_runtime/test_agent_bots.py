@@ -468,6 +468,16 @@ def test_an_owner_whose_guard_does_not_fit_connects_nothing_and_says_so(monkeypa
     assert run_sessions_only.runner_sessions_only is before and before(SimpleNamespace(_sessions_only=True))
 
 
+@pytest.mark.parametrize(("code", "word"), [
+    (None, "connecting"), ("telegram_auth_error", "token_rejected"), ("telegram_polling_conflict", "token_in_use"),
+    ("token_in_use_elsewhere", "token_in_use"), ("telegram-bot-token_lock", "token_in_use"),
+    ("telegram_connect_error", "unreachable"), ("telegram_network_error", "unreachable")])
+def test_a_bot_that_is_not_connected_says_why_in_one_word(code, word):
+    from agent_runtime.messaging.platforms import guard
+
+    assert guard._why_not(SimpleNamespace(fatal_error_code=code)) == word
+
+
 def test_a_bot_is_its_accounts_own_and_its_token_this_computers(desk, monkeypatch):
     from agent_runtime.install_roots import get_hermes_head_home
 
@@ -509,6 +519,8 @@ def test_a_token_is_kept_where_hermes_keeps_its_keys(desk, monkeypatch):
     desk.look()
     said.append(call("bot.list"))
     assert said[1]["bots"][0]["state"] == "not_connected" and wrong.split(":")[1] not in str(said) + told()
+    # The person is told why: this one is never tried again, so "wait" would be wrong.
+    assert said[1]["bots"][0]["why"] == "token_rejected"
     call("token.clear", **desk.agent)
     # A token that lies in the environment is nobody's bot.
     monkeypatch.setenv("TELEGRAM_BOT_TOKEN", desk.token)
@@ -522,6 +534,8 @@ def test_a_token_is_kept_where_hermes_keeps_its_keys(desk, monkeypatch):
         said = [call("token.set", **desk.agent, token=desk.token), call("bot.list")]
         desk.look()
         assert desk.connected() and said[1]["bots"][0]["token"] == "present" and desk.token not in str(said) + told()
+        # MUTATION: read the kept status file instead and the refused token's word outlives it.
+        assert "why" not in call("bot.list")["bots"][0]
         desk.model.script[:] = [{"text": "hello Max"}]
         assert desk.says(desk.app.push_message, "hi", user_id=OWNER) == ["hello Max"]
         assert not files() and any(desk.token.encode() in value for value in store.slots.values())
