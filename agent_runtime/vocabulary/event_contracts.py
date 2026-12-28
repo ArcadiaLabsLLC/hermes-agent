@@ -143,7 +143,7 @@ _EVENT_CONTRACTS: dict[str, EventContract] = {
     # running_work delta the existing pipeline already builds IS the frame.
     # Emitter: ``agent_runtime.chats.sessions.owner_events``. ``state`` on the end row is how the turn ended.
     "persona_chat.turn_started": EventContract("persona_chat.turn_started", "Persona chat turn started", ("persona_instance_id", "root_chat_session_id", "client_message_id", "turn_id"), ("active_session_id",)),
-    "persona_chat.turn_ended": EventContract("persona_chat.turn_ended", "Persona chat turn left the in-flight set", ("persona_instance_id", "root_chat_session_id", "client_message_id", "turn_id", "state"), ("active_session_id", "refusal_class", "fix_hint", "summary", "provider_refusal", "person_row_id", "reply_row_id")),
+    "persona_chat.turn_ended": EventContract("persona_chat.turn_ended", "Persona chat turn left the in-flight set", ("persona_instance_id", "root_chat_session_id", "client_message_id", "turn_id", "state"), ("active_session_id", "refusal_class", "provider_refusal", "person_row_id", "reply_row_id")),
     # A question a turn asks on the session owner, and its end (answered, timed out, withdrawn). Emitter:
     # ``agent_runtime.chats.sessions.owner_events``.
     "persona_chat.question_asked": EventContract("persona_chat.question_asked", "Persona chat asked a question", ("persona_instance_id", "root_chat_session_id", "question_id"), ()),

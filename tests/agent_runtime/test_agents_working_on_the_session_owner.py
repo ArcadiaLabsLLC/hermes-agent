@@ -187,7 +187,6 @@ def test_an_owners_turn_is_told_under_its_running_rows_id(two_nekos, submission_
     # MUTATION: leave the failure out of owner_turn_ended and only the state says something went wrong.
     assert (ended["state"], ended["refusal_class"]) == ("provider_refused", "provider_refused")
     assert ended["provider_refusal"] == {"failure_reason": "billing", "model": "test-model"}
-    assert "refused this turn (billing)" in ended["fix_hint"]
 
 
 def _ends(chat):
@@ -200,7 +199,7 @@ def _raise_before_the_policy(_turn_runner):
 
 
 @pytest.mark.parametrize("why, refused, says", [
-    ("no provider", "provider_unavailable", "fakeco is not set up on this computer"),
+    ("no provider", "provider_unavailable", "fakeco"),
     ("no record", "turn_failed", "Something went wrong"),
     ("before the policy", "turn_failed", "Something went wrong"),
 ])
@@ -235,9 +234,8 @@ def test_a_turn_that_never_reached_its_model_ends_for_every_listener(two_nekos, 
     assert heard == [(turn.session_id, "turn_ended", "personainst_neko_one", False)]  # idle when it is told
     assert lit == ["personainst_neko_one"]
     [ended] = _ends(turn.session_id)
-    assert (ended["state"], ended["refusal_class"]) == ("failed", refused) and says in ended["fix_hint"]
-    shown = str([event["payload"] for event in turn.events]).replace("\\n", " ")
-    assert " ".join(ended["fix_hint"].split()) in " ".join(shown.split())  # the words its chat shows
+    assert (ended["state"], ended["refusal_class"]) == ("failed", refused)
+    assert says in str(turn.events) and says not in str(ended)  # its chat says it in words, the event only as a code
 
 
 def test_a_turn_that_reached_the_model_ends_once(two_nekos):

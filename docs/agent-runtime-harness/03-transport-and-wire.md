@@ -670,7 +670,10 @@ family below.
 `runtime.events.after {cursor?, types?, limit?}` (read) replays the event log for a reader that was away. The
 kinds are closed: `lens.episode.changed`, `lens.receipt.changed`, `persona_chat.turn_ended`. The answer is
 `{events: [{event_id, type, at, payload}], next_cursor, at_tail}`; `limit` is 1–500, default 200, and a page
-scans at most 4 MiB, so an empty page can still move the cursor. No cursor means "from now".
+scans at most 4 MiB, so an empty page can still move the cursor. No cursor means "from now". A payload holds the
+fields its contract declares (`vocabulary/event_contracts.py`) and no more, because Eternia's webhooks carry it to
+other people's programs: ids, states and codes. A failed turn says why in `refusal_class` and `provider_refusal`;
+the words its chat shows stay in the chat.
 
 A cursor that no longer fits is a result with `refused`, naming the one to go on from: `journal_mismatch` and
 `cursor_ahead_of_journal` give `tail_cursor`; `journal_truncated` gives `floor_cursor` and `lost_bytes`. An

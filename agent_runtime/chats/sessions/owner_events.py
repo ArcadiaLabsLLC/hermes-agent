@@ -24,7 +24,6 @@ from typing import Any
 
 from agent_runtime.providers import AMBIGUOUS_400_FAILURE_REASONS
 from agent_runtime.store import turn_name
-from agent_runtime.vocabulary import bounded_operator_text
 
 __layer__ = "lanes"
 __all__ = ["FROM_OWNER", "owner_prompt_opened", "owner_prompt_settled", "owner_turn_ended", "owner_turn_refused",
@@ -79,12 +78,9 @@ def owner_turn_ended(*, session_id: str = "", turn_id: str = "", completed: bool
     if refused:
         block = {"failure_reason": failure_class, "model": model, "reset_at": failure_resets_at}
         failure = {
-            "refusal_class": "provider_refused", "provider_refusal": {k: v for k, v in block.items() if v is not None},
-            "fix_hint": f"the model provider refused this turn ({failure_class}); send the message again once it "
-                        "accepts requests, or pick another model"}
+            "refusal_class": "provider_refused", "provider_refusal": {k: v for k, v in block.items() if v is not None}}
     elif failure_class is not None:
-        failure = {"refusal_class": failure_class,
-                   "fix_hint": f"the model provider did not finish this turn ({failure_class}); send the message again"}
+        failure = {"refusal_class": failure_class}
     # MUTATION: tell it under upstream's turn_id and test_an_owners_turn_is_told_under_its_running_rows_id reddens.
     name, sent = execution.told_as or _names(session_id, turn_id)
     # MUTATION: leave it unsaid and test_a_turn_that_reached_the_model_ends_once hears its end twice.
@@ -126,7 +122,7 @@ async def _told(authority: Any, session_id: str, admission_id: str, running: Awa
     finally:
         _execution.reset(token)
         if not execution.ended and (execution.an_agents or state != "projected"):
-            why = _why(execution.notice or {}, result, reply) if state == "failed" else {}
+            why = _why(execution.notice or {}, result) if state == "failed" else {}
             try:
                 await asyncio.to_thread(_tell_the_untold_end, Path(authority_persistence(authority).scope.profile_dir),
                                         session_id, admission_id, execution, state=state, **why)
@@ -134,13 +130,11 @@ async def _told(authority: Any, session_id: str, admission_id: str, running: Awa
                 logger.warning("the end of chat %s's turn was not told", session_id, exc_info=True)
 
 
-def _why(notice: Mapping[str, str], result: Mapping[str, Any], reply: Any) -> dict[str, str]:
-    """Why a turn failed, in the words its chat shows: the refusal's own, else upstream's reply. Never upstream's
-    ``error``, which is the exception as it was raised."""
+def _why(notice: Mapping[str, str], result: Mapping[str, Any]) -> dict[str, str]:
+    """Why a turn failed, as a code: the refusal's own, else upstream's. The words its chat shows stay in the chat:
+    this event reaches webhooks, so other people's programs."""
 
-    said = bounded_operator_text(notice.get("text") or reply, limit=500)
-    return {"refusal_class": notice.get("code") or result.get("failure_reason") or "turn_failed",
-            **({"fix_hint": said} if said else {})}
+    return {"refusal_class": notice.get("code") or result.get("failure_reason") or "turn_failed"}
 
 
 def _tell_the_untold_end(home: Path, session_id: str, admission_id: str, execution: _Execution, **how: str) -> None:
