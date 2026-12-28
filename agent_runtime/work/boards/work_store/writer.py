@@ -1,31 +1,13 @@
-"""The Work writer — one reviewed operation set per commit, in hermes's own worktree, pushed fast-forward (plan §5).
+"""The Work writer: every change of a board's rows is one commit in Hermes' own worktree, pushed fast-forward.
 
-Every write is a :class:`RowOp` resolved by ID with any reviewed steps prepared after sync (``grammar.apply``); no
-``pull`` or ``stash`` ever runs, and ``rebase`` only over edits not sent yet. Steps, in the §5 table's numbering:
+1. Refresh: fetch the remote; unsent edits go back on top. Remote silent: keep what we hold, marked stale.
+2. Read: from Hermes' own copy, never the network.
+3. Edit: check the row, commit, answer. Push behind.
+4. Push: refresh, then push; refused because someone was first -> again.
+5. Claim: refresh, commit, push, then answer.
 
-0. preconditions — the slot is bound here with a ``.git`` and the board has a brain (whether git is
-   shipped at all is the lanes caller's check: ``agent_runtime/work/boards/service.py``);
-1. ``worktree prune`` then, when absent, ``worktree add --no-checkout`` + ``sparse-checkout set``;
-2. ``remote get-url origin`` + ``fetch origin <branch>`` (refs only; skipped for a local slot);
-3. ``reset --hard <tip>``, or, with edits not sent yet, those rebased onto it (an unreadable index, or an ``index.lock`` older than any writer git call, is
-   moved aside and the reset retried once, else ``index_corrupt`` / ``index_locked``) then ``status --porcelain`` must be empty (``clean -fdq`` once);
-4. idempotency — a commit at the tip whose body carries ``request_id: <rid>`` replays its receipt;
-5. read the note at the tip, check the op's precondition (the ``_PRECONDITIONS`` table);
-6. the one-line edit, written temp + ``os.replace``;
-7. ``add`` + ``commit`` under hermes's identity as ``-c`` pairs (never ``git config``);
-8. ``push origin work/<machine>:<branch>`` (fast-forward only); a local slot moves its branch with a
-   compare-and-swap ``update-ref``, or — when a worktree (the user's checkout) has it checked out — a
-   ``merge --ff-only`` in THAT worktree (``checked_out.advance``). A non-fast-forward replays from step 2;
-9. the replay budget (8) exhausted → ``push_contended``, the tips seen in the detail.
-
-A local slot (the default brain) has no remote: steps 2 and 8 become a local tip and a CAS.
-
-An edit applied ``later`` stops at step 7: its commit is the save, the caller is answered, and :meth:`Writer.send_soon` pushes
-behind it. What waits is what the branch holds past the tip, so a restart needs nothing. When the tip moved, step 3 rebases
-those commits; git also calls two edits of neighbouring rows a conflict, so a commit it stops at is made again row by row
-(:func:`_merge_rows`). One whose own row was changed, claimed or removed leaves the branch for a ref of its own
-(:meth:`Writer.attention`), kept until the person dismisses it. A CLAIM is never applied ``later``: its push decides between two
-claimers, and the claimed row's turn starts on the answer.
+An edit whose own row moved on is not put back: it waits for the person (:meth:`Writer.attention`). The first write to a
+board makes the copy, so it fetches. A board with no remote has its branch moved instead of a push (``checked_out.advance``).
 """
 
 from __future__ import annotations
@@ -33,7 +15,6 @@ from __future__ import annotations
 import contextvars
 import json
 import logging
-import os
 import re
 import subprocess
 import threading
@@ -77,8 +58,6 @@ _NOT_TRANSIENT = re.compile(r"authentication|permission|denied|\b40[13]\b|could 
                             r"prompts disabled|hook declined|protected branch|repository.*not found|QA namespace", re.IGNORECASE)
 #: Why an edit no longer goes on what its board says now; any other refusal is git's, and the edit stays where it is.
 _MOVED_PAST = frozenset({Reason.ROW_CHANGED, Reason.ROW_GONE, Reason.ALREADY_TAKEN, Reason.ID_EXISTS, Reason.GRAMMAR_INVALID})
-_MINE = ("core.hooksPath=" + os.devnull, "core.editor=true", "commit.gpgSign=false", "rebase.backend=merge",
-         "rerere.enabled=false")
 logger = logging.getLogger(__name__)
 REQUEST_ID = re.compile(r"^[A-Za-z0-9_.:-]{1,200}$")
 
@@ -147,14 +126,14 @@ def _merge_rows(was: str | None, made: str | None, here: str | None) -> str | No
         raise WorkRefused(Reason.ROW_CHANGED)
     end = "\r" if "\r\n" in here else ""
     lines = here.split("\n")
-    for row_id in [row_id for row_id in {**old, **new} if old.get(row_id) != new.get(row_id)]:
-        before, after = old.get(row_id), new.get(row_id)
-        found = [row for row in parse_note("\n".join(lines), slot="", note="") if row.ref.id == row_id]
+    for row_id, nth in [key for key in {**old, **new} if old.get(key) != new.get(key)]:
+        before, after = old.get((row_id, nth)), new.get((row_id, nth))
+        found = [row for row in parse_note("\n".join(lines), slot="", note="") if row.ref.id == row_id][nth:]
         held = found[0].raw if found else None
         if held == after:
             continue
         # MUTATION: skip this refusal and test_an_edit_the_board_moved_past_waits_for_the_person overwrites the teammate's row.
-        if held != before or len(found) > 1:
+        if held != before:
             raise WorkRefused(Reason.ROW_GONE if held is None else Reason.ID_EXISTS if before is None else
                               Reason.ALREADY_TAKEN if claim_mark(held) and not claim_mark(before) else Reason.ROW_CHANGED)
         if after is None:
@@ -166,14 +145,17 @@ def _merge_rows(was: str | None, made: str | None, here: str | None) -> str | No
     return "\n".join(lines)
 
 
-def _rows_apart(text: str) -> tuple[dict[str, str], list[str]]:
-    rows = parse_note(text, slot="", note="")
+def _rows_apart(text: str) -> tuple[dict[tuple[str, int], str], list[str]]:
+    """The rows by ID (an archive may hold one twice: the first is 0), and the lines that are none."""
+
+    rows, by_id = parse_note(text, slot="", note=""), {}
+    for row in rows:
+        by_id[row.ref.id, sum(row_id == row.ref.id for row_id, _ in by_id)] = row.raw
     at = {row.line_no - 1 for row in rows}
-    return ({row.ref.id: row.raw for row in rows},
-            [line for i, line in enumerate(text.replace("\r", "").split("\n")) if i not in at])
+    return by_id, [line for i, line in enumerate(text.replace("\r", "").rstrip("\n").split("\n")) if i not in at]
 
 
-# ── step 5: the precondition each op needs, as a table ──────────────────────
+# ── the precondition each op needs, as a table ──────────────────────
 
 
 def _holder_or_operator(op: RowOp, row: Row) -> None:
@@ -261,7 +243,7 @@ class Writer(WorktreeKeeper, NoteCommitTimes):
         #: The worktree's ``HEAD`` as the commit-time reads resolved it; forgotten by ``sync``.
         self._read_tip: str | None = None
 
-    # ── step 4: idempotency ──────────────────────────────────────────────
+    # ── a repeated request ──────────────────────────────────────────────
 
     def _replayed(self, request_id: str, intent: str = "") -> tuple[str, str] | None:
         pattern = "^request_id: " + request_id.replace(".", "\\.") + "$"
@@ -278,7 +260,7 @@ class Writer(WorktreeKeeper, NoteCommitTimes):
             raise WorkRefused(Reason(lines[1].split()[1]))
         return (lines[0], lines[1] if len(lines) > 1 else "") if lines else None
 
-    # ── steps 5–6: precondition and the one-line edit ────────────────────
+    # ── the check of the row, and the one-line edit ────────────────────
 
     def _note_rows(self, ref: RowRef) -> tuple[Path, str, list[Row]]:
         path = self.worktree / ref.note
@@ -307,7 +289,7 @@ class Writer(WorktreeKeeper, NoteCommitTimes):
     def _append_files(self, appends: Mapping[str, str]) -> list[str]:
         """``payload.appends``: text added to the END of a brain file (created when absent), read at the tip.
 
-        Read after step 3's reset, so a replay after a lost race appends to the newer tip instead of
+        Read after the refresh, so a replay after a lost race appends to the newer tip instead of
         overwriting it (the batch manifest's one-line-per-state log, dispatcher plan §3.4).
         """
 
@@ -425,7 +407,7 @@ class Writer(WorktreeKeeper, NoteCommitTimes):
                 changed.append(note.relative_to(self.worktree).as_posix())
         return changed
 
-    # ── steps 7–8: commit and push ───────────────────────────────────────
+    # ── the commit ───────────────────────────────────────
 
     def _commit(self, op: RowOp, changed: list[str]) -> str:
         present = [path for path in changed if (self.worktree / path).exists()]  # a ``git rm`` is already staged
@@ -450,41 +432,30 @@ class Writer(WorktreeKeeper, NoteCommitTimes):
 
     # ── an edit sent behind its answer ───────────────────────────────────
 
-    def _rebase(self, base: str) -> str:
-        """The commits after ``base`` put on the tip, in their order; the tip. ``HEAD`` leaves the branch while git works, so
-        a process that dies here loses none of them."""
+    def _put_on(self, tip: str, waiting: list[tuple[str, str, str]]) -> str:
+        """The waiting edits made again on ``tip``, oldest first; the last. The branch moves at the end, so a process that
+        dies here loses none: the next refresh starts over."""
 
-        tip = self._must(["rev-parse", self.tip], Reason.BRANCH_MISSING, repo=self.worktree).strip()
-        if base == tip:
-            return tip
-        mine = (*IDENTITY_PAIRS(self.machine_id), *_MINE)
-        done = self._git(["rebase", "-q", "--onto", tip, base], repo=self.worktree, config=mine)
-        stopped = None
-        while self._rebasing():
-            commit = self._must(["rev-parse", "REBASE_HEAD"], Reason.WORKTREE_FAILED, repo=self.worktree).strip()
-            if commit == stopped:
-                break
-            stopped = commit
+        self._must(["checkout", "-q", "--detach", tip], Reason.WORKTREE_FAILED, repo=self.worktree)
+        for commit, *_ in reversed(waiting):
             try:
-                self._make_again(commit, mine)
+                self._make_again(commit)
             except WorkRefused as refused:
                 if refused.reason not in _MOVED_PAST:
                     raise
                 self._set_aside(commit, refused.reason)
-            done = self._git(["rebase", "--skip"], repo=self.worktree, config=mine)
-        if done.returncode != 0:
-            raise WorkRefused(Reason.WORKTREE_FAILED, f"git rebase: {_tail(done.stderr)}")
-        self._git(["update-ref", self._unsent_ref, tip], repo=self.worktree)
-        return tip
+        self._must(["checkout", "-q", "-B", self.branch], Reason.WORKTREE_FAILED, repo=self.worktree)
+        self._must(["update-ref", self._unsent_ref, tip], Reason.WORKTREE_FAILED, repo=self.worktree)
+        return self._must(["rev-parse", "HEAD"], Reason.BRANCH_MISSING, repo=self.worktree).strip()
 
     def _text_at(self, place: str) -> str | None:
         done = self._run(["show", place], repo=self.worktree, text=False, timeout=120)
         return done.stdout.decode("utf-8") if done.returncode == 0 else None
 
-    def _make_again(self, commit: str, mine: tuple[str, ...]) -> None:
-        """One commit made again on ``HEAD``, row by row, with its own message and author."""
+    def _make_again(self, commit: str) -> None:
+        """One commit made again on ``HEAD``, row by row, with its own message and author. A file that holds no rows (a task's
+        brief) is new under a name of its own, so it is taken whole."""
 
-        self._reset_to("HEAD")
         named = self._must(["diff-tree", "-r", "-z", "--no-renames", "--no-commit-id", "--name-only", commit],
                            Reason.WORKTREE_FAILED, repo=self.worktree)
         texts = {name: _merge_rows(self._text_at(f"{commit}^:{name}"), self._text_at(f"{commit}:{name}"),
@@ -497,7 +468,8 @@ class Writer(WorktreeKeeper, NoteCommitTimes):
         self._refuse_task_defects(list(texts))
         self._must(["add", "-A", "--", *texts], Reason.COMMIT_FAILED, repo=self.worktree)
         if self._git(["diff", "--cached", "--quiet"], repo=self.worktree).returncode:  # else the board says it already
-            self._must(["commit", "-q", "-C", commit], Reason.COMMIT_FAILED, repo=self.worktree, config=mine)
+            self._must(["commit", "-q", "-C", commit], Reason.COMMIT_FAILED, repo=self.worktree,
+                       config=IDENTITY_PAIRS(self.machine_id))
 
     @property
     def _aside(self) -> str:
@@ -687,8 +659,8 @@ class Writer(WorktreeKeeper, NoteCommitTimes):
         self._qa_fence(self._clone())
 
     def apply(self, op: RowOp, *, later: bool = False) -> Receipt:
-        """Steps 0–9 for one row operation; a typed :class:`WorkRefused` on every failure branch. ``later``: answered once
-        it is committed here, with nothing asked of the remote, and pushed behind the answer (module docstring)."""
+        """One row operation; a typed :class:`WorkRefused` on every failure branch. ``later``: answered once
+        it is committed here, with nothing asked of the remote, and pushed behind the answer."""
 
         self._validate(op)
         self._go_where_it_writes_now()
@@ -745,7 +717,6 @@ class Writer(WorktreeKeeper, NoteCommitTimes):
                 return self._receipt(op, None, replays=replays, pushed=False, replayed=False)
             self._refuse_task_defects(changed)
             if later and self._base_sha == self._tip_sha:
-                self._must(["checkout", "-q", "-B", self.branch], Reason.COMMIT_FAILED, repo=self.worktree)
                 self._must(["update-ref", self._unsent_ref, self._base_sha or ""], Reason.COMMIT_FAILED, repo=self.worktree)
             commit = self._commit(op, changed)
             if later:

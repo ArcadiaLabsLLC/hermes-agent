@@ -80,13 +80,17 @@ def desk(tmp_path, workspace, monkeypatch):
     def board(**params) -> dict:
         return listing.list_work(scope, params)["boards"][0]
 
-    def mates(old: str, new: str) -> None:
+    def mates(old: str, new: str, also: dict[str, str] | None = None) -> None:
         git("pull", "-q", "--ff-only", "origin", "main", cwd=mate)
         note = mate / NOTE
         text = note.read_text(encoding="utf-8")
         assert old in text
         note.write_text(text.replace(old, new), encoding="utf-8", newline="\n")
-        git("commit", "-q", "-am", "a teammate's", cwd=mate)
+        for name, body in (also or {}).items():
+            (mate / name).parent.mkdir(parents=True, exist_ok=True)
+            (mate / name).write_text(body, encoding="utf-8", newline="\n")
+        git("add", "-A", cwd=mate)
+        git("commit", "-q", "-m", "a teammate's", cwd=mate)
         git("push", "-q", "origin", "HEAD:main", cwd=mate)
 
     def sent() -> str:
@@ -98,6 +102,10 @@ def desk(tmp_path, workspace, monkeypatch):
     gate.set()
     silent.set()
     wait_until(lambda: not any(job.alive for job in writer_module._SENDING.values()), timeout=20)
+
+
+def _branch(desk) -> str:
+    return git("for-each-ref", "--format=%(refname:short)", "refs/heads/work", cwd=desk.clone).strip()
 
 
 def _rows(board: dict) -> dict[str, str]:
@@ -174,8 +182,8 @@ def test_an_edit_a_restart_cut_off_is_sent_at_the_next_start(desk, monkeypatch):
 
 
 def test_a_teammates_push_first_and_every_edit_still_lands(desk):
-    """The teammate changed the row beside, which git calls a conflict, and added one where ours was added.
-    MUTATION: take every commit a rebase stops at out of the branch -> attention, red."""
+    """The teammate changed the row beside, and added one where ours was added.
+    MUTATION: compare whole notes, not rows, in ``_merge_rows`` -> attention, red."""
     desk.gate.clear()
     desk.status("B", "r1")
     desk.status("B", "r2", "READY 2026-12-27")
@@ -210,6 +218,44 @@ def test_an_edit_the_board_moved_past_waits_for_the_person(desk):
     # MUTATION: drop ``unsent.dismiss`` from ``service._WRITES`` -> KeyError, red.
     answer = service._WRITES["unsent.dismiss"](desk.scope, {"board": "hermes", "id": kept["id"]}, "operator")
     assert answer["unsent"]["attention"] == [] and desk.board()["unsent"]["attention"] == []
+
+
+def test_a_process_that_died_while_edits_were_put_on_a_new_tip_loses_none(desk, monkeypatch):
+    """Two edits wait, one of them a close; the teammate closed a task into the same month file. The process dies between
+    the two. MUTATION: put each on the branch as it goes -> the second is lost, red."""
+    with monkeypatch.context() as stopped:
+        stopped.setattr(writer_module.Writer, "send_soon", lambda self, **_: None)
+        desk.status("A", "r1")
+        store.close(desk.scope, {"slot": "hermes", "task_id": "RT-C", "line": ROWS[2].rstrip(), "result": "ours",
+                                 "request_id": "r2"}, "operator")
+        (month,) = git("-c", "core.quotePath=false", "log", "-1", "--format=", "--name-only", "--diff-filter=A", _branch(desk), cwd=desk.clone).splitlines()
+        text = git("show", f"{_branch(desk)}:{month}", cwd=desk.clone)
+        desk.mates(ROWS[1], "", also={month: text.replace("RT-C", "RT-B").replace("the C task", "the B task")})
+        real = writer_module.Writer._make_again
+        done: list = []
+
+        def dies(self, commit):
+            if done:
+                raise KeyboardInterrupt
+            real(self, commit)
+            done.append(commit)
+
+        stopped.setattr(writer_module.Writer, "_make_again", dies)
+        with pytest.raises(KeyboardInterrupt):
+            desk.board()
+    send_unsent()
+    text = desk.sent()
+    assert LATER in text and "`RT-B`" not in text and "`RT-C`" not in text
+    archived = git("show", f"main:{month}", cwd=desk.origin)
+    assert "`RT-B`" in archived and "`RT-C`" in archived and desk.board()["unsent"]["attention"] == []
+
+
+def test_a_row_closed_twice_in_a_month_keeps_both_its_lines():
+    """MUTATION: tell rows apart by ID alone -> the first closing is overwritten, red."""
+    first, again, theirs = (ROWS[0].replace("2026-12-01", day) for day in ("2026-12-02", "2026-12-03", "2026-12-04"))
+    theirs = theirs.replace("RT-A", "RT-B")
+    assert writer_module._merge_rows(HEAD + first, HEAD + first + again, HEAD + first + theirs) == (
+        HEAD + first + theirs + again)
 
 
 def test_a_claim_is_pushed_before_its_answer_and_one_claimer_wins(desk, monkeypatch):

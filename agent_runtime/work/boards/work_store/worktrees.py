@@ -5,7 +5,7 @@ The worktree lives under
 non-cone sparse checkout of the brain folder, so the operator's checkout (its index and its tree)
 is never touched.
 
-Steps 0–3 (``sync``) and 0–9 (``apply``) run under ONE admission per hermes worktree
+``sync`` and ``apply`` run under ONE admission per hermes worktree
 (:meth:`Writer.admitted`, RT-WORK-BATCH-WRITER-CONTENTION): a cross-process lock keyed by the worktree,
 reentrant within a thread, waited for a bounded time and refused ``index_locked`` ("writer busy") past it.
 Two Writer instances of one worktree (the batch manifest's and a Work request's) used to run ``reset
@@ -301,7 +301,7 @@ class WorktreeKeeper:
         return remote is not None and here.returncode == 0 and here.stdout.strip() == remote
 
     def _fetch(self, clone: Path, *, stale_ok: bool) -> None:
-        """Step 2: the clone's tracking ref at origin's branch tip, fetched only when that tip moved."""
+        """The clone's tracking ref at origin's branch tip, fetched only when that tip moved."""
 
         self.stale = False
         if self.board.local:
@@ -353,7 +353,7 @@ class WorktreeKeeper:
 
     def ahead(self, *, repo: Path | None = None) -> list[tuple[str, str, str]] | None:
         """The edits committed here and not at the tip: ``(commit, parent, date)``, newest first; None with none waiting.
-        Read off the branch: ``HEAD`` leaves it while they are rebased."""
+        Read off the branch: ``HEAD`` leaves it while they are put on a moved tip."""
 
         # MUTATION: leave ``^unsent`` out and test_rewritten_tip_discards_cached_times_and_rows sends the old history back.
         done = self._git(["log", "--format=%H %P %aI", self.branch, f"^{self._unsent_ref}", f"^{self.tip}"],
@@ -376,10 +376,10 @@ class WorktreeKeeper:
     def _reset(self) -> None:
         """The worktree clean at the tip, with the edits not sent yet on top of it."""
 
-        if self._rebasing():  # a process that ended in the middle of one: the branch still holds every commit
-            self._must(["rebase", "--abort"], Reason.WORKTREE_FAILED, repo=self.worktree)
+        # ``HEAD`` is off the branch after a process died in ``_put_on``; the branch still holds every edit.
+        self._must(["symbolic-ref", "HEAD", f"refs/heads/{self.branch}"], Reason.WORKTREE_FAILED, repo=self.worktree)
         ahead = self.ahead()
-        to = "HEAD" if ahead else self.tip
+        to = self.branch if ahead else self.tip
         try:
             self._reset_to(to)
         except WorkRefused as refused:
@@ -393,18 +393,12 @@ class WorktreeKeeper:
             self._git(["clean", "-fdq"], repo=self.worktree)
             if self._dirty():
                 raise WorkRefused(Reason.WORKTREE_DIRTY, self.board.slot)
+        tip = self._base_sha = self._must(["rev-parse", self.tip], Reason.BRANCH_MISSING, repo=self.worktree).strip()
         if ahead:
-            self._base_sha = self._rebase(ahead[-1][1])
+            tip = ahead[0][0] if ahead[-1][1] == tip else self._put_on(tip, ahead)
         elif ahead is not None:  # all of them arrived
             self._git(["update-ref", "-d", self._unsent_ref], repo=self.worktree)
-        self._read_tip = self._tip_sha = self._must(["rev-parse", "HEAD"], Reason.BRANCH_MISSING,
-                                                    repo=self.worktree).strip()
-        if not ahead:
-            self._base_sha = self._tip_sha
-
-    def _rebasing(self) -> bool:
-        link = (self.worktree / ".git").read_text(encoding="utf-8").strip().removeprefix("gitdir: ")
-        return (self.worktree / link / "rebase-merge").exists()
+        self._read_tip = self._tip_sha = tip
 
     def holds_rows(self) -> bool:
         """The worktree is here with its brain: what its last sync left can still be listed."""
@@ -452,7 +446,7 @@ class WorktreeKeeper:
         return str(self.worktree) in (getattr(_ADMITTED, "keys", None) or set())
 
     def sync(self, *, stale_ok: bool = False, ask: bool = True) -> Path:
-        """Steps 0–3: the worktree at the tip; ``stale`` is set when a tolerated fetch failed. Without ``ask``: at the tip
+        """The refresh: the worktree at the tip; ``stale`` is set when a tolerated fetch failed. Without ``ask``: at the tip
         this machine last saw, the remote left alone, but for a worktree not made yet."""
 
         self._read_tip = None
