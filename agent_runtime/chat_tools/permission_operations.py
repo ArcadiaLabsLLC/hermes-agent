@@ -70,6 +70,7 @@ def persona_tool_diff(
             repo_scope=repo_scope,
             workdir=workdir,
             session_id=session_id,
+            blocked_tool_names=extra_blocked_tools_for_permission_mode(mode),
             entry_point_lane=HARNESS_LANE,
             # G5: account for what the CHAT lane takes away under the asked mode (accounting only).
             chat_lane_capability_drops=lane_bundles.chat_lane_capability_drops(
@@ -107,29 +108,34 @@ def preview_tool_surface(persona: Any, session_id: str | None, permission_mode: 
     and the receipt says so (``contract_source``).
     """
 
+    from agent_runtime.agent_readiness import persona_profile_context
+    from agent_runtime.install_roots import resolve_persona_profile
     from agent_runtime.mcp import admission_strips
 
     try:
-        # Looked up on their modules per call, so a patched bundle or surface is the one this preview reads.
-        bundle = lane_bundles.chat_lane_bundle(persona, session_id=session_id)
-        if bundle.permission_mode == permission_mode:
-            contract, source = bundle.tool_contract(), "chat_lane_bundle"
-        else:
-            contract = {
-                "enabled_toolsets": list(visibility.get("effective_toolsets") or []),
-                "blocked_tool_names": list(visibility.get("blocked_tool_names") or []),
-                "chat_lane_defer_tools": list(bundle.defer_tools),
-            }
-            source = "preview_mode_override"
-        admitted = sorted(getattr(bundle.admission, "server_names", ()) or ())
-        receipt = tool_surface.compute_tool_surface(
-            enabled_toolsets=contract.get("enabled_toolsets"),
-            blocked_tool_names=contract.get("blocked_tool_names") or (),
-            defer_tools=contract.get("chat_lane_defer_tools") or (),
-            admission_stripped_toolsets=admission_strips(
-                contract.get("enabled_toolsets"), admitted_servers=admitted
-            ),
-        ).receipt()
+        # In the agent's own home, as its turn runs: which web, vision or browser tool can run hangs on that
+        # home's sign-ins and settings.
+        with persona_profile_context(resolve_persona_profile(persona)):
+            # Looked up on their modules per call, so a patched bundle or surface is the one this preview reads.
+            bundle = lane_bundles.chat_lane_bundle(persona, session_id=session_id)
+            if bundle.permission_mode == permission_mode:
+                contract, source = bundle.tool_contract(), "chat_lane_bundle"
+            else:
+                contract = {
+                    "enabled_toolsets": list(visibility.get("effective_toolsets") or []),
+                    "blocked_tool_names": list(visibility.get("blocked_tool_names") or []),
+                    "chat_lane_defer_tools": list(bundle.defer_tools),
+                }
+                source = "preview_mode_override"
+            admitted = sorted(getattr(bundle.admission, "server_names", ()) or ())
+            receipt = tool_surface.compute_tool_surface(
+                enabled_toolsets=contract.get("enabled_toolsets"),
+                blocked_tool_names=contract.get("blocked_tool_names") or (),
+                defer_tools=contract.get("chat_lane_defer_tools") or (),
+                admission_stripped_toolsets=admission_strips(
+                    contract.get("enabled_toolsets"), admitted_servers=admitted
+                ),
+            ).receipt()
     except Exception as exc:  # the preview reports a fault; it never hides the rest of the diff
         reason = type(exc).__name__
         return {**tool_surface.not_computed(reason), "unavailable": reason, "counts": {}}

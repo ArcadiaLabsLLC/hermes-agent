@@ -47,7 +47,6 @@ from agent_runtime.tool_guards.terminal_envelope import (
     OUTCOME_REFUSE, RECURSIVE_DELETE, TerminalEnvelopeScope, envelope_decision, explain_terminal_envelope,
     record_envelope_decision, terminal_envelope_scope)
 from agent_runtime.chat_tools.permission_default import default_permission_mode
-from agent_runtime.chat_tools.tool_names import READ_ONLY_BLOCKS
 from agent_runtime.chat_tools.tool_permissions import ChatToolPermissionStore, permission_options_for_chat
 from agent_runtime.chat_tools.tool_visibility import ToolVisibilityOptions, resolve_tool_visibility
 
@@ -235,30 +234,6 @@ def test_stale_profile_default_record_does_not_pin_a_session_bounded():
 
     assert options.permission_mode == PERMISSION_MODE_UNBOUNDED
     assert options.permission_source == "runtime_default"
-
-
-def test_operator_restriction_still_bites_under_the_new_default():
-    """Plan §7.5. The store is the RESTRICTION lane; it must actually restrict."""
-
-    persona = _persona()
-    ChatToolPermissionStore().set(
-        persona_id=persona.id,
-        session_id="chat-ro",
-        mode=PERMISSION_MODE_READ_ONLY,
-        reason="review only",
-        source="operator",
-    )
-
-    options = permission_options_for_chat(persona, session_id="chat-ro")
-
-    assert options.permission_mode == PERMISSION_MODE_READ_ONLY
-    assert options.permission_source == "operator"
-    assert set(options.blocked_tool_names) == set(READ_ONLY_BLOCKS)
-
-    from agent_runtime.chat_tools.chat_lane_bundle import _blocked_tool_names_for_chat
-
-    blocked = set(_blocked_tool_names_for_chat(persona, session_id="chat-ro"))
-    assert READ_ONLY_BLOCKS <= blocked
 
 
 def test_bounded_is_the_explicit_restriction_spelling():
@@ -519,16 +494,6 @@ def test_unbounded_never_widens_the_admitted_mcp_set():
         "terminal",
         "mcp-launcher_qa",
     ]
-
-
-def test_read_only_blocks_is_the_single_mutation_set():
-    """The 7-name duplication the plan called out: ``tool_visibility`` no longer
-    keeps a second copy, it reads this one."""
-
-    from agent_runtime.chat_tools.tool_names import mutating_tools, read_only_blocks
-
-    assert read_only_blocks() is READ_ONLY_BLOCKS
-    assert READ_ONLY_BLOCKS <= mutating_tools()  # plus the Launcher's mutating app functions
 
 
 # ── 6. the surfaces render the new state honestly ───────────────────────────

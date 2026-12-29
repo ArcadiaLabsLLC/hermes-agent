@@ -122,7 +122,7 @@ def test_the_operators_own_turn_is_not_held(ask_you):
 def test_a_lens_turn_is_held_unless_its_act_gate_judges_the_change(ask_you, monkeypatch):
     # Lens's act gate lets the call the owner approved through, once; the secret read beside it is still held.
     # Mutations: drop ``_lens_judges()`` from the agent rule -> the unarmed turn is not asked; hold it whatever the gate
-    # says -> the approved change is asked; take ``terminal`` out of READ_ONLY_BLOCKS -> the gate never sees it.
+    # says -> the approved change is asked; name ``terminal`` in READING_TOOLS -> the gate never sees it.
     from types import SimpleNamespace
 
     from agent_runtime.lens import act

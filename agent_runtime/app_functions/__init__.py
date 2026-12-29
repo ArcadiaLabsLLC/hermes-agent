@@ -39,10 +39,10 @@ _LAZY_EXPORTS: dict[str, str] = {
     "launcher_invocation": "agent_runtime.app_functions.invocation",
     "LauncherLink": "agent_runtime.app_functions.launcher_app_functions",
     "METHOD_PREFIX": "agent_runtime.app_functions.launcher_app_functions",
-    "mutating_app_function_tools": "agent_runtime.app_functions.launcher_app_functions",
     "offered_to_bound_link": "agent_runtime.app_functions.launcher_app_functions",
     "ORIGIN_LOCAL": "agent_runtime.app_functions.launcher_app_functions",
     "ORIGIN_PAIRED_DEVICE": "agent_runtime.app_functions.launcher_app_functions",
+    "reading_app_function_tools": "agent_runtime.app_functions.launcher_app_functions",
     "refresh_app_function_tools": "agent_runtime.app_functions.launcher_app_functions",
     "reset_launcher_link": "agent_runtime.app_functions.launcher_app_functions",
 }

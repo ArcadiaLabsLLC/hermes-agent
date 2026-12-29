@@ -50,7 +50,7 @@ from agent_runtime.vocabulary import (
     PROFILE_SUBJECT_PREFIX,
 )
 from agent_runtime.chat_tools.permission_default import default_permission_mode
-from agent_runtime.chat_tools.tool_names import READ_ONLY_BLOCKS
+from agent_runtime.chat_tools.tool_names import mutating_tools
 from agent_runtime.tool_guards import turn_grant
 from agent_runtime.chat_tools.tool_visibility import ToolVisibilityOptions, permission_state_for_persona
 
@@ -349,20 +349,12 @@ def permission_state_for_chat(persona: AgentPersona, *, session_id: str | None) 
 
 
 def extra_blocked_tools_for_permission_mode(mode: str) -> list[str]:
-    """The names ``read_only`` blocks on top of the bounded tier.
-
-    ``READ_ONLY_BLOCKS`` plus every Launcher app function the Launcher marks
-    mutating (its per-entry ``read_only is False``; ``requires_confirmation`` only
-    for an entry that carries no mark) — install, change a setting — so a session
-    the operator held at ``read_only`` cannot reach them through the Launcher either.
-    Read from the live registration, never a copy, so a Launcher that lists a
-    new confirm entry is blocked the moment it is registered.
-    """
+    """The names ``read_only`` blocks: every tool known here that may change something
+    (``tool_names.mutating_tools``), to list them. A run's own block refuses the ones not known yet too
+    (``operator_turn_runtime._blocked_tool_names_for_run``)."""
 
     if effective_permission_mode(mode) == PERMISSION_MODE_READ_ONLY:
-        from agent_runtime.app_functions import mutating_app_function_tools
-
-        return sorted(READ_ONLY_BLOCKS | mutating_app_function_tools())
+        return sorted(mutating_tools())
     return []
 
 

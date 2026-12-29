@@ -18,6 +18,7 @@ correct use depends on their longer text; they ride unchanged or with their tabl
 """
 
 import json
+import math
 from typing import Any, Iterable, Optional
 
 from agent_runtime.chat_tools.tool_blocks import own_tool_name, tool_definition_name
@@ -242,3 +243,11 @@ def wire_tool_chars(tool_defs: Iterable[Any]) -> dict[str, int]:
         except (TypeError, ValueError):
             out[name] = len(str(wired))
     return out
+
+
+def wire_tool_tokens(tool_defs: Iterable[Any]) -> dict[str, int]:
+    """``{name: tokens}``: :func:`wire_tool_chars` by the chars/4 rule, each tool rounded up on its own, so a
+    total is the sum of the sizes shown beside it."""
+    from tools.tool_search_catalog import CHARS_PER_TOKEN
+
+    return {name: math.ceil(chars / CHARS_PER_TOKEN) for name, chars in wire_tool_chars(tool_defs).items()}

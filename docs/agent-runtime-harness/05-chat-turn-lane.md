@@ -243,8 +243,9 @@ What the lane then ships (`agent_runtime/chat_tools/chat_lane_scope.py`):
   declaration. MCP toolsets the turn was not admitted are taken out last.
 - **Blocked tools** (`chat_tools/personas.py::persona_blocked_tools`) apply to a bounded chat only, `clarify` excepted.
   The registry-hygiene names in it (kanban, feishu) are kept off every lane when the agent is built.
-- **`read_only`** also blocks `READ_ONLY_BLOCKS` and every app function the Launcher marks `read_only: false`; for one
-  without that mark, `requires_confirmation` counts.
+- **`read_only`** keeps what the chat has without it, less every tool that does not say it only reads: the built-in ones
+  say so in `chat_tools/tool_names.py::READING_TOOLS`, an app function by the Launcher's `read_only: true`, an MCP tool
+  by the admission's read-only list. It is cut for cost only where the install's default is bounded.
 - **Deferred tools** (`agent_runtime.personas.<id>.chat_lane_defer_tools`, root config) leave the tool list for the
   `tool_search` listing in every mode and stay callable. Deferring is never a grant.
   `tools.tool_search.never_defer` keeps more names in the list; it cannot take out a built-in one and grants nothing

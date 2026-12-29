@@ -149,14 +149,14 @@
     {
       "name": "agent_chat_open",
       "toolset": "agent_chat",
-      "mutating": false,
+      "mutating": true,
       "gated": false,
       "description": "Review, page back or search your shared thread with a teammate (read-only, no mint)."
     },
     {
       "name": "agent_chat_send",
       "toolset": "agent_chat",
-      "mutating": false,
+      "mutating": true,
       "gated": false,
       "description": "Send a chat message to another agent; their reply arrives later as its own message (agent-to-agent chat)."
     },
@@ -170,28 +170,28 @@
     {
       "name": "browser_cdp",
       "toolset": "browser-cdp",
-      "mutating": false,
+      "mutating": true,
       "gated": true,
       "description": "Send a raw Chrome DevTools Protocol (CDP) command. Escape hatch for browser operations the other browser tools don't cover. **Requires a reachable CDP endpoi..."
     },
     {
       "name": "browser_dialog",
       "toolset": "browser-cdp",
-      "mutating": false,
+      "mutating": true,
       "gated": true,
       "description": "Accept or dismiss a native JS dialog (alert/confirm/prompt) blocking the page. **Workflow:** when a page is blocked by a native dialog the CDP supervisor cap..."
     },
     {
       "name": "browser_exec",
       "toolset": "browser-use",
-      "mutating": false,
+      "mutating": true,
       "gated": true,
       "description": "Drive a real browser for JS pages, logins, forms and clicks (Browser Use CLI). `code` runs as full Python (stdlib available); print(...) any data you need ba..."
     },
     {
       "name": "browser_vault",
       "toolset": "browser",
-      "mutating": false,
+      "mutating": true,
       "gated": true,
       "description": "Fill saved logins, 2FA codes, cards and addresses on the CURRENT browser page. Secrets never enter the conversation. Actions: list (call first: saved logins/..."
     },
@@ -226,14 +226,14 @@
     {
       "name": "delegate_task",
       "toolset": "delegation",
-      "mutating": false,
+      "mutating": true,
       "gated": true,
       "description": "Spawn one or more subagents in isolated contexts. Description is rebuilt at every get_definitions() call to reflect the user's current delegation limits."
     },
     {
       "name": "execute_code",
       "toolset": "code_execution",
-      "mutating": false,
+      "mutating": true,
       "gated": true,
       "description": "Run Python that calls Hermes tools programmatically. Use when you need 3+ tool calls with logic between them: filtering/reducing large outputs before they en..."
     },
@@ -247,7 +247,7 @@
     {
       "name": "memory",
       "toolset": "memory",
-      "mutating": false,
+      "mutating": true,
       "gated": true,
       "description": "Save durable facts to persistent memory that survive across sessions. Memory is injected into every future turn, so keep entries compact and high-signal. HOW..."
     },
@@ -261,7 +261,7 @@
     {
       "name": "process_manage",
       "toolset": "terminal",
-      "mutating": false,
+      "mutating": true,
       "gated": false,
       "description": "Poll, wait on, send input to, or kill terminal(background=true) processes. Completed results remain retrievable by session_id when resuming their owning conv..."
     },
@@ -289,7 +289,7 @@
     {
       "name": "skill_manage",
       "toolset": "skills",
-      "mutating": false,
+      "mutating": true,
       "gated": false,
       "description": "Create, update or delete skills: your procedural memory for recurring tasks. The operations apply atomically — any failure rolls every touched skill back. Op..."
     },
@@ -352,7 +352,7 @@
     {
       "name": "work_row",
       "toolset": "board",
-      "mutating": false,
+      "mutating": true,
       "gated": false,
       "description": "Mark the board row you were assigned: done (with a result), set_status, or release. Your own row only."
     },
@@ -367,7 +367,7 @@
   "counts": {
     "tools": 34,
     "toolsets": 17,
-    "token_estimate": 7236
+    "token_estimate": 7249
   },
   "cli_only_verbs": [
     "persona instance return-summary",

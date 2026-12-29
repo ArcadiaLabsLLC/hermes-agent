@@ -796,6 +796,7 @@ def _slot_worktrees(ctx, workspace_id, request):
 def _policy_agent(turn, blocked, seen, guest=False, **kwargs):
     """The gateway's own agent arguments under the operator lane's construction policy."""
     from agent.auxiliary_unavailable import ProviderNotConfiguredError
+    from agent_runtime.chat_tools import AllToolsBut
     from agent_runtime.providers import unsent_reason
     from agent_runtime.turn_run.guest_turn import hold_to_a_guest
     from agent_runtime.turn_run.operator_agent_build import build_agent
@@ -809,7 +810,7 @@ def _policy_agent(turn, blocked, seen, guest=False, **kwargs):
     kwargs.update(skip_context_files=request.skip_context_files, skip_memory=request.skip_memory,
                   load_soul_identity=False, blocked_tool_names=blocked, max_iterations=request.max_iterations,
                   cache_scope_id=request.cache_scope_id)
-    if guest:  # the look back after a turn writes memory and skills
+    if isinstance(blocked, AllToolsBut):  # a guest's or a read-only turn: the look back after it writes memory and skills
         kwargs["skip_background_review"] = True
     if turn.toolsets is not None:  # nothing between the seam and here may widen the scope
         kwargs["enabled_toolsets"] = [t for t in kwargs.get("enabled_toolsets") or () if t in turn.toolsets]

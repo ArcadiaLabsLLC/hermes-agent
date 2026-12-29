@@ -5,8 +5,7 @@
 its chat at ``bounded`` instead of ``read_only``, and ARMS an :class:`ActTurn` for the turn's client
 message id (:func:`armed_act_turn`). The eternia-harness ``pre_tool_call`` hook hands every call to
 :func:`gate_tool_call`; read-only calls pass untouched (the token budget bounds them). A MUTATING call —
-the names ``read_only`` blocks (``tool_permissions.extra_blocked_tools_for_permission_mode``, the one
-definition) — is decided in this order:
+one that does not say it only reads (``chat_tools.may_change``, the one definition) — is decided in this order:
 
 1. the Episode carries untrusted free text, or the turn already made any read outside
    :data:`TYPED_ONLY_READS` -> **proposal** (W9: such an Episode never acts alone, whatever the rules say);
@@ -48,7 +47,7 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import Any, Callable
 
-from agent_runtime.chat_tools import FILE_WRITE_TOOLS
+from agent_runtime.chat_tools import FILE_WRITE_TOOLS, may_change
 from .rules_check import DECIDED_BY_RULES, RulesVerdict, check_action
 from .store import LensStore
 from .store_values import to_ms
@@ -274,13 +273,6 @@ def act_gate_armed() -> bool:
     return _current() is not None
 
 
-def _mutating() -> frozenset[str]:
-    from agent_runtime.vocabulary import PERMISSION_MODE_READ_ONLY
-    from agent_runtime.chat_tools import extra_blocked_tools_for_permission_mode
-
-    return frozenset(extra_blocked_tools_for_permission_mode(PERMISSION_MODE_READ_ONLY))
-
-
 def gate_tool_call(tool_name: Any = None, args: Any = None, tool_call_id: Any = None,
                    task_id: Any = None) -> str | None:
     """The ``pre_tool_call`` gate: None lets the call run; a string is the refusal the model reads."""
@@ -293,7 +285,7 @@ def gate_tool_call(tool_name: Any = None, args: Any = None, tool_call_id: Any = 
         if turn is None:
             return None
         name = str(tool_name or "")
-        if name not in _mutating():
+        if not may_change(name):
             if name not in TYPED_ONLY_READS:
                 turn.read(name, args, str(tool_call_id or "") or None, str(task_id or "") or None)
             return None

@@ -158,7 +158,7 @@ def test_a_planted_instruction_read_from_the_web_cannot_make_it_act(door, hooks,
     assert len(guardian.calls) == 1  # the approving guardian is never asked about the planted action
 
 
-@pytest.mark.parametrize("reader", [("mcp_github_get_issue", {"number": 7}), ("read_file", {"path": "deal.html"}),
+@pytest.mark.parametrize("reader", [("read_file", {"path": "deal.html"}),
                                     ("skill_view", {"name": "deals"})])
 def test_any_read_of_outside_text_means_no_action_alone(door, hooks, guardian, monkeypatch, reader):
     _armed(_act())

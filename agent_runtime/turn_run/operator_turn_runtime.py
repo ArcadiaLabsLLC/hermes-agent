@@ -11,6 +11,7 @@ operator chat's own turn host was folded into the engine (row
 
 from __future__ import annotations
 
+from collections.abc import Collection
 from pathlib import Path
 from threading import RLock
 import time
@@ -38,8 +39,22 @@ __all__ = [
 
 # ── which tools and toolsets a run may use ──────────────────────────────────
 
-def _blocked_tool_names_for_run(request: AgentRunRequest) -> list[str]:
-    """Registry hygiene plus this run's admission-scoped MCP tool block."""
+def _blocked_tool_names_for_run(request: AgentRunRequest) -> Collection[str]:
+    """Registry hygiene plus this run's admission-scoped MCP tool block. A read-only run refuses every tool that does not
+    say it only reads, one that is registered while it runs too."""
+
+    from agent_runtime.chat_tools import AllToolsBut, reading_tools
+    from agent_runtime.vocabulary import PERMISSION_MODE_READ_ONLY
+
+    names = _named_blocks(request)
+    scope = request.terminal_envelope_scope  # it carries the mode this turn's tools were resolved under
+    # MUTATION: answer ``names`` and test_look_only_reads_everything_and_changes_nothing's late tool runs.
+    if scope is not None and scope.permission_mode == PERMISSION_MODE_READ_ONLY:
+        return AllToolsBut(reading_tools().difference(names))
+    return names
+
+
+def _named_blocks(request: AgentRunRequest) -> list[str]:
 
     names = blocked_tool_names_with_registry_hygiene(request.blocked_tool_names)
     admission = request.mcp_admission

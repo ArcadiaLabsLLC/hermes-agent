@@ -40,18 +40,21 @@ class AllToolsBut(frozenset):
     one member, that says so, for whoever compares or lists blocks."""
 
     def __new__(cls, allowed: Iterable[str]) -> "AllToolsBut":
+        allowed = frozenset(allowed)
         block = super().__new__(cls, (f"every tool but {', '.join(sorted(allowed))}",))
-        block.allowed = frozenset(allowed)
+        block.allowed = allowed
         return block
 
     def __contains__(self, name: object) -> bool:
         return name not in self.allowed
 
-    def __or__(self, _more: Any) -> "AllToolsBut":
-        return self
+    def __or__(self, more: Any) -> "AllToolsBut":
+        return AllToolsBut(name for name in self.allowed if name not in more)
 
 
-def _names(names: Iterable[Any] | None) -> frozenset[str]:
+def as_block(names: Iterable[Any] | None) -> frozenset[str]:
+    """``names`` as the set a run's block is asked by; an :class:`AllToolsBut` stays one."""
+
     if isinstance(names, AllToolsBut):
         return names
     return frozenset(str(name) for name in (names or ()) if name)
@@ -83,7 +86,7 @@ class ToolBlockStore:
         The one write path: :func:`bound_tool_block` goes through it.
         """
 
-        block = _names(names)
+        block = as_block(names)
         ids = tuple(dict.fromkeys(str(sid) for sid in session_ids if sid))
         context = self._run_block.set(block)
         with self._lock:
@@ -197,7 +200,7 @@ def blocked_call_message(tool_name: Any, *, session_id: Any = None) -> str | Non
 def prune_agent_tools(agent: Any, names: Iterable[Any] | None) -> None:
     """Drop ``names`` from a constructed agent's tool list and valid-name set, once."""
 
-    block = _names(names)
+    block = as_block(names)
     tools = getattr(agent, "tools", None)
     if not block or not isinstance(tools, list):
         return
@@ -234,6 +237,7 @@ __all__ = [
     "BlockToken",
     "RUN_TOOL_BLOCKS",
     "ToolBlockStore",
+    "as_block",
     "blocked_call_message",
     "blocked_tools_for",
     "bound_tool_block",
