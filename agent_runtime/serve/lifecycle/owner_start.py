@@ -7,6 +7,8 @@ needs before its first turn is put off or skipped here: its secrets, hooks and p
 from __future__ import annotations
 
 import functools
+import importlib
+import logging
 import socket
 import threading
 import time
@@ -18,6 +20,8 @@ from agent_runtime.vocabulary import when_whole
 
 __layer__ = "lanes"
 __all__ = ["quicken_owner_start", "shorten_the_gateways_start"]
+
+logger = logging.getLogger(__name__)
 
 
 def quicken_owner_start() -> None:
@@ -38,6 +42,7 @@ def shorten_the_gateways_start() -> None:
         from agent_runtime.messaging import put_the_guard_on
 
         put_the_guard_on(eternia_is_open)
+        when_whole("agent.process_bootstrap", "first-turn", _load_what_a_first_turn_needs)
 
 
 def _leave_messaging_platforms_unread(gateway) -> None:
@@ -56,6 +61,37 @@ def _leave_messaging_platforms_unread(gateway) -> None:
             await start(self)
 
     gateway._start_primary_platform_watch = unless_sessions_only
+
+
+#: What the first turn of an owner loaded while its person waited, two seconds of it and more from a cold disk. Each
+#: brings the rest with it.
+_A_FIRST_TURN_LOADS = (
+    "agent_runtime.turn_run.authority_policy", "agent_runtime.turn_run.persona_runtime",
+    "agent_runtime.turn_run.operator_turn_policy", "agent_runtime.turn_context.mission_chat_turn_context",
+    "tui_gateway.contracts.registry", "gateway.stream_consumer", "agent.agent_init", "agent.conversation_loop",
+    "agent.chat_completion_helpers", "agent.title_generator", "agent.subagent_lifecycle", "httpcore", "truststore",
+    "nemo_relay", "agent.anthropic_adapter", "anthropic.resources.messages")
+
+
+def _load_what_a_first_turn_needs(bootstrap) -> None:
+    """Beside upstream's own warm-up of the OpenAI library, which begins once the owner takes chats and which nothing
+    waits for. A turn that comes meanwhile loads as before."""
+    warm = bootstrap.warm_openai_sdk
+    if hasattr(warm, "__wrapped__"):
+        return
+
+    @functools.wraps(warm)
+    def and_the_rest() -> None:
+        warm()
+        begun = time.monotonic()
+        for name in _A_FIRST_TURN_LOADS:
+            try:
+                importlib.import_module(name)
+            except Exception:  # an optional library this install has not, or one the turn itself will name
+                logger.debug("%s was not loaded ahead of the first turn", name, exc_info=True)
+        logger.info("first turn's modules loaded in %.1fs", time.monotonic() - begun)
+
+    bootstrap.warm_openai_sdk = and_the_rest
 
 
 #: A look takes about 30 ms alone. One that hangs holds the others up no longer than this; they look as before then.

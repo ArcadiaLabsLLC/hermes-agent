@@ -108,6 +108,8 @@ def test_a_new_chat_is_stamped_once_and_only_its_account_may_read_it(persona_tur
 def test_a_connection_that_names_its_account_changes_no_other_accounts_chat(persona_turns, seat):  # noqa: F811
     """This computer's Eternia, signed in as one account, on a chat of another; one that names none is the operator."""
     authority, _model, _persona = persona_turns
+    from tools import registry
+
     acts = "plugin.eternia-harness.chat_owner.acting"
 
     async def made():
@@ -168,11 +170,14 @@ def test_a_connection_that_names_its_account_changes_no_other_accounts_chat(pers
         assert (await rpc("delegation.status", session_id=own))["active"] == []
         assert (await rpc("session.resume", session_id=own, omit_messages=True))["message_count"] == 0
         assert (await rpc(PAGE, session_id=own))["messages"] == []
+        registry.invalidate_check_fn_cache()
         created = await rpc("session.create", request_id=uuid.uuid4().hex, source="gui")
         just_made = created["session_id"]
         # Eternia waits for no terminal banner, and still reads the model from the answer.
         for answered in (created, await rpc("session.resume", session_id=just_made)):
             assert "tools" not in answered["info"] and answered["info"]["model"]
+        # Which tools answer is asked meanwhile, for the first turn. MUTATION: do not ask, and none was.
+        wait_for(lambda: registry._check_fn_cache)
         await rpc(STAMP, session_id=just_made, persona_instance_id=seat, client_scope=OTHER)
         for account in ({"client_scope": None}, None):
             operator, _ = await authority.client()

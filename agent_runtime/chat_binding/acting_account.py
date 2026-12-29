@@ -35,8 +35,9 @@ ACTS = _PLUGIN + "chat_owner.acting"
 _READABLE = _PLUGIN + "chat_owner.readable"
 _ADOPT = _PLUGIN + "chat_owner.adopt"
 _ACCOUNT, _MADE = "_eternia_account", "_eternia_made"
-#: Whether the call under way is one of a connection that named its account, null for nobody signed in too.
-_FOR_ETERNIA: contextvars.ContextVar[bool] = contextvars.ContextVar("for_eternia", default=False)
+#: The verb under way when its connection named an account, null for nobody signed in too; else None.
+_FOR_ETERNIA: contextvars.ContextVar[Any] = contextvars.ContextVar("for_eternia", default=None)
+_LOOKS: set[asyncio.Task] = set()
 
 _MESSAGE = "attachments interrupted model_override submission_id text turn_author voice_turn"
 #: They name no chat, or several (``session_ids``).
@@ -118,7 +119,7 @@ def hold_connections_to_their_account() -> None:
 
 
 async def _dispatched(dispatch: Any, connection: Any, request: dict[str, Any]) -> Any:
-    mark = _FOR_ETERNIA.set(hasattr(connection, _ACCOUNT))
+    mark = _FOR_ETERNIA.set(request.get("method") if hasattr(connection, _ACCOUNT) else None)
     try:
         return await dispatch(connection, request)
     finally:
@@ -127,17 +128,35 @@ async def _dispatched(dispatch: Any, connection: Any, request: dict[str, Any]) -
 
 def _leave_the_banner_out_for_eternia() -> None:
     """A terminal's banner lists every tool, skill, tool server and the git branch. Eternia shows none of it, and
-    building it held up each chat it opened or made by a second or more."""
+    building it held up each chat it opened or made by a second or more. Of it, a new chat's first turn uses which
+    tools answer: that is asked beside the answer, and the turn, a moment later, joins it or finds it asked."""
     from gateway import session_local_inventory
 
     banner = session_local_inventory._cached_session_inventory
 
     @functools.wraps(banner)
-    async def built(*args: Any, **kwargs: Any) -> tuple[dict[str, Any], bool]:
+    async def built(authority: Any, policy: Any, *args: Any, **kwargs: Any) -> tuple[dict[str, Any], bool]:
         # MUTATION: build it for all and test_a_connection_that_names_its_account's create and resume carry the tools.
-        return ({}, False) if _FOR_ETERNIA.get() else await banner(*args, **kwargs)
+        if (verb := _FOR_ETERNIA.get()) is None:
+            return await banner(authority, policy, *args, **kwargs)
+        if verb == "session.create" and policy is not None:
+            look = asyncio.create_task(asyncio.to_thread(_ask_which_tools_answer, authority, policy))
+            _LOOKS.add(look)
+            look.add_done_callback(_LOOKS.discard)
+        return {}, False
 
     session_local_inventory._cached_session_inventory = built
+
+
+def _ask_which_tools_answer(authority: Any, policy: Any) -> None:
+    from gateway.session_authorities import owner_scope
+    from gateway.session_local_inventory import _policy_tools
+
+    try:
+        with owner_scope(authority):
+            _policy_tools(policy, policy.config(authority, secrets=False))
+    except Exception:  # the turn asks for itself, and says what is wrong
+        logger.debug("the tools of a new chat were not asked ahead", exc_info=True)
 
 
 def _home_asked(connection: Any, params: Any) -> Path | None:

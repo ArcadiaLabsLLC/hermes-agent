@@ -2,12 +2,14 @@
 
 import asyncio
 import importlib
+import importlib.util
 import json
 import socket
 import sys
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from types import SimpleNamespace
 
 import pytest
 from gateway.run_platform_reconcile import GatewayPlatformReconcileMixin
@@ -31,6 +33,23 @@ def test_a_full_gateway_still_watches_its_messaging_platforms(monkeypatch):
     asyncio.run(full._start_primary_platform_watch())
     asyncio.run(for_chats._start_primary_platform_watch())
     assert started == [full]
+
+
+def test_what_a_first_turn_needs_is_loaded_before_a_person_waits_for_it(monkeypatch, tmp_path):
+    (tmp_path / "a_first_turn_needs_this.py").write_text("")
+    monkeypatch.syspath_prepend(tmp_path)
+    for name in owner_start._A_FIRST_TURN_LOADS:  # a module that was moved would be left to the first turn unsaid
+        if name.startswith(("agent.", "agent_runtime.", "gateway.", "tui_gateway.")):
+            assert importlib.util.find_spec(name), name
+    monkeypatch.setattr(owner_start, "_A_FIRST_TURN_LOADS", ("not_in_this_install", "a_first_turn_needs_this"))
+    warmed, bootstrap = [], SimpleNamespace(warm_openai_sdk=lambda: warmed.append(1))
+    for _again in range(2):
+        owner_start._load_what_a_first_turn_needs(bootstrap)
+    try:
+        bootstrap.warm_openai_sdk()
+        assert warmed == [1] and "a_first_turn_needs_this" in sys.modules
+    finally:
+        sys.modules.pop("a_first_turn_needs_this", None)
 
 
 def test_a_module_another_thread_still_imports_is_changed_when_whole(monkeypatch, tmp_path):
