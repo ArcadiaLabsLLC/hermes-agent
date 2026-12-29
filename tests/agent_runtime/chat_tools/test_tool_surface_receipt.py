@@ -77,7 +77,7 @@ def test_the_preview_and_the_factory_agree_on_one_input(harness_lane, monkeypatc
     agent = harness_lane.build_agent()
     apply_chat_lane_defer(agent, contract["chat_lane_defer_tools"], blocked=contract["blocked_tool_names"])
     factory = getattr(agent, AGENT_SURFACE_ATTR)
-    preview = PO.preview_tool_surface(SimpleNamespace(id="neko_supervisor"), None, "unbounded", {})
+    preview = PO.preview_tool_surface(SimpleNamespace(id="neko_supervisor", hermes_profile=None), None, "unbounded", {})
 
     assert preview["contract_source"] == "chat_lane_bundle"
     extra = sorted(set(preview["eager"]) - set(factory["eager"]))
@@ -163,7 +163,7 @@ def test_a_shell_preview_without_the_live_mcp_list_agrees_with_the_factory(harne
     monkeypatch.setattr(tools.schemas, "get_tool_definitions", lambda **_kw: list(raw))
     for name in [n for n in harness_lane.registry.get_all_tool_names() if is_mcp_tool_name(n)]:
         harness_lane.registry.deregister(name)
-    preview = PO.preview_tool_surface(SimpleNamespace(id="neko_supervisor"), None, "unbounded", {})
+    preview = PO.preview_tool_surface(SimpleNamespace(id="neko_supervisor", hermes_profile=None), None, "unbounded", {})
 
     assert preview["mcp"] == {state: {} for state in ("eager", "deferred", "unavailable", "blocked")}
     assert preview["eager"] == factory["eager"]

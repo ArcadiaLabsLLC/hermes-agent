@@ -18,7 +18,7 @@ from agent_runtime.chat_tools.personas import PERSONA_BLOCKED_TOOLS, REGISTRY_HY
 from agent_runtime.chat_tools.persona_profiles import declared_lane_toolsets, effective_toolsets
 from agent_runtime.mcp import declared_mcp_server_names
 from agent_runtime.vocabulary import unique_texts
-from agent_runtime.chat_tools.tool_surface import DispositionReason, blocked_reason
+from agent_runtime.chat_tools.tool_surface import SIZE_METHOD, DispositionReason, blocked_reason
 
 from agent_runtime.chat_tools.registry_population import get_toolset_for_tool
 from agent_runtime.chat_tools.tool_names import (
@@ -213,7 +213,7 @@ def resolve_tool_visibility(
         "model_tool_token_estimate": {
             "value": token_estimate,
             "exact": False,
-            "method": "registry_wire_chars_v1",
+            "method": SIZE_METHOD,
         },
         "blocked_tool_names": [entry["name"] for entry in blocked_entries],
         "blocked_tools": blocked_entries,

@@ -6,9 +6,8 @@ live registry), which of them mutate, and what their schemas cost on the wire.
 
 from __future__ import annotations
 
-import math
 from functools import lru_cache
-from typing import Any
+from typing import Any, Iterable
 
 from tools.registry import registry
 
@@ -83,30 +82,28 @@ def cached_tool_names_for_toolsets(toolsets: tuple[str, ...], blocked_tool_names
 
 
 def estimate_model_tool_tokens(tool_names: list[str]) -> int:
-    """Tokens of the named tools' schemas as the wire carries them, by the chars/4 rule.
+    """What the named tools cost together if every one were sent: the sum of :func:`registered_tool_tokens`."""
 
-    Measured from each tool's registered schema with the fork's wire brief applied
-    (``downstream_schema.wire_tool_chars``) — the callable set BEFORE tool-search
-    deferral, so it is the cost of shipping every one eager. It replaced a names-only
-    envelope (``(len(name) + 96) // 4``, ~12 tokens a tool) that read 1,149 for a lane whose
-    request carried ~16.6k (lane h-prompt-tools S0). A name the registry does not hold
-    keeps that envelope, since no schema is there to measure.
-    """
+    return sum(registered_tool_tokens(tool_names).values())
 
-    from agent_runtime.chat_tools.downstream_schema import wire_tool_chars
-    from tools.tool_search_catalog import CHARS_PER_TOKEN
+
+def registered_tool_tokens(tool_names: Iterable[str]) -> dict[str, int]:
+    """Each named tool's size in tokens, from its registered schema as the wire carries it
+    (``downstream_schema.wire_tool_tokens``). A name the registry does not hold gets a size for its name alone,
+    since no schema is there to measure."""
+
+    from agent_runtime.chat_tools.downstream_schema import wire_tool_tokens
 
     ensure_tool_registry_populated()  # an unpopulated registry would measure nothing
+    sizes: dict[str, int] = {}
     defs: list[dict[str, Any]] = []
-    unmeasured = 0
     for name in tool_names:
         schema = getattr(registry.get_entry(name), "schema", None)
         if isinstance(schema, dict):
             defs.append({"type": "function", "function": {**schema, "name": name}})
         else:
-            unmeasured += max(8, (len(name) + 96) // 4)
-    measured = sum(wire_tool_chars(defs).values())
-    return math.ceil(measured / CHARS_PER_TOKEN) + unmeasured
+            sizes[name] = max(8, (len(name) + 96) // 4)
+    return {**sizes, **wire_tool_tokens(defs)}
 
 
 def read_only_blocks() -> frozenset[str]:

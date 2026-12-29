@@ -367,7 +367,7 @@
   "counts": {
     "tools": 34,
     "toolsets": 17,
-    "token_estimate": 7236
+    "token_estimate": 7249
   },
   "cli_only_verbs": [
     "persona instance return-summary",

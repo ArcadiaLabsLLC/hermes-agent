@@ -40,6 +40,8 @@ __layer__ = "stores"  # its never-defer read reaches the launcher app functions 
 #: The agent attribute that carries the surface receipt from construction to the turn's readers.
 AGENT_SURFACE_ATTR = "_hermes_tool_surface_receipt"
 TOOL_SURFACE_SCHEMA_VERSION = 2
+#: How ``size_tokens`` is measured: an estimate (chars/4 of the briefed schema), never a tokenizer's count.
+SIZE_METHOD = "registry_wire_chars_v1"
 
 STATE_EAGER = "eager"
 STATE_DEFERRED = "deferred"
@@ -140,6 +142,8 @@ class ToolSurface:
     #: The definitions to publish as ``agent.tools`` (assembled, before the block's prune).
     #: Never in the receipt — schema text is not observability material.
     tool_defs: tuple[dict[str, Any], ...] = field(default=(), repr=False, compare=False)
+    #: ``{name: tokens}`` of every definition the assembly held, deferred ones in full.
+    sizes: Mapping[str, int] = field(default_factory=dict, repr=False, compare=False)
 
     def names(self, state: str) -> list[str]:
         return sorted(d.name for d in self.dispositions if d.state == state)
@@ -183,13 +187,25 @@ class ToolSurface:
         return f"toolsurf_{hashlib.sha256(encoded).hexdigest()[:16]}"
 
     def receipt(self) -> dict[str, Any]:
-        """Schema v2 (plan §2c): names, reasons and counts — never a schema body. MCP names
-        are under ``mcp`` (same state keys) and counted as ``mcp_<state>``."""
+        """Schema v2 (plan §2c): names, reasons, sizes and counts — never a schema body. MCP names
+        are under ``mcp`` (same state keys) and counted as ``mcp_<state>``.
 
+        ``size_tokens`` on a row is what the tool costs in a message that carries it. ``sizes`` totals them per
+        state, MCP tools included; ``sent`` is what every message carries: the eager tools and
+        ``search_tools``, the ones Hermes adds itself to reach the deferred."""
+
+        from agent_runtime.chat_tools.tool_names import registered_tool_tokens
+
+        # A tool that cannot run has no definition in the assembly: its registered one is measured.
+        sizes = {**registered_tool_tokens(d.name for d in self.dispositions if d.name not in self.sizes), **self.sizes}
+        totals = {state: sum(sizes[d.name] for d in self.dispositions if d.state == state) for state in STATES}
+        search_tools = {name: {"size_tokens": sizes.get(name, 0)} for name in sorted(self.bridge)}
+        totals["search_tools"] = sum(row["size_tokens"] for row in search_tools.values())
         rows = {state: {} for state in STATES}
         mcp = {state: {} for state in STATES}
         for d in sorted(self.dispositions, key=lambda item: item.name):
-            (mcp if is_mcp_tool_name(d.name) else rows)[d.state][d.name] = d.row()
+            (mcp if is_mcp_tool_name(d.name) else rows)[d.state][d.name] = {
+                **d.row(), "size_tokens": sizes[d.name]}
         counts = {state: len(rows[state]) for state in STATES}
         counts["bridge"] = len(self.bridge)
         counts["callable_by_name"] = counts[STATE_EAGER] + counts[STATE_DEFERRED] + counts[STATE_UNAVAILABLE]
@@ -202,7 +218,10 @@ class ToolSurface:
             **rows,
             "mcp": mcp,
             "bridge": sorted(self.bridge),
+            "search_tools": search_tools,
             "counts": counts,
+            "sizes": {"estimate": True, "method": SIZE_METHOD, **totals,
+                      "sent": totals[STATE_EAGER] + totals["search_tools"]},
             "degraded": list(self.degraded),
         }
 
@@ -235,8 +254,10 @@ class ToolSurface:
     ) -> ToolSurface:
         """The surface of a list nobody re-assembled (the fault path): what stands, eager, recorded."""
 
+        from agent_runtime.chat_tools.downstream_schema import wire_tool_tokens
         from tools.tool_search_catalog import BRIDGE_TOOL_NAMES
 
+        tool_defs = list(tool_defs)
         names = [_def_name(td) for td in tool_defs]
         return cls(
             enabled_toolsets=tuple(enabled_toolsets or ()),
@@ -246,6 +267,7 @@ class ToolSurface:
             ),
             bridge=tuple(sorted({n for n in names if n in BRIDGE_TOOL_NAMES})),
             degraded=tuple(degraded),
+            sizes=wire_tool_tokens(tool_defs),
         )
 
 
@@ -411,6 +433,7 @@ def assemble_surface(
     """
 
     from tools.deferral import BRIDGE_TOOL_NAMES, assemble_tool_defs, load_config
+    from agent_runtime.chat_tools.downstream_schema import wire_tool_tokens
     from agent_runtime.chat_tools.tool_describe import ensure_tool_describe_present
     from agent_runtime.chat_tools.never_defer import never_defer_tool_names
 
@@ -454,6 +477,7 @@ def assemble_surface(
         degraded=degraded,
         tool_search=str(base.enabled),
         tool_defs=tuple(tool_defs),
+        sizes=wire_tool_tokens([*raw, *extra_defs, *tool_defs]),
     )
 
 
