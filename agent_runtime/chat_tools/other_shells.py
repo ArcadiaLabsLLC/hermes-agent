@@ -25,7 +25,8 @@ import sys
 from pathlib import Path
 
 __layer__ = "stores"  # it reads the chat a skill is loaded for
-__all__ = ["OWN_TOOLS_REFUSED", "OwnShellRefused", "brings_tools_of_its_own", "hold_other_shells"]
+__all__ = ["OWN_TOOLS_REFUSED", "OwnShellRefused", "brings_tools_of_its_own", "hold_other_shells",
+           "hold_programs_with_own_tools"]
 
 REFUSED = ("This agent has no shell on this computer, and the Codex app brings one of its own. Allow the terminal for "
            "this agent, or choose another runtime for its model")
@@ -159,6 +160,20 @@ def _hold(owner, name: str, hold) -> None:
         setattr(owner, name, hold(upstreams))
 
 
+def hold_programs_with_own_tools() -> None:
+    """For a turn that may use only the tools it names, once a process, after :func:`brings_tools_of_its_own`: that has
+    loaded the provider plugins, and with them what an ACP one is made of. Loaded here it would cost every start a second."""
+
+    from agent_runtime.install_roots import runs_here
+
+    if runs_here("agent.transports.codex_app_server"):
+        from agent.transports.codex_app_server_session import CodexAppServerSession
+
+        _hold(CodexAppServerSession, "ensure_started", _refused_where_tools_are_named)
+    if (acp := sys.modules.get("agent.acp_client")) is not None:
+        _hold(acp.ACPClient, "_run_prompt", _refused_where_tools_are_named)
+
+
 def hold_other_shells() -> None:
     """Once a process. The language servers, and Codex for every turn of an agent, only on an install that withholds the
     shell from anyone."""
@@ -171,14 +186,6 @@ def hold_other_shells() -> None:
     _hold(skill_preprocessing, "preprocess_skill_content", _as_its_chat_may)
     if (commands := sys.modules.get("agent.skill_commands")) is not None:  # it took the name when it was loaded
         commands.preprocess_skill_content = skill_preprocessing.preprocess_skill_content
-    if runs_here("agent.transports.codex_app_server"):
-        from agent.transports.codex_app_server_session import CodexAppServerSession
-
-        _hold(CodexAppServerSession, "ensure_started", _refused_where_tools_are_named)
-    if runs_here("agent.acp_client"):
-        from agent.acp_client import ACPClient
-
-        _hold(ACPClient, "_run_prompt", _refused_where_tools_are_named)
     if not installed_profile.toolsets_withheld():
         return
     if runs_here("agent.transports.codex_app_server"):  # a phone starts no program and ships none of these

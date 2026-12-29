@@ -148,6 +148,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "OWN_TOOLS_REFUSED": "agent_runtime.chat_tools.other_shells",
     "brings_tools_of_its_own": "agent_runtime.chat_tools.other_shells",
     "hold_other_shells": "agent_runtime.chat_tools.other_shells",
+    "hold_programs_with_own_tools": "agent_runtime.chat_tools.other_shells",
     "not_computed": "agent_runtime.chat_tools.tool_surface",
     "not_shipped": "agent_runtime.chat_tools.loop_tool_lifecycles",
     "parse_never_defer": "agent_runtime.chat_tools.never_defer",

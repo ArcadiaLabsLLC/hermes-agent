@@ -78,6 +78,7 @@ def test_a_skills_command_lines_are_text_in_a_read_only_chat(persona_turns, tmp_
 def test_a_read_only_chat_is_not_answered_by_a_program_with_its_own_tools(persona_turns, tmp_path, monkeypatch, read_only):  # noqa: F811
     authority, model, persona = persona_turns
     config = authority.home / "config.yaml"
+    own = config.read_text(encoding="utf-8")
     acp.install_provider_plugin(authority.home)
     program = acp.AcpFake(tmp_path / "acp", [[acp.message("from the program"), acp.result()]] * 3)
     for name, value in program.env().items():
@@ -87,6 +88,14 @@ def test_a_read_only_chat_is_not_answered_by_a_program_with_its_own_tools(person
     done = authority.turn(before=_put_on(persona, read_only))
     assert bool(program.pids()) is not read_only
     assert ("model_has_own_tools" in str(done.events)) is read_only
+
+    # The same program behind the chat's model, asked when that one refuses.
+    # MUTATION: leave out ``hold_programs_with_own_tools`` and it answers the read-only chat.
+    before = len(program.pids())
+    model.script = [{"status": 401, "text": "no"}] * 3
+    config.write_text(own + f"fallback_providers:\n  - {{provider: {acp.PROVIDER}, model: {acp.PLACEHOLDER_MODEL}}}\n", encoding="utf-8")
+    authority.turn(before=_put_on(persona, read_only))
+    assert model.requests and (len(program.pids()) > before) is not read_only
 
     codex, ran = tmp_path / "bin" / "codex", tmp_path / "ran"
     codex.parent.mkdir()
