@@ -123,6 +123,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "AlreadyExists": "agent_runtime.vocabulary.errors",
     "apply_instance_model_overrides": "agent_runtime.vocabulary.persona_records",
     "BOT_MAKER_PREFIX": "agent_runtime.vocabulary.persona_records",
+    "is_a_bots": "agent_runtime.vocabulary.persona_records",
     "ArchiveUnreadable": "agent_runtime.vocabulary.errors",
     "ERR_CONFLICT": "agent_runtime.vocabulary.errors",
     "ERR_HANDLER_FAILED": "agent_runtime.vocabulary.errors",
