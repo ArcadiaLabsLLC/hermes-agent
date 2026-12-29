@@ -44,6 +44,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "agent_tree": "agent_runtime.agent_views.agent_tree",
     "agent_written_files": "agent_runtime.agent_views.agent_file_handles",
     "instance_change": "agent_runtime.agent_views.instance_working",
+    "ChatUnavailable": "agent_runtime.agent_views.detail",
     "persona_instance_detail_for_id": "agent_runtime.agent_views.detail",
     "prepare_instance_catalog": "agent_runtime.agent_views.instance_catalog",
     "resolve_agent_targets": "agent_runtime.agent_views.target_replies",

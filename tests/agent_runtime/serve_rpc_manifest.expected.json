@@ -1020,6 +1020,7 @@
     ],
     "runtime.persona.instance.detail": [
       "instance_id",
+      "session_id",
       "client_scope"
     ],
     "runtime.persona.instance.list": [

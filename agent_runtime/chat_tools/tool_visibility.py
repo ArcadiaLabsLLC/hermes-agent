@@ -17,7 +17,7 @@ from agent_runtime.chat_tools.permission_default import cost_cut_applies
 from agent_runtime.chat_tools.personas import PERSONA_BLOCKED_TOOLS, REGISTRY_HYGIENE_BLOCKED_TOOLS, ToolsetDeclaration, blocked_tool_names
 from agent_runtime.chat_tools.persona_profiles import declared_lane_toolsets, effective_toolsets
 from agent_runtime.mcp import declared_mcp_server_names
-from agent_runtime.vocabulary import unique_texts
+from agent_runtime.vocabulary import PERMISSION_MODE_READ_ONLY, effective_permission_mode, unique_texts
 from agent_runtime.chat_tools.tool_surface import SIZE_METHOD, DispositionReason, blocked_reason
 
 from agent_runtime.chat_tools.registry_population import get_toolset_for_tool
@@ -140,15 +140,10 @@ def resolve_tool_visibility(
     mutating = mutating_tools()
     candidate_tools = tool_names_for_toolsets(resolved_toolsets, blocked_tool_names=[])
     final_tools = tool_names_for_toolsets(resolved_toolsets, blocked_tool_names=sorted(final_blocked))
-    blocked_entries = _blocked_tool_entries(
-        sorted((set(candidate_tools) | set(unique_texts(final_blocked))) - set(final_tools)),
-        role_denies=frozenset(),
-        persona_denies=PERSONA_BLOCKED_TOOLS,
-        requested_denies=requested_blocked,
-        registry_hygiene_denies=REGISTRY_HYGIENE_BLOCKED_TOOLS,
-        mutating=mutating,
-    )
     candidate_set = set(candidate_tools)
+    blocked_entries = _shown_as_blocked(
+        opts, candidate_set, final_tools, final_blocked=final_blocked, without_level=persona_blocked,
+        requested=requested_blocked, mutating=mutating)
     withheld_tools = [entry for entry in blocked_entries if entry["name"] in candidate_set]
     policy_tools = [entry for entry in blocked_entries if entry["name"] not in candidate_set]
     excluded_toolsets = [
@@ -421,6 +416,30 @@ def permission_state_for_persona(
     }
 
 
+def _shown_as_blocked(
+    opts: ToolVisibilityOptions, candidates: set[str], final_tools: list[str], *, final_blocked: frozenset[str],
+    without_level: frozenset[str], requested: frozenset[str], mutating: frozenset[str],
+) -> list[dict[str, Any]]:
+    """The blocked rows. A read-only chat's block names every tool there is that may change something; shown is what the
+    chat would have without it."""
+
+    shown, level = final_blocked, frozenset()
+    if effective_permission_mode(opts.permission_mode) == PERMISSION_MODE_READ_ONLY:
+        # MUTATION: show ``final_blocked`` and test_two_chats_of_one_agent_each_show_their_own_tools lists tools it never had.
+        shown = frozenset(name for name in final_blocked
+                          if name in candidates or name in without_level or name not in mutating)
+        level, requested = (shown & candidates) - without_level, frozenset()
+    return _blocked_tool_entries(
+        sorted((candidates | shown) - set(final_tools)),
+        role_denies=frozenset(),
+        persona_denies=PERSONA_BLOCKED_TOOLS,
+        requested_denies=requested,
+        registry_hygiene_denies=REGISTRY_HYGIENE_BLOCKED_TOOLS,
+        level_denies=level,
+        mutating=mutating,
+    )
+
+
 def _blocked_tool_entries(
     names: list[str],
     *,
@@ -428,6 +447,7 @@ def _blocked_tool_entries(
     persona_denies: frozenset[str],
     requested_denies: frozenset[str],
     registry_hygiene_denies: frozenset[str],
+    level_denies: frozenset[str],
     mutating: frozenset[str],
 ) -> list[dict[str, Any]]:
     entries: list[dict[str, Any]] = []
@@ -439,6 +459,7 @@ def _blocked_tool_entries(
             registry_hygiene_denies=registry_hygiene_denies,
             role_denies=role_denies,
             persona_denies=persona_denies,
+            level_denies=level_denies,
         ).value
         entries.append(
             {

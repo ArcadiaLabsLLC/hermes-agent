@@ -61,7 +61,7 @@ EDIT_METHOD_PARAMS = {
        for method, fields in BODIES.items()},
     "runtime.agent.edit.preview": ("subject", "client_scope", "intent", "expected_profile_revision", "copy"),
     "runtime.agent.directory": ("client_scope",),
-    "runtime.persona.instance.detail": ("instance_id", "client_scope"),
+    "runtime.persona.instance.detail": ("instance_id", "session_id", "client_scope"),
 }
 
 
