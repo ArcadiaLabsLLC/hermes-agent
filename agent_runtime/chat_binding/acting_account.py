@@ -16,6 +16,7 @@ import asyncio
 import contextvars
 import functools
 import logging
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -34,6 +35,7 @@ _PLUGIN = "plugin.eternia-harness."
 ACTS = _PLUGIN + "chat_owner.acting"
 _READABLE = _PLUGIN + "chat_owner.readable"
 _ADOPT = _PLUGIN + "chat_owner.adopt"
+_ANSWERS = _PLUGIN + "app_functions.declare"
 _ACCOUNT, _MADE = "_eternia_account", "_eternia_made"
 #: The verb under way when its connection named an account, null for nobody signed in too; else None.
 _FOR_ETERNIA: contextvars.ContextVar[Any] = contextvars.ContextVar("for_eternia", default=None)
@@ -64,7 +66,7 @@ _ONE_CHAT = {
     _PLUGIN + "turn_facts": "submission_ids", _PLUGIN + "suggestion.request": "",
     _PLUGIN + "question.skip": "submission_id",
     _PLUGIN + "submission.lend": "course_credential model_text skills submission_id",
-    _PLUGIN + "app_functions.declare": "", _PLUGIN + "app_functions.answer": "frame token",
+    _ANSWERS: "", _PLUGIN + "app_functions.answer": "frame token",
     _PLUGIN + "chat_owner.stamp": "client_scope persona_instance_id",
     _PLUGIN + "chat_owner.move": "client_scope persona_instance_id",
     _PLUGIN + "chat_owner.waited": "client_scope", _PLUGIN + "chat_owner.waited_shown": "client_scope ids",
@@ -80,13 +82,15 @@ _QUIET = frozenset({
 _CHANGES = frozenset({"rename", "archive", "delete", "model", "reasoning", "rewind"})
 
 
-def hold_connections_to_their_account() -> None:
-    """Called by the eternia-harness plugin's registration in a session owner, a phone's too. Once a process."""
+def hold_connections_to_their_account(make_agent_ready: Callable[[Any, str, Any], Any]) -> None:
+    """``make_agent_ready(authority, chat, sender)`` builds a new chat's agent ahead (``turn_run.ready_agent``). Called by the eternia-harness plugin's registration in a session owner, a phone's too. Once a process."""
     from gateway.session_controls import AuthorityConnection
 
     dispatch = AuthorityConnection.dispatch
     if hasattr(dispatch, "__wrapped__"):
         return
+
+    settles = {**_SETTLES, _ANSWERS: functools.partial(_ready_its_agent, make_agent_ready)}
 
     @functools.wraps(dispatch)
     async def held(self, request):
@@ -106,8 +110,8 @@ def hold_connections_to_their_account() -> None:
             if verb == "delegation.status":  # upstream's names every chat's helpers, and this verb no chat
                 return _answer(request, _spawning())
             answer = await _dispatched(dispatch, self, request)
-            if verb in _SETTLES and "result" in answer:
-                await _SETTLES[verb](self, dispatch, account, params, answer["result"])
+            if verb in settles and "result" in answer:
+                await settles[verb](self, dispatch, account, params, answer["result"])
             return answer
         except ConversationOwnerError as refused:
             # Never upstream's "unknown method": that one goes on to the dispatcher of before the session owner.
@@ -130,31 +134,30 @@ def _leave_the_banner_out_for_eternia() -> None:
     """A terminal's banner lists every tool, skill, tool server and the git branch. Eternia shows none of it, and
     building it held up each chat it opened or made by a second or more. Of it, a new chat's first turn uses which
     tools answer: that is asked beside the answer, and the turn, a moment later, joins it or finds it asked."""
-    from gateway import session_local_inventory
+    from agent_runtime.upstream_doors import replace_the_banner
 
-    banner = session_local_inventory._cached_session_inventory
+    def for_eternia(banner: Any) -> Any:
+        @functools.wraps(banner)
+        async def built(authority: Any, policy: Any, *args: Any, **kwargs: Any) -> tuple[dict[str, Any], bool]:
+            # MUTATION: build it for all and test_a_connection_that_names_its_account's create and resume carry the tools.
+            if (verb := _FOR_ETERNIA.get()) is None:
+                return await banner(authority, policy, *args, **kwargs)
+            if verb == "session.create" and policy is not None:
+                look = asyncio.create_task(asyncio.to_thread(_ask_which_tools_answer, authority, policy))
+                _LOOKS.add(look)
+                look.add_done_callback(_LOOKS.discard)
+            return {}, False
 
-    @functools.wraps(banner)
-    async def built(authority: Any, policy: Any, *args: Any, **kwargs: Any) -> tuple[dict[str, Any], bool]:
-        # MUTATION: build it for all and test_a_connection_that_names_its_account's create and resume carry the tools.
-        if (verb := _FOR_ETERNIA.get()) is None:
-            return await banner(authority, policy, *args, **kwargs)
-        if verb == "session.create" and policy is not None:
-            look = asyncio.create_task(asyncio.to_thread(_ask_which_tools_answer, authority, policy))
-            _LOOKS.add(look)
-            look.add_done_callback(_LOOKS.discard)
-        return {}, False
+        return built
 
-    session_local_inventory._cached_session_inventory = built
+    replace_the_banner(for_eternia)
 
 
 def _ask_which_tools_answer(authority: Any, policy: Any) -> None:
-    from gateway.session_authorities import owner_scope
-    from gateway.session_local_inventory import _policy_tools
+    from agent_runtime.upstream_doors import ask_which_tools_answer
 
     try:
-        with owner_scope(authority):
-            _policy_tools(policy, policy.config(authority, secrets=False))
+        ask_which_tools_answer(authority, policy)
     except Exception:  # the turn asks for itself, and says what is wrong
         logger.debug("the tools of a new chat were not asked ahead", exc_info=True)
 
@@ -242,6 +245,22 @@ async def _keep_its_own(connection: Any, dispatch: Any, account: str, params: di
         raise ConversationOwnerError("conversation_owner_unreadable")
     kept = set(readable["result"]["session_ids"])
     listed["sessions"] = [row for row in listed["sessions"] if row["session_id"] in kept]
+
+
+async def _ready_its_agent(make_agent_ready: Any, connection: Any, _dispatch: Any, _account: str, params: Any, _declared: Any) -> None:
+    """Eternia opened the chat and answers its app functions, which are among its agent's tools: the last thing it does
+    before a message, so a new chat's agent is built now."""
+    from agent_runtime.chat_turn import principal_caller
+    from agent_runtime.vocabulary import CALLER_UNKNOWN
+
+    sender = principal_caller(connection.actor.subject)
+    serving = connection.serving_connection(params)
+    if sender.kind == CALLER_UNKNOWN or serving is None:
+        return
+    ready = asyncio.create_task(make_agent_ready(serving.authority, params["session_id"], sender),
+                                context=contextvars.Context())
+    _LOOKS.add(ready)
+    ready.add_done_callback(_LOOKS.discard)
 
 
 #: What a verb's answer settles here before it is given.

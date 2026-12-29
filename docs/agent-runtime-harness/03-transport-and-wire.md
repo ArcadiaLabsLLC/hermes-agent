@@ -405,7 +405,7 @@ The harness plugin adds these there, all under `plugin.eternia-harness.`:
 | `submission.lend` | what a submission needs beyond its text: skills, model text, a course credential |
 | `running.turns`, `.stop_call`, `.background_call` | what a running turn is doing, and stopping one tool call of it or leaving it in the background |
 | `suggestion.request` | [a follow-up suggestion](#optional-console-follow-up-suggestions) |
-| `app_functions.declare`, `.answer` | lets this client answer [app functions](#launcher-generated-output-invocation-identity) |
+| `app_functions.declare`, `.answer` | lets this client answer [app functions](#launcher-generated-output-invocation-identity); for a connection that named its account, `declare` on a chat nobody has written in also builds its agent ahead of the first message (`turn_run/ready_agent.py`) |
 
 After `acting`, only a closed list of verbs and parameters is let through and every chat named is checked
 against that account (`chat_binding/acting_account.py`): `method_not_allowed`, `invalid_params`,
