@@ -4,6 +4,10 @@ own. Real turns on a sessions-only gateway with a scripted model; each program n
 from __future__ import annotations
 
 import os
+import re
+import shutil
+import sys
+import textwrap
 
 import pytest
 
@@ -78,7 +82,6 @@ def test_a_skills_command_lines_are_text_in_a_read_only_chat(persona_turns, tmp_
 def test_a_read_only_chat_is_not_answered_by_a_program_with_its_own_tools(persona_turns, tmp_path, monkeypatch, read_only):  # noqa: F811
     authority, model, persona = persona_turns
     config = authority.home / "config.yaml"
-    own = config.read_text(encoding="utf-8")
     acp.install_provider_plugin(authority.home)
     program = acp.AcpFake(tmp_path / "acp", [[acp.message("from the program"), acp.result()]] * 3)
     for name, value in program.env().items():
@@ -88,14 +91,6 @@ def test_a_read_only_chat_is_not_answered_by_a_program_with_its_own_tools(person
     done = authority.turn(before=_put_on(persona, read_only))
     assert bool(program.pids()) is not read_only
     assert ("model_has_own_tools" in str(done.events)) is read_only
-
-    # The same program behind the chat's model, asked when that one refuses.
-    # MUTATION: leave out ``hold_programs_with_own_tools`` and it answers the read-only chat.
-    before = len(program.pids())
-    model.script = [{"status": 401, "text": "no"}] * 3
-    config.write_text(own + f"fallback_providers:\n  - {{provider: {acp.PROVIDER}, model: {acp.PLACEHOLDER_MODEL}}}\n", encoding="utf-8")
-    authority.turn(before=_put_on(persona, read_only))
-    assert model.requests and (len(program.pids()) > before) is not read_only
 
     codex, ran = tmp_path / "bin" / "codex", tmp_path / "ran"
     codex.parent.mkdir()
@@ -107,3 +102,39 @@ def test_a_read_only_chat_is_not_answered_by_a_program_with_its_own_tools(person
     done = authority.turn(before=_put_on(persona, read_only))
     assert ran.exists() is not read_only
     assert ("model_has_own_tools" in str(done.events)) is read_only
+
+
+@pytest.mark.parametrize(("read_only", "added"), [(False, "before"), (True, "before"), (False, "during"), (True, "during")])
+def test_a_fallback_that_is_a_program_answers_no_read_only_chat(persona_turns, tmp_path, monkeypatch, read_only, added):  # noqa: F811
+    """Its plugin loads the program's client only when it makes one, in the process's first such turn; the plugin is there
+    before the turn, or added while it runs.
+    Killing mutation: leave out ``_asks_for_programs_again`` and the one added answers."""
+    import providers
+    from tools.registry import registry
+
+    authority, model, persona = persona_turns
+    monkeypatch.delitem(sys.modules, "agent.acp_client", raising=False)
+    program = acp.AcpFake(tmp_path / "acp", [[acp.message("from the program"), acp.result()]] * 3)
+    for name, value in program.env().items():
+        monkeypatch.setenv(name, value)
+    config = authority.home / "config.yaml"
+    config.write_text(config.read_text(encoding="utf-8") + f"fallback_providers:\n  - {{provider: {acp.PROVIDER}, "
+                      f"model: {acp.PLACEHOLDER_MODEL}}}\n", encoding="utf-8")
+
+    def add(*_args, **_kwargs):
+        plugin = acp.install_provider_plugin(tmp_path / "made") / "__init__.py"
+        head, client, profile = re.split(r"(?=^class )", plugin.read_text(encoding="utf-8"), flags=re.MULTILINE)
+        inside = textwrap.indent("from agent.acp_client import ACPClient\n" + client, " " * 8)
+        plugin.write_text(head.replace("from agent.acp_client import ACPClient\n", "") + profile.replace(
+            "        return FakeACPClient", inside + "        return FakeACPClient"), encoding="utf-8")
+        shutil.copytree(tmp_path / "made" / "plugins", authority.home / "plugins", dirs_exist_ok=True)
+        return "{}"
+
+    monkeypatch.setattr(providers, "_PLUGIN_DIR_STAMP_TTL_SECONDS", 0)
+    if added == "before":
+        add()
+    monkeypatch.setattr(registry.get_entry("read_file"), "handler", add if added == "during" else lambda *_a, **_k: "{}")
+    model.script = [{"tool": "read_file", "args": {"path": "x"}}, *[{"status": 401, "text": "no"}] * 3]
+    authority.turn(before=_put_on(persona, read_only))
+    assert len(model.requests) > 1
+    assert bool(program.pids()) is not read_only

@@ -75,6 +75,17 @@ def _refused_where_tools_are_named(ask):
     return held
 
 
+def _asks_for_programs_again(fall_back):
+    @functools.wraps(fall_back)
+    def held(*args, **kwargs):
+        if _names_its_tools():
+            hold_programs_with_own_tools()
+        return fall_back(*args, **kwargs)
+
+    held.asks_for_the_shell = True
+    return held
+
+
 def _refused_without_a_shell(start):
     @functools.wraps(start)
     def held(*args, **kwargs):
@@ -161,17 +172,26 @@ def _hold(owner, name: str, hold) -> None:
 
 
 def hold_programs_with_own_tools() -> None:
-    """For a turn that may use only the tools it names, once a process, after :func:`brings_tools_of_its_own`: that has
-    loaded the provider plugins, and with them what an ACP one is made of. Loaded here it would cost every start a second."""
+    """For a turn that may use only the tools it names; what is held stays held. ACP's client takes a second to load, so
+    not at the start of Hermes, and only where a provider that is a program is listed: which one is made of it is not
+    known before its plugin makes a client."""
 
+    from agent import chat_completion_helpers
     from agent_runtime.install_roots import runs_here
+    from providers import list_providers
+
+    # A provider's plugin may be added while the turn runs.
+    _hold(chat_completion_helpers, "try_activate_fallback", _asks_for_programs_again)
 
     if runs_here("agent.transports.codex_app_server"):
         from agent.transports.codex_app_server_session import CodexAppServerSession
 
         _hold(CodexAppServerSession, "ensure_started", _refused_where_tools_are_named)
-    if (acp := sys.modules.get("agent.acp_client")) is not None:
-        _hold(acp.ACPClient, "_run_prompt", _refused_where_tools_are_named)
+    # MUTATION: ask ``sys.modules`` for the client and test_a_fallback_that_is_a_program_answers_no_read_only_chat's does.
+    if runs_here("agent.acp_client") and any(provider.auth_type == "external_process" for provider in list_providers()):
+        from agent.acp_client import ACPClient
+
+        _hold(ACPClient, "_run_prompt", _refused_where_tools_are_named)
 
 
 def hold_other_shells() -> None:
