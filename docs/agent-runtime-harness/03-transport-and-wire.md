@@ -541,7 +541,7 @@ is, and the chat's readers get `permission_changed`. Refusals: `invalid_level`, 
 
 ### An agent's toolsets, on and off
 
-`runtime.persona.toolset.list {persona_id}` answers `toolsets`: one row for every toolset the agent has or could have
+`runtime.persona.toolset.list {persona_id, client_scope?}` answers `toolsets`: one row for every toolset the agent has or could have
 here, on every edition (`chat_tools/bundled_toolsets.py`).
 
 | Row field | Says |
@@ -558,7 +558,9 @@ stands as asked already is no refusal and writes nothing. Refusals, with the `to
 `toolset_not_shipped`. A change is one `runtime.lists.changed {kind: agents, persona_id}`.
 
 The switch belongs to the profile the persona is bound to: every agent made from that persona has it, in every chat, from
-its next turn. A persona bound to no profile shares the base profile's.
+its next turn. A persona bound to no profile shares the base profile's. The list's `agents_unseen` is how many of the
+persona's agents the asker may not read, and nothing else of them. A paired device may switch only where its account may
+publish every shared realm that holds one of them; else it is answered `persona_not_found`.
 
 ### Operator thinking capability facts
 

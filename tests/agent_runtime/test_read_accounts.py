@@ -194,6 +194,15 @@ def test_lists_answer_only_the_readers_rows(world):
     assert parents(MEMBER) == parents(None) == [world["team"]] and parents(STRANGER) == []
 
 
+def test_a_switch_counts_the_agents_its_asker_may_not_see(world):
+    """A toolset's switch holds for every agent made from the persona: their number is all that is told of the others."""
+
+    def unseen(account):
+        return result(account, "runtime.persona.toolset.list", persona_id="dev")["agents_unseen"]
+
+    assert (unseen(None), unseen(MEMBER), unseen(STRANGER)) == (0, 0, 2)  # the team's one and its alias
+
+
 def test_a_workspace_row_names_its_own_agents(world):
     """For Eternia's workspace cards: each row names who is placed in it, nobody else's row does, and an account that may
     not read a workspace gets neither its row nor a name out of it."""

@@ -33,7 +33,7 @@ Extraction: done; wave 16 of the [extraction order](../fork-feature-map.md#extra
 - Waits on: agent-actions, agent-readiness, agents, chat-media, chat-settings, chat-tools, chats, flow-charts, install-roots, office, project-files, providers, runtime-config, skills, store, vocabulary, workspace-access.
 - Waited on by: agent-edits, device-media, harness-cli, phone, prompt-observability, rpc-methods, serve, workspace-admin.
 - Uses (links): agents (54), vocabulary (25), chat-tools (18), project-files (14), agent-readiness (12), chats (9), install-roots (9), workspace-access (6), agent-actions (5), runtime-config (3), store (3), flow-charts (2), skills (2), chat-media (1), chat-settings (1), office (1), providers (1).
-- Used by (links): rpc-methods (14), harness-cli (6), device-media (2), agent-edits (1), phone (1), prompt-observability (1), serve (1), workspace-admin (1).
+- Used by (links): rpc-methods (15), harness-cli (6), device-media (2), agent-edits (1), phone (1), prompt-observability (1), serve (1), workspace-admin (1).
 
 ### Upward edges it owns
 

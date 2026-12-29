@@ -9,7 +9,8 @@ from agent_runtime.rpc_methods.identity import edit_reply
 from agent_runtime.serve_methods import method
 from agent_runtime.serve_methods import read_text
 from agent_runtime.vocabulary import SUPPORTED_PERMISSION_MODES
-from agent_runtime.rpc_methods.account_fence import changes
+from agent_runtime.rpc_methods.account_fence import changes, readable_agents
+from agent_runtime.rpc_methods.read_frames import client_scope_param
 __layer__ = "lanes"
 
 
@@ -203,7 +204,6 @@ def skills_catalog(rid, params, context=None):
     def read(p):
         from agent_runtime.prompt_observability import (
             materialize_prompt_skills_catalogs, own_chats_skills_catalog, skills_catalog_by_hash)
-        from agent_runtime.rpc_methods.account_fence import readable_agents
         _console_text(p, "content_hash", required=True)
         reader = artifact_reader(p, context)
         if reader.unbounded:
@@ -244,25 +244,40 @@ def _toolset_approve(params):
                                               reason=params.get("reason") or "")
 
 
+def _no_such_persona(rid, _key, persona_id):
+    return err(rid, ERR_CONFLICT, "The operation was refused.",
+               {"ok": False, "reason": "persona_not_found", "persona_id": persona_id})
+
+
 @method("runtime.persona.toolset.approve", tier=TIER_CONSOLE)
+@changes("persona_id", missing=_no_such_persona)  # it holds for every agent made from the persona
 def toolset_approve(rid, params, context=None):
     return _operation(rid, params, context, "runtime.persona.toolset.approve", _toolset_approve)
 
 
-def _toolset_list(params):
-    """One persona's toolsets, each on or off; an unknown persona is ``persona_not_found``."""
+def _toolset_list(params, readable):
+    """One persona's toolsets, each on or off, and how many of the agents it holds for the asker may not see; an unknown
+    persona is ``persona_not_found``."""
     from agent_runtime import chat_tools
+    from agent_runtime.agent_views import offered_persona_instances
+    from agent_runtime.agents import instances_by_identity
 
     _console_text(params, "persona_id", required=True)
+    if not client_scope_param(params)[0]:
+        raise ValueError("client_scope")
     persona = _toolset_persona(params)
     if persona is None:
         return {"ok": False, "reason": "persona_not_found", "persona_id": params["persona_id"]}
-    return chat_tools.persona_toolset_offers(persona)
+    # MUTATION: count them all and test_a_switch_counts_the_agents_its_asker_may_not_see tells the operator of four.
+    unseen = sum(agent.persona_id == persona.id and not readable(agent)
+                 for _, agent in instances_by_identity(offered_persona_instances()))
+    return {**chat_tools.persona_toolset_offers(persona), "agents_unseen": unseen}
 
 
 @method("runtime.persona.toolset.list", tier=TIER_CONSOLE)
 def toolset_list(rid, params, context=None):
-    return _operation(rid, params, context, "runtime.persona.toolset.list", _toolset_list)
+    return _operation(rid, params, context, "runtime.persona.toolset.list",
+                      lambda p: _toolset_list(p, readable_agents(p, context)))
 
 
 def _exact(params, allowed):
