@@ -1,4 +1,4 @@
-"""Runtimes that bring a shell of their own, for an agent the shell is withheld from (``install_roots.withheld_toolsets``)
+"""Runtimes that bring a shell of their own, for an agent that goes without the shell (``install_roots.withheld_toolsets``)
 and for a run that may only use the tools it names (``tool_blocks.AllToolsBut``: a chat on read only, a guest's).
 
 Upstream's toolsets hold back Hermes's shell. Three things run programs beside it:
@@ -195,19 +195,27 @@ def hold_programs_with_own_tools() -> None:
 
 
 def hold_other_shells() -> None:
-    """Once a process. The language servers, and Codex for every turn of an agent, only on an install that withholds the
-    shell from anyone."""
+    """Once a process. The language servers, and Codex for every turn of an agent, at once on an install that withholds
+    the shell from anyone; on another when the first agent is built that a person switched it off for."""
 
     from agent import skill_preprocessing
-    from agent_runtime.install_roots import installed_profile, runs_here
+    from agent_runtime.install_roots import installed_profile, when_an_agent_has_no_shell
 
     _hold(skill_preprocessing, "expand_inline_shell", _shown_as_text)
     # MUTATION: leave it out and test_a_skills_command_lines_are_text_in_a_read_only_chat runs all but the opened one.
     _hold(skill_preprocessing, "preprocess_skill_content", _as_its_chat_may)
     if (commands := sys.modules.get("agent.skill_commands")) is not None:  # it took the name when it was loaded
         commands.preprocess_skill_content = skill_preprocessing.preprocess_skill_content
-    if not installed_profile.toolsets_withheld():
-        return
+    if installed_profile.toolsets_withheld():
+        _hold_what_brings_a_shell()
+    else:
+        # MUTATION: leave it out and test_a_switched_off_shell_has_no_way_round starts the program.
+        when_an_agent_has_no_shell(_hold_what_brings_a_shell)
+
+
+def _hold_what_brings_a_shell() -> None:
+    from agent_runtime.install_roots import runs_here
+
     if runs_here("agent.transports.codex_app_server"):  # a phone starts no program and ships none of these
         from agent.lsp import manager
         from agent.transports.codex_app_server import CodexAppServerClient

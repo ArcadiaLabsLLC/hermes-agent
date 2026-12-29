@@ -61,15 +61,11 @@ def test_a_granted_toolset_leaves_the_list_and_a_revoke_restores_it(home, monkey
     assert "terminal" in bt.bundled_disabled_toolsets(_persona())
 
 
-@pytest.mark.parametrize(("toolset", "reason"), [
-    ("discord", bt.Reason.TOOLSET_NO_PLATFORM),
-    ("kanban", bt.Reason.TOOLSET_NOT_OPT_IN),
-])
-def test_a_grant_outside_the_opt_in_family_is_refused(home, monkeypatch, toolset, reason):
+def test_a_toolset_with_no_platform_here_is_refused(home, monkeypatch):
     _edition(monkeypatch, True)
     with pytest.raises(bt.ToolsetApprovalRefused) as refused:
-        bt.write_approval(home, toolset, mode="grant")
-    assert refused.value.reason is reason
+        bt.write_approval(home, "discord", mode="grant")
+    assert refused.value.reason is bt.Reason.TOOLSET_NO_PLATFORM
     assert not (home / "approvals" / "toolsets.json").exists()
 
 
@@ -81,7 +77,7 @@ def test_a_toolset_whose_modules_do_not_ship_is_refused(home, monkeypatch):
     assert refused.value.reason is bt.Reason.TOOLSET_NOT_SHIPPED
 
 
-def test_a_toolset_that_cannot_run_here_is_neither_offered_nor_granted(home, monkeypatch):
+def test_a_toolset_that_cannot_run_here_is_not_granted(home, monkeypatch):
     """The browser's tool registers in the bundle, its program does not ship: a grant would change nothing.
     Mutation: ask the registry only whether a tool is registered."""
     from tools.registry import registry
@@ -89,18 +85,21 @@ def test_a_toolset_that_cannot_run_here_is_neither_offered_nor_granted(home, mon
     _edition(monkeypatch, True)
     monkeypatch.setattr(registry, "is_toolset_available", lambda name: name in ("terminal", "code_execution"))
     monkeypatch.setattr(registry, "get_tool_names_for_toolset", lambda _name: ["browser_exec"])
-    assert [offer["toolset"] for offer in bt.toolset_offers(home)] == ["terminal", "code_execution"]
     with pytest.raises(bt.ToolsetApprovalRefused) as refused:
         bt.write_approval(home, "browser-use", mode="grant")
     assert refused.value.reason is bt.Reason.TOOLSET_NOT_SHIPPED
 
 
-def test_the_developer_edition_writes_no_record(home, monkeypatch):
+def test_what_the_bundled_edition_was_granted_is_not_the_developer_editions_to_change(home, monkeypatch):
+    _edition(monkeypatch, True)
+    bt.write_approval(home, "terminal", mode="grant")
     _edition(monkeypatch, False)
-    with pytest.raises(bt.ToolsetApprovalRefused) as refused:
-        bt.write_approval(home, "terminal", mode="grant")
-    assert refused.value.reason is bt.Reason.EDITION_NOT_BUNDLED
-    assert not (home / "approvals").exists()
+    bt.write_approval(home, "terminal", mode="revoke")
+    assert bt.bundled_disabled_toolsets(_persona()) == ("terminal",)
+    bt.write_approval(home, "terminal", mode="grant")
+    assert bt.bundled_disabled_toolsets(_persona()) == ()
+    _edition(monkeypatch, True)
+    assert "terminal" not in bt.bundled_disabled_toolsets(_persona())
 
 
 def test_a_hand_edited_row_outside_the_family_is_not_honoured(home, monkeypatch):

@@ -539,6 +539,27 @@ leaves the level and lets one reply use all tools. Both settings are saved or ne
 is, and the chat's readers get `permission_changed`. Refusals: `invalid_level`, `setting_managed`,
 `setting_unavailable`, and `conversation_busy` for a level other than `look` while the chat replies.
 
+### An agent's toolsets, on and off
+
+`runtime.persona.toolset.list {persona_id}` answers `toolsets`: one row for every toolset the agent has or could have
+here, on every edition (`chat_tools/bundled_toolsets.py`).
+
+| Row field | Says |
+| --- | --- |
+| `toolset`, `tools` | its name, and the names of its tools |
+| `on` | whether the agent has it |
+| `off_by` | `person` (switched off here), `install` (this edition holds it back until a person allows it), or null when on |
+| `locked` | `toolset_always_on` for the one that asks its person questions, or null |
+
+`runtime.persona.toolset.approve {persona_id, toolset | toolsets: [names], mode: grant | revoke, reason?}` switches one
+on or off, or several together: all of them or none. It answers `toolsets`, the rows after the write. A toolset that
+stands as asked already is no refusal and writes nothing. Refusals, with the `toolset` they are about:
+`toolset_always_on`, `toolset_not_the_agents`, `persona_not_found`, and on the bundled edition `toolset_no_platform` and
+`toolset_not_shipped`. A change is one `runtime.lists.changed {kind: agents, persona_id}`.
+
+The switch belongs to the profile the persona is bound to: every agent made from that persona has it, in every chat, from
+its next turn. A persona bound to no profile shares the base profile's.
+
 ### Operator thinking capability facts
 
 Each offered model carries `reasoning_capabilities {provider, model, state, levels, default_effort,

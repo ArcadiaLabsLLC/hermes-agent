@@ -1086,7 +1086,8 @@
       "mode",
       "persona_id",
       "reason",
-      "toolset"
+      "toolset",
+      "toolsets"
     ],
     "runtime.persona.toolset.list": [
       "persona_id"

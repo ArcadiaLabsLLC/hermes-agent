@@ -224,18 +224,23 @@ def _toolset_persona(params):
 
 
 def _toolset_approve(params):
-    """Grant or revoke one persona's opt-in to a bundled-disabled toolset; a typed refusal is ``data.reason``."""
+    """Switch one of a persona's toolsets on or off, or ``toolsets`` together; a typed refusal is ``data.reason``."""
     from agent_runtime import chat_tools
 
-    for key in ("persona_id", "toolset"):
-        _console_text(params, key, required=True)
+    _console_text(params, "persona_id", required=True)
+    several = params.get("toolsets")
+    if several is None:
+        _console_text(params, "toolset", required=True)
+    elif "toolset" in params or not (isinstance(several, list) and several
+                                     and all(isinstance(name, str) and name.strip() for name in several)):
+        raise ValueError("toolsets")
     _console_text(params, "reason")
     if params.get("mode") not in chat_tools.TOOLSET_APPROVAL_MODES:
         raise ValueError("mode")
     persona = _toolset_persona(params)
     if persona is None:
         return {"ok": False, "reason": "persona_not_found", "persona_id": params["persona_id"]}
-    return chat_tools.approve_persona_toolset(persona, params["toolset"], mode=params["mode"],
+    return chat_tools.approve_persona_toolset(persona, several or params["toolset"], mode=params["mode"],
                                               reason=params.get("reason") or "")
 
 
@@ -245,7 +250,7 @@ def toolset_approve(rid, params, context=None):
 
 
 def _toolset_list(params):
-    """The opt-in toolsets this edition offers one persona; an unknown persona is ``persona_not_found``."""
+    """One persona's toolsets, each on or off; an unknown persona is ``persona_not_found``."""
     from agent_runtime import chat_tools
 
     _console_text(params, "persona_id", required=True)

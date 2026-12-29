@@ -139,11 +139,15 @@ def resolve_tool_visibility(
     # a frozenset, so it is read here and handed down, never once per tool.
     mutating = mutating_tools()
     candidate_tools = tool_names_for_toolsets(resolved_toolsets, blocked_tool_names=[])
+    switched_off, held_back = (
+        frozenset(tool_names_for_toolsets(toolsets, blocked_tool_names=[])) & frozenset(candidate_tools)
+        for toolsets in _toolsets_kept_off(persona))
+    final_blocked = final_blocked | switched_off | held_back
     final_tools = tool_names_for_toolsets(resolved_toolsets, blocked_tool_names=sorted(final_blocked))
     candidate_set = set(candidate_tools)
     blocked_entries = _shown_as_blocked(
         opts, candidate_set, final_tools, final_blocked=final_blocked, without_level=persona_blocked,
-        requested=requested_blocked, mutating=mutating)
+        requested=requested_blocked, mutating=mutating, switched_off=switched_off, held_back=held_back)
     withheld_tools = [entry for entry in blocked_entries if entry["name"] in candidate_set]
     policy_tools = [entry for entry in blocked_entries if entry["name"] not in candidate_set]
     excluded_toolsets = [
@@ -237,6 +241,16 @@ def resolve_tool_visibility(
         "resolution_id": resolution_id,
     }
     return resolution
+
+
+def _toolsets_kept_off(persona: AgentPersona) -> tuple[list[str], list[str]]:
+    """The toolsets a person switched off for the persona, and those this install holds back from it."""
+
+    from agent_runtime.install_roots import read_switched_off, resolve_persona_profile, withheld_by_the_install
+    from hermes_constants import get_hermes_home
+
+    home = resolve_persona_profile(persona).profile_home or get_hermes_home()
+    return [str(row["toolset"]) for row in read_switched_off(home)], list(withheld_by_the_install(home))
 
 
 def _requirement_failures(
@@ -419,6 +433,7 @@ def permission_state_for_persona(
 def _shown_as_blocked(
     opts: ToolVisibilityOptions, candidates: set[str], final_tools: list[str], *, final_blocked: frozenset[str],
     without_level: frozenset[str], requested: frozenset[str], mutating: frozenset[str],
+    switched_off: frozenset[str], held_back: frozenset[str],
 ) -> list[dict[str, Any]]:
     """The blocked rows. A read-only chat's block names every tool there is that may change something; shown is what the
     chat would have without it."""
@@ -437,6 +452,8 @@ def _shown_as_blocked(
         registry_hygiene_denies=REGISTRY_HYGIENE_BLOCKED_TOOLS,
         level_denies=level,
         mutating=mutating,
+        switched_off=switched_off,
+        held_back=held_back,
     )
 
 
@@ -449,6 +466,8 @@ def _blocked_tool_entries(
     registry_hygiene_denies: frozenset[str],
     level_denies: frozenset[str],
     mutating: frozenset[str],
+    switched_off: frozenset[str],
+    held_back: frozenset[str],
 ) -> list[dict[str, Any]]:
     entries: list[dict[str, Any]] = []
     for name in names:
@@ -460,6 +479,8 @@ def _blocked_tool_entries(
             role_denies=role_denies,
             persona_denies=persona_denies,
             level_denies=level_denies,
+            switched_off=switched_off,
+            held_back=held_back,
         ).value
         entries.append(
             {

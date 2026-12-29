@@ -439,7 +439,7 @@ def chat_lane_bundle_key_material(
         "registry_content": registry_content_revision(),
     }
     bundled_disabled = bundled_disabled_toolsets(persona)
-    if bundled_disabled:  # the bundled edition only: a grant moves the key (the Developer key is unchanged)
+    if bundled_disabled:  # a switch moves the key
         material["bundled_disabled_toolsets"] = list(bundled_disabled)
     return material
 
@@ -524,7 +524,7 @@ def _build_bundle(
         "blocked_tool_names": list(blocked),
         "chat_lane_defer_tools": list(defer),
     }
-    if disabled:  # the bundled edition's disables are part of the contract: a grant rebuilds the actor
+    if disabled:  # part of the contract: a switch rebuilds the actor
         tool_contract["disabled_toolsets"] = list(disabled)
     permission_state = permission_state_for_chat(persona, session_id=session_id)
 
