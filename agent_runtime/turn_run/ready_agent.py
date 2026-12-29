@@ -25,6 +25,8 @@ logger = logging.getLogger(__name__)
 
 #: The chats whose agent is being built: a window that declares itself again asks for no second one.
 _UNDER_WAY: set[tuple[str, str]] = set()
+#: A message sent as its chat opens builds its own agent: a second build beside it would only slow both.
+_AFTER_S = 0.3
 
 
 class _Ready(Exception):
@@ -52,6 +54,7 @@ async def make_agent_ready(authority: Any, session_id: str, sender: RpcCaller) -
 async def _build(authority: Any, session_id: str, sender: RpcCaller) -> None:
     from agent_runtime.upstream_doors import turn_before_its_message
 
+    await asyncio.sleep(_AFTER_S)
     if not await asyncio.to_thread(_is_new, authority, session_id):
         return
     async with turn_before_its_message(authority, session_id) as turn_runner:
