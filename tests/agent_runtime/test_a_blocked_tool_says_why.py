@@ -121,14 +121,14 @@ def test_only_hermes_says_a_call_was_refused(persona_turns):  # noqa: F811
 def test_a_chrome_tool_names_the_running_chrome_it_needs(monkeypatch):
     from agent_runtime.chat_tools import compute_tool_surface
 
-    monkeypatch.setattr(tool_needs, "_has_the_browser_program", lambda: True)
+    monkeypatch.setattr(tool_needs, "has_the_browser_program", lambda: True)
     monkeypatch.setattr("tools.browser_cdp_tool._browser_cdp_check", lambda: False)
     from tools.registry import invalidate_check_fn_cache
 
     invalidate_check_fn_cache()
     rows = compute_tool_surface(enabled_toolsets=["browser-cdp"]).receipt()["unavailable"]
     for name in ("browser_cdp", "browser_dialog"):
-        assert rows[name]["needs"]["code"] == "running_chrome" and "Start Chrome" in rows[name]["needs"]["text"]
+        assert rows[name]["needs"]["code"] == "running_chrome" and "Connect Chrome" in rows[name]["needs"]["text"]
         assert (rows[name]["reason"], rows[name]["restorable_via"]) == ("check_fn_unavailable", "browser.cdp_url")
         told = refused_calls.why_refused(name)
         assert told.code == "cannot_run" and rows[name]["needs"]["text"] in told.text

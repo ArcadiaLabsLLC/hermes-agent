@@ -25,9 +25,9 @@ from agent_runtime.vocabulary import (
     level_name)
 
 __layer__ = "lanes"
-__all__ = ["chat_level_facts", "set_chat_level"]
+__all__ = ["chat_level_facts", "persona_and_binding", "set_chat_level"]
 
-def _persona_and_binding(instance: Any) -> tuple[Any, Any]:
+def persona_and_binding(instance: Any) -> tuple[Any, Any]:
     persona = inspection_persona(instance, load_agent_runtime_config())
     binding = resolve_persona_profile(persona)
     if binding.readiness != "ready":
@@ -38,7 +38,7 @@ def _persona_and_binding(instance: Any) -> tuple[Any, Any]:
 def chat_level_facts(params: dict) -> dict:
     """The chat's level, its agent's default, and which levels this install lets a person set."""
     with operator_session_read(params) as (instance, session):
-        persona, binding = _persona_and_binding(instance)
+        persona, binding = persona_and_binding(instance)
         with persona_profile_context(binding, runtime_root=roots.store_root()):
             approval = resolved_session_controls(params["session_id"], provider=None, model=None)["approval"]
             default = level_name(default_permission_mode(), approval_policy_mode())
@@ -77,7 +77,7 @@ def set_chat_level(params: dict, *, in_a_discussion: Callable[[str], bool]) -> d
     if level is not None and level not in facts["levels"]:
         raise OperatorConversationRefused("setting_unavailable")
     with operator_session_read(params) as (instance, _session):
-        persona, _binding = _persona_and_binding(instance)
+        persona, _binding = persona_and_binding(instance)
     chat = {"persona_id": persona.id, "session_id": params["session_id"]}
     if lift:
         ChatToolPermissionStore().set(**chat, mode=PERMISSION_MODE_UNBOUNDED, reason="the next reply", turns_remaining=1)

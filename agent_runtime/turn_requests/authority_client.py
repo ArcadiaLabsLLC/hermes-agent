@@ -35,6 +35,7 @@ __all__ = ["MAX_TURNS", "AuthorityClient"]
 
 #: In-process calls answer promptly (admissions and reads); the bound upstream's own client puts on them.
 _CALL_TIMEOUT_SECONDS = 30
+_CHROME_WITHIN_SECONDS = 60
 _LOOK_WITHIN_SECONDS = 2
 #: The running turns one look names at most.
 MAX_TURNS = 200
@@ -206,6 +207,17 @@ class AuthorityClient:
 
         return self._run(profile_home, lambda rpc: rpc(
             _RUNNING + "background_call", session_id=session_id, turn_id=turn_id, call_id=call_id))
+
+    def connect_chrome(self, profile_home: Path, session_id: str, persona_id: str, connect: bool) -> dict[str, Any]:
+        """Start the chat's own Chrome, or close it: ``chat_tools.chat_chrome.chrome_connect_rpc``'s answer. A browser's
+        first start is slower than any other call."""
+
+        async def verb(rpc, _next):
+            await rpc("session.resume", session_id=session_id, omit_messages=True)  # a chat nobody has open yet
+            return await rpc("plugin.eternia-harness.chrome.connect", session_id=session_id, persona_id=persona_id,
+                             connect=connect)
+
+        return self.converse(profile_home, verb, timeout=_CHROME_WITHIN_SECONDS)
 
     def prompts(self, profile_home: Path, session_id: str) -> list[dict[str, Any]]:
         """The approvals and questions the chat waits on now, as its viewers are shown them."""

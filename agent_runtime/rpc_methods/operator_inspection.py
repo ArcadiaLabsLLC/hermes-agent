@@ -16,11 +16,16 @@ from agent_runtime.chat_verbs import (
     respond_operator_approval,
 )
 from agent_runtime.skills import SkillInspectionError
-from agent_runtime.serve_methods import RpcContext, defer_or_inline, defer_read, err, ok
+from agent_runtime.serve_methods import RpcContext, defer_or_inline, defer_read, err, is_machine_owner, ok
 from agent_runtime.serve_methods import method
 from agent_runtime.rpc_methods.account_fence import InstancePlaces, access_check, changes, refusal
 
 __layer__ = "lanes"
+
+
+def chat_in_a_discussion(session_id: str, context: RpcContext | None) -> bool:
+    rooms = context.discussions() if context and context.discussions else None
+    return rooms is not None and rooms.runs.has_member_chat(session_id)
 
 
 def _inspect_reply(rid, params, inspect):
@@ -116,12 +121,22 @@ def level(rid, params: dict, context: RpcContext | None = None):
 
 @method("runtime.operator.conversation.level.set", tier=TIER_CONSOLE)
 def set_level(rid, params: dict, context: RpcContext | None = None):
-    def in_a_discussion(session_id):
-        rooms = context.discussions() if context and context.discussions else None
-        return rooms is not None and rooms.runs.has_member_chat(session_id)
+    return _inspect_off_reader(rid, params, context, "runtime.operator.conversation.level.set", lambda request: set_chat_level(
+        request, in_a_discussion=lambda session_id: chat_in_a_discussion(session_id, context)))
 
-    return _inspect_off_reader(rid, params, context, "runtime.operator.conversation.level.set",
-                               lambda request: set_chat_level(request, in_a_discussion=in_a_discussion))
+
+@method("runtime.operator.conversation.chrome.connect", tier=TIER_CONSOLE)
+def connect_chrome(rid, params: dict, context: RpcContext | None = None):
+    """A Chrome of the chat's own, for the person at this computer and nobody else."""
+    from agent_runtime.chat_verbs import connect_chat_chrome
+
+    def connect(request):
+        # MUTATION: ask for TIER_CONSOLE alone and test_only_this_computers_console_connects' phone starts one.
+        if context is None or not is_machine_owner(context.caller):
+            raise OperatorConversationRefused("only_on_this_computer")
+        return connect_chat_chrome(request, in_a_discussion=lambda session_id: chat_in_a_discussion(session_id, context))
+
+    return _inspect_off_reader(rid, params, context, "runtime.operator.conversation.chrome.connect", connect)
 
 
 @method("runtime.operator.conversation.approvals", tier=TIER_CONSOLE)

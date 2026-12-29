@@ -560,6 +560,27 @@ is, and the chat's readers get `permission_changed`. Refusals: `invalid_level`, 
 `discussion_has_no_next_reply` for `allow_next_reply` on the chat of a discussion's member: no message there is a
 person's own to it, so nothing would use it.
 
+### One chat's own Chrome
+
+`runtime.operator.conversation.chrome.connect` (the conversation's identity and `connect`) starts a Chrome for that chat,
+or with `connect: false` closes it (`chat_tools/chat_chrome.py`). It is for the console of the computer the agent runs on;
+anyone else is refused `only_on_this_computer`. It answers the identity and `chrome {state, code, text}`, and an agent's
+detail asked for with a `session_id` has the same at `turn_tool_context.tool_surface.chrome`:
+
+| `state` | `code` |
+| --- | --- |
+| `connected` | null |
+| `can_connect` | null, or `chrome_did_not_start` right after a start that failed |
+| `cannot_connect` | `chrome_not_installed`, `address_set_by_hand`, `chrome_flags_set_by_hand`, `browser_tools_missing`, `chat_in_a_discussion`, `only_on_this_computer` |
+
+Only the chat's own turns reach it, whoever starts them: not another chat, a helper, a review, a side question, a
+discussion or a schedule with a chat of its own. It raises no level and turns no toolset on. Its address stays in the
+memory of the process that runs the chat; page code the agent runs has it, and so has any program of the same user on this
+computer that runs a command or reads a file (the browser's folder and the page tool's own log name it). The Chrome is an installed one on a new folder and a port it picks; a second press starts no other. It is closed
+with `connect: false`, within some seconds of the chat being archived or deleted, and when that process ends; a Chrome
+somebody closes is not started again. Each time the chat's readers get `tools_changed`. Other refusals: `invalid_connect`,
+and `profile_unavailable`.
+
 ### An agent's toolsets, on and off
 
 `runtime.persona.toolset.list {persona_id, client_scope?}` answers `toolsets`: one row for every toolset the agent has or could have
@@ -715,7 +736,7 @@ The read calls behind each screen ask the owning feature (`rpc_methods/agent_rea
 | `workspaces` | `workspace_id`, `realm_id`, `change` | a workspace, its folders or its last use moved |
 | `realms` | `realm_id`, `change` | a realm moved |
 | `agents` | `persona_instance_id` and `workspace_ids`, or `persona_id`; `change: retired` when the agent was removed | a placement or a profile moved |
-| `chats` | `persona_instance_id`, `session_id`, `change` | created, deleted, archived, unarchived, renamed, titled, moved, `standing_rule_changed`, `turn_started`, `turn_ended`, `asked`, `answered`, `approvals_changed`, `permission_changed`, `model_changed` |
+| `chats` | `persona_instance_id`, `session_id`, `change` | created, deleted, archived, unarchived, renamed, titled, moved, `standing_rule_changed`, `turn_started`, `turn_ended`, `asked`, `answered`, `approvals_changed`, `permission_changed`, `tools_changed`, `model_changed` |
 | `calls` | | [a call](#the-call-one-connection-between-two-devices) came or went; operator only |
 | `build` | | this install's own build moved |
 | `boards` | `workspace_id`, `change` | a task board's sync brought `rows`, its commit `times` are known, or what of it is `unsent` moved. Hermes fetches only when a board is read: nothing here runs on a timer |

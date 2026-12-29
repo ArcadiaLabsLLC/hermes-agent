@@ -951,6 +951,7 @@
    "module": "agent_runtime.chat_verbs",
    "door": "agent_runtime/chat_verbs/__init__.py",
    "calls": [
+    "runtime.operator.conversation.chrome.connect",
     "runtime.operator.conversation.level",
     "runtime.operator.conversation.level.set",
     "runtime.operator.conversation.permissions",

@@ -246,6 +246,7 @@
     "runtime.operator.conversation.checkpoint.restore",
     "runtime.operator.conversation.checkpoint.status",
     "runtime.operator.conversation.checkpoints",
+    "runtime.operator.conversation.chrome.connect",
     "runtime.operator.conversation.control.set",
     "runtime.operator.conversation.controls",
     "runtime.operator.conversation.history.apply",

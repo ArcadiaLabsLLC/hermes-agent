@@ -159,6 +159,8 @@ DOOR: dict[str, str] = {
     "running_turns_rpc": "agent_runtime.turn_requests",
     "stop_call_rpc": "agent_runtime.turn_requests",
     "background_call_rpc": "agent_runtime.turn_requests",
+    "chrome_connect_rpc": "agent_runtime.chat_tools",
+    "hide_chrome_address": "agent_runtime.chat_tools",
     "export_after_owner_turn": "agent_runtime.shared_chats",
     # registration
     "register_summary_tasks": "agent_runtime.console",

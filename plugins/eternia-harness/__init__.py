@@ -674,6 +674,21 @@ def background_call_rpc(params, *, session_id=None, **_context):
     return _background(params, session_id)
 
 
+def chrome_connect_rpc(params, *, session_id=None, **_context):
+    """``plugin.eternia-harness.chrome.connect {session_id, persona_id, connect}``: that chat's own Chrome starts or
+    closes. For the serve, which has checked that this computer's own console asks; no paired device reaches it."""
+    from agent_runtime.plugin_doors.harness import chrome_connect_rpc as _connect
+
+    return _connect(params, session_id)
+
+
+def chrome_address_result(**kwargs):
+    """``transform_tool_result`` hook: no tool names the address of the chat's own Chrome."""
+    from agent_runtime.plugin_doors.harness import hide_chrome_address
+
+    return hide_chrome_address(**kwargs)
+
+
 def mark_compaction(session_id="", **_hook):
     """``post_compaction``: the summary the compressor wrote for the model is marked before anyone reads it. In the
     owner only: a worker's store is the owner's, and it may not open it itself (agent chats run in the owner)."""
@@ -807,6 +822,7 @@ def register(ctx) -> None:
     ctx.register_rpc("running.turns", running_turns_rpc)
     ctx.register_rpc("running.stop_call", stop_call_rpc)
     ctx.register_rpc("running.background_call", background_call_rpc)
+    ctx.register_rpc("chrome.connect", chrome_connect_rpc)
     ctx.register_rpc("suggestion.request", request_suggestion_rpc)
     from agent_runtime.plugin_doors.harness import classify_challenge_refusal
 
@@ -817,7 +833,8 @@ def register(ctx) -> None:
     from agent_runtime.plugin_doors.harness import install_stream_observer
 
     install_stream_observer(ctx.register_hook, hear_stream_delta)
-    for transform in (skill_view_result, terminal_block_result, terminal_timeout_result, generated_tree_result, guests_words_result):
+    for transform in (skill_view_result, terminal_block_result, terminal_timeout_result, generated_tree_result, guests_words_result,
+                      chrome_address_result):
         ctx.register_hook("transform_tool_result", transform)
     # Joins the built-in `skills` toolset by registry membership: a platform bundle reaches it through
     # `skills` (hermes_cli.tools_config._get_platform_tools maps a bundle onto its member toolsets), and

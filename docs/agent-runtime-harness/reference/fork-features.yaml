@@ -903,6 +903,7 @@ features:
           - agent_runtime/chat_tools/tool_blocks.py
           - agent_runtime/chat_tools/refused_calls.py
           - agent_runtime/chat_tools/tool_needs.py
+          - agent_runtime/chat_tools/chat_chrome.py
           - agent_runtime/chat_tools/approval_surface_policy.py
           - agent_runtime/chat_tools/other_shells.py
           - agent_runtime/chat_tools/approval_read_only_code.py
@@ -1597,6 +1598,7 @@ features:
     extraction: RT-END-THE-OUTER-FEATURES-MOVE-TO-THEIR-FINAL-HOMES
     rows: [TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES, RT-END-THE-OUTER-FEATURES-MOVE-TO-THEIR-FINAL-HOMES]
     calls:
+      - runtime.operator.conversation.chrome.connect
       - runtime.operator.conversation.level
       - runtime.operator.conversation.level.set
       - runtime.operator.conversation.permissions

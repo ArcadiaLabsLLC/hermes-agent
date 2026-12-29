@@ -49,6 +49,7 @@ Tool permissions and approvals
 - ``tool_blocks``: a run's blocked tools, bound per session and enforced at construction, on the wire and at the call.
 - ``refused_calls``: why a call did not run, said to the agent, the live chat and the stored chat alike.
 - ``tool_needs``: what a tool that cannot run here needs.
+- ``chat_chrome``: one chat's own Chrome, started when a person asks and reached by that chat's own turns alone.
 - ``tool_permissions``: a chat's permission mode, the tools each mode blocks, and the per-chat store.
 - ``permission_default``: the runtime-wide default chat permission mode, the one reader of its root-config knob.
 - ``permission_operations``: an operator's permission verbs: the tool-diff preview and setting a chat's mode.
@@ -116,6 +117,11 @@ _LAZY_EXPORTS: dict[str, str] = {
     "bundled_profile": "agent_runtime.chat_tools.bundled_toolsets",
     "capability_account": "agent_runtime.chat_tools.capability_account",
     "capability_block_for_persona": "agent_runtime.chat_tools.capability_account",
+    "chrome_connect_rpc": "agent_runtime.chat_tools.chat_chrome",
+    "chrome_scope": "agent_runtime.chat_tools.chat_chrome",
+    "hide_chrome_address": "agent_runtime.chat_tools.chat_chrome",
+    "note_chats_chrome": "agent_runtime.chat_tools.chat_chrome",
+    "refused_chrome": "agent_runtime.chat_tools.chat_chrome",
     "chat_lane_capability_drops": "agent_runtime.chat_tools.chat_lane_bundle",
     "chat_lane_tool_drops": "agent_runtime.chat_tools.chat_lane_toolsets",
     "ChatLaneBundle": "agent_runtime.chat_tools.chat_lane_bundle",

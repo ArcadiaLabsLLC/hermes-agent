@@ -36,10 +36,11 @@ __all__ = ["CHAT_LIST_MOVES", "announce_chat_deleted", "announce_chat_list_move"
 #: ``moved`` is a move onto another copy of its agent (``persona_chat_move``);
 #: ``standing_rule_changed`` is a set or clear of the chat's standing rule (``chat_standing_rule``).
 #: ``permission_changed`` is every write of the chat's permission (``chat_tools.tool_permissions``), a reply's too.
+#: ``tools_changed``: the chat got or lost its own Chrome (``chat_tools.chat_chrome``).
 #: A delete is ``persona_chat.deleted``.
 CHAT_LIST_MOVES = {"created": "created", "archived": "archived", "unarchived": "unarchived", "renamed": "renamed",
                    "auto_title_updated": "titled", "standing_rule_changed": "standing_rule_changed", "moved": "moved",
-                   "permission_changed": "permission_changed"}
+                   "permission_changed": "permission_changed", "tools_changed": "tools_changed"}
 
 
 def announce_chat_list_move(*, session_id: str, persona_instance_id: str | None, persona_id: str | None,

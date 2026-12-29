@@ -174,8 +174,24 @@ def instance_detail(rid, params, context=None):
             return {"ok": False, "reason": "chat_unavailable", "instance_id": p["instance_id"]}
         if result is None:
             return {"found": False, "instance_id": p["instance_id"]}
+        _chrome_for(context, p.get("session_id"), result)
         return result
     return _operation(rid, params, context, "runtime.persona.instance.detail", read)
+
+
+def _chrome_for(context, session_id, result) -> None:
+    """The chat's Chrome is offered only to who may connect it."""
+    from agent_runtime.chat_tools import refused_chrome
+    from agent_runtime.rpc_methods.operator_inspection import chat_in_a_discussion
+    from agent_runtime.serve_methods import is_machine_owner
+
+    surface = (result.get("turn_tool_context") or {}).get("tool_surface") or {}
+    if (surface.get("chrome") or {}).get("state") != "can_connect":
+        return
+    if context is None or not is_machine_owner(context.caller):
+        surface["chrome"] = refused_chrome("only_on_this_computer")
+    elif session_id and chat_in_a_discussion(session_id, context):
+        surface["chrome"] = refused_chrome("chat_in_a_discussion")
 
 
 @method("runtime.prompt_observability.agent", tier=TIER_READ)

@@ -26,6 +26,7 @@ __all__ = [
     "is_messaging_app",
     "name_running_gateway",
     "pid_exists",
+    "prompts_waiting_in",
     "replace_the_banner",
     "running_authorities",
     "scan_bundled_platform_names",
