@@ -4,7 +4,8 @@ Hook-PR rows (each door goes when upstream publishes its name):
 - ``FH-UP-THE-GATEWAY-PUBLISHES-ITS-PROCESS-AND-DELIVERY-STATE``
 - ``FH-UP-THE-GATEWAY-PUBLISHES-BUNDLED-PLATFORM-NAMES``
 - ``FH-UP-THE-GATEWAY-PASS-BEFORE-A-TURN-TAKES-ITS-ROUTE-FROM-A-HOOK``
-- ``FH-UPSTREAM-PRS-REBASE-V0231`` (``turn_before_its_message``: a turn that ends where its agent is ready)
+- ``FH-UPSTREAM-PRS-REBASE-V0231`` (``turn_before_its_message``: a turn that ends where its agent is ready;
+  ``replace_the_banner``, ``ask_which_tools_answer``: a chat opened with no terminal banner)
 - ``FH-UP-A-PROFILES-FALLBACK-MODELS-ARE-READ-THROUGH-A-HOOK`` (with ``fallback_baseline_model``)
 
 ``session_next_run`` reads what a chat's stored policy resolves to, by upstream's own rule, without its owner running.
@@ -18,12 +19,14 @@ from typing import Any
 
 __layer__ = "models"
 __all__ = [
+    "ask_which_tools_answer",
     "fallback_baseline_model",
     "fallback_models_read",
     "hygiene_agent_build",
     "is_messaging_app",
     "name_running_gateway",
     "pid_exists",
+    "replace_the_banner",
     "running_authorities",
     "scan_bundled_platform_names",
     "session_next_run",
@@ -113,6 +116,22 @@ def stored_chat_policy(db: Any, session_id: str) -> Any:
         return restore_policy(dict(db.bindings.receipt(session_id).policy))
     except AuthorityRefusal:
         return None
+
+
+def replace_the_banner(wrap: Any) -> None:
+    """``wrap(banner)`` stands in for what the gateway builds a chat's terminal banner with."""
+    from gateway import session_local_inventory
+
+    session_local_inventory._cached_session_inventory = wrap(session_local_inventory._cached_session_inventory)
+
+
+def ask_which_tools_answer(authority: Any, policy: Any) -> None:
+    """Asks each tool of a chat's *policy* whether it answers here, which the gateway then remembers a while."""
+    from gateway.session_authorities import owner_scope
+    from gateway.session_local_inventory import _policy_tools
+
+    with owner_scope(authority):
+        _policy_tools(policy, policy.config(authority, secrets=False))
 
 
 def session_next_run(db: Any, session_id: str) -> tuple[str | None, str | None, str | None] | None:

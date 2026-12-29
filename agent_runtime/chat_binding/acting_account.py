@@ -134,31 +134,30 @@ def _leave_the_banner_out_for_eternia() -> None:
     """A terminal's banner lists every tool, skill, tool server and the git branch. Eternia shows none of it, and
     building it held up each chat it opened or made by a second or more. Of it, a new chat's first turn uses which
     tools answer: that is asked beside the answer, and the turn, a moment later, joins it or finds it asked."""
-    from gateway import session_local_inventory
+    from agent_runtime.upstream_doors import replace_the_banner
 
-    banner = session_local_inventory._cached_session_inventory
+    def for_eternia(banner: Any) -> Any:
+        @functools.wraps(banner)
+        async def built(authority: Any, policy: Any, *args: Any, **kwargs: Any) -> tuple[dict[str, Any], bool]:
+            # MUTATION: build it for all and test_a_connection_that_names_its_account's create and resume carry the tools.
+            if (verb := _FOR_ETERNIA.get()) is None:
+                return await banner(authority, policy, *args, **kwargs)
+            if verb == "session.create" and policy is not None:
+                look = asyncio.create_task(asyncio.to_thread(_ask_which_tools_answer, authority, policy))
+                _LOOKS.add(look)
+                look.add_done_callback(_LOOKS.discard)
+            return {}, False
 
-    @functools.wraps(banner)
-    async def built(authority: Any, policy: Any, *args: Any, **kwargs: Any) -> tuple[dict[str, Any], bool]:
-        # MUTATION: build it for all and test_a_connection_that_names_its_account's create and resume carry the tools.
-        if (verb := _FOR_ETERNIA.get()) is None:
-            return await banner(authority, policy, *args, **kwargs)
-        if verb == "session.create" and policy is not None:
-            look = asyncio.create_task(asyncio.to_thread(_ask_which_tools_answer, authority, policy))
-            _LOOKS.add(look)
-            look.add_done_callback(_LOOKS.discard)
-        return {}, False
+        return built
 
-    session_local_inventory._cached_session_inventory = built
+    replace_the_banner(for_eternia)
 
 
 def _ask_which_tools_answer(authority: Any, policy: Any) -> None:
-    from gateway.session_authorities import owner_scope
-    from gateway.session_local_inventory import _policy_tools
+    from agent_runtime.upstream_doors import ask_which_tools_answer
 
     try:
-        with owner_scope(authority):
-            _policy_tools(policy, policy.config(authority, secrets=False))
+        ask_which_tools_answer(authority, policy)
     except Exception:  # the turn asks for itself, and says what is wrong
         logger.debug("the tools of a new chat were not asked ahead", exc_info=True)
 
