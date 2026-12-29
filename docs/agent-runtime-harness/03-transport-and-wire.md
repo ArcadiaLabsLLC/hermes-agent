@@ -556,7 +556,9 @@ Beside it: `default_level` (the agent's own), `is_default`, `levels` (those that
 the level). `.level.set` takes `level`, where null goes back to the agent's default, or `allow_next_reply: true`, which
 leaves the level and lets one reply use all tools. Both settings are saved or neither. It answers the level as it then
 is, and the chat's readers get `permission_changed`. Refusals: `invalid_level`, `setting_managed`,
-`setting_unavailable`, and `conversation_busy` for a level other than `look` while the chat replies.
+`setting_unavailable`, `conversation_busy` for a level other than `look` while the chat replies, and
+`discussion_has_no_next_reply` for `allow_next_reply` on the chat of a discussion's member: no message there is a
+person's own to it, so nothing would use it.
 
 ### An agent's toolsets, on and off
 
@@ -862,6 +864,10 @@ right is stopped before its next turn.
   `failed`, `unknown`; its `label` is the text to show.
   A task that waits for an approval has `question.request {id, method: "approval", params}`: `command`, `description`,
   `choices` (`once`, `deny`) and the `summary` [an agent's own chat has](#waiting-approvals), when there is one.
+  A task whose agent could not do a step has `stopped: [{tool, code, text, level, group}]`, at most five, each as
+  [a call that did not run](#a-call-that-did-not-run) is told: on the member's latest turn, while and after it runs,
+  until its next one starts or Hermes does. The member's level is its own in the discussion: read and set it with the
+  `session_id` of the member.
 - **`run.list`** pages an account's runs, newest first (`limit` 1–100, default 50; `after` takes
   `next_cursor`). Runs opened after the first page are not in it.
 - **`roster {workspace_id, purpose}`** offers agents for a `room` or a `table`, each with `available` and

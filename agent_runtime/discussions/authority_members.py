@@ -17,6 +17,7 @@ from typing import Any, Mapping
 
 from agent_runtime.chat_turn import redact_persona_chat_text
 from agent_runtime.turn_requests import submit_alone
+from agent_runtime.vocabulary import OPERATOR_TARGET_MAX, operator_line
 
 from .room_definition import execution_spec
 from .run_values import DiscussionError, digest
@@ -32,6 +33,8 @@ _RECEIPT_EVERY_SECONDS = 1.0
 _ROOM_APPROVALS = ("once", "deny")
 #: The events of what a turn waits for, and whether each opens it.
 _PROMPTS = {"approval.request": True, "clarify.request": True, "approval.settled": False, "clarify.settled": False}
+#: How many stopped steps of a turn the room shows.
+_STOPPED_MAX = 5
 #: The room's task state as the attempt stage every discussion surface reads.
 _STAGES = {"running": "running", "stopping": "running", "indeterminate": "uncertain", "deferred": "uncertain",
            "settled": "terminal", "failed": "terminal", "cancelled": "terminal"}
@@ -47,6 +50,21 @@ class _Turn:
         self.prompt: dict[str, Any] | None = None
         self.receipt: dict[str, Any] | None = None
         self.stopped = False  # its room asked it to stop
+        self._tools: dict[str, str] = {}  # call id -> the tool's name
+        self.stopped_steps: list[dict[str, Any]] = []
+
+    def heard_call(self, call_id: str, name: str) -> None:
+        self._tools[call_id] = name
+
+    def heard_refusal(self, call_id: str, refused: Mapping[str, Any]) -> bool:
+        """Keep why Hermes ran none of the call; whether the room has something new to show."""
+        step = {"tool": self._tools.get(call_id), "code": refused.get("code"),
+                "text": operator_line(refused.get("text"), limit=OPERATOR_TARGET_MAX),
+                "level": refused.get("level"), "group": refused.get("group")}
+        if step in self.stopped_steps or len(self.stopped_steps) >= _STOPPED_MAX:
+            return False
+        self.stopped_steps = [*self.stopped_steps, step]
+        return True
 
     @property
     def ended_by_stop(self) -> bool:
@@ -307,6 +325,11 @@ class AuthorityExecution:
                         break
                     if kind in _PROMPTS:
                         await asyncio.to_thread(self._waits, run, turn, payload if _PROMPTS[kind] else None)
+                    elif kind == "tool.start":
+                        turn.heard_call(payload.get("tool_id"), payload.get("name"))
+                    elif kind == _PLUGIN + "tool.extra" and payload.get("refused"):
+                        if turn.heard_refusal(payload.get("tool_call_id"), payload["refused"]):
+                            await asyncio.to_thread(self._changed, run)
                     elif kind == _PLUGIN + "app_function.request" and launcher:
                         task = asyncio.ensure_future(_answer_app_function(rpc, session, token, launcher, payload))
                         answering.add(task)
@@ -335,6 +358,9 @@ class AuthorityExecution:
         """What the turn waits for, shown in the room. Never on the authority's loop: the room's lock may be held by
         a command that waits for that loop."""
         turn.prompt = prompt
+        self._changed(run)
+
+    def _changed(self, run) -> None:
         if self._activity_changed is not None:
             self._activity_changed(run["run_id"])
 
@@ -370,7 +396,8 @@ class AuthorityExecution:
             stage, native_id = "waiting_input", native_id + "-" + digest({"prompt": prompt["prompt_id"]})[:12]
             question = {"question": prompt["question"], "choices": prompt["choices"]}
         return {"stage": stage, "native_id": native_id, "question": question, "prompt": prompt,
-                "run_id": run_id, "member_id": task["payload"]["target_member_id"], "receipt": task.get("result")}
+                "run_id": run_id, "member_id": task["payload"]["target_member_id"], "receipt": task.get("result"),
+                "stopped": turn.stopped_steps if turn is not None else []}
 
     def approval_question(self, row) -> dict[str, Any] | None:
         prompt = row["prompt"]

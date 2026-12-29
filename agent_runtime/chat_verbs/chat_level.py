@@ -8,6 +8,7 @@ all. A pair that is none of them reads ``custom``, which nobody sets.
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from typing import Any
 
 from agent_runtime.agent_readiness import persona_profile_context
@@ -60,16 +61,19 @@ def chat_level_facts(params: dict) -> dict:
         }
 
 
-def set_chat_level(params: dict) -> dict:
+def set_chat_level(params: dict, *, in_a_discussion: Callable[[str], bool]) -> dict:
     """``level`` sets the chat's level, None back to its agent's default; ``allow_next_reply`` lets the next reply change
     things and leaves the level. Answers the level as it then is. A chat that is replying takes ``look`` and the one reply,
-    and no other level until it is done."""
+    and no other level until it is done. ``in_a_discussion``: whether a chat is a discussion member's, which no message a
+    person writes reaches as theirs: nothing there would use the one reply, so it is refused."""
     lift, level = params.get("allow_next_reply", False), params.get("level")
     if type(lift) is not bool or lift == ("level" in params) or not (level is None or level in LEVEL_APPROVALS):
         raise OperatorConversationRefused("invalid_level")
     facts = chat_level_facts(params)
     if not facts["writable"]:
         raise OperatorConversationRefused("setting_managed")
+    if lift and in_a_discussion(params["session_id"]):
+        raise OperatorConversationRefused("discussion_has_no_next_reply")
     if level is not None and level not in facts["levels"]:
         raise OperatorConversationRefused("setting_unavailable")
     with operator_session_read(params) as (instance, _session):

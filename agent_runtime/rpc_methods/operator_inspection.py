@@ -116,7 +116,12 @@ def level(rid, params: dict, context: RpcContext | None = None):
 
 @method("runtime.operator.conversation.level.set", tier=TIER_CONSOLE)
 def set_level(rid, params: dict, context: RpcContext | None = None):
-    return _inspect_off_reader(rid, params, context, "runtime.operator.conversation.level.set", set_chat_level)
+    def in_a_discussion(session_id):
+        rooms = context.discussions() if context and context.discussions else None
+        return rooms is not None and rooms.runs.has_member_chat(session_id)
+
+    return _inspect_off_reader(rid, params, context, "runtime.operator.conversation.level.set",
+                               lambda request: set_chat_level(request, in_a_discussion=in_a_discussion))
 
 
 @method("runtime.operator.conversation.approvals", tier=TIER_CONSOLE)
