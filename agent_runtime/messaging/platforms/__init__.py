@@ -3,7 +3,8 @@
 - ``models.py``: the apps a bot can be on and every refusal, as enums.
 - ``bots.py``: a bot's record: whose it is, whether it answers and who may write to it, failing closed.
 - ``guard.py``: the guard in the chat owner, without which no bot is connected.
-- ``telegram_gate.py``: the gate at Telegram's own intake.
+- ``apps.py``: each app's package and keys, and which this Hermes can run.
+- ``telegram_gate.py``, ``discord_gate.py``, ``slack_gate.py``: the gate at the app's own intake.
 - ``chats.py``: a chat a bot opened becomes its agent's and its account's.
 - ``verbs.py``: the messaging verbs the serve's ``runtime.messaging.*`` methods run, with each verb's tier.
 

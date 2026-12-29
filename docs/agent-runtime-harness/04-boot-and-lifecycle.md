@@ -76,7 +76,7 @@ step (`EterniaLauncher/scripts/ci/bundled_hermes/layout.py`).
 
 **What the profile ships.** `agent_runtime/install_roots/bundle_profiles/bundled-desktop.yaml` names the import walk's
 `packaging.roots`, the switched-off modules it never enters, the plugin folders, the resources and the extras the core
-carries (`anthropic`, `mcp`, `fal`, `telegram`). The output holds `app/` (first-party modules the walk keeps, with their data),
+carries (`anthropic`, `mcp`, `fal`, `telegram`, `discord`, `slack`). The output holds `app/` (first-party modules the walk keeps, with their data),
 `site-packages/` (only the distributions they need), `bundle-manifest.json`, `licenses.json` and `sbom.cdx.json`. There is
 no wheel (`setup.py` refuses one). The interpreter is not in the output: the installer places the build that
 `bundle_profiles/interpreters.lock.json` pins. `packaging.omitted_distributions` names what is left out and what that
@@ -93,7 +93,7 @@ profile neither ships (`roots`, `forced_modules`, `plugins`) nor names with its 
 (`scripts/bundles/judged_absences.py`). After an upstream merge: ship what a player can reach.
 `python -m scripts.bundles.absence_check` asks the same without a build.
 `tests/scripts/test_desktop_bundle_runs_a_chat_owner.py` assembles the tree and runs a chat on its session owner,
-and a bot against a stand-in Telegram.
+and a bot against a stand-in Telegram, Discord and Slack.
 
 **Engine packs.** `packaging.packs` names extras the core does not carry. Each is built beside the core as
 `<out>-<pack>-pack/` with only the distributions the core lacks, its own `engine-pack.json`, `licenses.json` and

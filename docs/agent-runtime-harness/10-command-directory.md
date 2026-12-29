@@ -182,7 +182,7 @@ hermes harness serve connect --drain
 
 Never pass `--parent-pid` to a service. More on it: [multi-device](09-multi-device-runtime.md).
 
-### An agent's bot on Telegram
+### An agent's bot on a chat app
 
 An agent has a bot of its own. It answers when four things are done:
 
@@ -197,8 +197,9 @@ An agent has a bot of its own. It answers when four things are done:
 [Messaging methods](03-transport-and-wire.md#messaging-methods). It answers direct messages only.
 
 The bot runs on upstream's gateway in the session owner. An app is connected only when it has a gate of ours in front of
-its adapter (`agent_runtime/messaging/platforms/guard.py::GATES`); today that is Telegram alone.
-The installed edition carries Telegram's adapter and library; a phone carries no bot.
+its adapter (`agent_runtime/messaging/platforms/guard.py::GATES`): Telegram, Discord and Slack. Another app needs a row in `apps.py`,
+a gate of its own there, and `test_agent_bots_on_other_apps.py` over a stand-in of it.
+The installed edition carries the adapter and library of all three (Discord's without its voice packages); a phone carries no bot.
 
 For a live check without Telegram, `platforms.telegram.extra.base_url` in the agent profile's `config.yaml` names a
 stand-in such as `http://127.0.0.1:8081/bot`. Only this computer's own addresses are taken; with any other the bot is not
