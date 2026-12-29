@@ -13,8 +13,10 @@ written there goes to the agent with the guest's next message, and the agent ans
 from __future__ import annotations
 
 import asyncio
+import contextvars
 import functools
 import logging
+from pathlib import Path
 from typing import Any
 
 from agent_runtime.chat_binding.authority_chat_owner import named_account
@@ -33,6 +35,8 @@ ACTS = _PLUGIN + "chat_owner.acting"
 _READABLE = _PLUGIN + "chat_owner.readable"
 _ADOPT = _PLUGIN + "chat_owner.adopt"
 _ACCOUNT, _MADE = "_eternia_account", "_eternia_made"
+#: Whether the call under way is one of a connection that named its account, null for nobody signed in too.
+_FOR_ETERNIA: contextvars.ContextVar[bool] = contextvars.ContextVar("for_eternia", default=False)
 
 _MESSAGE = "attachments interrupted model_override submission_id text turn_author voice_turn"
 #: They name no chat, or several (``session_ids``).
@@ -92,15 +96,15 @@ def hold_connections_to_their_account() -> None:
             return await dispatch(self, request)
         try:
             if account is None and verb != ACTS:
-                await _leave_guests_alone(verb, params)
-                return await dispatch(self, request)
+                await _leave_guests_alone(self, verb, params)
+                return await _dispatched(dispatch, self, request)
             if verb == ACTS:
                 return _answer(request, _name_account(self, params))
             await _allowed(self, account, verb, params)
-            await _leave_guests_alone(verb, params)
+            await _leave_guests_alone(self, verb, params)
             if verb == "delegation.status":  # upstream's names every chat's helpers, and this verb no chat
                 return _answer(request, _spawning())
-            answer = await dispatch(self, request)
+            answer = await _dispatched(dispatch, self, request)
             if verb in _SETTLES and "result" in answer:
                 await _SETTLES[verb](self, dispatch, account, params, answer["result"])
             return answer
@@ -110,6 +114,42 @@ def hold_connections_to_their_account() -> None:
                 "code": 4001, "message": refused.reason, "data": {"reason": refused.reason}}}
 
     AuthorityConnection.dispatch = held
+    _leave_the_banner_out_for_eternia()
+
+
+async def _dispatched(dispatch: Any, connection: Any, request: dict[str, Any]) -> Any:
+    mark = _FOR_ETERNIA.set(hasattr(connection, _ACCOUNT))
+    try:
+        return await dispatch(connection, request)
+    finally:
+        _FOR_ETERNIA.reset(mark)
+
+
+def _leave_the_banner_out_for_eternia() -> None:
+    """A terminal's banner lists every tool, skill, tool server and the git branch. Eternia shows none of it, and
+    building it held up each chat it opened or made by a second or more."""
+    from gateway import session_local_inventory
+
+    banner = session_local_inventory._cached_session_inventory
+
+    @functools.wraps(banner)
+    async def built(*args: Any, **kwargs: Any) -> tuple[dict[str, Any], bool]:
+        # MUTATION: build it for all and test_a_connection_that_names_its_account's create and resume carry the tools.
+        return ({}, False) if _FOR_ETERNIA.get() else await banner(*args, **kwargs)
+
+    session_local_inventory._cached_session_inventory = built
+
+
+def _home_asked(connection: Any, params: Any) -> Path | None:
+    """The home of the profile a call names, else the connection's own: where its chat most likely is."""
+    from hermes_cli.profiles import get_profile_dir
+
+    try:
+        if name := params.get("profile"):
+            return get_profile_dir(name)
+        return Path(connection.authority.profile_id)
+    except (AttributeError, TypeError, ValueError):
+        return None
 
 
 def _answer(request: dict[str, Any], result: dict[str, Any]) -> dict[str, Any]:
@@ -143,23 +183,24 @@ async def _allowed(connection: Any, account: str, verb: Any, params: Any) -> Non
         raise ConversationOwnerError("invalid_params")
     for chat in named:
         # MUTATION: skip it and test_a_connection_that_names_its_account writes in the other account's chat.
-        await asyncio.to_thread(_require_its_own, chat, account, made=chat in getattr(connection, _MADE, ()))
+        await asyncio.to_thread(_require_its_own, chat, account, made=chat in getattr(connection, _MADE, ()),
+                                home=_home_asked(connection, params))
 
 
-async def _leave_guests_alone(verb: Any, params: Any) -> None:
+async def _leave_guests_alone(connection: Any, verb: Any, params: Any) -> None:
     chat = params.get("session_id") if isinstance(params, dict) else None
     # A verb of this plugin's asks for itself, and none of them writes in a chat.
     branches = verb == "session.mutate" and isinstance(params, dict) and params.get("operation") == "branch"
     if verb in _QUIET and not branches or not isinstance(chat, str) or not chat or str(verb).startswith(_PLUGIN):
         return
     # MUTATION: pass and test_a_guests_chat_takes_only_the_guests_words puts the owner's question before Ana's next answer.
-    if await asyncio.to_thread(_is_a_guests, chat):
+    if await asyncio.to_thread(_is_a_guests, chat, _home_asked(connection, params)):
         raise ConversationOwnerError("chat_of_a_guest")
 
 
-def _is_a_guests(session_id: str) -> bool:
+def _is_a_guests(session_id: str, home: Path | None = None) -> bool:
     try:
-        with open_chat(session_id) as (chat, _db):
+        with open_chat(session_id, likely_home=home) as (chat, _db):
             return with_a_guest(chat.scope.head_home, chat.root)
     except ChatNotFound as missing:
         if missing.reason == "session_not_found":  # not written yet: one an app opened is, before anybody can name it
@@ -167,10 +208,10 @@ def _is_a_guests(session_id: str) -> bool:
         raise ConversationOwnerError("conversation_owner_unreadable") from missing
 
 
-async def _made(connection: Any, _dispatch: Any, account: str, _params: Any, created: dict[str, Any]) -> None:
+async def _made(connection: Any, _dispatch: Any, account: str, params: Any, created: dict[str, Any]) -> None:
     """A request id asked again answers the chat it made, which may be stamped by now."""
     chat = created["session_id"]
-    await asyncio.to_thread(_require_its_own, chat, account, made=True)
+    await asyncio.to_thread(_require_its_own, chat, account, made=True, home=_home_asked(connection, params))
     setattr(connection, _MADE, {*getattr(connection, _MADE, ()), chat})
 
 
@@ -195,10 +236,10 @@ def _spawning() -> dict[str, Any]:
     return {"active": [], "paused": is_spawn_paused()}
 
 
-def _require_its_own(session_id: str, account: str, *, made: bool = False) -> None:
+def _require_its_own(session_id: str, account: str, *, made: bool = False, home: Path | None = None) -> None:
     """``made``: by this connection, so nobody's until it stamps the chat or takes it back."""
     try:
-        with open_chat(session_id) as (chat, _db):
+        with open_chat(session_id, likely_home=home) as (chat, _db):
             # MUTATION: ask ``unstamped`` alone and the same test opens a chat another connection just made.
             if not (made and chat.unstamped):
                 chat.require_owner(account)

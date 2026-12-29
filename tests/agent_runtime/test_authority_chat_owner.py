@@ -140,6 +140,10 @@ def test_a_connection_that_names_its_account_changes_no_other_accounts_chat(pers
                 ("clarify.respond", {"prompt_id": "p", "answer": "x", "execution_generation": 1})):
             error = await rpc(verb, refused=True, session_id=theirs, **params)
             assert error["data"]["reason"] == "conversation_owner_changed", verb
+        # The profile a call names says where its chat is looked for first, never whose it is.
+        for profile in ("neko", "default", "nobody"):
+            error = await rpc("session.resume", refused=True, session_id=theirs, profile=profile)
+            assert error["data"]["reason"] == "conversation_owner_changed", profile
         # A chat is named by its id alone, an account is this connection's, and what Eternia does not send is refused.
         for verb, params, reason in (
                 ("session.resume", {"session_id": "gone"}, "not_found"),
@@ -164,14 +168,18 @@ def test_a_connection_that_names_its_account_changes_no_other_accounts_chat(pers
         assert (await rpc("delegation.status", session_id=own))["active"] == []
         assert (await rpc("session.resume", session_id=own, omit_messages=True))["message_count"] == 0
         assert (await rpc(PAGE, session_id=own))["messages"] == []
-        just_made = (await rpc("session.create", request_id=uuid.uuid4().hex, source="gui"))["session_id"]
-        await rpc("session.resume", session_id=just_made)
+        created = await rpc("session.create", request_id=uuid.uuid4().hex, source="gui")
+        just_made = created["session_id"]
+        # Eternia waits for no terminal banner, and still reads the model from the answer.
+        for answered in (created, await rpc("session.resume", session_id=just_made)):
+            assert "tools" not in answered["info"] and answered["info"]["model"]
         await rpc(STAMP, session_id=just_made, persona_instance_id=seat, client_scope=OTHER)
         for account in ({"client_scope": None}, None):
             operator, _ = await authority.client()
             if account is not None:
                 await operator(acts, **account)
-            await operator("session.resume", session_id=theirs)
+            opened = await operator("session.resume", session_id=theirs)
+            assert ("tools" in opened["info"]) is (account is None)  # a terminal keeps its banner
 
     authority.run(after())
 

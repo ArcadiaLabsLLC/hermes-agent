@@ -197,13 +197,17 @@ def chat_in(db: Any, session_id: str, scope: ChatSessionScope | None = None) -> 
 
 
 @contextmanager
-def open_chat(session_id: str) -> Iterator[tuple[ChatRecord, Any]]:
+def open_chat(session_id: str, *, likely_home: Path | None = None) -> Iterator[tuple[ChatRecord, Any]]:
     """``(chat, reader)`` of the saved chat *session_id*, from whichever store holds it, or :class:`ChatNotFound`.
-    Checks no account: the caller asks :meth:`ChatRecord.require_owner`."""
+    Checks no account: the caller asks :meth:`ChatRecord.require_owner`. *likely_home*: the profile whose store is
+    read first, for a caller that was told it; every store is still asked, the chat head's last."""
 
     for _look in range(2):
         unread = moved = False
-        for scope in _profile_store_scopes():
+        *homes, head = _profile_store_scopes()
+        if likely_home is not None:
+            homes.sort(key=lambda scope: not same_path(scope.head_home, likely_home))
+        for scope in (*homes, head):
             with chat_session_db.chat_session_db_read_scope(scope) as db:
                 if db is None:
                     unread = unread or chat_session_db.chat_session_store_exists(scope)
