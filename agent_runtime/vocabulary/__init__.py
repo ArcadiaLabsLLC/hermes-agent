@@ -52,7 +52,7 @@ The event log's words
 - ``event_contracts``: Which event types the log accepts and the summary fields each must carry, with the
   catalogue's hash.
 - ``event_model``: One event's record and the one cap on its payload, with the ruler that measures it.
-- ``refused_call``: Why a tool call did not run, in the text the model reads and read from it again.
+- ``refused_call``: Why a tool call did not run, as the agent and its chat are told.
 - ``message_markers``: The marker words a fork-written message row carries in its ``finish_reason``.
 
 Process helpers
@@ -132,7 +132,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "ERR_NOT_FOUND": "agent_runtime.vocabulary.errors",
     "reason_code": "agent_runtime.vocabulary.errors",
     "RebindStale": "agent_runtime.vocabulary.rebind_on_import",
-    "read_refused_call": "agent_runtime.vocabulary.refused_call",
     "REFUSED_CANNOT_RUN": "agent_runtime.vocabulary.refused_call",
     "REFUSED_HELD_BACK": "agent_runtime.vocabulary.refused_call",
     "REFUSED_LEVEL": "agent_runtime.vocabulary.refused_call",

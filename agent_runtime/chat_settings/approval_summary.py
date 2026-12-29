@@ -9,10 +9,11 @@ from __future__ import annotations
 
 import re
 import shlex
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
+from typing import Any
 
 __layer__ = "models"
-__all__ = ["approval_summary"]
+__all__ = ["approval_summary", "prompt_extra"]
 
 #: Letters, digits and what a plain name, path or option is written with. All else may join, expand or quote a command.
 _PLAIN = re.compile(r"[\w ./:@=+,~'\"-]+")
@@ -34,12 +35,21 @@ def approval_summary(command: str | None, description: str | None) -> str | None
     return None
 
 
-def _named(names: list[str]) -> str | None:
+def prompt_extra(prompt: Mapping[str, Any]) -> dict[str, str] | None:
+    """What a chat is told of a waiting approval beyond upstream's own closed ``approval.request``, joined to it by
+    ``prompt_id``. Read from the masked command, as the list of approvals reads it: the sentence holds what is shown."""
+    summary = approval_summary(prompt.get("command"), prompt.get("description")) if prompt.get("kind") == "approval" else None
+    return {"prompt_id": prompt["prompt_id"], "summary": summary} if summary else None
+
+
+def _names_told(names: list[str]) -> str | None:
     """The names as a sentence lists them; None for one that does not say by itself what it is."""
     if not 0 < len(names) <= _NAMES_MAX or any(
             name.startswith(("-", "+", "=")) or not name.strip() or {".", ".."} & set(name.split("/")) for name in names):
         return None
-    return names[0] if len(names) == 1 else f"{', '.join(names[:-1])} and {names[-1]}"
+    # MUTATION: leave the quotes out and test_a_step_a_rule_covers_whole_is_told_in_one_sentence reads two folders in one.
+    told = ["your home folder" if name in ("~", "~/") else f'"{name}"' if re.search(r"[ ,]", name) else name for name in names]
+    return told[0] if len(told) == 1 else f"{', '.join(told[:-1])} and {told[-1]}"
 
 
 def _options(words: list[str], known: dict[str, str]) -> tuple[set[str], list[str]] | None:
@@ -61,7 +71,7 @@ def _options(words: list[str], known: dict[str, str]) -> tuple[set[str], list[st
 
 def _delete_sentence(words: list[str]) -> str | None:
     read = _options(words, {"--recursive": "r", "-R": "R", "--force": "f", "--verbose": "v"})
-    named = _named(read[1]) if read else None
+    named = _names_told(read[1]) if read else None
     if named is None:
         return None
     inside = f", with everything in {'it' if len(read[1]) == 1 else 'them'}" if read[0] & {"r", "R"} else ""
@@ -71,7 +81,7 @@ def _delete_sentence(words: list[str]) -> str | None:
 def _reset_sentence(words: list[str]) -> str | None:
     if not words:
         return "Throws away every change in this checkout that is not committed."
-    named = _named(words) if len(words) == 1 else None
+    named = _names_told(words) if len(words) == 1 else None
     return named and (f"Moves this branch to {named}: commits after it leave the branch, and changes that are not "
                       "committed are lost.")
 
@@ -87,14 +97,14 @@ def _clean_sentence(words: list[str]) -> str | None:
 def _push_sentence(words: list[str]) -> str | None:
     read = _options(words, {"--force": "f"})
     # Without both names git's settings say which branches it is.
-    if read is None or "f" not in read[0] or len(read[1]) != 2 or _named(read[1]) is None or ":" in read[1][1] \
+    if read is None or "f" not in read[0] or len(read[1]) != 2 or _names_told(read[1]) is None or ":" in read[1][1] \
             or read[1][1] == "HEAD":
         return None
     return f"Overwrites the branch {read[1][1]} on {read[1][0]}: commits that are only there are lost."
 
 
 def _branch_sentence(words: list[str]) -> str | None:
-    named = _named(words)
+    named = _names_told(words)
     return named and f"Deletes the git branch {named}, with the commits that are nowhere else."
 
 

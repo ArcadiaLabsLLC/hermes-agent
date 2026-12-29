@@ -14,11 +14,10 @@ from typing import Any
 
 from agent_runtime.vocabulary import (
     LEVEL_LOOK, PERMISSION_MODE_READ_ONLY, REFUSED_CANNOT_RUN, REFUSED_HELD_BACK, REFUSED_LEVEL, REFUSED_OTHER,
-    REFUSED_SWITCHED_OFF, RefusedCall, current_persona_turn_agent, effective_permission_mode, read_refused_call,
-    when_whole)
+    REFUSED_SWITCHED_OFF, RefusedCall, current_persona_turn_agent, effective_permission_mode, when_whole)
 
 __layer__ = "stores"
-__all__ = ["blocked_call_message", "guard_refusal", "say_why_a_call_is_refused", "show_refused_call", "why_refused"]
+__all__ = ["blocked_call_message", "say_why_a_call_is_refused", "show_refused_call", "why_refused"]
 
 logger = logging.getLogger(__name__)
 
@@ -60,7 +59,7 @@ def blocked_call_message(tool_name: Any, *, session_id: Any = None) -> str | Non
     from agent_runtime.chat_tools.tool_blocks import blocked_tools_for
 
     name = str(tool_name or "")
-    return why_refused(name).told() if name and name in blocked_tools_for(session_id) else None
+    return why_refused(name).text if name and name in blocked_tools_for(session_id) else None
 
 
 def _mode_now() -> str:
@@ -78,23 +77,11 @@ def _off_at_every_level(name: str) -> bool:
         name in PERSONA_BLOCKED_TOOLS and cost_cut_applies(PERMISSION_MODE_READ_ONLY))
 
 
-def guard_refusal(name: Any, answer: dict | None) -> dict | None:
-    """A guard's block with its sentence marked, so that the stored call says it was refused too."""
-    from agent_runtime.chat_tools.tool_surface import registered_toolset
-
-    if not isinstance(answer, dict) or answer.get("action") != "block":
-        return answer
-    message = str(answer.get("message") or "")
-    if read_refused_call(json.dumps({"error": message})) is None:
-        message = RefusedCall(REFUSED_OTHER, message, group=registered_toolset(str(name or ""))).told()
-    return {**answer, "message": message}
-
-
-def show_refused_call(name: Any, args: Any, *, result: Any, call_id: str, session_id: str,
-                      error_message: str = "") -> dict[str, Any] | None:
+def show_refused_call(name: Any, args: Any, *, call_id: str, session_id: str, told: str) -> dict[str, Any] | None:
     """Put a call that did not run on its chat's stream as one that failed, of which upstream sends nothing, and answer
-    its refusal as fields. None outside an agent's own turn: a helper's calls are not its chat's."""
+    its refusal as fields; *told* is what the agent was. None outside an agent's own turn: a helper's calls are not its chat's."""
     from agent.display import redact_tool_args_for_display
+    from agent_runtime.chat_tools.tool_surface import registered_toolset
     from tools.tool_search_catalog import TOOL_CALL_NAME
 
     agent = current_persona_turn_agent()
@@ -104,7 +91,9 @@ def show_refused_call(name: Any, args: Any, *, result: Any, call_id: str, sessio
     if name == TOOL_CALL_NAME and isinstance(args.get("name"), str):
         inner = args.get("arguments")
         name, args = args["name"], inner if isinstance(inner, dict) else {}
-    refused = read_refused_call(result) or RefusedCall(REFUSED_OTHER, error_message or f"{name} did not run.")
+    refused = _refusal_of(name)
+    if refused is None or refused.text != told:  # another guard's
+        refused = RefusedCall(REFUSED_OTHER, told or f"{name} did not run.", group=registered_toolset(str(name or "")))
     shown = redact_tool_args_for_display(name, args) or args
     if agent.tool_start_callback is not None:
         agent.tool_start_callback(call_id, name, shown)
@@ -123,12 +112,12 @@ def say_why_a_call_is_refused() -> None:
         @functools.wraps(unknown)
         def says(name, valid_tool_names):
             refused = _refusal_of(name)
-            return _result(refused) if refused else unknown(name, valid_tool_names)
+            return refused.result() if refused else unknown(name, valid_tool_names)
 
         return says
 
     def scoped(blocked):
-        return functools.wraps(blocked)(lambda name: refused.told() if (refused := _refusal_of(name)) else blocked(name))
+        return functools.wraps(blocked)(lambda name: refused.text if (refused := _refusal_of(name)) else blocked(name))
 
     def checked(validate):
         @functools.wraps(validate)
@@ -147,10 +136,6 @@ def say_why_a_call_is_refused() -> None:
     wrap_call_refusals(when_whole, names=named, scope=scoped, check=checked)
 
 
-def _result(refused: RefusedCall) -> str:
-    return json.dumps({"error": refused.told()}, ensure_ascii=False)
-
-
 def _tell_of(agent: Any, call: Any, refused: RefusedCall, task_id: Any) -> None:
     """As every other refused call is told of: by ``post_tool_call``, which the name check does not send."""
     from agent.inline_tool_executors import tool_hook_ids
@@ -162,7 +147,7 @@ def _tell_of(agent: Any, call: Any, refused: RefusedCall, task_id: Any) -> None:
     except (TypeError, ValueError):
         args = {}
     try:
-        invoke_hook("post_tool_call", tool_name=call.function.name, args=args, result=_result(refused),
+        invoke_hook("post_tool_call", tool_name=call.function.name, args=args, result=refused.result(),
                     **tool_hook_ids(agent, task_id, coalesce_tool_call_id(call)), duration_ms=0, status="blocked",
                     error_type="not_offered", error_message=refused.text, middleware_trace=[])
     except Exception:  # health: allow BLE001 -- the call is refused whether or not its chat hears of it

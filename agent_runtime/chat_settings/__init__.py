@@ -28,6 +28,8 @@ _LAZY_EXPORTS: dict[str, str] = {
     "chat_profile_config": "agent_runtime.chat_settings.agents_own_model",
     "unstored_chat_config": "agent_runtime.chat_settings.agents_own_model",
     "reading_chat": "agent_runtime.chat_settings.persona_chat_session",
+    "prompt_extra": "agent_runtime.chat_settings.approval_summary",
+    "waiting_prompt_extras": "agent_runtime.chat_settings.session_controls",
     "add_approval_raised_listener": "agent_runtime.chat_settings.session_controls",
     "apply_session_speed": "agent_runtime.chat_settings.session_controls",
     "APPROVAL_CHOICES": "agent_runtime.chat_settings.session_controls",

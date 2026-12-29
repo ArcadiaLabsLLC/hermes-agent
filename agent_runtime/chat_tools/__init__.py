@@ -163,7 +163,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "permission_state_for_persona": "agent_runtime.chat_tools.tool_visibility",
     "permission_state_for_subject": "agent_runtime.chat_tools.tool_permissions",
     "persona_tool_diff": "agent_runtime.chat_tools.permission_operations",
-    "guard_refusal": "agent_runtime.chat_tools.refused_calls",
     "say_why_a_call_is_refused": "agent_runtime.chat_tools.refused_calls",
     "show_refused_call": "agent_runtime.chat_tools.refused_calls",
     "why_refused": "agent_runtime.chat_tools.refused_calls",

@@ -478,7 +478,9 @@ it, but do not offer undo, retry or rewind on it. A paired device may send this 
 
 A refused call is on the stream like one that failed: `tool.start`, `tool.complete` with `is_error: true` and the reason in
 `result.error`, then `plugin.eternia-harness.tool.extra {tool_call_id, refused}`. Its row in a chat page has the same
-`refused` (`chat_tools/refused_calls.py`, `vocabulary/refused_call.py`):
+`refused`. It comes from a record Hermes writes as it refuses the call (`turn_run/refused_call_records.py`), never from the
+row's text: a call that is not in the record is an ordinary failed one, whatever its result says
+(`chat_tools/refused_calls.py` decides the reason):
 
 | Field | Says |
 | --- | --- |
@@ -590,14 +592,18 @@ provider's own words this runtime cannot send. Reading them never fetches a cata
 
 ### Waiting approvals
 
-`runtime.operator.conversation.approvals` lists what a chat waits on: `id`, `command`, `description`,
-`choices` and `expires_at`, with secrets taken out. `choices` has `once` and `deny`, and in a person's own chat also
+`runtime.operator.conversation.approvals` lists what a chat waits on: `id`, `command`, `description`, `choices`
+and `expires_at`, with secrets taken out. `choices` has `once` and `deny`, and in a person's own chat also
 `session`: this kind of step in this chat, until its approval mode is set again
-(`chat_turn/engine/standing_answers.py`). `summary` is one plain sentence of what the step does, worked out by rule
-from the command (`chat_settings/approval_summary.py`); it is left out unless a rule covers the whole command. With `{scope: "install", install_id, client_scope}` and nothing else it
-lists every waiting chat of the account, each row with its `session_id`, `persona_instance_id`, `persona_id`
-and `workspace_id`. If one queue cannot be read the whole answer is `approval_inventory_unavailable`, never a
-shorter list.
+(`chat_turn/engine/standing_answers.py`). `summary` is one plain sentence of what the step does, worked out by
+rule from the command (`chat_settings/approval_summary.py`); it is left out unless a rule covers the whole
+command. Whoever answers in the chat reads the same sentence there, on this computer and on a paired device:
+upstream's `approval.request` and the `prompts` of `session.resume` have a closed shape, so it comes as
+`plugin.eternia-harness.prompt.extra {prompt_id, summary}` just after the request, and as the `prompt_extras` of a
+`chat_page` for a chat opened later, a list of the same rows. No rule, no row. With `{scope: "install",
+install_id, client_scope}` and nothing else it lists every waiting chat of the account, each row with its
+`session_id`, `persona_instance_id`, `persona_id` and `workspace_id`. If one queue cannot be read the whole answer
+is `approval_inventory_unavailable`, never a shorter list.
 
 Answer with `runtime.operator.conversation.approval.respond {approval_id, choice}` on that exact chat. A choice that was
 not offered is `invalid_approval_response`.

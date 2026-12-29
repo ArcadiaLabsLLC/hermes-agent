@@ -284,14 +284,7 @@ def _generated_tree_write(tool_name, args):
     return generated_tree_write_refusal(tool_name, args, offered=offered_to_bound_link, host_paths=host_paths)
 
 
-def refuse_tool_call(tool_name=None, args=None, **context):
-    """``pre_tool_call`` hook: :func:`_refuse_tool_call`, its block marked so that the stored call says so too."""
-    from agent_runtime.plugin_doors.harness import guard_refusal
-
-    return guard_refusal(tool_name, _refuse_tool_call(tool_name=tool_name, args=args, **context))
-
-
-def _refuse_tool_call(tool_name=None, args=None, task_id="", session_id="", tool_call_id="", **_context):
+def refuse_tool_call(tool_name=None, args=None, task_id="", session_id="", tool_call_id="", **_context):
     """``pre_tool_call`` hook: a run whose account left, a run beside an agent's chat, a blocked tool, a bundled install's write to the namespace root's or another
     profile's config (``agent_runtime.namespace_admin.namespace_config_guard``), a Lens ``act`` turn's mutating call its monitor's rules
     did not allow (``agent_runtime.lens.act``), an agent's write to a skill set to manual
@@ -454,18 +447,31 @@ def _session_stream(ctx):
     def after_tool_call(tool_name=None, args=None, result=None, tool_call_id="", session_id="", **context):
         """``post_tool_call`` (one callback): the turn-outcome fold, then what the console shows beyond
         ``tool.complete``, joined to it by ``tool_call_id``."""
-        from agent_runtime.plugin_doors.harness import show_refused_call, tool_extra
+        from agent_runtime.plugin_doors.harness import keep_refused_call, show_refused_call, tool_extra
 
         record_turn_outcome(tool_name=tool_name, args=args, result=result, tool_call_id=tool_call_id,
                             session_id=session_id, **context)
         if context.get("status") == "blocked":
-            refused = show_refused_call(tool_name, args, result=result, call_id=tool_call_id, session_id=session_id,
-                                        error_message=context.get("error_message") or "")
+            # Only upstream's own word that it ran nothing: no answer of a tool has this status.
+            refused = show_refused_call(tool_name, args, call_id=tool_call_id, session_id=session_id,
+                                        told=context.get("error_message") or "")
+            if refused:
+                # MUTATION: leave it out and test_a_write_under_look_only_says_the_level_stopped_it reads no reason later.
+                keep_refused_call(session_id, tool_call_id, refused)
             extra = {"refused": refused} if refused else None
         else:
             extra = tool_extra(tool_name, args, result) if session_id and tool_call_id else None
         if extra:
             ctx.emit_to_session(session_id, "tool.extra", {"tool_call_id": tool_call_id, **extra})
+
+    def open_prompt(session_id="", params=None, **prompt):
+        """``on_session_prompt``: a chat on the session owner waits for an approval or an answer."""
+        from agent_runtime.plugin_doors.harness import owner_prompt_opened, prompt_extra
+
+        # MUTATION: leave it out and test_an_approval_nobody_answered_leaves_every_screen hears no sentence.
+        if extra := prompt_extra({**(params or {}), **prompt}):
+            ctx.emit_to_session(session_id, "prompt.extra", extra)
+        owner_prompt_opened(session_id=session_id, params=params, **prompt)
 
     def speak(session_id, payload):
         ctx.emit_to_session(session_id, "spoken_sentence", payload)
@@ -489,7 +495,7 @@ def _session_stream(ctx):
         if agent is not None and session_id == agent.session_id:  # a subagent's finish is not the persona's
             finish_spoken_turn(agent, assistant_response, emit=speak)
 
-    return after_tool_call, hear_stream_delta, after_llm_call
+    return after_tool_call, hear_stream_delta, after_llm_call, open_prompt
 
 
 def _loadable_skills(raw):
@@ -553,10 +559,13 @@ def request_suggestion_rpc(params, *, session_id=None, **_context):
 
 
 def chat_page_rpc(params, *, session_id=None, **_context):
-    """``plugin.eternia-harness.chat_page {session_id, limit?, cursor?}``: the chat's last rows, or the ones before."""
-    from agent_runtime.plugin_doors.harness import read_chat_page
+    """``plugin.eternia-harness.chat_page {session_id, limit?, cursor?}``: the chat's last rows, or the ones before;
+    ``prompt_extras``: the ``prompt.extra`` of each approval that waits in it."""
+    from agent_runtime.plugin_doors.harness import read_chat_page, waiting_prompt_extras, with_refused_calls
 
-    return read_chat_page(params, session_id=session_id)
+    page = read_chat_page(params, session_id=session_id)
+    return {**page, "messages": with_refused_calls(page["session_id"], page["messages"]),
+            "prompt_extras": waiting_prompt_extras(page["session_id"])}
 
 
 def stamp_chat_owner_rpc(params, *, session_id=None, **_context):
@@ -613,13 +622,6 @@ def end_turn(**kwargs):
         from agent_runtime.plugin_doors.harness import export_after_owner_turn
 
         export_after_owner_turn(*ended)
-
-
-def open_prompt(**kwargs):
-    """``on_session_prompt``: a chat on the session owner waits for an approval or an answer."""
-    from agent_runtime.plugin_doors.harness import owner_prompt_opened
-
-    owner_prompt_opened(**kwargs)
 
 
 def settle_prompt(**kwargs):
@@ -790,13 +792,13 @@ def register(ctx) -> None:
     ctx.register_rpc("submission.lend", SubmissionLends(_loadable_skills, _course_grant, _lens_turn).lend)
     ctx.register_hook("pre_llm_call", begin_turn)
     ctx.register_hook("on_session_end", end_turn)
-    ctx.register_hook("on_session_prompt", open_prompt)
     ctx.register_hook("on_session_prompt_settled", settle_prompt)
     ctx.register_hook("pre_tool_call", refuse_tool_call)
     ctx.register_hook("post_api_request", record_usage_ledger_row)
-    after_tool_call, hear_stream_delta, after_llm_call = _session_stream(ctx)
+    after_tool_call, hear_stream_delta, after_llm_call, open_prompt = _session_stream(ctx)
     ctx.register_hook("post_llm_call", after_llm_call)
     ctx.register_hook("post_tool_call", after_tool_call)
+    ctx.register_hook("on_session_prompt", open_prompt)
     ctx.register_hook("on_session_delete", forget_deleted_chats)
     ctx.register_hook("post_compaction", mark_compaction)
     ctx.register_rpc("turn_facts", turn_facts_rpc)

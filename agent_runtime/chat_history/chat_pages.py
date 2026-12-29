@@ -10,7 +10,6 @@ from __future__ import annotations
 from typing import Any
 
 from persistence.conversation.messages import TranscriptCursor, TranscriptRead, TranscriptView
-from agent_runtime.vocabulary import read_refused_call
 from session_rules.turns import MAX_ITERATIONS_SUMMARY_REQUEST, sanitize_context
 
 __layer__ = "lanes"
@@ -79,7 +78,4 @@ def _paged_row(row: Any, *, live: bool) -> dict[str, Any]:
         # As upstream reads a conversation: no recalled memory that leaked into the words.
         # MUTATION: keep the stored words and test_a_chat_compressed_twice's row is not the opened chat's.
         shown["content"] = sanitize_context(row.content).strip()
-    elif row.role == "tool" and (refused := read_refused_call(row.content)) is not None:
-        # MUTATION: leave it out and test_a_write_under_look_only_says_the_level_stopped_it reads no reason later.
-        shown |= {"content": refused.result(), "refused": refused.fields()}
     return shown

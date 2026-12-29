@@ -11,7 +11,7 @@ from collections.abc import Callable
 from contextlib import contextmanager
 from dataclasses import dataclass
 
-from agent_runtime.chat_settings.approval_summary import approval_summary
+from agent_runtime.chat_settings.approval_summary import approval_summary, prompt_extra
 from agent_runtime.chat_settings.session_control_store import SessionControlStore
 from agent_runtime.vocabulary import register_process_state
 
@@ -214,15 +214,22 @@ def approval_row(request_id: str, command: str | None, description: str | None, 
     cover the kind of step."""
     from agent.redact import redact_sensitive_text
 
+    command = redact_sensitive_text(str(command or ""), force=True)
     return {"id": request_id,
-            "command": redact_sensitive_text(str(command or ""), force=True),
+            "command": command,
             "description": redact_sensitive_text(str(description or "Approval required"), force=True),
             "expires_at": expires_at,
-            **({"summary": redact_sensitive_text(summary, force=True)} if (
-                summary := approval_summary(command, description)) else {}),
+            **({"summary": summary} if (summary := approval_summary(command, description)) else {}),
             # MUTATION: offer all and test_an_answer_for_the_chat_covers_the_kind_there_only's schedule offers it.
             "choices": [{"id": choice, "label": _CHOICE_LABELS[choice]} for choice in APPROVAL_CHOICES
                         if choice != "session" or in_this_chat]}
+
+
+def waiting_prompt_extras(session_id: str) -> list[dict[str, str]]:
+    """Each waiting approval's :func:`prompt_extra`, for who opens the chat after it was asked."""
+    from agent_runtime.upstream_doors import prompts_waiting_in
+
+    return [extra for prompt in prompts_waiting_in(session_id) if (extra := prompt_extra(prompt))]
 
 
 def pending_session_approvals(session_id: str) -> list[dict]:

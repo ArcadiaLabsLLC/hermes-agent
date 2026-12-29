@@ -436,6 +436,20 @@ def test_an_approval_nobody_answered_leaves_every_screen(persona_turns, seat, tm
 
     phone.ask("prompt.submit", session_id=chat, text="go", submission_id="a1")
     asked = wait_until(lambda: heard(tablet, "approval.request"), what="the approval", timeout=60)[0]
+
+    async def opened_here():
+        rpc, _transport = await authority.client()
+        return await rpc(PLUGIN + "chat_page", session_id=chat)
+
+    # What it does is told where it is answered: live, and to who opens the chat later, on a device and on this computer.
+    does = {"prompt_id": asked["prompt_id"], "summary": f"Deletes {kept} for good, with everything in it."}
+    kind = PLUGIN + "prompt.extra"
+    # MUTATION: leave "prompt.extra" out of gateway_view.DEVICE_EVENTS and the device hears nothing.
+    assert wait_until(lambda: heard(tablet, kind), what="what it does", timeout=3) == [does]
+    assert [event["params"]["payload"] for event in tablet.transport.events
+            if event["params"]["type"] == kind] == [does]
+    assert tablet.ask(PLUGIN + "chat_page", session_id=chat)["prompt_extras"] == [does]
+    assert authority.run(opened_here())["prompt_extras"] == [does]
     for link in (phone, tablet):
         ended = wait_until(lambda: heard(link, "approval.settled"), what="its end", timeout=9)
         assert [row["prompt_id"] for row in ended] == [asked["prompt_id"]]

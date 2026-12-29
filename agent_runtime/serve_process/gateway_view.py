@@ -15,7 +15,6 @@ from typing import Any
 
 from agent_runtime.serve_process.gateway_verbs import ATTACHES, PLUGIN
 from agent_runtime.vocabulary import (
-    read_refused_call,
     OPERATOR_COMMAND_MAX, OPERATOR_PATCH_ARTIFACT_MAX, OPERATOR_TARGET_MAX, OPERATOR_TOOL_INPUT_MAX, operator_line,
     operator_text, scrub_secret_value_tree, strict_int)
 
@@ -30,7 +29,8 @@ DEVICE_EVENTS = frozenset({
     "session.info", "session.replay_gap", "session.title", "session.updated", "session.usage", "status.update",
     "subagent.complete",
     "thinking.delta", "todo.updated", "tool.complete", "tool.generating", "tool.progress", "tool.start",
-    PLUGIN + "retry_wait", PLUGIN + "spoken_sentence", PLUGIN + "tool.extra", PLUGIN + "turn.facts",
+    PLUGIN + "prompt.extra", PLUGIN + "retry_wait", PLUGIN + "spoken_sentence", PLUGIN + "tool.extra",
+    PLUGIN + "turn.facts",
 })
 
 #: Of a tool event, beside its arguments and output. A diff, a preview or a label carries the file's own text.
@@ -59,7 +59,7 @@ _REPLY = frozenset({
     "admission_id", "archived", "attached", "authority_epoch", "branched_session_id", "bytes", "count", "deleted",
     "detached", "events", "execution_generation", "execution_state", "facts", "gap", "held", "info", "input_id",
     "last_sequence", "lent", "message_count", "messages", "messages_omitted", "mime", "model", "name", "next_cursor",
-    "operation", "outcome", "pending", "prompts", "provider", "providers", "queue_held", "reason", "reasoning",
+    "operation", "outcome", "pending", "prompt_extras", "prompts", "provider", "providers", "queue_held", "reason", "reasoning",
     "ref_text", "replay_epoch", "replayed", "resumed", "submission_id",
     "revision", "running", "scope", "sequence", "session_id", "session_ids", "sessions", "snapshot_required", "status",
     "stored_session_id", "subscription_id", "target_session_id", "title", "todo_state", "voice_stopped",
@@ -141,7 +141,7 @@ def device_result(verb: str, result: Any, files_of: FilesOf = _no_files, paths: 
         shown["info"] = _only(shown["info"], _INFO)
     message = partial(_message, calls=_calls(shown.get("messages")) | _calls(shown.get("rows")), files_of=files_of,
                       paths=paths)
-    for key, one in (("messages", message), ("rows", message), ("waited", _said), ("prompts", _prompt),
+    for key, one in (("messages", message), ("rows", message), ("waited", _said), ("prompts", _prompt), ("prompt_extras", _masked),
                      ("events", partial(device_event, files_of=files_of, paths=paths)),
                      ("subagents", _helper), ("providers", _provider)):
         if isinstance(shown.get(key), list):
@@ -282,8 +282,6 @@ def _stored_end(row: Mapping[str, Any], calls: Mapping[str, Any], files_of: File
     from agent.tool_guardrails import classify_tool_failure
 
     name, raw = str(row.get("tool_name") or row.get("name") or ""), row.get("content")
-    if (told := read_refused_call(raw)) is not None:  # a page's row says it already, one of the chat's own rows not
-        return {"is_error": True, "content": _output(name, told.result()), "refused": _refused(told.fields())}
     if isinstance(row.get("refused"), Mapping):
         return {"is_error": True, "refused": _refused(row["refused"])}
     return {"is_error": classify_tool_failure(name, raw)[0],
@@ -401,7 +399,7 @@ def _output(name: Any, raw: Any) -> str:
 _SHOWN = {
     **dict.fromkeys(("tool.start", "tool.complete"), _tool),
     **dict.fromkeys(("message.complete", "message.interim", "prompt.suggestion", "reasoning.available",
-                     PLUGIN + "spoken_sentence"), _masked),
+                     PLUGIN + "prompt.extra", PLUGIN + "spoken_sentence"), _masked),
     **dict.fromkeys(("approval.request", "clarify.request"), lambda payload: _masked(_only(payload, _ASKED))),
     "message.start": _started,
     # The queue, and whether a turn runs, come in this event alone.

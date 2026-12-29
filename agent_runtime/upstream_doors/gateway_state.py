@@ -90,6 +90,19 @@ def running_authorities() -> list[Any]:
     return all_authorities(run_api._ACTIVE_RUNNER)
 
 
+def prompts_waiting_in(session_id: str) -> list[dict[str, Any]]:
+    """The approvals and questions the chat's own viewers are shown now, their text masked; none for a chat that is not
+    live in this process, under the profile that asks."""
+    from gateway import run_api
+    from gateway.session_authorities import active_authority
+
+    owner = active_authority(run_api._ACTIVE_RUNNER) if run_api._ACTIVE_RUNNER is not None else None
+    if owner is None or (live := owner.sessions.get(session_id)) is None:
+        return []
+    with live.controls.events.lock:
+        return [dict(prompt) for _route, prompt in live.controls.pending.values()]
+
+
 def is_messaging_app(source: object) -> bool:
     """Whether a chat's *source* is an app or line people write in from: a platform of the gateway, not this computer."""
     from gateway.config import Platform

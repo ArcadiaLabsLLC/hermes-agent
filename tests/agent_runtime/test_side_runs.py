@@ -150,5 +150,5 @@ def test_a_side_runs_tool_call_is_refused_too(monkeypatch):
     monkeypatch.setattr(agents, "profile_personas", lambda _home: [object()])
     monkeypatch.setattr(session_cron, "owner_for_home", lambda _home: ("authority", "loop"))
     plugin = importlib.import_module("plugins.eternia-harness")
-    answer = plugin.refuse_tool_call(tool_name="read_file", args={}, session_id="bg_1a2b3c")
-    assert answer["action"] == "block" and answer["message"].startswith(side_runs.SIDE_RUN_REFUSED)
+    assert plugin.refuse_tool_call(tool_name="read_file", args={}, session_id="bg_1a2b3c") == {
+        "action": "block", "message": side_runs.SIDE_RUN_REFUSED}

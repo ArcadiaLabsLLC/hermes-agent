@@ -14,7 +14,9 @@ def _summary(command):
 
 @pytest.mark.parametrize("command, sentence", [
     ("rm -rf build dist", "Deletes build and dist for good, with everything in them."),
-    ("rm -r 'old notes'", "Deletes old notes for good, with everything in it."),
+    ("rm -r 'old notes'", 'Deletes "old notes" for good, with everything in it.'),
+    ('rm -rf "build and dist" x', 'Deletes "build and dist" and x for good, with everything in them.'),
+    ("rm -r 'a,b'", 'Deletes "a,b" for good, with everything in it.'),
     ("git reset --hard", "Throws away every change in this checkout that is not committed."),
     ("git reset --hard HEAD~1", "Moves this branch to HEAD~1: commits after it leave the branch, and changes that are "
                                 "not committed are lost."),
@@ -36,6 +38,10 @@ def test_a_step_a_rule_covers_whole_is_told_in_one_sentence(command, sentence):
 def test_a_summary_covers_the_whole_step_or_is_not_given(command):
     """Two commands joined most of all: the second half is the dangerous one, and no sentence may leave it out."""
     assert _summary(command) is None
+
+
+def test_the_home_folder_is_named_as_one():
+    assert approval_summary("rm -rf ~", "recursive delete") == "Deletes your home folder for good, with everything in it."
 
 
 def test_a_step_flagged_for_more_than_its_rule_says_has_none():

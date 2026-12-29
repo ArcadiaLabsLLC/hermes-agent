@@ -184,6 +184,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "sanitize_surrogates": "agent_runtime.upstream_doors.agent_loop",
     "replace_the_banner": "agent_runtime.upstream_doors.gateway_state",
     "ask_which_tools_answer": "agent_runtime.upstream_doors.gateway_state",
+    "prompts_waiting_in": "agent_runtime.upstream_doors.gateway_state",
     "running_authorities": "agent_runtime.upstream_doors.gateway_state",
     "session_of_route": "agent_runtime.upstream_doors.gateway_state",
     "scan_bundled_platform_names": "agent_runtime.upstream_doors.gateway_state",

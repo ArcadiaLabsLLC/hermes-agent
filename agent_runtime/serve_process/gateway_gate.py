@@ -404,7 +404,9 @@ class DeviceGate:
         if opened != chat and opened not in self._readable(home, [opened]):
             raise _Refused("conversation_owner_changed")
         self._open.add(opened)
-        return result
+        from agent_runtime.turn_run import with_refused_calls
+
+        return {**result, "messages": with_refused_calls(opened, result["messages"], home)} if "messages" in result else result
 
     def _detached(self, _home: Path, chat: str | None, result: Mapping[str, Any]) -> Mapping[str, Any]:
         self._open.discard(str(chat))
