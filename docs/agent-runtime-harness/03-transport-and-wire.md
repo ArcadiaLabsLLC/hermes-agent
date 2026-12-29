@@ -555,12 +555,13 @@ here, on every edition (`chat_tools/bundled_toolsets.py`).
 on or off, or several together: all of them or none. It answers `toolsets`, the rows after the write. A toolset that
 stands as asked already is no refusal and writes nothing. Refusals, with the `toolset` they are about:
 `toolset_always_on`, `toolset_not_the_agents`, `persona_not_found`, and on the bundled edition `toolset_no_platform` and
-`toolset_not_shipped`. A change is one `runtime.lists.changed {kind: agents, persona_id}`.
+`toolset_not_shipped`. A change is one `runtime.lists.changed {kind: agents, persona_id}` for each persona it holds for.
 
-The switch belongs to the profile the persona is bound to: every agent made from that persona has it, in every chat, from
-its next turn. A persona bound to no profile shares the base profile's. The list's `agents_unseen` is how many of the
-persona's agents the asker may not read, and nothing else of them. A paired device may switch only where its account may
-publish every shared realm that holds one of them; else it is answered `persona_not_found`.
+The switch belongs to the profile the persona is bound to: it holds for every agent on that profile, another persona's
+too, in every chat, from its next turn. Personas bound to no profile share the base profile's. The list names those
+agents: `shared_with`, the `persona_instance_id` of each the asker may read, and `agents_unseen`, the number of the
+others. A paired device may switch only where its account may publish every shared realm that holds one of them; else it
+is answered `persona_not_found`.
 
 ### Operator thinking capability facts
 

@@ -249,18 +249,32 @@ def _no_such_persona(rid, _key, persona_id):
                {"ok": False, "reason": "persona_not_found", "persona_id": persona_id})
 
 
+def _agents_switched_with(persona):
+    """``(canonical id, agent)`` of every live agent one of *persona*'s switches holds for."""
+    from agent_runtime.agent_views import offered_persona_instances
+    from agent_runtime.agents import instances_by_identity
+    from agent_runtime.chat_tools import personas_sharing_switches
+
+    sharing = {other.id for other in personas_sharing_switches(persona)}
+    return [(id_, agent) for id_, agent in instances_by_identity(offered_persona_instances()) if agent.persona_id in sharing]
+
+
+def _switched(params):
+    # MUTATION: answer () and test_a_switch_is_refused_through_another_persona_of_the_profile's stranger switches it.
+    persona = _toolset_persona(params) if isinstance(params.get("persona_id"), str) else None
+    return {"persona_id": [id_ for id_, _ in _agents_switched_with(persona)] if persona is not None else ()}
+
+
 @method("runtime.persona.toolset.approve", tier=TIER_CONSOLE)
-@changes("persona_id", missing=_no_such_persona)  # it holds for every agent made from the persona
+@changes("persona_id", holds=_switched, missing=_no_such_persona)
 def toolset_approve(rid, params, context=None):
     return _operation(rid, params, context, "runtime.persona.toolset.approve", _toolset_approve)
 
 
 def _toolset_list(params, readable):
-    """One persona's toolsets, each on or off, and how many of the agents it holds for the asker may not see; an unknown
-    persona is ``persona_not_found``."""
+    """One persona's toolsets, each on or off, and the agents a switch holds for: those the asker may see by id, the
+    others as a number. An unknown persona is ``persona_not_found``."""
     from agent_runtime import chat_tools
-    from agent_runtime.agent_views import offered_persona_instances
-    from agent_runtime.agents import instances_by_identity
 
     _console_text(params, "persona_id", required=True)
     if not client_scope_param(params)[0]:
@@ -268,10 +282,10 @@ def _toolset_list(params, readable):
     persona = _toolset_persona(params)
     if persona is None:
         return {"ok": False, "reason": "persona_not_found", "persona_id": params["persona_id"]}
-    # MUTATION: count them all and test_a_switch_counts_the_agents_its_asker_may_not_see tells the operator of four.
-    unseen = sum(agent.persona_id == persona.id and not readable(agent)
-                 for _, agent in instances_by_identity(offered_persona_instances()))
-    return {**chat_tools.persona_toolset_offers(persona), "agents_unseen": unseen}
+    agents = _agents_switched_with(persona)
+    # MUTATION: name them all and test_a_switch_names_whom_it_holds_for tells the stranger of the team's agent.
+    seen = [id_ for id_, agent in agents if readable(agent)]
+    return {**chat_tools.persona_toolset_offers(persona), "shared_with": seen, "agents_unseen": len(agents) - len(seen)}
 
 
 @method("runtime.persona.toolset.list", tier=TIER_CONSOLE)

@@ -100,6 +100,15 @@ def persona_home(persona: Any) -> Path:
     return resolve_persona_profile(persona).profile_home or get_hermes_home()
 
 
+def personas_sharing_switches(persona: Any) -> list[Any]:
+    """*persona* and every other one bound to its profile: the record is the profile's, so a switch holds for all."""
+    from agent_runtime.agents import AgentStore
+
+    home = persona_home(persona)
+    return [persona, *(other for other in AgentStore().list_all()
+                       if other.id != persona.id and persona_home(other) == home)]
+
+
 def bundled_disabled_toolsets(persona: Any) -> tuple[str, ...]:
     """The request's ``disabled_toolsets``: what a person switched off for the persona, and the bundled profile's list
     minus its opt-ins."""
@@ -178,9 +187,10 @@ def approve_persona_toolset(persona: Any, toolset: str | Sequence[str], *, mode:
                                          persona.id, ",".join(names), Mode(mode).value)
         from agent_runtime.store import EventLog, emit_store_event
 
-        # MUTATION: leave it out and test_a_group_is_switched_whole_and_told_once hears nothing.
-        emit_store_event(EventLog(), "persona.updated",
-                         {"persona_id": persona.id, "display_name": getattr(persona, "display_name", None)}, domain="store")
+        for one in personas_sharing_switches(persona):
+            # MUTATION: leave it out and test_a_group_is_switched_whole_and_told_once hears nothing.
+            emit_store_event(EventLog(), "persona.updated",
+                             {"persona_id": one.id, "display_name": getattr(one, "display_name", None)}, domain="store")
     rows = [_toolset_row(home, name) for name in names]
     return {"persona_id": persona.id, "mode": Mode(mode).value, **(rows[0] if single else {}), "toolsets": rows,
             "toolset_approvals": [str(row["toolset"]) for row in read_approvals(home)]}

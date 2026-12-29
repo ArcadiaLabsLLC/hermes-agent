@@ -194,13 +194,19 @@ def test_lists_answer_only_the_readers_rows(world):
     assert parents(MEMBER) == parents(None) == [world["team"]] and parents(STRANGER) == []
 
 
-def test_a_switch_counts_the_agents_its_asker_may_not_see(world):
-    """A toolset's switch holds for every agent made from the persona: their number is all that is told of the others."""
+def test_a_switch_names_whom_it_holds_for(world):
+    """Every agent on the persona's profile, another persona's too: the ones the asker may not see are only a number."""
 
-    def unseen(account):
-        return result(account, "runtime.persona.toolset.list", persona_id="dev")["agents_unseen"]
+    from agent_runtime.agents import PersonaInstanceStore
 
-    assert (unseen(None), unseen(MEMBER), unseen(STRANGER)) == (0, 0, 2)  # the team's one and its alias
+    other = add_instance(PersonaInstanceStore(), persona_id="qa", placement_id="qa_agent_1", display_name="Other",
+                         workspace_id=WORKSPACE).id
+    here, team = {world["local"], world["loose"], other}, {world["team"], "personainst_teamalias"}
+    for persona_id in ("dev", "qa"):
+        told = {account: result(account, "runtime.persona.toolset.list", persona_id=persona_id)
+                for account in (None, MEMBER, STRANGER)}
+        assert {account: (set(answer["shared_with"]), answer["agents_unseen"]) for account, answer in told.items()} == {
+            None: (here | team, 0), MEMBER: (here | team, 0), STRANGER: (here, 2)}
 
 
 def test_a_workspace_row_names_its_own_agents(world):
