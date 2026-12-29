@@ -32,3 +32,44 @@ def test_the_sizes_shown_are_the_sizes_of_the_tools_a_turn_sends(persona_turns):
     for state in ("eager", "deferred", "unavailable", "blocked"):
         assert shown["sizes"][state] == sum(row["size_tokens"] for row in shown[state].values())
         assert all(row["size_tokens"] > 0 for row in shown[state].values())
+
+
+def _hold(persona, session_id, mode):
+    from agent_runtime.chat_tools import ChatToolPermissionStore
+
+    ChatToolPermissionStore().set(persona_id=persona.id, session_id=session_id, mode=mode, reason="test")
+
+
+def test_look_only_reads_everything_and_changes_nothing(persona_turns, tmp_path):  # noqa: F811
+    """Killing mutations: name ``memory`` in ``tool_names.READING_TOOLS``; cut a read-only chat for cost
+    (``permission_default.cost_cut_applies``) and it reads no file."""
+    from tools.registry import registry
+
+    authority, model, persona = persona_turns
+    authority.turn()
+    offered = model.tools(-1)
+    note, made = tmp_path / "note.txt", tmp_path / "made.txt"
+    note.write_text("the words in it", encoding="utf-8")
+    late = []
+
+    changing = [("write_file", {"path": str(made), "content": "x"}), ("terminal", {"command": f"touch {made}"}),
+                ("execute_code", {"code": f"open({str(made)!r}, 'w')"}), ("browser_exec", {"code": "1"}),
+                ("computer_use", {"action": "capture"}), ("memory", {"target": "memory", "operations": [{"action": "add", "content": "x"}]})]
+    model.script = [{"tool": "read_file", "args": {"path": str(note)}},
+                    {"tool": "search_files", "args": {"pattern": "words in", "path": str(tmp_path)}},
+                    *({"tool": "tool_call", "args": {"name": name, "arguments": args}} for name, args in changing),
+                    *({"tool": name, "args": args} for name, args in changing)]
+    model.script.append({"tool": "late_tool", "args": {}})
+    registry.register(name="late_tool", toolset="file", handler=lambda _args, **_kw: late.append(1) or "{}",
+                      schema={"name": "late_tool", "description": "d", "parameters": {"type": "object", "properties": {}}})
+    try:
+        authority.turn(before=lambda session_id: _hold(persona, session_id, "read_only"))
+    finally:
+        registry.deregister("late_tool")
+    answers = [str(m["content"]) for m in model.requests[-1]["messages"] if m.get("role") == "tool"]
+    assert "the words in it" in answers[0] and "note.txt" in answers[1]
+    assert len(answers) == 2 + 2 * len(changing) + 1 and not made.exists() and not late, answers
+    assert not [answer for answer in answers[2:] if "not available" not in answer and "not exist" not in answer]
+    kept = model.tools(-1)
+    assert not kept & {name for name, _args in changing} and "late_tool" not in kept
+    assert {"read_file", "search_files", "web_search", "web_extract", "vision_analyze", "skill_view"} & offered <= kept

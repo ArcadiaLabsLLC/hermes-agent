@@ -33,7 +33,7 @@ from dataclasses import dataclass, field, replace
 from enum import Enum
 from typing import Any, Iterable, Mapping
 
-from agent_runtime.chat_tools.tool_blocks import tool_definition_name as _def_name
+from agent_runtime.chat_tools.tool_blocks import as_block, tool_definition_name as _def_name
 
 __layer__ = "stores"  # its never-defer read reaches the launcher app functions store (never_defer)
 
@@ -232,7 +232,7 @@ class ToolSurface:
 
         from agent_runtime.chat_tools.personas import PERSONA_BLOCKED_TOOLS, REGISTRY_HYGIENE_BLOCKED_TOOLS
 
-        block = frozenset(str(n) for n in blocked_tool_names or () if n)
+        block = as_block(blocked_tool_names)
         rows = [
             ToolDisposition(d.name, STATE_BLOCKED, blocked_reason(
                 d.name, registry_hygiene_denies=REGISTRY_HYGIENE_BLOCKED_TOOLS,

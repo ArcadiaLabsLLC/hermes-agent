@@ -69,7 +69,7 @@ Lens provenance (``lens/provenance.py``) and the Episode's idempotency key.
 
 **Tool admission is read-only** (owner RULED 2026-10-22, ``RT-LENS-FORGED-TURN-TOOL-ADMISSION``):
 nobody attends a forged turn, so its chat is held at ``read_only`` before the turn runs on it; the turn's
-tool surface then blocks every mutating tool (``READ_ONLY_BLOCKS``) and keeps the read-only ones, the lens tools
+tool surface then keeps the tools that say they only read, the lens tools
 among them. The receipt says so (``tool_admission: read_only``); a receipt that ran no turn says
 ``none``. An ``act`` turn (RT-LENS-ACT-LEVEL) is held at ``bounded`` instead (``tool_admission: bounded``),
 with its mutating calls gated one by one (``act.py``).

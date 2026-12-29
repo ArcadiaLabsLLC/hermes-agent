@@ -337,6 +337,13 @@ def _prefixed_tool_names(server: str, tool_names: Iterable[str]) -> list[str]:
     return [mcp_prefixed_tool_name(server, name) for name in names]
 
 
+def reading_mcp_tools() -> frozenset[str]:
+    """The registry names of the MCP tools a ``read_only`` chat is admitted (:data:`READ_ONLY_INCLUDED_TOOLS`)."""
+
+    return frozenset(name for server, tools in READ_ONLY_INCLUDED_TOOLS.items()
+                     for name in _prefixed_tool_names(server, tools))
+
+
 def _bounded_connect_timeout(configured: Any, budget: float) -> float:
     """Never let a server's own connect timeout outrun the admission budget.
 

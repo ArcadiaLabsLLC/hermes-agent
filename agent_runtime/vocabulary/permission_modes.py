@@ -45,7 +45,7 @@ __layer__ = "models"
 PERMISSION_MODE_PROFILE_DEFAULT = "profile_default"
 #: Explicit operator restriction to the bounded tier (§3.5 option (a)).
 PERMISSION_MODE_BOUNDED = "bounded"
-#: Bounded tier plus the mutating-tool block set (``READ_ONLY_BLOCKS``) and the
+#: What the chat has without it, less every tool that may change something (``chat_tools.may_change``), and the
 #: reviewer-shaped MCP narrowing.
 PERMISSION_MODE_READ_ONLY = "read_only"
 #: Full tool access. The shipped runtime default per the 2026-08-09 ruling.

@@ -8,6 +8,8 @@ import logging
 from typing import Any
 
 from agent_runtime.vocabulary import (
+    PERMISSION_MODE_READ_ONLY,
+    PERMISSION_MODE_UNBOUNDED,
     FALLBACK_DEFAULT_PERMISSION_MODE,
     SUPPORTED_PERMISSION_MODES,
     effective_permission_mode,
@@ -15,7 +17,10 @@ from agent_runtime.vocabulary import (
 )
 
 __layer__ = "stores"
-__all__ = ["default_permission_mode"]
+__all__ = ["PERMISSION_SOURCE_LENS", "cost_cut_applies", "default_permission_mode"]
+
+#: ``permission_source`` of the chat Lens holds for one of its unattended turns.
+PERMISSION_SOURCE_LENS = "lens"
 
 logger = logging.getLogger(__name__)
 
@@ -51,3 +56,16 @@ def default_permission_mode(cfg: Any | None = None) -> str:
         # object (tests, callers passing ``cfg=``) that never went through it.
         return FALLBACK_DEFAULT_PERMISSION_MODE
     return effective_permission_mode(mode)
+
+
+def cost_cut_applies(mode: str | None, *, source: str = "") -> bool:
+    """Whether a chat on ``mode`` goes without the heavy tools of the bounded tier. Read only takes away what may change
+    something and nothing else, so it is cut only where this install's chats are. ``source``: who set the mode; the chat
+    of an unattended Lens turn, which reads text from outside, is always cut."""
+
+    if source == PERMISSION_SOURCE_LENS:
+        return True
+    effective = effective_permission_mode(mode)
+    if effective == PERMISSION_MODE_READ_ONLY:
+        effective = default_permission_mode()
+    return effective not in (PERMISSION_MODE_UNBOUNDED, PERMISSION_MODE_READ_ONLY)

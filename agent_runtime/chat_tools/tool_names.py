@@ -1,7 +1,7 @@
-"""The tools of a set of toolsets, the tools that cross the mutation boundary, and the schema token estimate.
+"""The tools of a set of toolsets, which tools may change something, and the schema token estimate.
 
 Name questions only: which tools a toolset holds (the committed manifest plus the plugin and MCP tools in the
-live registry), which of them mutate, and what their schemas cost on the wire.
+live registry), which of them may change something, and what their schemas cost on the wire.
 """
 
 from __future__ import annotations
@@ -20,21 +20,18 @@ from agent_runtime.chat_tools.toolset_manifest import builtin_tool_names_for_too
 __layer__ = "stores"
 
 
-#: The mutating-tool set. ONE definition: ``read_only`` blocks exactly the tools
-#: that cross the mutation boundary, so ``tool_visibility``'s mutation labelling
-#: reads this constant (via ``tool_names.read_only_blocks()``) instead of
-#: maintaining a second copy of the same names — they drifted apart in two
-#: files until 2026-08-09. The course tools joined 2026-10-27
-#: (RT-COURSE-TOOLS-NOT-MUTATING): ``course_commit`` pushes to a git remote,
-#: ``course_pull_request`` opens a PR, and ``course_checkout`` writes (and
-#: fast-forwards) a local working tree — a write ``write_file`` would be blocked for.
-#: ``agent_add_instance`` joined 2026-11-20 (RT-AGENTS-HAVE-A-TOOL-TO-ADD-AN-INSTANCE): it seats agents
-#: on the level — an office write — so a read-only chat may not staff a workspace.
 #: The tools that write a file: Lens can undo exactly these, and a turn holding one can mutate files.
 FILE_WRITE_TOOLS = frozenset({"apply_patch", "edit_file", "file.edit", "file.write", "patch", "write_file"})
-READ_ONLY_BLOCKS = FILE_WRITE_TOOLS | {
-    "agent_add_instance", "course_checkout", "course_commit", "course_pull_request", "terminal",
-}
+#: The tools that only read, look or ask: the ONE place a built-in tool says so. Whatever is not named here counts as
+#: one that can change something (:func:`may_change`), so a tool added later does until somebody names it.
+#: ``todo_list`` keeps the agent's own plan of the chat; the two ``lens_propose`` tools write a draft that does nothing
+#: until the person confirms it, as ``clarify`` asks them.
+READING_TOOLS = frozenset({
+    "agent_chat_dispatches", "agent_chat_installs", "agent_chat_threads", "clarify", "harness_query", "lens_propose",
+    "lens_propose_repair", "lens_read", "read_file", "read_terminal", "read_window_below", "search_files",
+    "session_search", "skill_search", "skill_view", "skills_list", "todo_list", "video_analyze", "vision_analyze",
+    "web_extract", "web_search",
+})
 
 
 def tool_names_for_toolsets(toolsets: list[str], *, blocked_tool_names: list[str]) -> list[str]:
@@ -106,21 +103,31 @@ def registered_tool_tokens(tool_names: Iterable[str]) -> dict[str, int]:
     return {**sizes, **wire_tool_tokens(defs)}
 
 
-def read_only_blocks() -> frozenset[str]:
-    """The tools that cross the mutation boundary, built-in half: :data:`READ_ONLY_BLOCKS`."""
+def reading_tools() -> frozenset[str]:
+    """Every tool that says it changes nothing: :data:`READING_TOOLS`, the tool-search bridge (the tool it calls is
+    judged by its own name), the app functions Eternia marks ``read_only``, and the MCP tools a read-only chat is
+    admitted (``mcp.reading_mcp_tools``). Never cached: the app functions are the live registration."""
 
-    return READ_ONLY_BLOCKS
+    from agent_runtime.app_functions import reading_app_function_tools
+    from agent_runtime.mcp import reading_mcp_tools
+    from tools.tool_search_catalog import BRIDGE_TOOL_NAMES
+
+    return READING_TOOLS | BRIDGE_TOOL_NAMES | reading_app_function_tools() | reading_mcp_tools()
+
+
+def may_change(name: str) -> bool:
+    """Whether a call of ``name`` may change something: True unless the tool says it only reads."""
+
+    return name not in reading_tools()
 
 
 def mutating_tools() -> frozenset[str]:
-    """:func:`read_only_blocks` plus the Launcher app functions the Launcher marks
-    mutating (``read_only is False``) — the same set ``read_only`` mode blocks. Never
-    cached: the app-function half is the LIVE registration, which a Launcher
-    connection changes at any time."""
+    """Every tool known here that may change something, to list or label them; ask :func:`may_change` to decide."""
 
-    from agent_runtime.app_functions import mutating_app_function_tools
+    from agent_runtime.chat_tools.toolset_manifest import builtin_tool_names
 
-    return read_only_blocks() | mutating_app_function_tools()
+    ensure_plugin_tools_registered()
+    return FILE_WRITE_TOOLS.union(builtin_tool_names(), registry.get_all_tool_names()) - reading_tools()
 
 
 def file_write_tools() -> frozenset[str]:

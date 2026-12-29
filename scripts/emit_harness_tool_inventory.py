@@ -226,7 +226,7 @@ def render_inventory_md(inventory: dict[str, Any]) -> str:
         "",
         "`gated` means the tool carries a `check_fn` (desktop/service availability), "
         "so it may be absent on a given box. `mutating` means it crosses the mutation "
-        "boundary (`tool_permissions.READ_ONLY_BLOCKS`).",
+        "boundary (`tool_names.READING_TOOLS` does not name it).",
         "",
         "| tool | toolset | mutating | gated | description |",
         "|---|---|---|---|---|",

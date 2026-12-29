@@ -70,6 +70,7 @@ def persona_tool_diff(
             repo_scope=repo_scope,
             workdir=workdir,
             session_id=session_id,
+            blocked_tool_names=extra_blocked_tools_for_permission_mode(mode),
             entry_point_lane=HARNESS_LANE,
             # G5: account for what the CHAT lane takes away under the asked mode (accounting only).
             chat_lane_capability_drops=lane_bundles.chat_lane_capability_drops(

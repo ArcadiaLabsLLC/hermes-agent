@@ -13,7 +13,7 @@ from agent_runtime.mcp import LANE_MISSION_CHAT
 from agent_runtime.mcp import current_entry_point_lane, mcp_lane_requirement_failures
 from agent_runtime.mcp import MCP_DENIAL_CODES, machine_root_issue_codes
 from agent_runtime.vocabulary import AgentPersona, persona_role
-from agent_runtime.vocabulary import permission_mode_is_unbounded
+from agent_runtime.chat_tools.permission_default import cost_cut_applies
 from agent_runtime.chat_tools.personas import PERSONA_BLOCKED_TOOLS, REGISTRY_HYGIENE_BLOCKED_TOOLS, ToolsetDeclaration, blocked_tool_names
 from agent_runtime.chat_tools.persona_profiles import declared_lane_toolsets, effective_toolsets
 from agent_runtime.mcp import declared_mcp_server_names
@@ -114,8 +114,7 @@ def resolve_tool_visibility(
 ) -> dict[str, Any]:
     opts = options or ToolVisibilityOptions()
     role = persona_role(persona)
-    unbounded = _is_unbounded(opts)
-    resolved_toolsets = _resolved_toolsets(persona, opts, unbounded=unbounded)
+    resolved_toolsets = _resolved_toolsets(persona, opts)
     configured_toolsets = list(opts.configured_toolsets or resolved_toolsets)
     role_allowed_toolsets = list(resolved_toolsets)
     declaration = declared_lane_toolsets(persona)
@@ -125,7 +124,7 @@ def resolve_tool_visibility(
     # is not a permission tier. Before 2026-08-09 this line returned an empty set
     # for unbounded, so an unbounded preview claimed 17 tools the runtime would
     # strip — the count the plan corrects from 22 to 17 rather than to 0.
-    persona_blocked = REGISTRY_HYGIENE_BLOCKED_TOOLS if unbounded else blocked_tool_names()
+    persona_blocked = blocked_tool_names() if cost_cut_applies(opts.permission_mode, source=opts.permission_source) else REGISTRY_HYGIENE_BLOCKED_TOOLS
     requested_blocked = frozenset(unique_texts(opts.blocked_tool_names or []))
     if opts.chat_lane_blocked_tool_names is not None:
         # T9b chat-lane preview parity: use the chat-lane chokepoint's already
@@ -493,7 +492,7 @@ def _mutation_boundary(tool_names: list[str], mutating: frozenset[str]) -> dict[
     }
 
 
-def _resolved_toolsets(persona: AgentPersona, options: ToolVisibilityOptions, *, unbounded: bool) -> list[str]:
+def _resolved_toolsets(persona: AgentPersona, options: ToolVisibilityOptions) -> list[str]:
     """The toolsets this preview resolves for — ONE answer for both modes (S0a A1).
 
     ``unbounded`` used to return ``all_registered_toolsets()`` here, which is why
@@ -507,7 +506,3 @@ def _resolved_toolsets(persona: AgentPersona, options: ToolVisibilityOptions, *,
     if options.enabled_toolsets is not None:
         return list(options.enabled_toolsets)
     return effective_toolsets(persona)
-
-
-def _is_unbounded(options: ToolVisibilityOptions) -> bool:
-    return permission_mode_is_unbounded(getattr(options, "permission_mode", ""))

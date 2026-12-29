@@ -7,7 +7,6 @@ import pytest
 
 from agent_runtime.rpc_methods import console_operations as rpc
 from agent_runtime.serve_methods import ERR_CONFLICT
-from agent_runtime.chat_tools.tool_names import READ_ONLY_BLOCKS
 from agent_runtime.chat_tools.tool_permissions import ChatToolPermissionStore
 
 pytestmark = pytest.mark.timeout(45)
@@ -39,5 +38,6 @@ def test_preview_names_the_requested_modes_blocked_tools_without_writing():
                                                "mode": "read_only"})
     state = reply["result"]["permission_state"]
     assert state["mode"] == "read_only"
-    assert set(READ_ONLY_BLOCKS) <= set(state["blocked_tools"])
+    assert {"write_file", "terminal"} <= set(state["blocked_tools"])
+    assert "read_file" not in state["blocked_tools"]
     assert ChatToolPermissionStore().get(persona_id="profile:default", session_id="conversation-2") is None

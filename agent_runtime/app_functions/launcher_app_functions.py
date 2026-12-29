@@ -75,8 +75,8 @@ __all__ = [
     "device_local_launcher_link",
     "forget_launcher_connection",
     "latest_answerer",
-    "mutating_app_function_tools",
     "offered_to_bound_link",
+    "reading_app_function_tools",
     "refresh_app_function_tools",
     "reset_launcher_link",
 ]
@@ -161,18 +161,15 @@ class AppFunctionEntry:
     #: tool is in the session's list (``plugins/eternia-harness`` tool guidance).
     guidance: str = ""
     #: The Launcher's per-entry ``read_only`` mark (sent since lane mc-a, 2026-10-02):
-    #: ``True`` reads, ``False`` mutates, ``None`` when an older Launcher did not send it.
+    #: ``True`` reads, ``False`` mutates, ``None`` says nothing and counts as one that mutates.
     read_only: bool | None = None
 
     @property
     def mutating(self) -> bool:
-        """The mutation mark ``read_only`` mode blocks and the HUD labels: the Launcher's
-        ``read_only is False``; an entry without the mark falls back to its
-        ``requires_confirmation`` (the only mutation signal that wire carried)."""
+        """Whether ``read_only`` mode blocks it and the HUD labels it: an entry that does not say it reads may change
+        something."""
 
-        if self.read_only is None:
-            return self.requires_confirmation
-        return self.read_only is False
+        return self.read_only is not True
 
     @classmethod
     def parse(cls, raw: Any) -> AppFunctionEntry | None:
@@ -364,13 +361,12 @@ def app_function_guidance_lines(tool_names: Iterable[str]) -> list[str]:
     return lines
 
 
-def mutating_app_function_tools() -> frozenset[str]:
-    """The registered tools the Launcher marks mutating (:attr:`AppFunctionEntry.mutating`:
-    its ``read_only is False``) — ``read_only`` mode blocks them (``tool_permissions``) and
-    the HUD labels them (``chat_tools.mutating_tools``)."""
+def reading_app_function_tools() -> frozenset[str]:
+    """The registered tools the Launcher marks ``read_only``: the ones a read-only chat keeps
+    (``chat_tools.reading_tools``)."""
 
     with _state.lock:
-        return frozenset(name for name, entry in _state.registered.items() if entry.mutating)
+        return frozenset(name for name, entry in _state.registered.items() if not entry.mutating)
 
 
 def forget_launcher_connection(sink: Any) -> None:
