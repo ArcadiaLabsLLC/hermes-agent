@@ -10,7 +10,7 @@ Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 35 / 3,
 
 ## Dependencies
 
-Extraction: done (`RT-END-THE-TURN-PIPELINE-AND-AGENT-RUN-LEAVE-CHAT-TURN`); wave 18 of the [extraction order](../fork-feature-map.md#extraction-order).
+Extraction: done (`RT-END-THE-TURN-PIPELINE-AND-AGENT-RUN-LEAVE-CHAT-TURN`); wave 19 of the [extraction order](../fork-feature-map.md#extraction-order).
 
 - Waits on: agent-readiness, agents, app-functions, chat-binding, chat-history, chat-media, chat-settings, chat-start, chat-tools, chat-turn, chats, devices, install-roots, local-llm, mcp, observability, provider-connections, providers, runtime-config, skills, store, tool-guards, turn-context, turn-requests, upstream-doors, vocabulary, workspace-checkpoints, workspaces.
 - Waited on by: agent-requests, course, messaging, rpc-methods, running-work, serve, serve-methods, serve-process.

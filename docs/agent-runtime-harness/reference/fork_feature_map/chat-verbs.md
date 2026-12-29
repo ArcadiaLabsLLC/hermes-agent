@@ -18,7 +18,7 @@ Calls it serves, with the Eternia entries that make each (`eternia-callers.json`
 
 ## Dependencies
 
-Extraction: done (`RT-END-THE-OUTER-FEATURES-MOVE-TO-THEIR-FINAL-HOMES`); wave 21 of the [extraction order](../fork-feature-map.md#extraction-order).
+Extraction: done (`RT-END-THE-OUTER-FEATURES-MOVE-TO-THEIR-FINAL-HOMES`); wave 22 of the [extraction order](../fork-feature-map.md#extraction-order).
 
 - Waits on: agent-readiness, agents, chat-binding, chat-history, chat-settings, chat-tools, chat-turn, chats, install-roots, local-llm, providers, running-work, runtime-config, skills, store, subagents, turn-requests, upstream-doors, vocabulary.
 - Waited on by: chat-undo, discussions, harness-cli, rpc-methods.

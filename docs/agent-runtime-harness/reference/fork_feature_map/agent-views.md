@@ -28,7 +28,7 @@ Commands it owns, with the Eternia entries that run each (`eternia-callers.json`
 
 ## Dependencies
 
-Extraction: done; wave 16 of the [extraction order](../fork-feature-map.md#extraction-order).
+Extraction: done; wave 17 of the [extraction order](../fork-feature-map.md#extraction-order).
 
 - Waits on: agent-actions, agent-readiness, agents, chat-media, chat-settings, chat-tools, chats, flow-charts, install-roots, office, project-files, providers, runtime-config, skills, store, vocabulary, workspace-access.
 - Waited on by: agent-edits, device-media, harness-cli, phone, prompt-observability, rpc-methods, serve, workspace-admin.

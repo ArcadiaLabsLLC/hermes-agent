@@ -10,7 +10,7 @@ Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 16 / 6,
 
 ## Dependencies
 
-Extraction: done (`RT-END-THE-LOWER-FEATURES-STOP-REACHING-UP-AND-MOVE-TO-THEIR-FINAL-HOMES`); wave 17 of the [extraction order](../fork-feature-map.md#extraction-order).
+Extraction: done (`RT-END-THE-LOWER-FEATURES-STOP-REACHING-UP-AND-MOVE-TO-THEIR-FINAL-HOMES`); wave 18 of the [extraction order](../fork-feature-map.md#extraction-order).
 
 - Waits on: agent-lifecycle, agent-readiness, agents, chat-media, flow-charts, install-roots, office, realm-git, realm-kit, runtime-config, store, vocabulary, workspaces.
 - Waited on by: harness-cli, phone-copies, realm-rekey, realm-revert, realm-sync, rpc-methods.

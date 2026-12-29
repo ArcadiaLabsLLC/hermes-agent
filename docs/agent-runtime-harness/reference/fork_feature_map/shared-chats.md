@@ -14,7 +14,7 @@ Calls it serves, with the Eternia entries that make each (`eternia-callers.json`
 
 ## Dependencies
 
-Extraction: done (`RT-END-THE-OUTER-FEATURES-MOVE-TO-THEIR-FINAL-HOMES`); wave 22 of the [extraction order](../fork-feature-map.md#extraction-order).
+Extraction: done (`RT-END-THE-OUTER-FEATURES-MOVE-TO-THEIR-FINAL-HOMES`); wave 23 of the [extraction order](../fork-feature-map.md#extraction-order).
 
 - Waits on: agents, app-functions, chat-history, chat-media, chats, install-roots, observability, realm-kit, store, upstream-doors, vocabulary, work, workspaces.
 - Waited on by: harness-cli, realm-sync, realms, rpc-methods, serve-process, workspace-admin.

@@ -26,7 +26,8 @@ from typing import Any
 
 __layer__ = "stores"
 
-__all__ = ["CHAT_LIST_MOVES", "announce_chat_deleted", "announce_chat_list_move", "announce_saved_chat_move",
+__all__ = ["CHAT_LIST_MOVES", "announce_chat_deleted", "announce_chat_list_move", "announce_listed_chat",
+           "announce_saved_chat_move",
            "announce_stored_chat_renamed", "listed_chat_owner", "recorded_chat", "stored_chat_delete_notice"]
 
 #: ``persona_chat.metadata_updated``'s ``change_kind`` -> the ``change`` word the chats list push says.
@@ -34,9 +35,11 @@ __all__ = ["CHAT_LIST_MOVES", "announce_chat_deleted", "announce_chat_list_move"
 #: rest are the saved-chat verbs (``chat_verbs.archive``, ``chat_verbs.rename``) and ``hermes sessions rename``;
 #: ``moved`` is a move onto another copy of its agent (``persona_chat_move``);
 #: ``standing_rule_changed`` is a set or clear of the chat's standing rule (``chat_standing_rule``).
+#: ``permission_changed`` is every write of the chat's permission (``chat_tools.tool_permissions``), a reply's too.
 #: A delete is ``persona_chat.deleted``.
 CHAT_LIST_MOVES = {"created": "created", "archived": "archived", "unarchived": "unarchived", "renamed": "renamed",
-                   "auto_title_updated": "titled", "standing_rule_changed": "standing_rule_changed", "moved": "moved"}
+                   "auto_title_updated": "titled", "standing_rule_changed": "standing_rule_changed", "moved": "moved",
+                   "permission_changed": "permission_changed"}
 
 
 def announce_chat_list_move(*, session_id: str, persona_instance_id: str | None, persona_id: str | None,
@@ -136,6 +139,19 @@ def listed_chat_owner(session_id: str) -> tuple[str, str | None] | None:
         except ChatNotFound:
             return None
     return None if chat is None else (chat[0], chat[2])
+
+
+def announce_listed_chat(session_id: str, persona_id: str, change_kind: str) -> bool:
+    """Announce *change_kind* for the chat when it is a listed one whose owner reads, whichever store has it."""
+
+    try:
+        chat = listed_chat_owner(session_id)
+    except Exception:  # health: allow BLE001 -- the change landed; its notice is best effort
+        logging.getLogger(__name__).warning("the reader of chat %s was not found", session_id, exc_info=True)
+        return False
+    return chat is not None and announce_chat_list_move(
+        session_id=session_id, persona_instance_id=chat[0], persona_id=persona_id, change_kind=change_kind,
+        client_scope=chat[1])
 
 
 def announce_saved_chat_move(session_db: Any, session_id: str, change_kind: str) -> bool:

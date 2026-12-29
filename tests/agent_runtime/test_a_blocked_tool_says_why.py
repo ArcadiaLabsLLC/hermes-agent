@@ -81,7 +81,9 @@ def test_a_write_under_look_only_says_the_level_stopped_it(persona_turns, tmp_pa
         assert call.row["refused"] == call.live and call.live["text"] in call.row["content"]
     # The agent reads the same reason, wrapped as any answer of an MCP tool, and a phone the same fields.
     assert posted.live["text"] in model.tool_results()[-1] and "untrusted_tool_result" in model.tool_results()[-1]
-    _page, phone = _rows(authority, chat)
+    page, phone = _rows(authority, chat)
+    for told in (page, phone):  # the tool itself, never the bridge it was called through
+        assert [row["tool_name"] for row in told] == ["write_file", "terminal", "web_search", "mcp__notes__post"]
     assert [row.get("refused") for row in phone] == [call.live for call in (named, bridged, off, posted)]
 
 

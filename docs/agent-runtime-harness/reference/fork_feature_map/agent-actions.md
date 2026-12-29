@@ -10,7 +10,7 @@ Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 6 / 1,0
 
 ## Dependencies
 
-Extraction: done; wave 15 of the [extraction order](../fork-feature-map.md#extraction-order).
+Extraction: done; wave 16 of the [extraction order](../fork-feature-map.md#extraction-order).
 
 - Waits on: agent-readiness, agents, chat-history, chats, install-roots, office, realm-kit, runtime-config, skills, store, vocabulary.
 - Waited on by: agent-edits, agent-lifecycle, agent-views, realms, rpc-methods.
