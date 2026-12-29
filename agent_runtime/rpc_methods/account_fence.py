@@ -31,7 +31,7 @@ from __future__ import annotations
 
 import functools
 
-from collections.abc import Callable
+from collections.abc import Callable, Collection
 from dataclasses import replace
 from enum import StrEnum
 from typing import Any
@@ -220,7 +220,7 @@ def refusal(rid: Any, answer, key: str, value: Any, missing: Callable[[], dict] 
 
 
 def changes(*keys: str, when: Callable[[dict], bool] = lambda params: True, pulls: bool = False,
-            holds: Callable[[dict], dict[str, str]] = lambda params: {},
+            holds: Callable[[dict], dict[str, str | Collection[str]]] = lambda params: {},
             missing: Callable[[Any, str, Any], dict] | None = None):
     """Declare, under ``@method``, the params naming what a call changes (``workspace_id``, ``realm_id``, an agent's id;
     dotted for a nested one). A paired caller's call on a SERVER realm's workspace, realm or agent then runs only if
@@ -230,7 +230,7 @@ def changes(*keys: str, when: Callable[[dict], bool] = lambda params: True, pull
     (owner ruling 2026-12-21, in place of 2026-12-18's; row
     ``RT-PKG-A-PAIRED-ACCOUNT-CHANGES-NO-LOCAL-AGENTS-MODEL-PROFILE-SKILLS-OR-PERMISSIONS``). A call that only takes
     what the realm already shares (*pulls*) needs no ``publish`` of this namespace's own account.
-    *holds* names the agents that what the call replaces or removes belongs to, each by the param that names the thing:
+    *holds* names the agents that what the call replaces, removes or changes belongs to, one or several by the param that names the thing:
     asked too, and answered by that param alone. *missing* (rid, param, value): the method's own answer for an id that
     names nothing."""
 
@@ -243,7 +243,8 @@ def changes(*keys: str, when: Callable[[dict], bool] = lambda params: True, pull
                 return handler(rid, params, context)
             named = [(_last(key), *found) for key in keys for found in _server_realms(key, params)]
             # MUTATION: leave these out and test_paired_account_writes' stranger takes a chat from the team's agent.
-            named += [(key, params.get(key), realm) for key, agent in holds(params).items()
+            named += [(key, params.get(key), realm) for key, held in holds(params).items()
+                      for agent in ([held] if isinstance(held, str) else held)
                       for _, realm in _server_realms("persona_instance_id", {"persona_instance_id": agent})]
             if not named:
                 return handler(rid, params, context)

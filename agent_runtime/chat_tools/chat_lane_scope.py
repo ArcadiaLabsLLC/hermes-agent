@@ -68,6 +68,12 @@ def _blocked_tool_names_for_chat(persona: AgentPersona, *, session_id: str | Non
     return sorted(names)
 
 
+def chat_toolsets(persona: AgentPersona) -> list[str]:
+    """The toolsets ``persona`` has in a chat before any mode, switch or admission takes some away."""
+
+    return _augment_chat_capabilities(persona, list(effective_toolsets(persona)))
+
+
 def _enabled_toolsets_for_chat(
     persona: AgentPersona,
     *,

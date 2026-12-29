@@ -1086,9 +1086,11 @@
       "mode",
       "persona_id",
       "reason",
-      "toolset"
+      "toolset",
+      "toolsets"
     ],
     "runtime.persona.toolset.list": [
+      "client_scope",
       "persona_id"
     ],
     "runtime.persona.update_profile": [

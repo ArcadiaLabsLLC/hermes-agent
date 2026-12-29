@@ -93,8 +93,8 @@ REALM_CHANGES_METHOD_PARAMS: dict[str, tuple[str, ...]] = {
 
 #: ``runtime.persona.toolset.*`` (``rpc_methods/console_operations.py``) — method-lane-only, no argv twin.
 PERSONA_TOOLSET_METHOD_PARAMS: dict[str, tuple[str, ...]] = {
-    "runtime.persona.toolset.approve": ("mode", "persona_id", "reason", "toolset"),
-    "runtime.persona.toolset.list": ("persona_id",),
+    "runtime.persona.toolset.approve": ("mode", "persona_id", "reason", "toolset", "toolsets"),
+    "runtime.persona.toolset.list": ("client_scope", "persona_id"),
 }
 
 #: Every twin family's rows, merged; the manifest publishes this.

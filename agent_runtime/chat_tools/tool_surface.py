@@ -72,6 +72,9 @@ class DispositionReason(str, Enum):
     SESSION_TOOL_POLICY = "session_tool_policy"
     SESSION_TOOLSET_POLICY = "session_toolset_policy"
     PERMISSION_MODE = "permission_mode"
+    #: A person switched its toolset off for this agent, or this install holds it back until a person allows it.
+    SWITCHED_OFF = "switched_off"
+    HELD_BACK_BY_INSTALL = "held_back_by_install"
     CHAT_LANE_COST_TOOLSET = "chat_lane_cost_toolset"
     CHAT_LANE_COST_TOOL = "chat_lane_cost_tool"
     ADMISSION_NOT_ADMITTED = "admission_not_admitted"
@@ -95,10 +98,16 @@ def blocked_reason(
     role_denies: Iterable[str] = (),
     persona_denies: Iterable[str] = (),
     level_denies: Iterable[str] = (),
+    switched_off: Iterable[str] = (),
+    held_back: Iterable[str] = (),
 ) -> DispositionReason:
     """The block's reason ladder — ONE spelling, read by the preview and the surface alike. ``level_denies``: what
     only the chat's permission mode holds back."""
 
+    if name in set(switched_off):
+        return DispositionReason.SWITCHED_OFF
+    if name in set(held_back):
+        return DispositionReason.HELD_BACK_BY_INSTALL
     if name in set(level_denies):
         return DispositionReason.PERMISSION_MODE
     if name in set(requested_denies):
@@ -250,7 +259,8 @@ class ToolSurface:
             ToolDisposition(d.name, STATE_BLOCKED, blocked_reason(
                 d.name, registry_hygiene_denies=REGISTRY_HYGIENE_BLOCKED_TOOLS,
                 persona_denies=PERSONA_BLOCKED_TOOLS, level_denies=level,
-            )) if d.name in block and not (d.name in level and d.state == STATE_UNAVAILABLE) else d
+            )) if d.name in block and d.state != STATE_BLOCKED and not (
+                d.name in level and d.state == STATE_UNAVAILABLE) else d
             for d in self.dispositions
         ]
         known = {d.name for d in rows}
@@ -424,6 +434,24 @@ def _partition(
     return dispositions
 
 
+def _kept_off(enabled: list[str] | None, disabled: Iterable[str]) -> list[ToolDisposition]:
+    """The tools of the enabled toolsets that a switch or this install keeps off, each with which of the two."""
+
+    from agent_runtime.install_roots import read_switched_off, withheld_by_the_install
+    from hermes_constants import get_hermes_home
+
+    home, rows = get_hermes_home(), {}
+    for reason, toolsets in (
+        (DispositionReason.SWITCHED_OFF, [str(row["toolset"]) for row in read_switched_off(home)]),
+        (DispositionReason.HELD_BACK_BY_INSTALL, withheld_by_the_install(home)),
+    ):
+        for toolset in toolsets:
+            if toolset in disabled:
+                gone = requested_tool_names(enabled) - requested_tool_names(enabled, [toolset])
+                rows.update({name: reason for name in gone if name not in rows})
+    return [ToolDisposition(name, STATE_BLOCKED, rows[name]) for name in sorted(rows)]
+
+
 def assemble_surface(
     raw: Iterable[dict[str, Any]],
     *,
@@ -478,6 +506,7 @@ def assemble_surface(
             closure=_toolset_closure(enabled or ()), promoted=never_defer_tool_names(config),
             off=off, curated=curated, persona=persona, config=config,
         )
+        dispositions += _kept_off(enabled, disabled or ())
     except Exception as exc:  # the account never costs the form its cost cut
         # The form stands; the account says it could not be taken (``account:<Exc>``) and
         # reports what it does know, the wire, eager.

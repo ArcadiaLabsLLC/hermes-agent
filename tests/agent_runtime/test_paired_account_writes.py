@@ -33,6 +33,7 @@ WRITES = {
     "runtime.persona.instance.set_model": {**A, "model": "m", "provider": "openrouter"},
     "runtime.persona.instance.update_profile": {**A, "current_chat_goal": "taken"},
     "runtime.persona.permission.set": {"persona_id": "dev", "session_id": "sess_team", "mode": "unrestricted"},
+    "runtime.persona.toolset.approve": {"persona_id": "dev", "toolset": "web", "mode": "revoke"},
     "runtime.persona.instance.slots.set": A,
     "runtime.persona.instance.recall.set": {**A, "enabled": True},
     "runtime.operator.conversation.model.select": {**A, "scope": "agent_default"},
@@ -107,11 +108,26 @@ def test_a_change_needs_the_accounts_publish_right(world, publishes_later):  # n
     # An add says why to a member who reads the realm; a stranger still learns nothing.
     for add in ("runtime.agent.create", "runtime.agent.place"):
         refused[add] = ["not_found", "role_insufficient", "membership_unavailable"]
+    refused["runtime.persona.toolset.approve"] = ["persona_not_found", "persona_not_found", "membership_unavailable"]
     assert {method: reasons for method, reasons in told.items() if reasons != refused[method]} == {}
     publishes_later()
     assert result(MEMBER, "runtime.workspace.rename", workspace_id=TEAM, name="Still here")["name"] == "Still here"
     assert result(MEMBER, "runtime.persona.instance.set_model", persona_instance_id=world["team"], model="m",
                   provider="openrouter")["applied"] is True
+
+
+def test_a_switch_is_refused_through_another_persona_of_the_profile(world, publishes_later):  # noqa: F811
+    """``qa`` has no agent of the team; the switch would hold for the team's ``dev``, on the same profile."""
+    switch = {"persona_id": "qa", "toolset": "web", "mode": "revoke"}
+    assert [_reason(_send(account, "runtime.persona.toolset.approve", switch)) for account in (STRANGER, MEMBER)] == [
+        "persona_not_found"] * 2
+    assert result(None, "runtime.persona.toolset.list", persona_id="dev")["toolsets"] == result(
+        None, "runtime.persona.toolset.list", persona_id="qa")["toolsets"]
+    publishes_later()
+    result(MEMBER, "runtime.persona.toolset.approve", **switch)
+    web = next(row for row in result(None, "runtime.persona.toolset.list", persona_id="dev")["toolsets"]
+               if row["toolset"] == "web")
+    assert web["off_by"] == "person"
 
 
 def test_every_declared_change_is_tested():

@@ -1,13 +1,9 @@
-"""``runtime.persona.toolset.approve`` — the one write path of the bundled opt-in record (B3).
-
-Plan bundled-shell-family-opt-in-2026-10-21.md. Killing mutation: let the Developer Edition write
-(drop ``write_approval``'s edition check) -> the ``edition_not_bundled`` test reds.
-"""
+"""``runtime.persona.toolset.approve`` and ``.list``: a person's switch on each toolset an agent has, on both editions,
+and the bundled edition's own opt-ins."""
 
 from __future__ import annotations
 
 from pathlib import Path
-from types import SimpleNamespace
 
 import pytest
 
@@ -17,11 +13,17 @@ from agent_runtime.serve_methods import ERR_CONFLICT, ERR_INVALID_PARAMS
 from agent_runtime.serve_methods import method_tier
 
 
+def _persona(persona_id="neko"):
+    from agent_runtime.vocabulary import AgentPersona
+
+    return AgentPersona(id=persona_id, display_name="Neko", role="agent")
+
+
 @pytest.fixture
 def home(tmp_path: Path, monkeypatch) -> Path:
     from agent_runtime.agents import AgentStore
 
-    monkeypatch.setattr(AgentStore, "get", lambda self, pid: SimpleNamespace(id=pid, hermes_profile=None))
+    monkeypatch.setattr(AgentStore, "get", lambda self, pid: _persona(pid))
     monkeypatch.setattr(bt, "persona_home", lambda _persona: tmp_path)
     monkeypatch.setattr(bt, "profile_name", lambda: bt.DESKTOP_PROFILE)
     return tmp_path
@@ -39,17 +41,41 @@ def test_grant_then_revoke_reports_the_persona_s_approvals(home, monkeypatch):
     _edition(monkeypatch, True)
     granted = _call("grant")
     assert granted["result"]["toolset_approvals"] == ["terminal"], granted
-    assert "terminal" not in bt.bundled_disabled_toolsets(SimpleNamespace(id="neko", hermes_profile=None))
+    assert "terminal" not in bt.bundled_disabled_toolsets(_persona())
     assert _call("revoke")["result"]["toolset_approvals"] == []
     assert method_tier("runtime.persona.toolset.approve") == "console"
 
 
-def test_the_developer_edition_is_refused_and_writes_nothing(home, monkeypatch):
-    _edition(monkeypatch, False)
-    reply = _call("grant")
-    assert reply["error"]["code"] == ERR_CONFLICT
-    assert reply["error"]["data"]["reason"] == "edition_not_bundled"
-    assert not (home / "approvals").exists()
+@pytest.mark.parametrize("bundled", [False, True])
+def test_a_group_is_switched_whole_and_told_once(home, monkeypatch, bundled):
+    """Killing mutation: write each toolset as it is judged and the refused group leaves ``web`` off."""
+    from agent_runtime import store
+
+    _edition(monkeypatch, bundled)
+    told = []
+    monkeypatch.setattr(store, "emit_store_event", lambda _log, kind, body, **_kw: told.append((kind, body["persona_id"])))
+
+    def switch(mode, *toolsets):
+        return rpc.toolset_approve("r", {"persona_id": "neko", "toolsets": list(toolsets), "mode": mode})
+
+    def off():
+        return {row["toolset"]: row["off_by"] for row in _list()["result"]["toolsets"] if not row["on"]}
+
+    before = off()
+    for toolset, reason in (("clarify", "toolset_always_on"), ("no-such-toolset", "toolset_not_the_agents")):
+        refused = switch("revoke", "web", toolset)["error"]["data"]
+        assert (refused["reason"], refused["toolset"], off(), told) == (reason, toolset, before, [])
+    answer = switch("revoke", "web", "file")["result"]
+    assert [(row["toolset"], row["on"], row["off_by"]) for row in answer["toolsets"]] == [
+        ("web", False, "person"), ("file", False, "person")]
+    assert off() == {**before, "web": "person", "file": "person"} and told == [("persona.updated", "neko")]
+    assert switch("revoke", "file", "web")["result"]["toolsets"] == answer["toolsets"][::-1]  # as they stand already
+    assert len(told) == 1
+    assert switch("grant", "web", "file")["result"]["toolsets"][0]["off_by"] is None and off() == before
+    assert len(told) == 2
+    for wrong in ({"toolsets": []}, {"toolsets": [1]}, {"toolsets": ["web"], "toolset": "file"}, {}):
+        reply = rpc.toolset_approve("r", {"persona_id": "neko", "mode": "grant", **wrong})
+        assert reply["error"]["code"] == ERR_INVALID_PARAMS
 
 
 def test_a_refused_toolset_and_a_bad_mode_are_typed(home, monkeypatch):
@@ -59,7 +85,6 @@ def test_a_refused_toolset_and_a_bad_mode_are_typed(home, monkeypatch):
 
 
 # ``runtime.persona.toolset.list`` — the approve verb's read (RT-PERSONA-TOOLSET-APPROVALS-READ).
-# Killing mutation: answer ``granted`` from the profile's list instead of the record -> the not-granted test reds.
 
 
 def _list(persona_id: str = "neko") -> dict:
@@ -75,21 +100,17 @@ def test_list_reports_a_granted_toolset(home, monkeypatch):
     _call("grant")
     reply = _list()
     assert reply["result"]["edition_not_bundled"] is False and reply["result"]["persona_id"] == "neko"
-    assert _offer(reply) == {"toolset": "terminal", "granted": True}
+    assert _offer(reply) == {"toolset": "terminal", "on": True, "granted": True, "off_by": None, "locked": None,
+                             "tools": ["process_manage", "terminal"]}
     assert method_tier("runtime.persona.toolset.list") == "console"
 
 
 def test_list_reports_an_offered_toolset_not_granted(home, monkeypatch):
     _edition(monkeypatch, True)
     reply = _list()
-    assert _offer(reply) == {"toolset": "terminal", "granted": False}
+    assert (_offer(reply)["on"], _offer(reply)["off_by"]) == (False, "install")
+    assert _offer(reply, "clarify")["locked"] == "toolset_always_on" and _offer(reply, "file")["on"]
     assert "discord" not in {row["toolset"] for row in reply["result"]["toolsets"]}  # no platform: not offered
-    assert not any(row["granted"] for row in reply["result"]["toolsets"])
-
-
-def test_list_on_the_developer_edition_offers_nothing(home, monkeypatch):
-    _edition(monkeypatch, False)
-    assert _list()["result"] == {"persona_id": "neko", "edition_not_bundled": True, "toolsets": []}
 
 
 def test_list_for_an_unknown_persona_is_refused(home, monkeypatch):

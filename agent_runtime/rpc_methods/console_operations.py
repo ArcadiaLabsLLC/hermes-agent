@@ -9,7 +9,8 @@ from agent_runtime.rpc_methods.identity import edit_reply
 from agent_runtime.serve_methods import method
 from agent_runtime.serve_methods import read_text
 from agent_runtime.vocabulary import SUPPORTED_PERMISSION_MODES
-from agent_runtime.rpc_methods.account_fence import changes
+from agent_runtime.rpc_methods.account_fence import changes, readable_agents
+from agent_runtime.rpc_methods.read_frames import client_scope_param
 __layer__ = "lanes"
 
 
@@ -203,7 +204,6 @@ def skills_catalog(rid, params, context=None):
     def read(p):
         from agent_runtime.prompt_observability import (
             materialize_prompt_skills_catalogs, own_chats_skills_catalog, skills_catalog_by_hash)
-        from agent_runtime.rpc_methods.account_fence import readable_agents
         _console_text(p, "content_hash", required=True)
         reader = artifact_reader(p, context)
         if reader.unbounded:
@@ -224,40 +224,74 @@ def _toolset_persona(params):
 
 
 def _toolset_approve(params):
-    """Grant or revoke one persona's opt-in to a bundled-disabled toolset; a typed refusal is ``data.reason``."""
+    """Switch one of a persona's toolsets on or off, or ``toolsets`` together; a typed refusal is ``data.reason``."""
     from agent_runtime import chat_tools
 
-    for key in ("persona_id", "toolset"):
-        _console_text(params, key, required=True)
+    _console_text(params, "persona_id", required=True)
+    several = params.get("toolsets")
+    if several is None:
+        _console_text(params, "toolset", required=True)
+    elif "toolset" in params or not (isinstance(several, list) and several
+                                     and all(isinstance(name, str) and name.strip() for name in several)):
+        raise ValueError("toolsets")
     _console_text(params, "reason")
     if params.get("mode") not in chat_tools.TOOLSET_APPROVAL_MODES:
         raise ValueError("mode")
     persona = _toolset_persona(params)
     if persona is None:
         return {"ok": False, "reason": "persona_not_found", "persona_id": params["persona_id"]}
-    return chat_tools.approve_persona_toolset(persona, params["toolset"], mode=params["mode"],
+    return chat_tools.approve_persona_toolset(persona, several or params["toolset"], mode=params["mode"],
                                               reason=params.get("reason") or "")
 
 
+def _no_such_persona(rid, _key, persona_id):
+    return err(rid, ERR_CONFLICT, "The operation was refused.",
+               {"ok": False, "reason": "persona_not_found", "persona_id": persona_id})
+
+
+def _agents_switched_with(persona):
+    """``(canonical id, agent)`` of every live agent one of *persona*'s switches holds for."""
+    from agent_runtime.agent_views import offered_persona_instances
+    from agent_runtime.agents import instances_by_identity
+    from agent_runtime.chat_tools import personas_sharing_switches
+
+    sharing = {other.id for other in personas_sharing_switches(persona)}
+    return [(id_, agent) for id_, agent in instances_by_identity(offered_persona_instances()) if agent.persona_id in sharing]
+
+
+def _switched(params):
+    # MUTATION: answer () and test_a_switch_is_refused_through_another_persona_of_the_profile's stranger switches it.
+    persona = _toolset_persona(params) if isinstance(params.get("persona_id"), str) else None
+    return {"persona_id": [id_ for id_, _ in _agents_switched_with(persona)] if persona is not None else ()}
+
+
 @method("runtime.persona.toolset.approve", tier=TIER_CONSOLE)
+@changes("persona_id", holds=_switched, missing=_no_such_persona)
 def toolset_approve(rid, params, context=None):
     return _operation(rid, params, context, "runtime.persona.toolset.approve", _toolset_approve)
 
 
-def _toolset_list(params):
-    """The opt-in toolsets this edition offers one persona; an unknown persona is ``persona_not_found``."""
+def _toolset_list(params, readable):
+    """One persona's toolsets, each on or off, and the agents a switch holds for: those the asker may see by id, the
+    others as a number. An unknown persona is ``persona_not_found``."""
     from agent_runtime import chat_tools
 
     _console_text(params, "persona_id", required=True)
+    if not client_scope_param(params)[0]:
+        raise ValueError("client_scope")
     persona = _toolset_persona(params)
     if persona is None:
         return {"ok": False, "reason": "persona_not_found", "persona_id": params["persona_id"]}
-    return chat_tools.persona_toolset_offers(persona)
+    agents = _agents_switched_with(persona)
+    # MUTATION: name them all and test_a_switch_names_whom_it_holds_for tells the stranger of the team's agent.
+    seen = [id_ for id_, agent in agents if readable(agent)]
+    return {**chat_tools.persona_toolset_offers(persona), "shared_with": seen, "agents_unseen": len(agents) - len(seen)}
 
 
 @method("runtime.persona.toolset.list", tier=TIER_CONSOLE)
 def toolset_list(rid, params, context=None):
-    return _operation(rid, params, context, "runtime.persona.toolset.list", _toolset_list)
+    return _operation(rid, params, context, "runtime.persona.toolset.list",
+                      lambda p: _toolset_list(p, readable_agents(p, context)))
 
 
 def _exact(params, allowed):

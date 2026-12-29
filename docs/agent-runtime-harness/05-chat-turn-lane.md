@@ -254,8 +254,10 @@ What the lane then ships (`agent_runtime/chat_tools/chat_lane_scope.py`):
   `tools.tool_search.never_defer` keeps more names in the list; it cannot take out a built-in one and grants nothing
   (`chat_tools/never_defer.py`): messages to agents, the board, schedules, the plan, `skill_search` and three
   `launcher_qa` verbs, which an agent must see without a search.
-- On the bundled edition the toolsets the install withholds are disabled for every agent until granted
-  (`chat_tools/bundled_toolsets.py`).
+- A toolset a person switched off for the agent is gone from every run of it, on every edition; on the bundled one those
+  the install holds back are off too, until granted (`install_roots/withheld_toolsets.py`, written by
+  `chat_tools/bundled_toolsets.py`). Without the shell, what else runs programs is held as well
+  (`chat_tools/other_shells.py`, `namespace_admin/namespace_config_guard.py`). `clarify` cannot be switched off.
 
 A `tool_call` that names a tool already in the list runs it instead of being refused, and a search names such tools under
 `directly_available` (`chat_tools/bridge_rebinds.py`). Nothing the session did not already offer is reachable that way.

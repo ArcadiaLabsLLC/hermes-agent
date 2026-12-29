@@ -194,6 +194,21 @@ def test_lists_answer_only_the_readers_rows(world):
     assert parents(MEMBER) == parents(None) == [world["team"]] and parents(STRANGER) == []
 
 
+def test_a_switch_names_whom_it_holds_for(world):
+    """Every agent on the persona's profile, another persona's too: the ones the asker may not see are only a number."""
+
+    from agent_runtime.agents import PersonaInstanceStore
+
+    other = add_instance(PersonaInstanceStore(), persona_id="qa", placement_id="qa_agent_1", display_name="Other",
+                         workspace_id=WORKSPACE).id
+    here, team = {world["local"], world["loose"], other}, {world["team"], "personainst_teamalias"}
+    for persona_id in ("dev", "qa"):
+        told = {account: result(account, "runtime.persona.toolset.list", persona_id=persona_id)
+                for account in (None, MEMBER, STRANGER)}
+        assert {account: (set(answer["shared_with"]), answer["agents_unseen"]) for account, answer in told.items()} == {
+            None: (here | team, 0), MEMBER: (here | team, 0), STRANGER: (here, 2)}
+
+
 def test_a_workspace_row_names_its_own_agents(world):
     """For Eternia's workspace cards: each row names who is placed in it, nobody else's row does, and an account that may
     not read a workspace gets neither its row nor a name out of it."""

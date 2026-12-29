@@ -128,6 +128,7 @@ def preview_tool_surface(persona: Any, session_id: str | None, permission_mode: 
                     "enabled_toolsets": list(visibility.get("effective_toolsets") or []),
                     "blocked_tool_names": list(visibility.get("blocked_tool_names") or []),
                     "chat_lane_defer_tools": list(bundle.defer_tools),
+                    "disabled_toolsets": list(bundle.disabled_toolsets),
                 }
                 source = "preview_mode_override"
             blocked = contract.get("blocked_tool_names") or ()
@@ -136,6 +137,7 @@ def preview_tool_surface(persona: Any, session_id: str | None, permission_mode: 
             admitted = sorted(getattr(bundle.admission, "server_names", ()) or ())
             receipt = tool_surface.compute_tool_surface(
                 enabled_toolsets=contract.get("enabled_toolsets"),
+                disabled_toolsets=contract.get("disabled_toolsets") or (),
                 blocked_tool_names=blocked,
                 defer_tools=contract.get("chat_lane_defer_tools") or (),
                 admission_stripped_toolsets=admission_strips(

@@ -161,6 +161,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "permission_state_for_persona": "agent_runtime.chat_tools.tool_visibility",
     "permission_state_for_subject": "agent_runtime.chat_tools.tool_permissions",
     "persona_tool_diff": "agent_runtime.chat_tools.permission_operations",
+    "personas_sharing_switches": "agent_runtime.chat_tools.bundled_toolsets",
     "persona_toolset_offers": "agent_runtime.chat_tools.bundled_toolsets",
     "probe_rounds_this_thread": "agent_runtime.chat_tools.registry_probe_accounting",
     "preview_tool_surface": "agent_runtime.chat_tools.permission_operations",
