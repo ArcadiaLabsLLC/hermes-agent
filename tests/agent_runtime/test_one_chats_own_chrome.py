@@ -19,8 +19,9 @@ from tests._downstream.load_wait import wait_for
 from tests.agent_runtime.one_owner import persona_turns, shared_owner
 from tests.agent_runtime.test_agent_messages_on_the_session_owner import _Script
 from tests.agent_runtime.test_authority_branch_from_here import _branch
-from tests.agent_runtime.test_authority_chat_verbs import chat, MINE
+from tests.agent_runtime.test_authority_chat_verbs import chat, MINE, OTHER
 from tests.agent_runtime.test_authority_turn_requester import _mutate, _owner
+from tests.agent_runtime.test_discussion_authority_members import mimi, OWNER, table
 from tests.agent_runtime.test_operator_session_inspection import inspect
 from tests.agent_runtime.test_paired_account_reads import _paired
 
@@ -297,3 +298,68 @@ def test_connecting_raises_no_level_and_turns_nothing_on(persona_turns, chat, ch
     model.script = [call, {"text": "ok"}]
     authority.turn("once more", session_id=chat["session_id"])
     assert len(ran) == 1
+
+
+def test_a_discussion_members_chat_gets_no_chrome(table, chrome):
+    from agent_runtime.install_roots import ensure_install_identity, roots
+    from agent_runtime.serve_methods import RpcContext, serve_rpc
+
+    table.open("")
+    member = table.members[0]
+    answer = serve_rpc.handle_request(
+        {"jsonrpc": "2.0", "id": "1", "method": "runtime.operator.conversation.chrome.connect", "params": {
+            "install_id": ensure_install_identity(roots.store_root()).install_id, "workspace_id": "ws", "persona_id": "neko",
+            "persona_instance_id": member["instance_id"], "session_id": member["session_id"], "client_scope": OWNER,
+            "connect": True}},
+        RpcContext(caller=LOCAL_CONSOLE, discussions=lambda: table.service))
+    # MUTATION: skip ``in_a_discussion`` in ``connect_chat_chrome`` and the member's chat is connected.
+    told = answer["result"]["chrome"]
+    assert (told["state"], told["code"]) == ("cannot_connect", "chat_in_a_discussion") and told["text"]
+    assert chat_chrome._CHROMES.of_chat == {} and not list(chrome.parent.glob("**/DevToolsActivePort"))
+
+
+def test_a_scheduled_run_gets_no_chrome_of_another_chat(persona_turns, chat, chrome, page_tool):
+    """The same agent's, in the chat it has for such runs."""
+    from agent_runtime.turn_requests import AuthorityClient
+    from agent_runtime.work.boards.work_store.persona_turn import PersonaTurnExecutor
+
+    authority, model, _persona = persona_turns
+    authority.identity = _owner()
+    running = _connected(chat)
+    _Script(model).on("water the plants", tool="read_file", args={"path": "x"})
+    run = PersonaTurnExecutor().submit_message(
+        AuthorityClient(authority.held["runner"], authority.loop), chat["persona_instance_id"], "water the plants",
+        key="daily", fire_id="daily:1", origin={}, client_scope=OTHER)
+    wait_for(lambda: page_tool, 30)
+    # MUTATION: answer the only Chrome there is, whoever asks, and the schedule has it.
+    assert run.root_session_id != chat["session_id"] and psutil.pid_exists(running.pid)
+    assert [asked[:2] for asked in page_tool] == [(run.root_session_id, "")]
+
+
+@pytest.mark.parametrize("persona_turns", [
+    "compression:\n  in_place: false\n  protect_first_n: 0\n  protect_last_n: 1\n"], indirect=True)
+def test_a_compressed_chat_keeps_its_chrome_and_after_a_reset_no_chat_has_it(persona_turns, chat, chrome, page_tool):
+    """A compressed chat goes on as itself. A reset starts new words under a part of its own, which no Chrome was
+    started for; a branch of either is another chat."""
+    authority, model, _persona = persona_turns
+    authority.identity = _owner()
+    own = chat["session_id"]
+    for words in ("the lighthouse", "the harbour", "the pier"):
+        authority.turn(words, session_id=own)
+
+    def address(session_id):
+        _asks(model, "x")
+        authority.turn("read it", session_id=session_id)
+        return page_tool[-1][1]
+
+    def branch():
+        return authority.run(_mutate(authority, own, "branch"))["branched_session_id"]
+
+    running = _connected(chat)
+    parts = authority.run(_mutate(authority, own, "compress"))
+    assert "target_session_id" in parts, parts
+    assert parts["target_session_id"] != parts["previous_target_session_id"]
+    assert (address(own), address(branch())) == (running.address, "")
+    authority.run(_mutate(authority, own, "reset"))
+    # MUTATION: answer the only Chrome there is, whoever asks, and all three have it.
+    assert (address(own), address(branch()), len(page_tool)) == ("", "", 4)
