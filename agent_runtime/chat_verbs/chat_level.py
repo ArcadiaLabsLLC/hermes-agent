@@ -89,18 +89,18 @@ def set_chat_level(params: dict) -> dict:
     if lift:
         ChatToolPermissionStore().set(**chat, mode=PERMISSION_MODE_UNBOUNDED, reason="the next reply", turns_remaining=1)
     elif level == LOOK:
-        _save(chat, level)
+        _save_level(chat, level)
     else:
         try:  # a running turn asks by the chat's approvals as they were when it began
             with persona_chat_root_lease(params["session_id"], observer_kind="session_settings"):
                 require_idle(params["session_id"])
-                _save(chat, level)
+                _save_level(chat, level)
         except PersonaChatBusyError as exc:
             raise OperatorConversationRefused("conversation_busy") from exc
     return chat_level_facts(params)
 
 
-def _save(chat: dict, level: str | None) -> None:
+def _save_level(chat: dict, level: str | None) -> None:
     """The approvals first: until the mode stands beside them the chat is on its old level, or, between two levels that
     have all tools, on the new one. The mode's write tells every screen of the chat."""
     controls, session_id = SessionControlStore(), chat["session_id"]
