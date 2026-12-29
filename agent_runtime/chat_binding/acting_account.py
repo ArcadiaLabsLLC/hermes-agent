@@ -16,6 +16,7 @@ import asyncio
 import contextvars
 import functools
 import logging
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -81,13 +82,15 @@ _QUIET = frozenset({
 _CHANGES = frozenset({"rename", "archive", "delete", "model", "reasoning", "rewind"})
 
 
-def hold_connections_to_their_account() -> None:
-    """Called by the eternia-harness plugin's registration in a session owner, a phone's too. Once a process."""
+def hold_connections_to_their_account(make_agent_ready: Callable[[Any, str, Any], Any]) -> None:
+    """``make_agent_ready(authority, chat, sender)`` builds a new chat's agent ahead (``turn_run.ready_agent``). Called by the eternia-harness plugin's registration in a session owner, a phone's too. Once a process."""
     from gateway.session_controls import AuthorityConnection
 
     dispatch = AuthorityConnection.dispatch
     if hasattr(dispatch, "__wrapped__"):
         return
+
+    settles = {**_SETTLES, _ANSWERS: functools.partial(_ready_its_agent, make_agent_ready)}
 
     @functools.wraps(dispatch)
     async def held(self, request):
@@ -107,8 +110,8 @@ def hold_connections_to_their_account() -> None:
             if verb == "delegation.status":  # upstream's names every chat's helpers, and this verb no chat
                 return _answer(request, _spawning())
             answer = await _dispatched(dispatch, self, request)
-            if verb in _SETTLES and "result" in answer:
-                await _SETTLES[verb](self, dispatch, account, params, answer["result"])
+            if verb in settles and "result" in answer:
+                await settles[verb](self, dispatch, account, params, answer["result"])
             return answer
         except ConversationOwnerError as refused:
             # Never upstream's "unknown method": that one goes on to the dispatcher of before the session owner.
@@ -245,16 +248,14 @@ async def _keep_its_own(connection: Any, dispatch: Any, account: str, params: di
     listed["sessions"] = [row for row in listed["sessions"] if row["session_id"] in kept]
 
 
-async def _ready_its_agent(connection: Any, _dispatch: Any, _account: str, params: Any, _declared: Any) -> None:
+async def _ready_its_agent(make_agent_ready: Any, connection: Any, _dispatch: Any, _account: str, params: Any, _declared: Any) -> None:
     """Eternia opened the chat and answers its app functions, which are among its agent's tools: the last thing it does
     before a message, so a new chat's agent is built now."""
     from agent_runtime.chat_turn import principal_caller
-    from agent_runtime.turn_run import make_agent_ready
     from agent_runtime.vocabulary import CALLER_UNKNOWN
 
     sender = principal_caller(connection.actor.subject)
     serving = connection.serving_connection(params)
-    # MUTATION: build for anybody and test_a_new_chats_agent_is_ready_before_its_message's operator gets one.
     if sender.kind == CALLER_UNKNOWN or serving is None:
         return
     ready = asyncio.create_task(make_agent_ready(serving.authority, params["session_id"], sender),
@@ -265,7 +266,7 @@ async def _ready_its_agent(connection: Any, _dispatch: Any, _account: str, param
 
 #: What a verb's answer settles here before it is given.
 # MUTATION: leave ``session.list`` out and test_a_connection_that_names_its_account is told the other account's chat.
-_SETTLES = {"session.create": _made, "session.list": _keep_its_own, _ANSWERS: _ready_its_agent}
+_SETTLES = {"session.create": _made, "session.list": _keep_its_own}
 
 
 def _spawning() -> dict[str, Any]:

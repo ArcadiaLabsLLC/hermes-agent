@@ -88,7 +88,7 @@ def _stop_at_its_agent(turn_runner: Any, sender: RpcCaller) -> None:
 
     def only_the_first(*args: Any) -> Any:
         # The message came first and ran while this waited for the chat: its agent is left alone.
-        # MUTATION: go on and the agent that just answered is thrown away, its message count being the older one.
+        # Looked up, it would be thrown away: the chat holds more messages than when it was kept.
         if turn_runner._runner._agent_cache.get(turn_runner._ctx.session_key) is not None:
             raise _Ready
         return resolve(*args)
@@ -102,8 +102,11 @@ def _stop_at_its_agent(turn_runner: Any, sender: RpcCaller) -> None:
 
 def built_from(ctx: Any, request: Any) -> str:
     """The settings a turn's agent is built from, as one digest: the gateway's own key names only some of them."""
-    made = [ctx.user_config, request.skip_context_files, request.skip_memory, request.max_iterations,
-            request.cache_scope_id, request.chat_lane_defer_tools]
+    from hermes_cli.config import load_config_readonly
+
+    # The chat keeps some of its settings from when it was made; the agent reads others in its profile.
+    made = [ctx.user_config, load_config_readonly(), request.skip_context_files, request.skip_memory,
+            request.max_iterations, request.cache_scope_id, request.chat_lane_defer_tools]
     return hashlib.sha256(json.dumps(made, sort_keys=True, default=str).encode()).hexdigest()
 
 

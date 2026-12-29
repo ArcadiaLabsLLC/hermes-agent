@@ -95,6 +95,7 @@
   "agent_runtime/upstream_doors/credentials.py|hermes_cli.status|_configured_model_label",
   "agent_runtime/upstream_doors/credentials.py|hermes_cli.status|_effective_provider_label",
   "agent_runtime/upstream_doors/credentials.py|hermes_cli.status|_first_env_value",
+  "agent_runtime/upstream_doors/gateway_state.py|gateway.session_ingress|_execution_scope",
   "agent_runtime/upstream_doors/gateway_state.py|gateway.status|_pid_exists",
   "agent_runtime/upstream_doors/hosted_rooms.py|sqlite_support|_apply_synchronous_pragma",
   "agent_runtime/upstream_doors/mcp_client.py|tools.mcp.connection|_MCP_AVAILABLE",

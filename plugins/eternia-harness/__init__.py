@@ -711,10 +711,11 @@ def _put_eternias_part_on_the_gateway() -> None:
         compress_local_chats_on_a_lent_model, computer_stands, fall_back_as_the_install,
         hold_connections_to_their_account,
         keep_agents_on_the_installs_model, keep_what_a_removed_device_left_waiting, learn_eternias_model_picks,
-        lent_local_model, mask_settled_inputs, pause_goals_of_removed_devices, reach_every_listed_helper,
+        lent_local_model, make_agent_ready, mask_settled_inputs, pause_goals_of_removed_devices, reach_every_listed_helper,
         settle_lost_automation, shorten_the_gateways_start, tell_chat_moves)
 
-    hold_connections_to_their_account()  # Eternia signed in as one account changes no chat of another's
+    # Eternia signed in as one account changes no chat of another's, and a new chat it opens has its agent built ahead.
+    hold_connections_to_their_account(make_agent_ready)
     keep_what_a_removed_device_left_waiting(computer_stands)  # its waiting messages start when a person lets them
     pause_goals_of_removed_devices()  # and a goal it set stops after the round under way
     mask_settled_inputs()  # a message whose turn ended keeps no secret its sender typed

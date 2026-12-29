@@ -108,13 +108,10 @@ def test_a_new_chats_agent_is_ready_before_its_message(eternia):
         # A window that answers this chat only as its message goes: the turn builds its own agent.
         _window.token = (await _window.rpc(PLUGIN + "app_functions.declare", session_id=chat))["token"]
 
-    from agent_runtime import turn_run
-
-    async def nothing(*_args):
-        return None
+    from agent_runtime.turn_run import ready_agent
 
     with pytest.MonkeyPatch.context() as patch:
-        patch.setattr(turn_run, "make_agent_ready", nothing, raising=False)
+        patch.setattr(ready_agent, "_is_new", lambda *_args: False)
         eternia.send(usual, before=declare)
     assert eternia.built == [chat, usual]
     assert _reach(ready) == _reach(eternia.kept(usual))
@@ -129,35 +126,49 @@ def test_a_message_sent_meanwhile_waits_for_that_agent(eternia):
     wait_for(lambda: eternia.owner.sessions[chat].event_stream.execution, 20, what="the message's turn")
     eternia.hold.set()
     sent.join(30)
-    # MUTATION: build outside the chat's lock and there are two.
     assert eternia.built == [chat] and len(eternia.model.requests) == 1
 
 
 def test_what_is_changed_before_the_message_holds_for_it(eternia):
     from agent_runtime.chat_tools import ChatToolPermissionStore
 
-    chat, _window = eternia.new()
-    wait_for(lambda: eternia.kept(chat), 20, what="the agent of the new chat")
-    ready = eternia.kept(chat)
-    assert "terminal" in ready.valid_tool_names
-    ChatToolPermissionStore().set(persona_id="neko", session_id=chat, mode="read_only", reason="test")
-    eternia.send(chat)
-    assert "terminal" not in eternia.model.tools(-1) and eternia.kept(chat) is not ready
+    home = eternia.authority.home
+    (home / "memories").mkdir(exist_ok=True)
 
-    chat, _window = eternia.new()
-    wait_for(lambda: eternia.kept(chat), 20, what="the agent of the new chat")
-    ready, memories = eternia.kept(chat), eternia.authority.home / "memories"
-    memories.mkdir(exist_ok=True)
-    (memories / "MEMORY.md").write_text("The garden gate is green.", encoding="utf-8")
-    eternia.send(chat)
-    assert eternia.kept(chat) is ready and "garden gate" in str(eternia.model.requests[-1]["messages"][0])
+    def sent_after(change):
+        """The request of a new chat's first message, *change* made once its agent was ready; whether it kept that one."""
+        chat, _window = eternia.new()
+        wait_for(lambda: eternia.kept(chat), 20, what="the agent of the new chat")
+        ready = eternia.kept(chat)
+        change(chat)
+        eternia.send(chat)
+        asked = eternia.model.requests[-1]
+        return asked, str(asked["messages"][0]), eternia.kept(chat) is ready
 
-    chat, _window = eternia.new()
-    wait_for(lambda: eternia.kept(chat), 20, what="the agent of the new chat")
-    config = eternia.authority.home / "config.yaml"
-    config.write_text(config.read_text(encoding="utf-8").replace("test-model", "other-model"), encoding="utf-8")
-    eternia.send(chat)
-    assert eternia.model.requests[-1]["model"] == "other-model"
+    def configured(old, new):
+        config = home / "config.yaml"
+        text = config.read_text(encoding="utf-8")
+        assert old in text
+        config.write_text(text.replace(old, new), encoding="utf-8")
+
+    def offered(asked):
+        return {tool["function"]["name"] for tool in asked["tools"]}
+
+    asked, told, same = sent_after(
+        lambda _chat: (home / "memories/MEMORY.md").write_text("The garden gate is green.", encoding="utf-8"))
+    assert "garden gate" in told and same and "terminal" in offered(asked)
+
+    # Memory switched off is no part of the gateway's own key.
+    # MUTATION: leave ``settings_changed`` out and the agent still has its memory.
+    _asked, told, same = sent_after(lambda _chat: configured("memory:\n", "memory:\n  memory_enabled: false\n"))
+    assert "garden gate" not in told and not same
+
+    asked, _told, _same = sent_after(lambda _chat: configured("test-model", "other-model"))
+    assert asked["model"] == "other-model"
+
+    asked, _told, _same = sent_after(lambda chat: ChatToolPermissionStore().set(
+        persona_id="neko", session_id=chat, mode="read_only", reason="test"))
+    assert "terminal" not in offered(asked)
 
 
 def test_nobody_else_gets_one(eternia):
@@ -173,7 +184,7 @@ def test_nobody_else_gets_one(eternia):
     eternia.authority.run(ask(OTHER, True))
     written, window = eternia.new(shown=False)
     eternia.send(written)
-    before = eternia.kept(written)
+    eternia.owner.runner._evict_cached_agent(eternia.owner.sessions[written].route)  # as after an idle hour
 
     async def again():
         await window.rpc(PLUGIN + "app_functions.declare", session_id=written)
@@ -186,4 +197,4 @@ def test_nobody_else_gets_one(eternia):
         return acting_account._LOOKS
 
     eternia.authority.run(again())
-    assert eternia.built == [written] and eternia.kept(written) is before
+    assert eternia.built == [written] and eternia.kept(written) is None

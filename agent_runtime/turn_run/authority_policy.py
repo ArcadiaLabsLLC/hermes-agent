@@ -37,7 +37,7 @@ _MODEL_UNSET = {"code": "model_unset", "title": _NO_MODEL, "text": _NO_MODEL}
 @contextmanager
 def authority_turn(turn_runner):
     """The persona's policy for the turn ``turn_runner`` (a gateway ``TurnRunner``) is about to run. One that only makes
-    a new chat's agent ready (``ready_agent``) names whose message it stands in for, and leaves no facts."""
+    a new chat's agent ready (``ready_agent``) names whose message it stands in for; it answers no submission, so it leaves no facts."""
 
     from agent_runtime.chats import owner_turn_refused
     from agent_runtime.turn_run.authority_turn_facts import record_turn_facts
@@ -73,8 +73,7 @@ def authority_turn(turn_runner):
         seen["notice"] = _MODEL_UNSET
         raise ProfileRunnerError(_MODEL_UNSET["text"]) from exc
     finally:  # a refused turn's line too, before message.complete; it never raises: the turn's outcome stands
-        # MUTATION: record it and test_a_new_chats_agent_is_ready_before_its_message has a turn nobody sent.
-        if not seen.get("plain") and ahead_for is None:
+        if not seen.get("plain"):
             owner_turn_refused(seen.get("notice"))
             record_turn_facts(ctx, seen.get("turn"), seen.get("notice"),
                               unread_steers=seen.get("unread_steers") or _latched_steers(turn_runner))
