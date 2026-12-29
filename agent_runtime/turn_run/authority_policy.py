@@ -36,7 +36,8 @@ _MODEL_UNSET = {"code": "model_unset", "title": _NO_MODEL, "text": _NO_MODEL}
 
 @contextmanager
 def authority_turn(turn_runner):
-    """The persona's policy for the turn ``turn_runner`` (a gateway ``TurnRunner``) is about to run."""
+    """The persona's policy for the turn ``turn_runner`` (a gateway ``TurnRunner``) is about to run. One that only makes
+    a new chat's agent ready (``ready_agent``) names whose message it stands in for, and leaves no facts."""
 
     from agent_runtime.chats import owner_turn_refused
     from agent_runtime.turn_run.authority_turn_facts import record_turn_facts
@@ -45,6 +46,7 @@ def authority_turn(turn_runner):
     from agent_runtime.turn_run.submission_lends import LendUnread
 
     ctx, seen, record = turn_runner._ctx, {}, None
+    ahead_for = getattr(turn_runner, "made_ready_for", None)
     try:
         _fill_an_unstored_chats_model(ctx)
         _withhold_toolsets(ctx)
@@ -53,7 +55,8 @@ def authority_turn(turn_runner):
         plain = seen["plain"] = _plain_profile(record, seen)
         # MUTATION: read a plain turn's owner and test_a_plain_profiles_turn_needs_no_session_owner fails on it.
         with (_stream_closed_on_failure(ctx), _author_scopes(turn_runner),
-              _attendance(None if plain else turn_runner._approval_owner, submission_id, run),
+              _attendance(None if plain else turn_runner._approval_owner, submission_id, run) if ahead_for is None
+              else _as_for_a_persons_message(),
               _lends(turn_runner) as lent, contextlib.ExitStack() as held,
               contextlib.nullcontext() if plain else _policy(turn_runner, run, record, lent, seen, held)):
             yield
@@ -70,7 +73,8 @@ def authority_turn(turn_runner):
         seen["notice"] = _MODEL_UNSET
         raise ProfileRunnerError(_MODEL_UNSET["text"]) from exc
     finally:  # a refused turn's line too, before message.complete; it never raises: the turn's outcome stands
-        if not seen.get("plain"):
+        # MUTATION: record it and test_a_new_chats_agent_is_ready_before_its_message has a turn nobody sent.
+        if not seen.get("plain") and ahead_for is None:
             owner_turn_refused(seen.get("notice"))
             record_turn_facts(ctx, seen.get("turn"), seen.get("notice"),
                               unread_steers=seen.get("unread_steers") or _latched_steers(turn_runner))
@@ -137,6 +141,12 @@ def _attendance(owner, submission_id, run):
         by_a_person = turn_requester().kind != CALLER_UNKNOWN
     return started_by_itself(submission_id, by_a_person=by_a_person, no_person=run.get("no_person"), lead=run.get("lead"),
                              watched=watched)
+
+
+def _as_for_a_persons_message():
+    from agent_runtime.chat_turn import started_by_itself
+
+    return started_by_itself("ahead", by_a_person=True, watched=True)
 
 
 def _fill_an_unstored_chats_model(ctx):
@@ -273,10 +283,12 @@ def _offer_its_tools(turn, turn_runner, guest):
     from agent_runtime.chat_tools import AllToolsBut
     from agent_runtime.turn_run.guest_turn import TOOLS
     from agent_runtime.turn_run.operator_turn_runtime import _blocked_tool_names_for_run, _enabled_toolsets_for_run
+    from agent_runtime.turn_run.ready_agent import built_from
 
     ctx, request = turn_runner._ctx, turn.request
     # MUTATION: block by name and test_a_guest_only_talks's guest gets no turn at all.
     blocked = AllToolsBut(TOOLS) if guest else _blocked_tool_names_for_run(request)
+    turn_runner.built_from = built_from(ctx, request)
     _leave_an_agent_built_with_other_tools(turn_runner, blocked)
     turn.toolsets = _enabled_toolsets_for_run(request, turn.admitted_servers)
     if turn.toolsets is not None and not guest and "bot_room" in (ctx.enabled_toolsets or ()):
@@ -300,6 +312,7 @@ def _policy(turn_runner, run, record, lent, seen, held):
     from agent_runtime.turn_run.authority_turn_facts import own_message, skipped_question_note
     from agent_runtime.chat_turn import chat_folder_path_for, chosen_folder
     from agent_runtime.turn_run.owner_suggestions import suggestion_after
+    from agent_runtime.turn_run.ready_agent import begin_ready_agent
     from agent_runtime.chat_tools import bound_tool_block
     from agent_runtime.turn_run.guest_turn import as_a_guest, keep_reply
     from agent_runtime.turn_run.operator_turn_policy import OperatorTurn
@@ -382,6 +395,7 @@ def _policy(turn_runner, run, record, lent, seen, held):
         def with_policy(agent, *args):
             # MUTATION: leave it out and test_an_agents_own_model_answers_in_a_messaging_app thinks as its profile.
             agent.reasoning_config = thinking or agent.reasoning_config
+            begin_ready_agent(agent)
             with (_keeping_unread_steers(agent, seen), _door(turn, agent, ctx), _run_folder(
                     agent, ctx.session_key, request.workdir, chat_folder_path_for(request.persona_instance_id, root),
                     lent=bool(run.get("workdir"))),
@@ -443,11 +457,13 @@ def _waiting_words(servers):
 
 def _leave_an_agent_built_with_other_tools(turn_runner, blocked):
     """A chat's kept agent was built without the tools blocked then, which upstream's cache key does not name: when the
-    chat's permission has changed since, the turn builds another."""
+    chat's permission has changed since, the turn builds another. So it does for one made ready under other settings."""
+    from agent_runtime.turn_run.ready_agent import settings_changed
 
-    kept = getattr(_kept_agent(turn_runner), "_eternia_blocked", None)
+    agent = _kept_agent(turn_runner)
+    kept = getattr(agent, "_eternia_blocked", None)
     # MUTATION: drop this and test_a_narrower_choice_holds_every_turn's chat stays without its tools.
-    if kept is not None and kept != frozenset(blocked):
+    if kept is not None and kept != frozenset(blocked) or settings_changed(agent, turn_runner.built_from):
         turn_runner._runner._evict_cached_agent(turn_runner._ctx.session_key)
 
 
@@ -517,7 +533,7 @@ def _author_scopes(turn_runner):
     from agent_runtime.vocabulary import CALLER_UNKNOWN, LOCAL_CONSOLE
 
     owner = turn_runner._approval_owner
-    requester = _turn_requester(owner)
+    requester = getattr(turn_runner, "made_ready_for", None) or _turn_requester(owner)
     sent = str((turn_runner._ctx.persist_user_display_metadata or {}).get("submission_id") or "")
     answerers = _answerers()
     if answerers is None:

@@ -185,6 +185,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "running_authorities": "agent_runtime.upstream_doors.gateway_state",
     "scan_bundled_platform_names": "agent_runtime.upstream_doors.gateway_state",
     "session_next_run": "agent_runtime.upstream_doors.gateway_state",
+    "turn_before_its_message": "agent_runtime.upstream_doors.gateway_state",
     "stored_chat_policy": "agent_runtime.upstream_doors.gateway_state",
     "secret_profile_alias_target": "agent_runtime.upstream_doors.cli_home",
     "secret_profile_name": "agent_runtime.upstream_doors.cli_home",

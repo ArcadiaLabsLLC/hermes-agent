@@ -4,6 +4,7 @@ Hook-PR rows (each door goes when upstream publishes its name):
 - ``FH-UP-THE-GATEWAY-PUBLISHES-ITS-PROCESS-AND-DELIVERY-STATE``
 - ``FH-UP-THE-GATEWAY-PUBLISHES-BUNDLED-PLATFORM-NAMES``
 - ``FH-UP-THE-GATEWAY-PASS-BEFORE-A-TURN-TAKES-ITS-ROUTE-FROM-A-HOOK``
+- ``FH-UPSTREAM-PRS-REBASE-V0231`` (``turn_before_its_message``: a turn that ends where its agent is ready)
 - ``FH-UP-A-PROFILES-FALLBACK-MODELS-ARE-READ-THROUGH-A-HOOK`` (with ``fallback_baseline_model``)
 
 ``session_next_run`` reads what a chat's stored policy resolves to, by upstream's own rule, without its owner running.
@@ -11,6 +12,7 @@ Hook-PR rows (each door goes when upstream publishes its name):
 
 from __future__ import annotations
 
+from contextlib import asynccontextmanager
 from types import SimpleNamespace
 from typing import Any
 
@@ -26,6 +28,7 @@ __all__ = [
     "scan_bundled_platform_names",
     "session_next_run",
     "stored_chat_policy",
+    "turn_before_its_message",
 ]
 
 
@@ -125,3 +128,36 @@ def session_next_run(db: Any, session_id: str) -> tuple[str | None, str | None, 
     reasoning = resolve_reasoning_config(config, model or "") or {}
     effort = "none" if reasoning.get("enabled") is False else reasoning.get("effort") or None
     return (block.get("provider") if isinstance(block, dict) else None), model, effort
+
+
+@asynccontextmanager
+async def turn_before_its_message(authority: Any, session_id: str) -> Any:
+    """The gateway's ``TurnRunner`` for a turn of the local chat *session_id* that no message began, in the scopes and
+    with the session names an admitted one has (``gateway.session_ingress`` to ``GatewayRunner._run_agent_inner``); the
+    caller says where it ends. None for a chat that is not live here, runs, or is no local one."""
+    import asyncio
+
+    from gateway.config import Platform
+    from gateway.session import build_session_context
+    from gateway.session_ingress import _execution_scope
+    from run_agent import AIAgent
+
+    runner, live = authority.runner, authority.sessions.get(session_id)
+    source = getattr(live, "source", None)
+    if source is None or source.platform != Platform.LOCAL or live.event_stream.execution:
+        yield None
+        return
+    entry = await asyncio.to_thread(runner.session_store.lookup_by_session_key, live.route)
+    if entry is None:
+        yield None
+        return
+    with await _execution_scope(authority, None), runner._profile_scope_for_source(source):
+        names = runner._set_session_env(build_session_context(source, runner.config, entry))
+        try:
+            display = await asyncio.to_thread(runner._run_agent_display_settings, source)
+            _context, turn_runner, _adapter = runner._run_agent_build_turn_context(
+                display, AIAgent, message="", source=source, session_key=entry.session_key, run_generation=None,
+                context_prompt="", history=[], session_id=entry.session_id)
+            yield turn_runner
+        finally:
+            runner._clear_session_env(names)

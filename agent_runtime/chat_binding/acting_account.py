@@ -34,6 +34,7 @@ _PLUGIN = "plugin.eternia-harness."
 ACTS = _PLUGIN + "chat_owner.acting"
 _READABLE = _PLUGIN + "chat_owner.readable"
 _ADOPT = _PLUGIN + "chat_owner.adopt"
+_ANSWERS = _PLUGIN + "app_functions.declare"
 _ACCOUNT, _MADE = "_eternia_account", "_eternia_made"
 #: The verb under way when its connection named an account, null for nobody signed in too; else None.
 _FOR_ETERNIA: contextvars.ContextVar[Any] = contextvars.ContextVar("for_eternia", default=None)
@@ -64,7 +65,7 @@ _ONE_CHAT = {
     _PLUGIN + "turn_facts": "submission_ids", _PLUGIN + "suggestion.request": "",
     _PLUGIN + "question.skip": "submission_id",
     _PLUGIN + "submission.lend": "course_credential model_text skills submission_id",
-    _PLUGIN + "app_functions.declare": "", _PLUGIN + "app_functions.answer": "frame token",
+    _ANSWERS: "", _PLUGIN + "app_functions.answer": "frame token",
     _PLUGIN + "chat_owner.stamp": "client_scope persona_instance_id",
     _PLUGIN + "chat_owner.move": "client_scope persona_instance_id",
     _PLUGIN + "chat_owner.waited": "client_scope", _PLUGIN + "chat_owner.waited_shown": "client_scope ids",
@@ -244,9 +245,27 @@ async def _keep_its_own(connection: Any, dispatch: Any, account: str, params: di
     listed["sessions"] = [row for row in listed["sessions"] if row["session_id"] in kept]
 
 
+async def _ready_its_agent(connection: Any, _dispatch: Any, _account: str, params: Any, _declared: Any) -> None:
+    """Eternia opened the chat and answers its app functions, which are among its agent's tools: the last thing it does
+    before a message, so a new chat's agent is built now."""
+    from agent_runtime.chat_turn import principal_caller
+    from agent_runtime.turn_run import make_agent_ready
+    from agent_runtime.vocabulary import CALLER_UNKNOWN
+
+    sender = principal_caller(connection.actor.subject)
+    serving = connection.serving_connection(params)
+    # MUTATION: build for anybody and test_a_new_chats_agent_is_ready_before_its_message's operator gets one.
+    if sender.kind == CALLER_UNKNOWN or serving is None:
+        return
+    ready = asyncio.create_task(make_agent_ready(serving.authority, params["session_id"], sender),
+                                context=contextvars.Context())
+    _LOOKS.add(ready)
+    ready.add_done_callback(_LOOKS.discard)
+
+
 #: What a verb's answer settles here before it is given.
 # MUTATION: leave ``session.list`` out and test_a_connection_that_names_its_account is told the other account's chat.
-_SETTLES = {"session.create": _made, "session.list": _keep_its_own}
+_SETTLES = {"session.create": _made, "session.list": _keep_its_own, _ANSWERS: _ready_its_agent}
 
 
 def _spawning() -> dict[str, Any]:
