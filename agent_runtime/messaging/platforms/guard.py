@@ -37,7 +37,8 @@ from typing import Any
 
 from agent_runtime.chat_turn import redact_persona_chat_text
 from agent_runtime.install_roots import shipped
-from agent_runtime.messaging.platforms import bots, telegram_gate
+from agent_runtime.messaging.platforms import bots, discord_gate, slack_gate, telegram_gate
+from agent_runtime.messaging.platforms.apps import APPS
 from agent_runtime.messaging.platforms.chats import bot_chat_stamp, with_a_guest
 from agent_runtime.messaging.platforms.models import Platform
 from agent_runtime.turn_run import guests_reply
@@ -49,9 +50,13 @@ __all__ = ["GATES", "bots_here", "put_the_guard_on"]
 logger = logging.getLogger(__name__)
 
 #: app -> what puts a gate at its adapter's own intake: ``gate(adapter, may, refused)``. It raises when it cannot.
-GATES: dict[Platform, Callable[..., None]] = {Platform.TELEGRAM: telegram_gate.gate}
+GATES: dict[Platform, Callable[..., None]] = {
+    Platform.TELEGRAM: telegram_gate.gate, Platform.DISCORD: discord_gate.gate, Platform.SLACK: slack_gate.gate}
+#: app -> what the settings of its adapter are made of a profile's own.
+_SETTLED: dict[Platform, Callable[[dict[str, Any]], dict[str, Any]]] = {
+    Platform.TELEGRAM: telegram_gate.settled, Platform.DISCORD: discord_gate.settled, Platform.SLACK: slack_gate.settled}
 #: The package each app needs.
-_NEEDS = {Platform.TELEGRAM: "telegram"}
+_NEEDS = {platform: app.package for platform, app in APPS.items()}
 COMMANDS = frozenset({"new", "stop"})
 HELP = "Write what you want to say. /new starts a new chat, /stop ends the running reply."
 OWNERS_HELP = f"{HELP} /model says which model answers."
@@ -163,7 +168,7 @@ def _only_ours_connect(gateway: Any, wanted: Callable[[Any, Any], bool]) -> tupl
         profile = Path(get_hermes_home()).name
         if not wanted(get_hermes_home(), platform):
             return None
-        _settle(config)
+        _settle(config, _ours(platform))
         token = _making.set(True)
         try:
             adapter = create(self, platform, config)
@@ -288,9 +293,9 @@ def _ours(platform: Any) -> Platform | None:
     return found if found in GATES else None
 
 
-def _settle(config: Any) -> None:
+def _settle(config: Any, platform: Platform) -> None:
     """What a profile's own settings may not change for a bot; upstream's second lock behind the guard."""
-    config.extra = telegram_gate.settled({
+    config.extra = _SETTLED[platform]({
         **(config.extra or {}), "allow_admin_from": ["-"], "group_allow_admin_from": ["-"],
         "user_allowed_commands": sorted(COMMANDS), "group_user_allowed_commands": [], "allow_from": [],
         "group_allow_from": [], "dm_policy": "allowlist", "group_policy": "disabled",
@@ -422,6 +427,8 @@ def _why_not(adapter: Any) -> str:
         return "connecting"
     if code.endswith("_auth_error"):
         return "token_rejected"
+    if code in ("discord_intents_required", "slack_settings_error"):
+        return "app_settings"
     if code == "token_in_use_elsewhere" or is_token_contention(code) or is_foreign_startup_conflict(adapter):
         return "token_in_use"
     return "unreachable"
@@ -429,8 +436,10 @@ def _why_not(adapter: Any) -> str:
 
 def bots_here() -> dict[str, Any]:
     """For the owner's ``identify`` answer: ``{"problem"}`` when the guard is not on, each bot that is connected, why each
-    other one that was tried is not, whether Eternia counts as open, and the apps this Hermes cannot run because it came
-    without their package."""
+    other one that was tried is not, whether Eternia counts as open, and the apps whose package is not here: those this
+    Hermes cannot run (``left_out``), and those whose package upstream fetches when a bot first needs it (``fetches``)."""
+    from pm.install import lazy_installs_allowed
+
     gateway = _gateway[0]() if _gateway[0] is not None else None
     connected: list[str] = []
     why: dict[str, str] = {}
@@ -441,5 +450,7 @@ def bots_here() -> dict[str, Any]:
     is_open = None
     with contextlib.suppress(Exception):
         is_open = _eternia_open[0]() if _eternia_open[0] is not None else None
+    absent = sorted(app.value for app, package in _NEEDS.items() if not shipped(package))
+    may_fetch = bool(absent) and lazy_installs_allowed()
     return {"problem": _problem[0], "connected": sorted(connected), "why": why, "eternia_open": is_open,
-            "left_out": sorted(app.value for app, package in _NEEDS.items() if not shipped(package))}
+            "left_out": [] if may_fetch else absent, "fetches": absent if may_fetch else []}

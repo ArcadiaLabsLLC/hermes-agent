@@ -1124,24 +1124,30 @@ changes it, and a paused one stays paused. `enabled` says otherwise: true turns 
 
 ## Messaging methods
 
-`runtime.messaging.*` (`rpc_methods/messaging.py`) gives an agent its own bot on a chat app; today that is Telegram. A
+`runtime.messaging.*` (`rpc_methods/messaging.py`) gives an agent its own bot on a chat app: Telegram, Discord or Slack. A
 call names the agent (`persona_instance_id`, any copy of it), the app (`platform`) and the account (`client_scope`). A bot
 is its account's own: another account's call answers `unknown_instance`.
 
-- `bot.list` answers `{platforms, on, keep_answering, bots, not_set_up, earlier_setup}`. Each bot has `people`, `refused` (the last 20
+- `bot.list` answers `{platforms, apps, on, keep_answering, bots, not_set_up, earlier_setup}`. Each bot has `people`, `refused` (the last 20
   who wrote and were not let in, by id and name), `token: present | absent` and `state`. The token is never shown.
   `earlier_setup` is the path of the retired bridge's token file while it is there, else null; Hermes neither reads nor
   deletes it. Only this computer's own console is told; a device always reads null.
+- `platforms` are the apps this Hermes can run a bot on: it came with the app's package, or may fetch it when a bot first
+  needs it. `apps` is `[{platform, label, keys: [{key, label, about, url}]}]`: what each gives for a bot, in upstream's own
+  words from the app's `plugin.yaml`. Slack has two keys, the others one. A bot's `keys_held` names those that are saved;
+  its `token` is `present` with all of them.
 - `not_set_up` is `[{persona_instance_id, platform}]`: the agents made for a bot that have none on this computer. The mark
   is the agent's `spawned_by` (`bot.telegram`), which goes with its realm; the bot, its token and its people never do.
-  `bot.add` with that very agent sets one up for it, with no copy beside it.
+  `bot.add` with that very agent sets one up for it, with no copy beside it. `runtime.agent.directory` says `for_bot: true` of a
+  marked agent: Eternia offers it for no new chat, and Hermes reuses it for none.
 - `state` is `running` or says why not: `off`, `token_absent`, `refused_in_settings` (a person wrote
   `gateway.platform_adapters: false` into the agent's own `config.yaml`), `not_serving` (no chat owner runs), `guard_missing`,
-  `app_left_out` (this Hermes came without the app's package; nothing is downloaded for it), `not_connected`.
+  `app_left_out` (this Hermes came without the app's package and may not fetch it), `not_connected`.
 - `why` stands beside `not_connected` alone: `eternia_closed` (`keep_answering` is off and the chat owner takes Eternia for
   closed, so it does not try), or how its latest attempt stands: `connecting`, `token_rejected` (never
-  tried again until the token is saved anew), `token_in_use` (something else polls with the token) or `unreachable` (tried
-  again).
+  tried again until the token is saved anew), `token_in_use` (something else polls with the token), `app_settings`
+  (the app itself has something off that a bot needs: Discord's Message Content Intent, or a permission of a Slack app),
+  `fetching` (the app's package is on its way) or `unreachable` (tried again).
 - `switch {on, keep_answering}` is one switch for all bots of the account. While it is on they answer as long as Eternia
   is open; with `keep_answering` also after Eternia is closed.
 - `bot.add` makes the agent's bot and, beside the named copy, a copy of the agent for the bot alone, from the agent's
@@ -1152,7 +1158,7 @@ is its account's own: another account's call answers `unknown_instance`.
   and its model; its token and people stay on this computer. Refused `unknown_workspace`, and `agent_busy` while it answers.
 - `person.allow {user_id, name, owner}` and `person.revoke` say who may write to it, by the app's own id, in a direct
   message only. It counts from the next message on. That list is changed only here, never from the app.
-- `token.set {token}` and `token.clear` write the agent profile's own `.env`. They and `bot.remove` work on this computer
+- `token.set {token, key}` (`key` may be left out where the app has one) and `token.clear`, which clears all of the bot's keys, write the agent profile's own `.env`. They and `bot.remove` work on this computer
   only.
 
 A person marked `owner` has in the chat what they have in Eternia. Anybody else only talks with the agent: text both

@@ -101,19 +101,21 @@ def idle_instances(
     """The agent's idle instances seated in ``workspace_id``, the most recently used first.
 
     The ONE reuse rule: newest ``last_used_at`` first, an instance never used last, the store's
-    order breaking ties; a busy instance is never returned. The caller holds the agent's staffing fence
-    (``store.agent_staffing_lock``) from this read through the write.
+    order breaking ties; a busy instance is never returned, nor one a bot answers as.
+    The caller holds the agent's staffing fence (``store.agent_staffing_lock``) from this read through the write.
     """
 
     from agent_runtime.install_roots import roots
     from agent_runtime.install_roots import read_install_identity
     from agent_runtime.store import last_turn_started_by_instance
+    from agent_runtime.vocabulary import is_a_bots
 
     store = PersonaInstanceStore()
     candidates = [
         instance
         for instance in store.list_all()
         if instance.persona_id == persona_id and instance.workspace_id == workspace_id
+        and not is_a_bots(instance)
     ]
     if not candidates:
         return []

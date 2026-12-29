@@ -28,8 +28,8 @@ from scripts.bundles.targets import marker_env
 DESKTOP, PHONE = "bundled-desktop", "bundled-phone"
 DESKTOP_TARGETS = ("win32-x64", "darwin-arm64", "linux-x64")
 #: What no phone ships, however it is reached (the owner's ruling: agents' bots are for desktop installs only).
-NEVER_ON_A_PHONE = ("telegram", "plugins.platforms.telegram", "agent_runtime.messaging.platforms",
-                    "agent_runtime.rpc_methods.messaging")
+NEVER_ON_A_PHONE = ("telegram", "discord", "slack_bolt", "plugins.platforms.telegram", "plugins.platforms.discord",
+                    "plugins.platforms.slack", "agent_runtime.messaging.platforms", "agent_runtime.rpc_methods.messaging")
 PROFILES = "agent_runtime/install_roots/bundle_profiles"
 
 

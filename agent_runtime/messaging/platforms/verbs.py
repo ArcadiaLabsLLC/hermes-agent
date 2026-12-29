@@ -14,16 +14,13 @@ from pathlib import Path
 from typing import Any
 
 from agent_runtime.messaging.platforms import bots
-from agent_runtime.messaging.platforms.chats import LABELS
+from agent_runtime.messaging.platforms.apps import APPS, app_facts, offered
 from agent_runtime.messaging.platforms.models import MessagingRefused, Platform, Reason, platform_of
 from agent_runtime.observability import emit
 from agent_runtime.vocabulary import BOT_MAKER_PREFIX, TIER_CONSOLE
 
 __layer__ = "lanes"
 __all__ = ["MESSAGING_VERBS", "run_messaging_verb"]
-
-#: app -> the key of its token as upstream reads it, and the shape a token has.
-_TOKENS = {Platform.TELEGRAM: ("TELEGRAM_BOT_TOKEN", re.compile(r"\d{3,20}:[A-Za-z0-9_-]{20,100}"))}
 
 
 def _text(params: Mapping[str, Any], key: str, *, most: int = 200) -> str:
@@ -46,19 +43,21 @@ def _agent(params: Mapping[str, Any]) -> tuple[str, Path]:
     return found[0], home
 
 
-def _token_held(home: Path, platform: Platform) -> bool:
+def _keys_held(home: Path, platform: Platform) -> list[str]:
     """Asked of Hermes' own reader, which knows where this computer keeps the keys: the file or the system's secure store.
     Not of the environment: a token that lies there is nobody's bot."""
     from hermes_cli.config import load_env
 
     # MUTATION: read the file itself and test_a_token_is_kept_where_hermes_keeps_its_keys says "absent" of a kept one.
-    return bool(bots.in_profile(home, load_env).get(_TOKENS[platform][0]))
+    held = bots.in_profile(home, load_env)
+    return [key for key in APPS[platform].keys if held.get(key)]
 
 
 def _wire(bot: Mapping[str, Any], home: Path) -> dict[str, Any]:
     platform = Platform(bot["platform"])
+    held = _keys_held(home, platform)
     return {"persona_instance_id": bot["persona_instance_id"], "platform": platform.value,
-            "token": "present" if _token_held(home, platform) else "absent",
+            "token": "present" if len(held) == len(APPS[platform].keys) else "absent", "keys_held": held,
             "people": [{"user_id": who, "name": person.get("name", ""), "owner": person.get("owner") is True}
                        for who, person in bot["people"].items()],
             "refused": [{"user_id": who, "name": row.get("name", ""), "at": row["at"]}
@@ -98,10 +97,13 @@ def _list_bots(params: Mapping[str, Any]) -> dict[str, Any]:
         if state == "not_connected":
             kept_off = not switches["keep_answering"] and said.get("eternia_open") is False
             why = "eternia_closed" if kept_off else said.get("why", {}).get(f"{bot['profile']}.{bot['platform']}")
+            if why is None and bot["platform"] in said.get("fetches", ()):
+                why = "fetching"
         rows.append({**row, "state": state, **({"why": why} if why else {})})
     # An earlier set-up is not taken over, and its file still holds a token: the page says where, so it can be deleted.
     earlier = get_hermes_head_home() / "messaging" / "credentials.json"
-    return {"platforms": [each.value for each in Platform], **switches, "bots": rows, "not_set_up": _not_set_up(),
+    apps = [app_facts(each) for each in Platform if offered(each)]
+    return {"platforms": [app["platform"] for app in apps], "apps": apps, **switches, "bots": rows, "not_set_up": _not_set_up(),
             "earlier_setup": str(earlier) if earlier.is_file() else None}
 
 
@@ -164,7 +166,7 @@ def _own_copy(named: str, platform: Platform, account: str | None, made_for_it: 
     store = PersonaInstanceStore()
     copy = store.get(named)
     agent, workspace = copy.persona_id, copy.workspace_id or DEFAULT_WORKSPACE_ID
-    its_name = f"{_name_of(agent)} · {LABELS[platform]}"
+    its_name = f"{_name_of(agent)} · {APPS[platform].label}"
     # MUTATION: leave it out and test_an_agent_made_for_its_bot_gets_no_second_copy finds two.
     made_for = BOT_MAKER_PREFIX + platform.value
     if made_for_it and copy.display_name != its_name:
@@ -263,12 +265,17 @@ def _token_set(params: Mapping[str, Any]) -> dict[str, Any]:
     platform = platform_of(params.get("platform"))
     _instance, home = _agent(params)
     _refuse_anothers(home, platform, params)
-    key, shape = _TOKENS[platform]
+    keys = APPS[platform].keys
+    # An app with one key needs no name for it.
+    key = params.get("key", next(iter(keys)))
+    if key not in keys:
+        raise MessagingRefused(Reason.INVALID, "key")
     token = params.get("token")
-    if not isinstance(token, str) or not shape.fullmatch(token := token.strip()):
+    if not isinstance(token, str) or not keys[key].fullmatch(token := token.strip()):
         raise MessagingRefused(Reason.TOKEN_INVALID, "token")
     bots.in_profile(home, lambda: save_env_value(key, token))
-    return {"token": "present"}
+    held = _keys_held(home, platform)
+    return {"token": "present" if len(held) == len(keys) else "absent", "keys_held": held}
 
 
 def _token_clear(params: Mapping[str, Any]) -> dict[str, Any]:
@@ -277,7 +284,7 @@ def _token_clear(params: Mapping[str, Any]) -> dict[str, Any]:
     platform = platform_of(params.get("platform"))
     _instance, home = _agent(params)
     _refuse_anothers(home, platform, params)
-    bots.in_profile(home, lambda: remove_env_value(_TOKENS[platform][0]))
+    bots.in_profile(home, lambda: [remove_env_value(key) for key in APPS[platform].keys])
     return {"token": "absent"}
 
 

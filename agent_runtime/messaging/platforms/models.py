@@ -14,6 +14,8 @@ class Platform(StrEnum):
     """The apps whose adapter has a gate of ours in front (``guard.GATES``); no other is ever connected."""
 
     TELEGRAM = "telegram"
+    DISCORD = "discord"
+    SLACK = "slack"
 
 
 class Reason(StrEnum):

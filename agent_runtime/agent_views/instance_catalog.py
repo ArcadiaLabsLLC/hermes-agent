@@ -4,6 +4,7 @@ Two per-instance use facts ride each entry, each derived from its one owner, nev
 ``last_used_at`` (the newest chat turn's start, from the turn journal; ``None`` when it has none)
 and ``in_running_group_chat`` (a seat in a room that has not ended, from the discussion run store;
 ``None`` when this process holds no discussion service and cannot say).
+``for_bot`` says a chat app's bot answers as the instance, so no list offers it for a new chat.
 Each row also carries the instance's mission, ``state``, ``goal_id`` and ``current_chat_goal``, from the
 one builder the frame's summary row spreads (``persona_instance_mission_fields``), so Eternia reads every
 agent's mission account-wide by this one call.
@@ -13,7 +14,7 @@ from __future__ import annotations
 from collections.abc import Callable
 
 from agent_runtime.install_roots import roots
-from agent_runtime.vocabulary import Refusal
+from agent_runtime.vocabulary import Refusal, is_a_bots
 from agent_runtime.agent_views.summary import persona_instance_mission_fields
 from agent_runtime.agents import (
     PersonaInstanceStore, directory_fields, ensure_persisted_personas, is_runtime_persona, reconcile_profile_personas,
@@ -83,6 +84,7 @@ def _project(instance, persona, install_id: str) -> dict:
         # Retired with the canonical predicate (RT-HERMES-STOPS-MAKING-A-HIDDEN-COPY-OF-EVERY-AGENT): no
         # instance is an agent's hidden copy. Kept False for the codec that requires the key.
         "canonical": False,
+        "for_bot": is_a_bots(instance),
         "profile": (binding.hermes_profile or active_profile_name()) if binding else None,
         "profile_home": str(binding.profile_home) if binding and binding.profile_home else None,
         "available": ready,
