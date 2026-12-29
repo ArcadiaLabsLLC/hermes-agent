@@ -521,6 +521,24 @@ have. After a change the chat's readers get `runtime.lists.changed {kind: chats,
 `service_tier`. A write names the provider and model it was decided for and is refused `model_changed` when
 they moved; other refusals are `setting_managed` and `setting_unavailable`.
 
+`runtime.operator.conversation.level` answers how much the chat's agent may do, as one choice over its permission mode
+and its approval mode (`chat_verbs/chat_level.py`):
+
+| `level` | The agent |
+| --- | --- |
+| `look` | reads everything and changes nothing |
+| `every` | has all tools and asks before each flagged step |
+| `unsure` | has all tools and asks when Hermes is unsure |
+| `never` | has all tools and does not ask; the hard floor and the deny rules stay |
+| `custom` | has a pair that is none of these; it is read, never set |
+
+Beside it: `default_level` (the agent's own), `is_default`, `levels` (those that can be set here), `writable`,
+`locked_by` (`managed` when the install manages its settings) and `lifted_replies` (how many replies may still go past
+the level). `.level.set` takes `level`, where null goes back to the agent's default, or `allow_next_reply: true`, which
+leaves the level and lets one reply use all tools. Both settings are saved or neither. It answers the level as it then
+is, and the chat's readers get `permission_changed`. Refusals: `invalid_level`, `setting_managed`,
+`setting_unavailable`, and `conversation_busy` for a level other than `look` while the chat replies.
+
 ### Operator thinking capability facts
 
 Each offered model carries `reasoning_capabilities {provider, model, state, levels, default_effort,

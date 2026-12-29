@@ -14,7 +14,7 @@ from agent_runtime.install_roots import read_install_identity
 from agent_runtime.running_work import collect_pending_approvals
 from agent_runtime.agents import effective_workspace_id
 from agent_runtime.chat_verbs.operator_session_inspection import inspect_operator_settings, inspection_persona
-from agent_runtime.chat_verbs.operator_session_models import _require_idle
+from agent_runtime.chat_verbs.operator_session_models import require_idle
 from agent_runtime.chats import PersonaChatBusyError, persona_chat_root_lease
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.agent_readiness import persona_profile_context
@@ -59,7 +59,7 @@ def set_operator_control(params: dict) -> dict:
         pass
     try:
         with persona_chat_root_lease(params["session_id"], observer_kind="session_settings"):
-            _require_idle(params["session_id"])
+            require_idle(params["session_id"])
             facts = operator_control_facts(params)
             controls = facts["controls"]
             if (params.get("expected_provider"), params.get("expected_model")) != (controls["provider"], controls["model"]):

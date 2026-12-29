@@ -1058,6 +1058,7 @@ sorts:
   - paths:
       - agent_runtime/chat_binding/chat_heads.py
       - agent_runtime/chats/sessions/chat_session_writer.py
+      - agent_runtime/chat_verbs/chat_level.py
       - agent_runtime/chat_verbs/operator_session_controls.py
       - agent_runtime/chat_verbs/operator_session_inspection.py
       - agent_runtime/chat_settings/session_control_store.py

@@ -51,6 +51,8 @@ class AllToolsBut(frozenset):
     def __or__(self, more: Any) -> "AllToolsBut":
         return AllToolsBut(name for name in self.allowed if name not in more)
 
+    __ror__ = __or__
+
 
 def as_block(names: Iterable[Any] | None) -> frozenset[str]:
     """``names`` as the set a run's block is asked by; an :class:`AllToolsBut` stays one."""
