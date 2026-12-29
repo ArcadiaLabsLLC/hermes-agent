@@ -796,7 +796,8 @@ def _slot_worktrees(ctx, workspace_id, request):
 def _policy_agent(turn, blocked, seen, guest=False, **kwargs):
     """The gateway's own agent arguments under the operator lane's construction policy."""
     from agent.auxiliary_unavailable import ProviderNotConfiguredError
-    from agent_runtime.chat_tools import AllToolsBut
+    from agent_runtime.chat_tools import (
+        OWN_TOOLS_REFUSED, AllToolsBut, brings_tools_of_its_own, hold_programs_with_own_tools)
     from agent_runtime.providers import unsent_reason
     from agent_runtime.turn_run.guest_turn import hold_to_a_guest
     from agent_runtime.turn_run.operator_agent_build import build_agent
@@ -824,6 +825,11 @@ def _policy_agent(turn, blocked, seen, guest=False, **kwargs):
             _refuse(seen, *unsent)
         raise
     refuse_an_unshipped_transport(agent)
+    # MUTATION: leave it out and test_a_read_only_chat_is_not_answered_by_a_program_with_its_own_tools says less.
+    if isinstance(blocked, AllToolsBut):
+        if brings_tools_of_its_own(agent):
+            _refuse(seen, "model_has_own_tools", OWN_TOOLS_REFUSED)
+        hold_programs_with_own_tools()  # a fallback model's, a side task's
     if guest:
         hold_to_a_guest(agent, request, ProfileRunnerError)
     agent._eternia_blocked = frozenset(blocked)

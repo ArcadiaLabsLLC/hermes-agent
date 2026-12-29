@@ -6,7 +6,7 @@ from agent_runtime.vocabulary import Refusal
 from agent_runtime.chat_history import OperatorConversationRefused
 from agent_runtime.chat_history import operator_session_read
 from agent_runtime.chat_verbs import (
-    inspect_operator_permissions, inspect_operator_skills,
+    chat_level_facts, inspect_operator_permissions, inspect_operator_skills, set_chat_level,
 )
 from agent_runtime.chat_verbs import operator_model_facts
 from agent_runtime.chat_verbs import (
@@ -107,6 +107,16 @@ def controls(rid, params: dict, context: RpcContext | None = None):
 @method("runtime.operator.conversation.control.set", tier=TIER_CONSOLE)
 def set_control(rid, params: dict, context: RpcContext | None = None):
     return _inspect_off_reader(rid, params, context, "runtime.operator.conversation.control.set", set_operator_control)
+
+
+@method("runtime.operator.conversation.level", tier=TIER_CONSOLE)
+def level(rid, params: dict, context: RpcContext | None = None):
+    return _inspect_off_reader(rid, params, context, "runtime.operator.conversation.level", chat_level_facts)
+
+
+@method("runtime.operator.conversation.level.set", tier=TIER_CONSOLE)
+def set_level(rid, params: dict, context: RpcContext | None = None):
+    return _inspect_off_reader(rid, params, context, "runtime.operator.conversation.level.set", set_chat_level)
 
 
 @method("runtime.operator.conversation.approvals", tier=TIER_CONSOLE)

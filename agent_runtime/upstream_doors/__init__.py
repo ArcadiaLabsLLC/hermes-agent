@@ -185,6 +185,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "replace_the_banner": "agent_runtime.upstream_doors.gateway_state",
     "ask_which_tools_answer": "agent_runtime.upstream_doors.gateway_state",
     "running_authorities": "agent_runtime.upstream_doors.gateway_state",
+    "session_of_route": "agent_runtime.upstream_doors.gateway_state",
     "scan_bundled_platform_names": "agent_runtime.upstream_doors.gateway_state",
     "session_next_run": "agent_runtime.upstream_doors.gateway_state",
     "turn_before_its_message": "agent_runtime.upstream_doors.gateway_state",

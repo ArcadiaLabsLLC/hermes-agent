@@ -157,15 +157,20 @@ def _agent_refused(p, context):
 @method("runtime.persona.instance.detail", tier=TIER_READ)
 def instance_detail(rid, params, context=None):
     def read(p):
-        from agent_runtime.agent_views import persona_instance_detail_for_id
+        from agent_runtime.agent_views import ChatUnavailable, persona_instance_detail_for_id
         from agent_runtime.prompt_observability import _SkillObservabilityResolver
 
         _console_text(p, "instance_id", required=True)
+        _console_text(p, "session_id")
         if (refused := _agent_refused(p, context)) is not None:
             return refused
-        result = persona_instance_detail_for_id(
-            p["instance_id"], client_scope=p.get("client_scope"), authority=getattr(context, "authority", None),
-            skill_resolver=_SkillObservabilityResolver(root_registries=None))
+        try:
+            result = persona_instance_detail_for_id(
+                p["instance_id"], session_id=p.get("session_id"), reader=artifact_reader(p, context),
+                client_scope=p.get("client_scope"), authority=getattr(context, "authority", None),
+                skill_resolver=_SkillObservabilityResolver(root_registries=None))
+        except ChatUnavailable:
+            return {"ok": False, "reason": "chat_unavailable", "instance_id": p["instance_id"]}
         if result is None:
             return {"found": False, "instance_id": p["instance_id"]}
         return result

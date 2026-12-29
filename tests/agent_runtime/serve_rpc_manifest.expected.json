@@ -254,6 +254,8 @@
     "runtime.operator.conversation.history.pending",
     "runtime.operator.conversation.history.preview",
     "runtime.operator.conversation.history.status",
+    "runtime.operator.conversation.level",
+    "runtime.operator.conversation.level.set",
     "runtime.operator.conversation.list",
     "runtime.operator.conversation.model.select",
     "runtime.operator.conversation.models",
@@ -1018,6 +1020,7 @@
     ],
     "runtime.persona.instance.detail": [
       "instance_id",
+      "session_id",
       "client_scope"
     ],
     "runtime.persona.instance.list": [

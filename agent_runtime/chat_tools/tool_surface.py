@@ -33,7 +33,7 @@ from dataclasses import dataclass, field, replace
 from enum import Enum
 from typing import Any, Iterable, Mapping
 
-from agent_runtime.chat_tools.tool_blocks import as_block, tool_definition_name as _def_name
+from agent_runtime.chat_tools.tool_blocks import AllToolsBut, as_block, tool_definition_name as _def_name
 
 __layer__ = "stores"  # its never-defer read reaches the launcher app functions store (never_defer)
 
@@ -94,9 +94,13 @@ def blocked_reason(
     registry_hygiene_denies: Iterable[str] = (),
     role_denies: Iterable[str] = (),
     persona_denies: Iterable[str] = (),
+    level_denies: Iterable[str] = (),
 ) -> DispositionReason:
-    """The block's reason ladder — ONE spelling, read by the preview and the surface alike."""
+    """The block's reason ladder — ONE spelling, read by the preview and the surface alike. ``level_denies``: what
+    only the chat's permission mode holds back."""
 
+    if name in set(level_denies):
+        return DispositionReason.PERMISSION_MODE
     if name in set(requested_denies):
         return DispositionReason.TURN_RUNTIME_BLOCK
     if name in set(registry_hygiene_denies):
@@ -228,16 +232,25 @@ class ToolSurface:
     def with_block(
         self, blocked_tool_names: Iterable[str] = (), *, admission_stripped_toolsets: Iterable[str] = (),
     ) -> ToolSurface:
-        """This surface with the run's block applied: a blocked name leaves every other state."""
+        """This surface with the run's block applied: a blocked name leaves every other state. A read-only run's
+        (:class:`AllToolsBut`) says of each name whether the chat would have it otherwise: one kept off without it
+        too keeps that reason, and one that cannot run stays among those."""
 
+        from agent_runtime.chat_tools.permission_default import cost_cut_applies
         from agent_runtime.chat_tools.personas import PERSONA_BLOCKED_TOOLS, REGISTRY_HYGIENE_BLOCKED_TOOLS
+        from agent_runtime.vocabulary import PERMISSION_MODE_READ_ONLY
 
         block = as_block(blocked_tool_names)
+        level: frozenset[str] = frozenset()
+        if isinstance(block, AllToolsBut):
+            off_anyway = REGISTRY_HYGIENE_BLOCKED_TOOLS | (
+                PERSONA_BLOCKED_TOOLS if cost_cut_applies(PERMISSION_MODE_READ_ONLY) else frozenset())
+            level = frozenset(d.name for d in self.dispositions if d.name in block) - off_anyway
         rows = [
             ToolDisposition(d.name, STATE_BLOCKED, blocked_reason(
                 d.name, registry_hygiene_denies=REGISTRY_HYGIENE_BLOCKED_TOOLS,
-                persona_denies=PERSONA_BLOCKED_TOOLS,
-            )) if d.name in block else d
+                persona_denies=PERSONA_BLOCKED_TOOLS, level_denies=level,
+            )) if d.name in block and not (d.name in level and d.state == STATE_UNAVAILABLE) else d
             for d in self.dispositions
         ]
         known = {d.name for d in rows}

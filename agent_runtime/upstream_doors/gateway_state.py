@@ -30,6 +30,7 @@ __all__ = [
     "running_authorities",
     "scan_bundled_platform_names",
     "session_next_run",
+    "session_of_route",
     "stored_chat_policy",
     "turn_before_its_message",
 ]
@@ -97,6 +98,12 @@ def is_messaging_app(source: object) -> bool:
         return Platform(source) not in {Platform.LOCAL, Platform.API_SERVER}
     except ValueError:
         return False
+
+
+def session_of_route(route: str) -> str | None:
+    """The session the running gateway serves on *route*, None for a name that is no route of one."""
+    return next((session_id for authority in running_authorities() for session_id, live in list(authority.sessions.items())
+                 if live.route == route), None)
 
 
 def scan_bundled_platform_names() -> set[str]:

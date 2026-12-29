@@ -24,7 +24,7 @@ from __future__ import annotations
 
 import json
 import logging
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime, UTC
 from typing import Any
 
@@ -77,6 +77,27 @@ class ChatToolPermission:
     expires_at: str = ""
     turns_remaining: int | None = None
     expired: bool = False
+    #: What the chat goes back to once this mode, counted in turns or ending at a time, is over.
+    standing_mode: str = PERMISSION_MODE_PROFILE_DEFAULT
+
+
+def _readable_mode(value: Any, chat: str) -> str:
+    """A stored mode. A token the runtime cannot read is corruption, not consent: it reads as the explicit BOUNDED
+    restriction, never as the no-opinion sentinel, which would let a damaged record silently widen a chat."""
+    mode = normalize_permission_mode(value) or PERMISSION_MODE_PROFILE_DEFAULT
+    if mode not in SUPPORTED_PERMISSION_MODES:
+        logger.warning("Unrecognized stored permission mode %r for %s; restricting to '%s'", value, chat,
+                       PERMISSION_MODE_BOUNDED)
+        return PERMISSION_MODE_BOUNDED
+    return mode
+
+
+def _standing_mode(item: Any, chat: str) -> str:
+    """The mode a stored record leaves the chat on for good: its own, or behind one that ends the one before it."""
+    if not isinstance(item, dict):
+        return PERMISSION_MODE_PROFILE_DEFAULT
+    ends = item.get("turns_remaining") is not None or item.get("expires_at")
+    return _readable_mode(item.get("standing_mode") if ends else item.get("mode"), chat)
 
 
 class ChatToolPermissionStore:
@@ -96,20 +117,8 @@ class ChatToolPermissionStore:
         item = raw.get(_key(persona_id, session_id))
         if not isinstance(item, dict):
             return None
-        mode = normalize_permission_mode(item.get("mode")) or PERMISSION_MODE_PROFILE_DEFAULT
-        if mode not in SUPPORTED_PERMISSION_MODES:
-            # A stored token the runtime cannot read is corruption, not consent.
-            # It clamps to the explicit BOUNDED restriction rather than to the
-            # no-opinion sentinel: falling through to the (wide) runtime default
-            # would let a damaged record silently widen a session.
-            logger.warning(
-                "Unrecognized stored permission mode %r for %s::%s; restricting to '%s'",
-                item.get("mode"),
-                persona_id,
-                session_id,
-                PERMISSION_MODE_BOUNDED,
-            )
-            mode = PERMISSION_MODE_BOUNDED
+        chat = _key(persona_id, session_id)
+        mode = _readable_mode(item.get("mode"), chat)
         record = ChatToolPermission(
             persona_id=str(item.get("persona_id") or persona_id),
             session_id=str(item.get("session_id") or session_id),
@@ -119,12 +128,14 @@ class ChatToolPermissionStore:
             updated_at=str(item.get("updated_at") or ""),
             expires_at=str(item.get("expires_at") or ""),
             turns_remaining=_optional_int(item.get("turns_remaining")),
+            standing_mode=_standing_mode(item, chat),
         )
         if _permission_expired(record):
             return ChatToolPermission(
                 persona_id=record.persona_id,
                 session_id=record.session_id,
-                mode=PERMISSION_MODE_PROFILE_DEFAULT,
+                mode=record.standing_mode,
+                standing_mode=record.standing_mode,
                 reason=record.reason,
                 source=f"{record.source}:expired",
                 updated_at=record.updated_at,
@@ -133,6 +144,13 @@ class ChatToolPermissionStore:
                 expired=True,
             )
         return record
+
+    def standing(self, *, persona_id: str, session_id: str | None) -> ChatToolPermission | None:
+        """The chat's record without a mode that ends: what it has before and after one; None for no record."""
+        record = self.get(persona_id=persona_id, session_id=session_id)
+        if record is None or record.mode == record.standing_mode:
+            return record
+        return replace(record, mode=record.standing_mode, expires_at="", turns_remaining=None)
 
     def set(
         self,
@@ -174,7 +192,12 @@ class ChatToolPermissionStore:
             payload["turns_remaining"] = record.turns_remaining
         with self._writing():
             raw = self._read()
-            raw[_key(persona_id, session_id)] = payload
+            key = _key(persona_id, session_id)
+            record.standing_mode = record.mode
+            if record.expires_at or record.turns_remaining is not None:
+                # MUTATION: drop this and test_a_chat_on_look_only_goes_back_to_it_after_one_reply keeps every tool.
+                payload["standing_mode"] = record.standing_mode = _standing_mode(raw.get(key), key)
+            raw[key] = payload
             atomic_json_write(self.path, raw, indent=2, sort_keys=True)
         _tell(session_id)
         return record
@@ -207,17 +230,18 @@ class ChatToolPermissionStore:
             return record
         next_turns = max(0, record.turns_remaining - 1)
         if next_turns == 0:
-            # Expiry writes the no-opinion sentinel, which now resolves to the
-            # configured runtime default rather than pinning the session to the
-            # bounded tier. The SOURCE distinguishes which direction lapsed so
-            # an operator reading the store can still tell them apart.
-            item["mode"] = PERMISSION_MODE_PROFILE_DEFAULT
+            # Expiry writes the mode the chat had before, or the no-opinion sentinel, which resolves to the configured
+            # runtime default. The SOURCE distinguishes which direction lapsed, for an operator reading the store.
+            item["mode"] = record.standing_mode
             item["source"] = (
                 "operator:restriction_expired"
                 if permission_mode_is_restriction(record.mode)
                 else "operator:elevation_expired"
             )
             item["turns_remaining"] = 0
+            if record.standing_mode != PERMISSION_MODE_PROFILE_DEFAULT:  # the choice before it stands again, for good
+                for ended in ("turns_remaining", "expires_at", "standing_mode"):
+                    item.pop(ended, None)
         else:
             item["turns_remaining"] = next_turns
         item["updated_at"] = datetime.now(UTC).isoformat().replace("+00:00", "Z")

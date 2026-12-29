@@ -9,6 +9,7 @@ Modules:
   lists and answers its pending approvals.
 - ``operator_session_inspection``: reads what a console session runs with: its settings, permissions, skills and
   memory.
+- ``chat_level``: how much a chat's agent may do, as one choice: read, set whole, lifted for one reply.
 - ``delegation_settings``: reads and sets the delegation defaults of a conversation's agent.
 - ``return_summary``: posts a child agent's distilled summary back into the chat it was spawned from.
 - ``operator_session_models``: lists the models a console session may use and selects one for an instance, a chat
@@ -33,6 +34,8 @@ _LAZY_EXPORTS: dict[str, str] = {
     "return_summary_to_parent_session": "agent_runtime.chat_verbs.return_summary",
     "operator_approval_facts": "agent_runtime.chat_verbs.operator_session_controls",
     "operator_control_facts": "agent_runtime.chat_verbs.operator_session_controls",
+    "chat_level_facts": "agent_runtime.chat_verbs.chat_level",
+    "set_chat_level": "agent_runtime.chat_verbs.chat_level",
     "authority_model_facts": "agent_runtime.chat_verbs.operator_session_models",
     "learn_eternias_model_picks": "agent_runtime.chat_verbs.session_picks",
     "offered_model": "agent_runtime.chat_verbs.operator_session_models",

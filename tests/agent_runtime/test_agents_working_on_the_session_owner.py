@@ -445,12 +445,12 @@ def _a_replying_chat(two_nekos, monkeypatch):
 
 def test_a_chat_replying_on_the_session_owner_is_not_changed_under_its_reply(two_nekos, monkeypatch):
     from agent_runtime.chat_undo.operator_history import require_history_idle
-    from agent_runtime.chat_verbs.operator_session_models import _require_idle
+    from agent_runtime.chat_verbs.operator_session_models import require_idle
     from agent_runtime.chat_history import OperatorConversationRefused
 
     with _a_replying_chat(two_nekos, monkeypatch) as (chat, holder):
         guards = (lambda: require_history_idle({"session_id": chat, "persona_id": "neko", "persona_instance_id": holder.id}),
-                  lambda: _require_idle(chat))
+                  lambda: require_idle(chat))
         # MUTATION: answer False from store.owner_runs_chat and both go through.
         for guard in guards:
             with pytest.raises(OperatorConversationRefused, match="conversation_busy"):
@@ -482,7 +482,7 @@ def test_what_the_old_engine_left_open_holds_nothing_on_the_session_owner(two_ne
     any more."""
     from tests.agent_runtime.chat_seed import ask, old_turn
     from agent_runtime.chat_undo.operator_history import require_history_idle
-    from agent_runtime.chat_verbs.operator_session_models import _require_idle
+    from agent_runtime.chat_verbs.operator_session_models import require_idle
     from agent_runtime.chat_history import OperatorConversationRefused
 
     _authority, _model, store = two_nekos
@@ -493,7 +493,7 @@ def test_what_the_old_engine_left_open_holds_nothing_on_the_session_owner(two_ne
     def held():
         yield store.turn_in_flight(agent)
         yield agent.id in store.agents_in_turn([agent])
-        for guard in (lambda: _require_idle(chat), lambda: require_history_idle(
+        for guard in (lambda: require_idle(chat), lambda: require_history_idle(
                 {"session_id": chat, "persona_id": "neko", "persona_instance_id": agent.id})):
             try:
                 guard()

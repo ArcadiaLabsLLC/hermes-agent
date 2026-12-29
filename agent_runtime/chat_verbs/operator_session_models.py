@@ -277,7 +277,7 @@ def _image_input_mode(instance, provider, model) -> str | None:
         return None
 
 
-def _require_idle(session_id: str) -> None:
+def require_idle(session_id: str) -> None:
     if chat_may_be_busy(session_id):
         raise OperatorConversationRefused("conversation_busy")
 
@@ -365,11 +365,11 @@ def _select_operator_model(params: dict) -> dict:
     if not inherit and not isinstance(choice, str):
         raise OperatorConversationRefused("invalid_model_selection")
     with operator_session_read(params) as (instance, _):
-        _require_idle(params["session_id"])
+        require_idle(params["session_id"])
         selection = None if inherit else _selected_model(instance, choice)
     try:
         with persona_chat_root_lease(params["session_id"], observer_kind="model_selection"):
-            _require_idle(params["session_id"])
+            require_idle(params["session_id"])
             _write_model(params, selection, save_default=scope == "agent_default", use_agent_default=inherit)
     except PersonaChatBusyError as exc:
         raise OperatorConversationRefused("conversation_busy") from exc
@@ -378,10 +378,10 @@ def _select_operator_model(params: dict) -> dict:
 
 def _select_chat_effort(params: dict, effort: str) -> dict:
     with operator_session_read(params):
-        _require_idle(params["session_id"])
+        require_idle(params["session_id"])
     try:
         with persona_chat_root_lease(params["session_id"], observer_kind="model_selection"):
-            _require_idle(params["session_id"])
+            require_idle(params["session_id"])
             _check_chat_effort(params, effort)
             # The owner-checked session-db writer has ONE authority (rule 15).
             with operator_session_writer(params) as db:

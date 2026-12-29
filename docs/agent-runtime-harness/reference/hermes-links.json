@@ -951,6 +951,8 @@
    "module": "agent_runtime.chat_verbs",
    "door": "agent_runtime/chat_verbs/__init__.py",
    "calls": [
+    "runtime.operator.conversation.level",
+    "runtime.operator.conversation.level.set",
     "runtime.operator.conversation.permissions",
     "runtime.operator.conversation.skills",
     "runtime.operator.conversation.subagents.settings",
@@ -1013,6 +1015,7 @@
    "calls": [
     "runtime.messaging.bot.add",
     "runtime.messaging.bot.list",
+    "runtime.messaging.bot.move",
     "runtime.messaging.bot.remove",
     "runtime.messaging.person.allow",
     "runtime.messaging.person.revoke",

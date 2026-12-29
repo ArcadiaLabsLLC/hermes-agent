@@ -426,3 +426,48 @@ def test_unattributed_and_unrelated_profile_files_are_never_remote(shared, told,
     for row in rows(None):
         assert "error" in call(A, GET, **address(row))
         assert "error" in call(A, WRITE, **address(row), text="denied")
+
+
+def test_two_chats_of_one_agent_each_show_their_own_tools(shared, tmp_path):
+    """What read only takes away is what the agent has in its other chat and not in this one, to the name."""
+    from agent_runtime.chat_tools import ChatToolPermissionStore
+
+    a, foreign, second = shared
+    store, other = PersonaInstanceStore(), "persona_chat_personainst_reviewer_123456abcdef"
+    AgentStore().save(AgentPersona(id="builder", display_name="Builder", role="builder"))
+    store.write(replace(store.get("personainst_builder"), id="personainst_reviewer", default_chat_session_id=other))
+    with closing(open_test_store(tmp_path / "home" / "state.db")) as db:
+        db.sessions.create(NewSession(session_id=other, source="agent_runtime_persona_chat"))
+        session_store(db).sessions.patch_model_config(other, {"client_scope": A})
+        for chat, account in ((second, A), (foreign, B)):  # as the session owner stamps one
+            session_store(db).sessions.patch_model_config(chat, {
+                "client_scope": account, "persona_id": "builder", "persona_instance_id": "personainst_builder",
+                "mission_chat_root_id": chat})
+    ChatToolPermissionStore().set(persona_id="builder", session_id=second, mode="read_only", reason="test")
+
+    def detail(chat, account=A):
+        named = {} if chat is None else {"session_id": chat}
+        reply = call(account, "runtime.persona.instance.detail", instance_id="personainst_builder", **named)
+        return reply["result"] if "result" in reply else reply["error"]["data"]
+
+    main, looks = detail(a), detail(second)
+    for shown, chat, mode in ((main, a, "unbounded"), (looks, second, "read_only"), (detail(None), a, "unbounded")):
+        assert (shown["turn_tool_context"]["session_id"], shown["permission_state"]["mode"]) == (chat, mode)
+        assert shown["blocked_tools"] == shown["tool_resolution"]["blocked_tools"] == shown["permission_state"]["blocked_tools"]
+
+    def split(blocked):
+        level = {name for name, reason in blocked.items() if reason == "permission_mode"}
+        return level, set(blocked) - level
+
+    had, has = ({*shown["eager"], *shown["deferred"]} for shown in (
+        main["turn_tool_context"]["tool_surface"], looks["turn_tool_context"]["tool_surface"]))
+    surfaces = [shown["turn_tool_context"]["tool_surface"] for shown in (main, looks)]
+    kept_off = [split({name: row["reason"] for name, row in shown["blocked"].items()}) for shown in surfaces]
+    assert has and had - has and kept_off == [(set(), kept_off[0][1]), (had - has, kept_off[0][1])]
+    assert list(surfaces[0]["unavailable"]) == list(surfaces[1]["unavailable"])
+    listed = [split({row["name"]: row["reason"] for row in shown["blocked_tools"]}) for shown in (main, looks)]
+    had, has = (set(shown["tool_resolution"]["final_model_tools"]) for shown in (main, looks))
+    assert listed == [(set(), listed[0][1]), (had - has, listed[0][1])]
+
+    refused = {"ok": False, "reason": "chat_unavailable", "instance_id": "personainst_builder"}
+    assert [detail(*asked) for asked in ((other,), (foreign,), ("no such chat",), (a, "c" * 64))] == [refused] * 4

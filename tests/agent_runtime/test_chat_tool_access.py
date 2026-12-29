@@ -8,6 +8,7 @@ import math
 import pytest
 
 from tests.agent_runtime.one_owner import persona_turns, shared_owner  # noqa: F401  (fixtures)
+from tests.agent_runtime.test_authority_turn_requester import _owner
 
 pytestmark = pytest.mark.timeout(90)
 
@@ -73,3 +74,18 @@ def test_look_only_reads_everything_and_changes_nothing(persona_turns, tmp_path)
     kept = model.tools(-1)
     assert not kept & {name for name, _args in changing} and "late_tool" not in kept
     assert {"read_file", "search_files", "web_search", "web_extract", "vision_analyze", "skill_view"} & offered <= kept
+
+
+def test_a_chat_on_look_only_goes_back_to_it_after_one_reply(persona_turns):  # noqa: F811
+    from agent_runtime.chat_tools import ChatToolPermissionStore
+
+    authority, model, persona = persona_turns
+    authority.identity = _owner()
+    chat = authority.turn(before=lambda session_id: _hold(persona, session_id, "read_only")).session_id
+    assert "write_file" not in model.tools(-1)
+    ChatToolPermissionStore().set(persona_id=persona.id, session_id=chat, mode="unbounded", reason="test",
+                                  turns_remaining=1)
+    authority.turn("once", session_id=chat)
+    assert "write_file" in model.tools(-1)
+    authority.turn("again", session_id=chat)
+    assert "write_file" not in model.tools(-1)
