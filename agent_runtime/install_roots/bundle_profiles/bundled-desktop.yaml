@@ -130,7 +130,9 @@ packaging:
     - tools.course_tool
     - tools.process_manage_tool       # off with the shell family; an agent whose grant brings terminal back needs it
     - tools.video_generation_tool
-    - plugins.platforms.telegram.adapter   # the plugin loader finds it by its folder
+    - plugins.platforms.telegram.adapter   # the plugin loader finds it by its folder; so the next two
+    - plugins.platforms.discord.adapter
+    - plugins.platforms.slack.adapter
     - pm.security_packages            # pm.registry imports it for every package lookup: search_files finds ripgrep through it
     - agent.agent_runtime_helpers_dead_connections   # agent.client_lifecycle forwards to it at each turn's start
   # Optional extras (pyproject [project.optional-dependencies]) the bundle ships.
@@ -147,6 +149,8 @@ packaging:
     # The agents' bots on Telegram: python-telegram-bot, LGPL-3.0, unmodified (owner 2026-12-24, desktop installs only;
     # the ruling is in licence-texts/index.json). Upstream's extra also asks for tornado, which only a webhook needs.
     - telegram
+    - discord       # the agents' bots on Discord, without its voice packages (omitted below)
+    - slack         # the agents' bots on Slack
   # Base dependencies the bundle omits. Refused by the closure script unless
   # every import site in the kept modules is guarded (try/suppress ImportError).
   omitted_distributions:
@@ -156,6 +160,13 @@ packaging:
     - distribution: pillow-heif
       imports: [pillow_heif]
       degrades: (owner-confirmed 2026-09-28; the Launcher handles image formats) HEIC/HEIF images (iPhone photos) cannot be decoded — vision_analyze returns its no-decoder message and image routing skips the image; AVIF still decodes (native in Pillow 12)
+    - distribution: pynacl
+      imports: [nacl]
+      dropped_extras: ["discord-py[voice]"]
+      degrades: a Discord bot joins no voice channel; an agent's own bot answers private chats in text only
+    - distribution: davey
+      imports: [davey]
+      degrades: nothing beyond pynacl's row, only Discord's voice channels use it
   # Base dependencies no static import reaches, shipped by name (the walk sees only
   # imports). A requested extra of a base declaration (httpx[socks] -> socksio) is
   # followed by the closure itself and needs no entry here.
@@ -190,9 +201,10 @@ packaging:
     - speech.wake_word.listener
     - speech.wake_word.engines
     - hermes_cli.voice
-    # Messaging: an agent's own bot on Telegram, set up in Eternia, is the one that ships (owner 2026-12-24, desktop
-    # installs only). `gateway.platform_adapters` above stays false: only such a bot is made past it, behind its guard
-    # (agent_runtime.messaging.platforms.guard). Every other adapter and every listener stays out.
+    # Messaging: an agent's own bot on Telegram, Discord or Slack, set up in Eternia, is what ships (owner 2026-12-24,
+    # Discord and Slack 2026-12-28; desktop installs only). `gateway.platform_adapters` above stays false: only such a
+    # bot is made past it, behind its guard (agent_runtime.messaging.platforms.guard). Every other adapter and every
+    # listener stays out.
     - gateway.platforms.api_server
     - gateway.platforms.api_server_authority_runs
     - gateway.platforms.api_server_bot_chat
@@ -227,7 +239,6 @@ packaging:
     - plugins.platforms.a2a
     - plugins.platforms.bluebubbles
     - plugins.platforms.buzz
-    - plugins.platforms.discord
     - plugins.platforms.email
     - plugins.platforms.google_chat
     - plugins.platforms.irc
@@ -239,7 +250,6 @@ packaging:
     - plugins.platforms.raft
     - plugins.platforms.signal
     - plugins.platforms.simplex
-    - plugins.platforms.slack
     - plugins.platforms.sms
     - plugins.platforms.teams
     - plugins.platforms.whatsapp
@@ -315,7 +325,7 @@ packaging:
         - tools.computer_use.cua_backend_device
         - plugins/browser
         - plugins/computer_use
-    - why: "every messaging adapter but Telegram, and the HTTP API server: gateway.platform_adapters is false, so the gateway starts none"
+    - why: "every messaging adapter but Telegram, Discord and Slack, and the HTTP API server: gateway.platform_adapters is false, so the gateway starts none"
       names:
         - gateway.platforms._http_client_limits
         - gateway.platforms.api_server_cron_jobs
@@ -390,7 +400,7 @@ packaging:
     - docs/agent-runtime-harness/harness-skills
   # Bundled plugin directories (plugins/<dir>) that ship; the loader finds
   # plugins by directory, so an unlisted one is simply not packaged. Left out:
-  # platforms (only its telegram folder ships, by `roots`), browser (shell family, switched off),
+  # platforms (only its telegram, discord and slack folders ship, by `roots`), browser (shell family, switched off),
   # google_meet (meeting bot, needs playwright), teams_pipeline (Teams messaging, off).
   plugins:
     - eternia-harness     # `harness serve` — the Launcher's wire

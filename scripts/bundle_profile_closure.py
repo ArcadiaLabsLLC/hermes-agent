@@ -191,7 +191,7 @@ IMPORT_ALIASES = {
     "azure": "azure-identity", "win32con": "pywin32", "win32file": "pywin32", "win32api": "pywin32",
     "ntsecuritycon": "pywin32", "win32event": "pywin32", "win32process": "pywin32", "pywintypes": "pywin32",
     "winpty": "pywinpty", "jwt": "pyjwt", "dotenv": "python-dotenv", "yaml": "pyyaml",
-    "telegram": "python-telegram-bot", "discord": "discord-py", "google": "google-auth",
+    "telegram": "python-telegram-bot", "discord": "discord-py", "nacl": "pynacl", "google": "google-auth",
 }
 
 _GUARD_NAMES = {"ImportError", "ModuleNotFoundError", "Exception", "BaseException"}
