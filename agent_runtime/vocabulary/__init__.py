@@ -122,6 +122,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "allowed_event_types": "agent_runtime.vocabulary.event_contracts",
     "AlreadyExists": "agent_runtime.vocabulary.errors",
     "apply_instance_model_overrides": "agent_runtime.vocabulary.persona_records",
+    "BOT_MAKER_PREFIX": "agent_runtime.vocabulary.persona_records",
     "ArchiveUnreadable": "agent_runtime.vocabulary.errors",
     "ERR_CONFLICT": "agent_runtime.vocabulary.errors",
     "ERR_HANDLER_FAILED": "agent_runtime.vocabulary.errors",

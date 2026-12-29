@@ -1128,10 +1128,13 @@ changes it, and a paused one stays paused. `enabled` says otherwise: true turns 
 call names the agent (`persona_instance_id`, any copy of it), the app (`platform`) and the account (`client_scope`). A bot
 is its account's own: another account's call answers `unknown_instance`.
 
-- `bot.list` answers `{platforms, on, keep_answering, bots, earlier_setup}`. Each bot has `people`, `refused` (the last 20
+- `bot.list` answers `{platforms, on, keep_answering, bots, not_set_up, earlier_setup}`. Each bot has `people`, `refused` (the last 20
   who wrote and were not let in, by id and name), `token: present | absent` and `state`. The token is never shown.
   `earlier_setup` is the path of the retired bridge's token file while it is there, else null; Hermes neither reads nor
   deletes it. Only this computer's own console is told; a device always reads null.
+- `not_set_up` is `[{persona_instance_id, platform}]`: the agents made for a bot that have none on this computer. The mark
+  is the agent's `spawned_by` (`bot.telegram`), which goes with its realm; the bot, its token and its people never do.
+  `bot.add` with that very agent sets one up for it, with no copy beside it.
 - `state` is `running` or says why not: `off`, `token_absent`, `refused_in_settings` (a person wrote
   `gateway.platform_adapters: false` into the agent's own `config.yaml`), `not_serving` (no chat owner runs), `guard_missing`,
   `app_left_out` (this Hermes came without the app's package; nothing is downloaded for it), `not_connected`.

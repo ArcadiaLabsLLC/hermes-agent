@@ -40,7 +40,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, replace
 
-from agent_runtime.vocabulary import AgentPersona, AutonomyLevel, PersonaInstance
+from agent_runtime.vocabulary import BOT_MAKER_PREFIX, AgentPersona, AutonomyLevel, PersonaInstance
 from agent_runtime.runtime_config import CoordinatorPermissionConfig
 
 __layer__ = "stores"
@@ -152,7 +152,9 @@ def review_coordinator_budget(
         if target_instance is None:
             return CoordinatorBudgetReview(ok=False, needs_operator_confirm=True, reason="missing_target_instance", scope=scope)
         owner = str(target_instance.spawned_by or "").strip()
-        if not owner or owner in OPERATOR_ACTORS:
+        # A person set up the bot an agent was made for.
+        # MUTATION: leave the bot out and test_an_agents_terminal_retire_of_a_seat_you_placed_asks_you takes a bot's agent for another's.
+        if not owner or owner in OPERATOR_ACTORS or owner.startswith(BOT_MAKER_PREFIX):
             return CoordinatorBudgetReview(ok=False, needs_operator_confirm=True, reason="operator_placed_target", scope=scope)
         if coordinator_id and owner == coordinator_id:
             if scope.may_kill_own:

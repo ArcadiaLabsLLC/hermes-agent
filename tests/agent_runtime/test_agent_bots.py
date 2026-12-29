@@ -742,6 +742,37 @@ def test_a_bots_agent_goes_to_another_workspace(desk, monkeypatch):
     assert (store.get(desk.own).workspace_id, stands_in()) == ("ws1", ["ws1"])
 
 
+def test_a_teammate_sees_that_the_bot_is_not_set_up_there_and_sets_it_up(desk):
+    """The agent comes with a realm and says which app it was made for; its bot, token and people do not."""
+    from agent_runtime.agents import PersonaInstanceStore, persona_instance_path
+    from agent_runtime.realm_families.persona_instance_sync import project_persona_instance, refuse_persona_instance
+    from agent_runtime.realm_families.persona_instance_sync.replicate import replicate_instance
+
+    store = PersonaInstanceStore()
+    call("bot.add", **desk.agent)
+    assert call("bot.list")["not_set_up"] == []
+    body = project_persona_instance(store.get(desk.own))
+    assert refuse_persona_instance(desk.own, body) is None
+
+    # The teammate's computer: the agent arrives, and there is no bot.
+    call("bot.remove", **desk.agent)
+    persona_instance_path(desk.own).unlink()
+    assert call("bot.list")["not_set_up"] == []
+    replicate_instance(store, body, realm_id="r")
+    waits = {"persona_instance_id": desk.own, "platform": "telegram"}
+    assert (call("bot.list")["bots"], call("bot.list")["not_set_up"]) == ([], [waits])
+
+    # Renamed by its team, it is still that agent; no second one is made.
+    store.update_profile(desk.own, display_name="Our helper")
+    before = {copy.id for copy in store.list_all()}
+    bot = call("bot.add", **waits)["bot"]
+    assert (bot["persona_instance_id"], bot["token"], bot["people"]) == (desk.own, "absent", [])
+    assert {copy.id for copy in store.list_all()} == before and store.get(desk.own).display_name == "Our helper"
+    assert call("bot.list")["not_set_up"] == []
+    # Another account here has a bot of its own for this agent: that is not this one's to set up.
+    assert call("bot.list", account=OTHERS)["not_set_up"] == []
+
+
 def test_an_agent_made_for_its_bot_gets_no_second_copy(desk):
     """The person made it a moment ago, for this bot: it is the bot's own, and named so."""
     from agent_runtime.agents import PersonaInstanceStore

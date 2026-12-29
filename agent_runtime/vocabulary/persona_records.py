@@ -43,6 +43,12 @@ def is_profile_persona(persona_id: object) -> bool:
     return isinstance(persona_id, str) and persona_id.startswith(PROFILE_PERSONA_PREFIX)
 
 
+#: ``spawned_by`` of an agent that a person made or copied for a bot on an app: ``bot.telegram``. It goes with a realm, so a
+#: teammate reads what the agent is for; an older Hermes takes it as it takes any other creator. No key of its own: an
+#: older member refuses the whole agent over one it does not know.
+BOT_MAKER_PREFIX = "bot."
+
+
 class InstanceMode(StrEnum):
     """What an instance row's ``mode`` says it is doing. The row keeps ``mode`` a ``str`` (a typed field would
     refuse rows written with a retired mode); :func:`holds_chat` is the one reading of it."""

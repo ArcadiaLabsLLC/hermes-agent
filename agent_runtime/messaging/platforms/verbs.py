@@ -17,7 +17,7 @@ from agent_runtime.messaging.platforms import bots
 from agent_runtime.messaging.platforms.chats import LABELS
 from agent_runtime.messaging.platforms.models import MessagingRefused, Platform, Reason, platform_of
 from agent_runtime.observability import emit
-from agent_runtime.vocabulary import TIER_CONSOLE
+from agent_runtime.vocabulary import BOT_MAKER_PREFIX, TIER_CONSOLE
 
 __layer__ = "lanes"
 __all__ = ["MESSAGING_VERBS", "run_messaging_verb"]
@@ -101,8 +101,24 @@ def _list_bots(params: Mapping[str, Any]) -> dict[str, Any]:
         rows.append({**row, "state": state, **({"why": why} if why else {})})
     # An earlier set-up is not taken over, and its file still holds a token: the page says where, so it can be deleted.
     earlier = get_hermes_head_home() / "messaging" / "credentials.json"
-    return {"platforms": [each.value for each in Platform], **switches, "bots": rows,
+    return {"platforms": [each.value for each in Platform], **switches, "bots": rows, "not_set_up": _not_set_up(),
             "earlier_setup": str(earlier) if earlier.is_file() else None}
+
+
+def _not_set_up() -> list[dict[str, str]]:
+    """The agents made for a bot that have none on this computer: they came with a realm, or their bot was removed."""
+    from agent_runtime.agents import PersonaInstanceStore, agent_home
+
+    waits: dict[tuple[str, str], dict[str, str]] = {}
+    for copy in PersonaInstanceStore().list_all():
+        app = str(copy.spawned_by or "").removeprefix(BOT_MAKER_PREFIX)
+        if copy.spawned_by != BOT_MAKER_PREFIX + app or app not in {each.value for each in Platform}:
+            continue
+        home = agent_home(copy.persona_id)
+        # MUTATION: skip the record and test_a_teammate_sees_that_the_bot_is_not_set_up_there_and_sets_it_up asks for more.
+        if home is not None and bots.read_bot(home.name, Platform(app)) is None:
+            waits.setdefault((home.name, app), {"persona_instance_id": copy.id, "platform": app})
+    return list(waits.values())
 
 
 def _change(params: Mapping[str, Any], change: Callable[[dict[str, Any]], None], *, make: bool = False) -> dict[str, Any]:
@@ -150,8 +166,11 @@ def _own_copy(named: str, platform: Platform, account: str | None, made_for_it: 
     agent, workspace = copy.persona_id, copy.workspace_id or DEFAULT_WORKSPACE_ID
     its_name = f"{_name_of(agent)} · {LABELS[platform]}"
     # MUTATION: leave it out and test_an_agent_made_for_its_bot_gets_no_second_copy finds two.
-    if made_for_it or copy.display_name == its_name:
-        return copy.id if copy.display_name == its_name else store.update_profile(copy.id, display_name=its_name).id
+    made_for = BOT_MAKER_PREFIX + platform.value
+    if made_for_it and copy.display_name != its_name:
+        store.update_profile(copy.id, display_name=its_name)
+    if made_for_it or made_for == copy.spawned_by or copy.display_name == its_name:
+        return _mark(copy.id, made_for)
     key = hashlib.sha256(f"{account}|{agent}|{workspace}|{platform.value}".encode()).hexdigest()[:32]
     # MUTATION: leave the second key out and test_a_bot_has_an_instance_of_its_agent_for_itself's removed copy is named.
     for again in ("", f"-{uuid.uuid4().hex}"):
@@ -159,8 +178,19 @@ def _own_copy(named: str, platform: Platform, account: str | None, made_for_it: 
             "persona_id": agent, "workspace_id": workspace, "idempotency_key": f"bot-{key}{again}", "without_chat": True,
             "display_name": its_name, **({"client_scope": account} if account else {})})
         if placed.result is not None and persona_instance_path(placed.result["persona_instance_id"]).exists():
-            return placed.result["persona_instance_id"]
+            return _mark(placed.result["persona_instance_id"], made_for)
     raise MessagingRefused(Reason.UNKNOWN_INSTANCE, "persona_instance_id")
+
+
+def _mark(instance_id: str, made_for: str) -> str:
+    from agent_runtime.agents import PersonaInstanceStore
+
+    store = PersonaInstanceStore()
+    copy = store.get(instance_id)
+    if copy.spawned_by != made_for:
+        copy.spawned_by = made_for
+        store.update(copy)
+    return copy.id
 
 
 def _move(params: Mapping[str, Any]) -> dict[str, Any]:
@@ -175,6 +205,7 @@ def _move(params: Mapping[str, Any]) -> dict[str, Any]:
         raise MessagingRefused(Reason.INVALID, "bot")
     try:
         move_to_workspace(bot["persona_instance_id"], _text(params, "workspace_id"))
+        _mark(bot["persona_instance_id"], BOT_MAKER_PREFIX + platform.value)
     except KeyError:
         raise MessagingRefused(Reason.UNKNOWN_WORKSPACE, "workspace_id") from None
     except AgentBusy:
