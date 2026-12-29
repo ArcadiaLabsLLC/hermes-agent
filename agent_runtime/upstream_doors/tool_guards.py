@@ -23,6 +23,7 @@ __all__ = [
     "tool_registry_generation",
     "valid_approval_modes",
     "wrap_approval_answers",
+    "wrap_call_refusals",
 ]
 
 
@@ -121,6 +122,26 @@ def tool_registry_generation() -> int:
     from tools.registry import registry
 
     return registry.generation
+
+
+def wrap_call_refusals(when_loaded, *, names, scope, check) -> None:
+    """Hang three wraps on where upstream turns a call back before any hook: *names* on the words for a name the agent was
+    not sent (``agent.conversation_loop._invalid_tool_name_error_content``), *scope* on those for one out of its search
+    (``tools.deferral.scope_block_reason``), *check* on the check itself (``agent.turn_tool_round.validate_tool_calls``).
+    Once each, by *when_loaded* (``vocabulary.when_whole``): a start loads none of the modules. By name: one upstream drops raises there."""
+    from functools import partial
+
+    def hang(name, wrap, module):
+        step = getattr(module, name)
+        if not hasattr(step, "eternias"):
+            wrapped = wrap(step)
+            wrapped.eternias = True
+            setattr(module, name, wrapped)
+
+    for module, name, wrap in (("agent.conversation_loop", "_invalid_tool_name_error_content", names),
+                               ("tools.deferral", "scope_block_reason", scope),
+                               ("agent.turn_tool_round", "validate_tool_calls", check)):
+        when_loaded(module, "wrap_call_refusals", partial(hang, name, wrap))
 
 
 def wrap_approval_answers(**wraps) -> None:

@@ -474,6 +474,23 @@ tool results and which call each belongs to, which `session.transcript` leaves o
 2000 rows. `next_cursor` is null once the first row is there. A row with `archived: true` was summed up later: show
 it, but do not offer undo, retry or rewind on it. A paired device may send this call too.
 
+#### A call that did not run
+
+A refused call is on the stream like one that failed: `tool.start`, `tool.complete` with `is_error: true` and the reason in
+`result.error`, then `plugin.eternia-harness.tool.extra {tool_call_id, refused}`. Its row in a chat page has the same
+`refused` (`chat_tools/refused_calls.py`, `vocabulary/refused_call.py`):
+
+| Field | Says |
+| --- | --- |
+| `code` | `level` (the chat's level), `switched_off` (a person's switch), `held_back_by_install`, `cannot_run` (the tool needs something here), or `other` (any other guard) |
+| `text` | one sentence, the one the agent was told |
+| `level` | the chat's level at that moment, for `code: level`; else null |
+| `group` | the toolset the tool is in; for a switch, the one that is off |
+
+In the tool list, a tool that cannot run here has `needs {code, text}`: `running_chrome` or `setup`, and what to do about
+it. `restorable_via` is the setting that changes a row. A tool that is always sent has it only when the config's
+`tools.tool_search.never_defer` names it; without it Hermes always sends that tool.
+
 ### Console history: reviewed Redo
 
 `runtime.operator.conversation.history.*`, `.undo.*`, `.redo.*`, `.checkpoint.*` and `.turn.changes`
@@ -574,12 +591,16 @@ provider's own words this runtime cannot send. Reading them never fetches a cata
 ### Waiting approvals
 
 `runtime.operator.conversation.approvals` lists what a chat waits on: `id`, `command`, `description`,
-`choices` (only `once` and `deny`) and `expires_at`, with secrets taken out. With `{scope: "install", install_id, client_scope}` and nothing else it
+`choices` and `expires_at`, with secrets taken out. `choices` has `once` and `deny`, and in a person's own chat also
+`session`: this kind of step in this chat, until its approval mode is set again
+(`chat_turn/engine/standing_answers.py`). `summary` is one plain sentence of what the step does, worked out by rule
+from the command (`chat_settings/approval_summary.py`); it is left out unless a rule covers the whole command. With `{scope: "install", install_id, client_scope}` and nothing else it
 lists every waiting chat of the account, each row with its `session_id`, `persona_instance_id`, `persona_id`
 and `workspace_id`. If one queue cannot be read the whole answer is `approval_inventory_unavailable`, never a
 shorter list.
 
-Answer with `runtime.operator.conversation.approval.respond {approval_id, choice}` on that exact chat.
+Answer with `runtime.operator.conversation.approval.respond {approval_id, choice}` on that exact chat. A choice that was
+not offered is `invalid_approval_response`.
 `approval_expired` does not say who answered it. A raise and a settle both send `runtime.lists.changed {kind:
 chats, change: approvals_changed}`: read again then, and on every reconnect.
 
@@ -661,7 +682,7 @@ The read calls behind each screen ask the owning feature (`rpc_methods/agent_rea
 | Call | Answers |
 | --- | --- |
 | `runtime.persona.instance.list {workspace_id? \| realm_id?}` | the agents placed there, in roster order; with neither, the five changed last. `working` null with `status: unknown` means the session owner did not answer |
-| `runtime.persona.instance.detail {instance_id, session_id?}` | one agent whole, with `settings` of exactly `model`, `provider` and `toolsets`, and in `persona_instance` the `provider_account` that pays its turns: `own`, `connections`, `account_folder` or null; a miss is `{found: false}`. `tool_resolution`, `turn_tool_context`, `permission_state` and `blocked_tools` are of its default chat, or of the chat `session_id`, which they then name as it was sent. A chat that is not there, not this agent's or not yours to read is `{ok: false, reason: chat_unavailable}` for all three |
+| `runtime.persona.instance.detail {instance_id, session_id?}` | one agent whole, with `settings` of exactly `model`, `provider` and `toolsets`, and in `persona_instance` the `provider_account` that pays its turns: `own`, `connections`, `account_folder` or null, and `default_level`, how much it may do in a chat that chose no level; a miss is `{found: false}`. `tool_resolution`, `turn_tool_context`, `permission_state` and `blocked_tools` are of its default chat, or of the chat `session_id`, which they then name as it was sent. A chat that is not there, not this agent's or not yours to read is `{ok: false, reason: chat_unavailable}` for all three |
 | `runtime.persona.instance.steering {workspace_id}` | who steers whom, and the chart that set each line. `complete: false` with a `reason` means a missing line proves nothing |
 | `runtime.persona.instance.resolve` | canonical ids for old spellings, or an exact [target](#agent-identity-edits) |
 | `runtime.persona.instance.removals {persona_instance_ids}` | who took each of up to 50 agents off the map: `{agent_name, workspace_name, who: {kind, name, yours, account_device_id}}`. An agent the reader could not read there is left out, as an unknown id is |

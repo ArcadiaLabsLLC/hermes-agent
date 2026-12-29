@@ -685,6 +685,7 @@ sorts:
     by: w1127m-skillptr2
   - paths:
       - agent_runtime/vocabulary/message_markers.py
+      - agent_runtime/vocabulary/refused_call.py
     kind: good
     why: "New 2026-12-20 (RT-PKG-AN-OLD-LENS-EPISODE-CHAT-FAILS-CLOSED-WITHOUT-A-BOOT-MIGRATION): the Lens Episode marker prefix moved down from running-work's relay_policy so chats' owner check reads it without an against-order import; one constant, standard library only."
     by: w1220l-hmreds
@@ -1062,6 +1063,7 @@ sorts:
       - agent_runtime/chat_verbs/operator_session_controls.py
       - agent_runtime/chat_verbs/operator_session_inspection.py
       - agent_runtime/chat_settings/session_control_store.py
+      - agent_runtime/chat_settings/approval_summary.py
       - agent_runtime/workspace_checkpoints/__init__.py
       - agent_runtime/workspace_checkpoints/checkpoint_config.py
       - agent_runtime/chat_undo/history_cancellation.py
@@ -1247,6 +1249,8 @@ sorts:
     by: rebuild (w1127m-hmdoors-chat-tools-3)
   - paths:
       - agent_runtime/chat_tools/tool_blocks.py
+      - agent_runtime/chat_tools/refused_calls.py
+      - agent_runtime/chat_tools/tool_needs.py
     kind: good
     why: "Rebuilt: every run's blocked-tool set lives in one owned ToolBlockStore (its lock, session map and context variable), declared with its reset."
     by: rebuild (w1127m-hmdoors-chat-tools-2)

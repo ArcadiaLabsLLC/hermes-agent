@@ -92,7 +92,8 @@ def _chats_waiting_on_the_owner() -> list[OwnerChat]:
 
 def _owner_approvals(root: str) -> list[dict]:
     """The approvals the session owner holds for the chat ``root``. It names no deadline: ``expires_at`` is None."""
-    return [approval_row(prompt["prompt_id"], prompt["command"], prompt["description"], None)
+    return [approval_row(prompt["prompt_id"], prompt["command"], prompt["description"], None,
+                         in_this_chat="session" in (prompt.get("choices") or ()))
             for chat in _chats_waiting_on_the_owner() if chat.session_id == root
             for prompt in AuthorityClient().prompts(chat.home, root) if prompt["kind"] == "approval"]
 
@@ -156,8 +157,13 @@ def respond_operator_approval(params: dict) -> dict:
     request_id, choice = params.get("approval_id"), params.get("choice")
     if not isinstance(request_id, str) or not request_id or choice not in APPROVAL_CHOICES:
         raise OperatorConversationRefused("invalid_approval_response")
-    with operator_session_read(params) as (_, session):
+    with operator_session_read(params) as (instance, session):
         root = params["session_id"]
+        # MUTATION: drop it and test_an_answer_for_the_chat_covers_the_kind_there_only's schedule takes it as once.
+        if choice == "session" and not any(
+                row["id"] == request_id and any(offered["id"] == choice for offered in row["choices"])
+                for row in _approval_rows(instance, root)):
+            raise OperatorConversationRefused("invalid_approval_response")
         # A turn of this process waits in its own queue, a turn of the session owner in the owner's.
         if resolve_gateway_approval(root, choice, request_id=request_id) != 1 and not any(
                 AuthorityClient().answer_approval(chat.home, root, request_id, choice)

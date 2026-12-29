@@ -244,6 +244,7 @@ features:
           # config and takes the store's lock; its words stay here.
           - agent_runtime/vocabulary/event_*.py
           - agent_runtime/vocabulary/message_markers.py
+          - agent_runtime/vocabulary/refused_call.py
           - agent_runtime/vocabulary/event_model.py
       - id: vocabulary.process
         name: Process helpers
@@ -900,6 +901,8 @@ features:
           - agent_runtime/chat_tools/permission_default.py
           - agent_runtime/chat_tools/permission_operations.py
           - agent_runtime/chat_tools/tool_blocks.py
+          - agent_runtime/chat_tools/refused_calls.py
+          - agent_runtime/chat_tools/tool_needs.py
           - agent_runtime/chat_tools/approval_surface_policy.py
           - agent_runtime/chat_tools/other_shells.py
           - agent_runtime/chat_tools/approval_read_only_code.py

@@ -36,6 +36,7 @@ def runs(tmp_path, monkeypatch):
     answers = []
 
     def asked(chat, data, **_how):
+        runs.choices = [choice["id"] for choice in session_controls.pending_session_approvals(chat)[0]["choices"]]
         runs.offered = {word for word in ("session", "permanent") if data[f"allow_{word}"]}
         gate.resolve_gateway_approval(chat, answers.pop() or "deny")
         answers.append("asked")
@@ -62,7 +63,7 @@ OTHERS = [("dispatch:1", "c2"), ("delivery:1", "c2"), ("sched:1", None), ("discu
 
 
 def test_an_answer_for_the_chat_holds_there_until_its_mode_is_set_again(runs):
-    assert runs("session") and runs.offered == {"session"}
+    assert runs("session") and runs.offered == {"session"} and runs.choices == ["once", "session", "deny"]
     assert runs() and not runs(chat="c2")
     SessionControlStore().update("c1", "approval_mode", "manual")
     assert not runs()
@@ -71,7 +72,7 @@ def test_an_answer_for_the_chat_holds_there_until_its_mode_is_set_again(runs):
 @pytest.mark.parametrize("sent_as, lead", OTHERS)
 def test_an_answer_for_the_chat_covers_only_what_the_person_sends_there(runs, sent_as, lead):
     assert runs("session")
-    assert not runs(sent_as=sent_as, lead=lead) and runs.offered == set()
+    assert not runs(sent_as=sent_as, lead=lead) and runs.offered == set() and runs.choices == ["once", "deny"]
     assert runs("session", sent_as=sent_as, lead=lead)  # wider than offered: the one call
     assert not runs(sent_as=sent_as, lead=lead)
 

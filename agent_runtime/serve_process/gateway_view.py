@@ -15,6 +15,7 @@ from typing import Any
 
 from agent_runtime.serve_process.gateway_verbs import ATTACHES, PLUGIN
 from agent_runtime.vocabulary import (
+    read_refused_call,
     OPERATOR_COMMAND_MAX, OPERATOR_PATCH_ARTIFACT_MAX, OPERATOR_TARGET_MAX, OPERATOR_TOOL_INPUT_MAX, operator_line,
     operator_text, scrub_secret_value_tree, strict_int)
 
@@ -281,8 +282,16 @@ def _stored_end(row: Mapping[str, Any], calls: Mapping[str, Any], files_of: File
     from agent.tool_guardrails import classify_tool_failure
 
     name, raw = str(row.get("tool_name") or row.get("name") or ""), row.get("content")
+    if (told := read_refused_call(raw)) is not None:  # a page's row says it already, one of the chat's own rows not
+        return {"is_error": True, "content": _output(name, told.result()), "refused": _refused(told.fields())}
+    if isinstance(row.get("refused"), Mapping):
+        return {"is_error": True, "refused": _refused(row["refused"])}
     return {"is_error": classify_tool_failure(name, raw)[0],
             **_call_end(name, calls.get(str(row.get("tool_call_id"))), raw, files_of)}
+
+
+def _refused(why: Mapping[str, Any]) -> dict[str, Any]:
+    return {**why, "text": operator_line(why.get("text"), limit=OPERATOR_TARGET_MAX)}
 
 
 def _message(row: Any, calls: Mapping[str, Any], files_of: FilesOf, paths: set[str]) -> dict[str, Any] | None:
@@ -401,4 +410,6 @@ _SHOWN = {
     "session.updated": lambda payload: _only(payload, _UPDATED) | _asked_first(payload),
     "subagent.complete": lambda payload: _masked(_only(payload, _HELPER)),
     "tool.progress": _progress,
+    PLUGIN + "tool.extra": lambda payload: {
+        **payload, **({"refused": _refused(payload["refused"])} if isinstance(payload.get("refused"), Mapping) else {})},
 }

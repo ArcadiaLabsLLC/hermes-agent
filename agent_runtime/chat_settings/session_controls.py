@@ -11,6 +11,7 @@ from collections.abc import Callable
 from contextlib import contextmanager
 from dataclasses import dataclass
 
+from agent_runtime.chat_settings.approval_summary import approval_summary
 from agent_runtime.chat_settings.session_control_store import SessionControlStore
 from agent_runtime.vocabulary import register_process_state
 
@@ -18,9 +19,9 @@ __layer__ = "lanes"
 
 logger = logging.getLogger(__name__)
 
-#: The choices an operator may answer an approval with — the ONE list ``pending_session_approvals``
-#: offers and ``respond_operator_approval`` accepts.
-APPROVAL_CHOICES = ("once", "deny")
+#: The choices an operator may answer an approval with. ``session`` covers this kind of step in this chat, and is offered
+#: where such an answer counts: in a person's own chat (``chat_turn.engine.standing_answers``).
+APPROVAL_CHOICES = ("once", "session", "deny")
 
 #: ``(chat root, approval id)`` -> the ISO-8601 UTC deadline its wait enforces, or None for a person-wait
 #: with no expiry (a dispatched turn). Written by :func:`_notify_root` when upstream raises the approval,
@@ -204,18 +205,24 @@ def apply_session_speed(agent, controls: dict) -> None:
     agent.request_overrides = overrides
 
 
-_CHOICE_LABELS = {"once": "Allow once", "deny": "Deny"}
+_CHOICE_LABELS = {"once": "Allow once", "session": "Allow this kind in this chat", "deny": "Deny"}
 
 
-def approval_row(request_id: str, command: str | None, description: str | None, expires_at: str | None) -> dict:
-    """One pending approval as every approvals read answers it, its text redacted."""
+def approval_row(request_id: str, command: str | None, description: str | None, expires_at: str | None, *,
+                 in_this_chat: bool) -> dict:
+    """One pending approval as every approvals read answers it, its text redacted. *in_this_chat*: whether the answer may
+    cover the kind of step."""
     from agent.redact import redact_sensitive_text
 
     return {"id": request_id,
             "command": redact_sensitive_text(str(command or ""), force=True),
             "description": redact_sensitive_text(str(description or "Approval required"), force=True),
             "expires_at": expires_at,
-            "choices": [{"id": choice, "label": _CHOICE_LABELS[choice]} for choice in APPROVAL_CHOICES]}
+            **({"summary": redact_sensitive_text(summary, force=True)} if (
+                summary := approval_summary(command, description)) else {}),
+            # MUTATION: offer all and test_an_answer_for_the_chat_covers_the_kind_there_only's schedule offers it.
+            "choices": [{"id": choice, "label": _CHOICE_LABELS[choice]} for choice in APPROVAL_CHOICES
+                        if choice != "session" or in_this_chat]}
 
 
 def pending_session_approvals(session_id: str) -> list[dict]:
@@ -224,7 +231,10 @@ def pending_session_approvals(session_id: str) -> list[dict]:
     # The serve's own queue holds every request of this chat, an agent request's turn included.
     rows = list_gateway_approvals(session_id)
     return [approval_row(row["request_id"], row.get("command"), row.get("description"),
-                         approval_expires_at(session_id, row["request_id"])) for row in rows]
+                         approval_expires_at(session_id, row["request_id"]),
+                         # A turn another agent asked for waits without a deadline: no answer of its is kept.
+                         in_this_chat=row.get("allow_session") is True and bool(
+                             approval_expires_at(session_id, row["request_id"]))) for row in rows]
 
 
 #: A dispatched turn in flight (its ``turn_key``) -> ``(target root, human-wait seconds at its start)``:

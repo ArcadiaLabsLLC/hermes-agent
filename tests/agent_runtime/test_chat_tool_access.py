@@ -70,7 +70,7 @@ def test_look_only_reads_everything_and_changes_nothing(persona_turns, tmp_path)
     answers = [str(m["content"]) for m in model.requests[-1]["messages"] if m.get("role") == "tool"]
     assert "the words in it" in answers[0] and "note.txt" in answers[1]
     assert len(answers) == 2 + 2 * len(changing) + 1 and not made.exists() and not late, answers
-    assert not [answer for answer in answers[2:] if "not available" not in answer and "not exist" not in answer]
+    assert not [answer for answer in answers[2:] if "[refused: " not in answer]
     kept = model.tools(-1)
     assert not kept & {name for name, _args in changing} and "late_tool" not in kept
     assert {"read_file", "search_files", "web_search", "web_extract", "vision_analyze", "skill_view"} & offered <= kept

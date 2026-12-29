@@ -5,6 +5,7 @@ The door of the fork feature ``chat-settings``: upstream code, the serve's RPC m
 import only the names in ``__all__``; the modules here import one another, never this door. Its modules:
 
 - ``agents_own_model``: puts the model and thinking level of a chat's agent copy above its profile's.
+- ``approval_summary``: tells in one plain sentence what a step that waits for a person does, by rule.
 - ``chat_goal``: the goal door: upstream's ``GoalManager`` on a persona chat root.
 - ``chat_model_override``: validates a requested chat model and builds its session override.
 - ``persona_chat_session``: chooses a persona chat's model from its row: its override, the effective model, the native

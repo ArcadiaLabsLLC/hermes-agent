@@ -284,7 +284,14 @@ def _generated_tree_write(tool_name, args):
     return generated_tree_write_refusal(tool_name, args, offered=offered_to_bound_link, host_paths=host_paths)
 
 
-def refuse_tool_call(tool_name=None, args=None, task_id="", session_id="", tool_call_id="", **_context):
+def refuse_tool_call(tool_name=None, args=None, **context):
+    """``pre_tool_call`` hook: :func:`_refuse_tool_call`, its block marked so that the stored call says so too."""
+    from agent_runtime.plugin_doors.harness import guard_refusal
+
+    return guard_refusal(tool_name, _refuse_tool_call(tool_name=tool_name, args=args, **context))
+
+
+def _refuse_tool_call(tool_name=None, args=None, task_id="", session_id="", tool_call_id="", **_context):
     """``pre_tool_call`` hook: a run whose account left, a run beside an agent's chat, a blocked tool, a bundled install's write to the namespace root's or another
     profile's config (``agent_runtime.namespace_admin.namespace_config_guard``), a Lens ``act`` turn's mutating call its monitor's rules
     did not allow (``agent_runtime.lens.act``), an agent's write to a skill set to manual
@@ -447,11 +454,16 @@ def _session_stream(ctx):
     def after_tool_call(tool_name=None, args=None, result=None, tool_call_id="", session_id="", **context):
         """``post_tool_call`` (one callback): the turn-outcome fold, then what the console shows beyond
         ``tool.complete``, joined to it by ``tool_call_id``."""
-        from agent_runtime.plugin_doors.harness import tool_extra
+        from agent_runtime.plugin_doors.harness import show_refused_call, tool_extra
 
         record_turn_outcome(tool_name=tool_name, args=args, result=result, tool_call_id=tool_call_id,
                             session_id=session_id, **context)
-        extra = tool_extra(tool_name, args, result) if session_id and tool_call_id else None
+        if context.get("status") == "blocked":
+            refused = show_refused_call(tool_name, args, result=result, call_id=tool_call_id, session_id=session_id,
+                                        error_message=context.get("error_message") or "")
+            extra = {"refused": refused} if refused else None
+        else:
+            extra = tool_extra(tool_name, args, result) if session_id and tool_call_id else None
         if extra:
             ctx.emit_to_session(session_id, "tool.extra", {"tool_call_id": tool_call_id, **extra})
 
@@ -733,9 +745,11 @@ def _put_eternias_rules_on_the_agents() -> None:
     """The same in every process that runs an agent."""
     from agent_runtime.plugin_doors.harness import (
         hold_other_shells, keep_answers_where_they_were_given, leave_remote_writes_to_the_owners_answer,
-        put_on_the_owner, quicken_owner_start, read_every_zone_name, surface_answers_since, surface_gateway_session)
+        put_on_the_owner, quicken_owner_start, read_every_zone_name, say_why_a_call_is_refused, surface_answers_since,
+        surface_gateway_session)
 
     hold_other_shells()  # an agent without the shell gets none through Codex or a language server
+    say_why_a_call_is_refused()
     leave_remote_writes_to_the_owners_answer()
     keep_answers_where_they_were_given(ours=surface_gateway_session, mode_since=surface_answers_since)
     quicken_owner_start()

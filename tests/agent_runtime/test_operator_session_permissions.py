@@ -45,10 +45,13 @@ def test_permissions_read_exact_chat_and_preserve_grant_and_default(placed_agent
 
 def test_one_call_sets_the_level_and_every_screen_reads_the_same(placed_agent):
     """Killing mutation: leave the approvals out of ``chat_level._save_level`` and ``never`` still asks."""
+    from agent_runtime.agent_views import persona_instance_detail_for_id
     from tests.agent_runtime.test_chat_list_moves_push import _Watcher, release_all
 
     chat = target(placed_agent["persona_instance_id"])
     first = inspect("level", chat)["result"]
+    detail = persona_instance_detail_for_id(chat["persona_instance_id"])["persona_instance"]
+    assert detail["default_level"] == first["default_level"]
     assert first["is_default"] and first["level"] == first["default_level"] and first["locked_by"] is None
     screens = [_Watcher("one", OWNER), _Watcher("two", OWNER)]
     levels = ("look", "every", "unsure", "never")

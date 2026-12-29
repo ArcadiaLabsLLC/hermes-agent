@@ -1,0 +1,39 @@
+"""What a tool that cannot run here needs, as a code and as what a person does about it."""
+
+from __future__ import annotations
+
+__layer__ = "stores"
+__all__ = ["cannot_run", "tool_needs"]
+
+#: They drive a Chrome that somebody started; one an agent starts itself has no such address.
+_DRIVES_A_CHROME = frozenset({"browser_cdp", "browser_dialog"})
+
+
+def cannot_run(name: str) -> bool:
+    """Whether the tool's own check says no now."""
+    from tools.registry import registry
+
+    return not registry.get_definitions({name}, quiet=True)
+
+
+def tool_needs(name: str) -> dict[str, str]:
+    """``code``, ``text`` and, where one setting gives it, ``restorable_via``."""
+    from tools.registry import registry
+
+    if name in _DRIVES_A_CHROME and _has_the_browser_program():
+        return {"code": "running_chrome", "restorable_via": "browser.cdp_url",
+                "text": "Start Chrome with remote control on this computer, or set its address in browser.cdp_url."}
+    entry = registry.get_entry(name)
+    keys = [str(key) for key in (entry.requires_env if entry else None) or ()]
+    if len(keys) == 1:
+        return {"code": "setup", "text": f"Set {keys[0]} for this agent's profile."}
+    return {"code": "setup", "text": f"Set up {entry.toolset if entry else name} for this agent's profile: run hermes tools."}
+
+
+def _has_the_browser_program() -> bool:
+    try:
+        from tools.browser_use_cli import browser_exec_available
+
+        return bool(browser_exec_available())
+    except ImportError:  # an edition that ships none
+        return False
