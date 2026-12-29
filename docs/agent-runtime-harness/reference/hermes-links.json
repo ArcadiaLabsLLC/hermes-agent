@@ -1013,6 +1013,7 @@
    "calls": [
     "runtime.messaging.bot.add",
     "runtime.messaging.bot.list",
+    "runtime.messaging.bot.move",
     "runtime.messaging.bot.remove",
     "runtime.messaging.person.allow",
     "runtime.messaging.person.revoke",

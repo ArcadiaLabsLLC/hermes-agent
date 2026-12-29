@@ -183,6 +183,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "reasoning_caps_disk_ttl": "agent_runtime.upstream_doors.model_transports",
     "sanitize_surrogates": "agent_runtime.upstream_doors.agent_loop",
     "running_authorities": "agent_runtime.upstream_doors.gateway_state",
+    "session_of_route": "agent_runtime.upstream_doors.gateway_state",
     "scan_bundled_platform_names": "agent_runtime.upstream_doors.gateway_state",
     "session_next_run": "agent_runtime.upstream_doors.gateway_state",
     "stored_chat_policy": "agent_runtime.upstream_doors.gateway_state",

@@ -245,7 +245,10 @@ What the lane then ships (`agent_runtime/chat_tools/chat_lane_scope.py`):
   The registry-hygiene names in it (kanban, feishu) are kept off every lane when the agent is built.
 - **`read_only`** keeps what the chat has without it, less every tool that does not say it only reads: the built-in ones
   say so in `chat_tools/tool_names.py::READING_TOOLS`, an app function by the Launcher's `read_only: true`, an MCP tool
-  by the admission's read-only list. It is cut for cost only where the install's default is bounded.
+  by the admission's read-only list. It is cut for cost only where the install's default is bounded. A skill's
+  ``!`command` `` lines are text there, also in a skill loaded in front of the message, and a model that is a program with
+  tools of its own (Codex's app server, ACP, any `external_process` provider) is refused with `model_has_own_tools`
+  (`chat_tools/other_shells.py`).
 - **Deferred tools** (`agent_runtime.personas.<id>.chat_lane_defer_tools`, root config) leave the tool list for the
   `tool_search` listing in every mode and stay callable. Deferring is never a grant.
   `tools.tool_search.never_defer` keeps more names in the list; it cannot take out a built-in one and grants nothing
