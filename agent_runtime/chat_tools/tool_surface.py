@@ -85,8 +85,8 @@ class DispositionReason(str, Enum):
 #: measured), so there is no key to name.
 _RESTORABLE_VIA: Mapping[DispositionReason, str] = {
     DispositionReason.PERSONA_DEFER: "agent_runtime.personas.<persona>.chat_lane_defer_tools",
-    DispositionReason.CURATED_DEFAULT_DEFER: "tools.deferral.defer",
-    DispositionReason.MCP_DEFER: "tools.deferral.never_defer",
+    DispositionReason.CURATED_DEFAULT_DEFER: "tools.tool_search.defer",
+    DispositionReason.MCP_DEFER: "tools.tool_search.never_defer",
 }
 
 
@@ -134,10 +134,18 @@ class ToolDisposition:
     name: str
     state: str
     reason: DispositionReason | None = None
+    #: The setting that put it here, where the reason alone does not say.
+    setting: str | None = None
 
     def row(self) -> dict[str, Any]:
         row: dict[str, Any] = {"reason": self.reason.value if self.reason is not None else None}
-        via = _RESTORABLE_VIA.get(self.reason) if self.reason is not None else None
+        via = self.setting or (_RESTORABLE_VIA.get(self.reason) if self.reason is not None else None)
+        if self.reason is DispositionReason.CHECK_FN_UNAVAILABLE:
+            from agent_runtime.chat_tools.tool_needs import tool_needs
+
+            needs = tool_needs(self.name)
+            via = needs.pop("restorable_via", None)
+            row["needs"] = needs
         if via:
             row["restorable_via"] = via
         return row
@@ -294,7 +302,7 @@ class ToolSurface:
         )
 
 
-def _registered_toolset(name: str) -> str | None:
+def registered_toolset(name: str) -> str | None:
     """The toolset a tool REGISTERS into (manifest for builtins, the live registry otherwise)."""
 
     from tools.registry import registry
@@ -370,7 +378,7 @@ def _swap_families(available: set[str], closure: set[str]) -> set[str]:
 
     families: set[str] = set()
     for name in available:
-        toolset = _registered_toolset(name)
+        toolset = registered_toolset(name)
         if toolset and toolset not in closure:
             families.add(_family(toolset))
     families.discard("")
@@ -381,7 +389,7 @@ def _unavailable_reason(name: str, *, swap_families: set[str]) -> DispositionRea
     """``backend_swap`` when a swap target of this name's toolset family is on the surface;
     otherwise its check_fn said no."""
 
-    if _family(_registered_toolset(name)) in swap_families:
+    if _family(registered_toolset(name)) in swap_families:
         return DispositionReason.BACKEND_SWAP
     return DispositionReason.CHECK_FN_UNAVAILABLE
 
@@ -397,7 +405,7 @@ def _deferred_reason(
 
     if is_deferrable_tool_name(name, frozenset(), config=config):
         return (DispositionReason.MCP_DEFER
-                if str(_registered_toolset(name) or "").startswith("mcp-")
+                if str(registered_toolset(name) or "").startswith("mcp-")
                 else DispositionReason.NON_CORE_RULE_DEFER)
     if name in curated and is_deferrable_tool_name(name, curated, config=config):
         return DispositionReason.CURATED_DEFAULT_DEFER
@@ -412,8 +420,10 @@ def _partition(
 ) -> list[ToolDisposition]:
     """Every requested or available name in exactly one state, with the rule that put it there."""
 
+    from agent_runtime.chat_tools.never_defer import always_sent_tool_names
     from tools.deferral import BRIDGE_TOOL_NAMES
 
+    always = always_sent_tool_names()
     swap_families = _swap_families(available, closure)
     dispositions: list[ToolDisposition] = []
     for name in sorted((requested | available) - BRIDGE_TOOL_NAMES):
@@ -421,12 +431,14 @@ def _partition(
             dispositions.append(ToolDisposition(
                 name, STATE_UNAVAILABLE, _unavailable_reason(name, swap_families=swap_families)))
         elif name in wire:
-            reason = None
+            reason = setting = None
             if name in promoted:
                 reason = DispositionReason.PROMOTED_EAGER
+                # MUTATION: leave it out and test_a_tool_the_config_always_sends_names_the_setting has none.
+                setting = None if name in always else "tools.tool_search.never_defer"
             elif off and _deferred_reason(name, curated=curated, persona=persona, config=config):
                 reason = DispositionReason.TOOL_SEARCH_OFF
-            dispositions.append(ToolDisposition(name, STATE_EAGER, reason))
+            dispositions.append(ToolDisposition(name, STATE_EAGER, reason, setting))
         else:
             dispositions.append(ToolDisposition(
                 name, STATE_DEFERRED,

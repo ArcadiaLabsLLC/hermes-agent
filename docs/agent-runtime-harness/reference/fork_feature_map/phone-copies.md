@@ -10,7 +10,7 @@ Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 0 / 0; 
 
 ## Dependencies
 
-Extraction: done (`RT-PKG-YOUR-DEVICES-CODE-LIVES-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 18 of the [extraction order](../fork-feature-map.md#extraction-order).
+Extraction: done (`RT-PKG-YOUR-DEVICES-CODE-LIVES-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 19 of the [extraction order](../fork-feature-map.md#extraction-order).
 
 - Waits on: agent-lifecycle, agents, chat-binding, chat-media, chats, devices, flow-charts, install-roots, office, realm-families, realm-git, realm-kit, skills, store, upstream-doors, vocabulary, workspaces.
 - Waited on by: rpc-methods.

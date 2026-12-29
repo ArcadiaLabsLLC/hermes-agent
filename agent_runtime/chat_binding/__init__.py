@@ -47,6 +47,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "acquired_persona_session_db": "agent_runtime.chat_binding.persona_chat_durability",
     "add_instance": "agent_runtime.chat_binding.chat_bind",
     "announce_chat_list_move": "agent_runtime.chat_binding.chat_list_moves",
+    "announce_listed_chat": "agent_runtime.chat_binding.chat_list_moves",
     "announce_stored_chat_renamed": "agent_runtime.chat_binding.chat_list_moves",
     "bind_chat": "agent_runtime.chat_binding.chat_bind",
     "chat_head_for": "agent_runtime.chat_binding.chat_heads",

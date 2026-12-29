@@ -47,6 +47,8 @@ The agent's terminal
 Tool permissions and approvals
 - ``turn_permission``: the chat permission that counts turns, spent around one turn.
 - ``tool_blocks``: a run's blocked tools, bound per session and enforced at construction, on the wire and at the call.
+- ``refused_calls``: why a call did not run, said to the agent, the live chat and the stored chat alike.
+- ``tool_needs``: what a tool that cannot run here needs.
 - ``tool_permissions``: a chat's permission mode, the tools each mode blocks, and the per-chat store.
 - ``permission_default``: the runtime-wide default chat permission mode, the one reader of its root-config knob.
 - ``permission_operations``: an operator's permission verbs: the tool-diff preview and setting a chat's mode.
@@ -107,7 +109,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "approve_persona_toolset": "agent_runtime.chat_tools.bundled_toolsets",
     "attach_hit_parameters": "agent_runtime.chat_tools.tool_describe",
     "AllToolsBut": "agent_runtime.chat_tools.tool_blocks",
-    "blocked_call_message": "agent_runtime.chat_tools.tool_blocks",
+    "blocked_call_message": "agent_runtime.chat_tools.refused_calls",
     "blocked_tools_for": "agent_runtime.chat_tools.tool_blocks",
     "bound_tool_block": "agent_runtime.chat_tools.tool_blocks",
     "brief_request_tools": "agent_runtime.chat_tools.downstream_schema",
@@ -161,6 +163,9 @@ _LAZY_EXPORTS: dict[str, str] = {
     "permission_state_for_persona": "agent_runtime.chat_tools.tool_visibility",
     "permission_state_for_subject": "agent_runtime.chat_tools.tool_permissions",
     "persona_tool_diff": "agent_runtime.chat_tools.permission_operations",
+    "say_why_a_call_is_refused": "agent_runtime.chat_tools.refused_calls",
+    "show_refused_call": "agent_runtime.chat_tools.refused_calls",
+    "why_refused": "agent_runtime.chat_tools.refused_calls",
     "personas_sharing_switches": "agent_runtime.chat_tools.bundled_toolsets",
     "persona_toolset_offers": "agent_runtime.chat_tools.bundled_toolsets",
     "probe_rounds_this_thread": "agent_runtime.chat_tools.registry_probe_accounting",

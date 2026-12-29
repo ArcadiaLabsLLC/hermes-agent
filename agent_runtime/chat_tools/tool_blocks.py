@@ -190,15 +190,6 @@ def drop_blocked_request_tools(request: Any, *, session_id: Any = None) -> dict[
     return {**request, "tools": tools}
 
 
-def blocked_call_message(tool_name: Any, *, session_id: Any = None) -> str | None:
-    """The refusal for a call to a blocked tool, or None when the call may proceed."""
-
-    name = str(tool_name or "")
-    if not name or name not in blocked_tools_for(session_id):
-        return None
-    return f"Tool '{name}' is not available in this session."
-
-
 def prune_agent_tools(agent: Any, names: Iterable[Any] | None) -> None:
     """Drop ``names`` from a constructed agent's tool list and valid-name set, once."""
 

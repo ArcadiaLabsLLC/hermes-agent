@@ -53,7 +53,7 @@ from pathlib import Path
 from typing import Any
 
 __layer__ = "lanes"
-__all__ = ["answered_with", "far_pictures", "forget_turn_facts", "keep_far_pictures", "note_plan_call", "own_message", "own_words",
+__all__ = ["REFUSED_CALLS", "answered_with", "far_pictures", "forget_turn_facts", "keep_far_pictures", "note_plan_call", "own_message", "own_words",
            "read_turn_facts", "record_turn_facts", "skip_question", "skipped_question_note"]
 
 logger = logging.getLogger(__name__)
@@ -68,6 +68,8 @@ _OUTSIDERS = frozenset({"agent", "delivery", "messaging", "discussion"})
 _FACTS_EVENT = "turn.facts"
 #: Beside a chat's facts: the pictures in it that lie on a paired computer.
 _FAR_PICTURES = ".pictures"
+#: Beside them too: the calls Hermes refused in the chat (``refused_call_records``).
+REFUSED_CALLS = ".refused"
 #: The agent attribute the turn's steered notices wait on, the latest per code: the one
 #: ``agent_runtime.chat_turn.steer_runtime_notice`` writes.
 _NOTICES_ATTR = "_turn_runtime_notices"
@@ -466,7 +468,7 @@ def read_turn_facts(session_id: str, submission_ids: Any = None) -> list[dict[st
 
 def _kept_lines(path: Path) -> list[dict[str, Any]]:
     lines = []
-    for raw in path.read_text(encoding="utf-8").splitlines() if path.is_file() else ():
+    for raw in path.read_text(encoding="utf-8", errors="replace").splitlines() if path.is_file() else ():
         try:
             line = json.loads(raw)
         except ValueError:
@@ -484,6 +486,7 @@ def forget_turn_facts(session_ids: Iterable[str]) -> None:
         if path is not None:
             path.unlink(missing_ok=True)
             path.with_suffix(_FAR_PICTURES).unlink(missing_ok=True)
+            path.with_suffix(REFUSED_CALLS).unlink(missing_ok=True)
 
 
 def keep_far_pictures(home: Path, session_id: str, install: str, media: Any) -> None:
@@ -521,13 +524,13 @@ def far_pictures() -> list[dict[str, Any]]:
     return rows
 
 
-def _chat_root(session_id: str) -> str:
+def _chat_root(session_id: str, home: Path | None = None) -> str:
     """The chat's first part, whose id the lists and the stream name: a compression moves its turns to a new part."""
 
     from hermes_constants import get_hermes_home
     from persistence_assembly import open_persistence_reader
 
-    with open_persistence_reader(Path(get_hermes_home())) as db:
+    with open_persistence_reader(Path(home or get_hermes_home())) as db:
         # MUTATION: answer ``session_id`` and test_authority_compressed_chat loses the turns after the compression.
         return next(iter(db.lineage.lineage(session_id)), session_id)
 

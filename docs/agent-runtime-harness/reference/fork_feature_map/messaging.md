@@ -24,7 +24,7 @@ Calls it serves, with the Eternia entries that make each (`eternia-callers.json`
 
 ## Dependencies
 
-Extraction: done (`RT-PKG-MESSAGING-PLATFORMS-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 22 of the [extraction order](../fork-feature-map.md#extraction-order).
+Extraction: done (`RT-PKG-MESSAGING-PLATFORMS-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 23 of the [extraction order](../fork-feature-map.md#extraction-order).
 
 - Waits on: agent-lifecycle, agent-readiness, agents, chat-binding, chat-turn, chats, install-roots, observability, store, turn-requests, turn-run, upstream-doors, vocabulary, work, workspaces.
 - Waited on by: harness-cli, hermes-install, peer-calls, rpc-methods, serve, serve-methods.

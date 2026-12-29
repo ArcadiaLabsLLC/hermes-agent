@@ -13,6 +13,7 @@ from contextlib import contextmanager
 import pytest
 
 from tests._downstream.load_wait import wait_for
+from tests.agent_runtime.test_authority_turn_requester import _owner
 from tests.agent_runtime.one_owner import persona_turns, shared_owner  # noqa: F401  (fixtures)
 from tests.agent_runtime.test_workspace_chat_export import _lines, _published, team  # noqa: F401  (fixture)
 from tests.agent_runtime.event_rows import newest_events
@@ -121,12 +122,15 @@ def test_the_serve_hears_an_owners_turn_and_its_approval(two_nekos, tmp_path, mo
     # A loaded computer's owner is no silent one, whose running chats are told once more when it answers.
     monkeypatch.setattr("agent_runtime.store.session_owner._SHOWN_WITHIN_S", 10)
     from agent_runtime.agents import PersonaInstanceStore, readied_persona_ids
+    from agent_runtime.chat_tools import ChatToolPermissionStore
     from agent_runtime.chats import add_chat_activity_listener
     from agent_runtime.running_work import CHAT_APPROVAL_SUBSCRIPTIONS
     from agent_runtime.serve import list_changes
     from agent_runtime.serve_methods import serve_rpc
+    from agent_runtime.store import EventLog, event_rotation
 
     authority, model, _store = two_nekos
+    authority.identity = _owner()  # a person's own message: it may use the right for one reply
     heard, watched, chat = [], [], []
     add_chat_activity_listener(lambda sid, change, agent: heard.append((
         sid, str(change), agent, bool(PersonaInstanceStore.agents_in_turn(PersonaInstanceStore().list_all())))))
@@ -136,13 +140,15 @@ def test_the_serve_hears_an_owners_turn_and_its_approval(two_nekos, tmp_path, mo
         _name_the_chats_agent(authority, session_id, "personainst_neko_one")
         assert CHAT_APPROVAL_SUBSCRIPTIONS.register("watcher", watched.append, session_id)
         list_changes.follow_list_moves()
+        ChatToolPermissionStore().set(
+            persona_id="neko", session_id=session_id, mode="unbounded", reason="for the next reply", turns_remaining=1)
 
     def events(**params):
         reply = serve_rpc.handle_request({"jsonrpc": "2.0", "id": "1", "method": "runtime.events.after",
                                           "params": params})
         return reply["result"]
 
-    cursor = events()["next_cursor"]
+    cursor, before = events()["next_cursor"], event_rotation.log_end_offset()
     model.script = [{"tool": "terminal", "args": {"command": f"rm -rf {tmp_path / 'victim'}"}},
                     {"text": "refused, so I stopped"}]
     try:
@@ -159,6 +165,11 @@ def test_the_serve_hears_an_owners_turn_and_its_approval(two_nekos, tmp_path, mo
     # the agent reads working at the start's notice, idle at the end's
     assert heard[0][3] and not heard[changes.index("turn_ended")][3]
     assert [frame["params"] for frame in watched] == [{"session_id": chat[0]}] * 2
+    # The right for one reply: given, and spent by the owner's own turn.
+    levels = [event.payload for _offset, event in EventLog().iter_from_offset(before)
+              if event is not None and event.payload.get("change_kind") == "permission_changed"]
+    assert [(row["root_chat_session_id"], row["persona_instance_id"]) for row in levels] == [
+        (chat[0], "personainst_neko_one")] * 2
     [ended] = events(cursor=cursor, types=["persona_chat.turn_ended"])["events"]
     assert {key: ended["payload"][key] for key in ("persona_instance_id", "root_chat_session_id", "state")} == {
         "persona_instance_id": "personainst_neko_one", "root_chat_session_id": chat[0], "state": "projected"}

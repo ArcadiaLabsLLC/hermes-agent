@@ -184,6 +184,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "sanitize_surrogates": "agent_runtime.upstream_doors.agent_loop",
     "replace_the_banner": "agent_runtime.upstream_doors.gateway_state",
     "ask_which_tools_answer": "agent_runtime.upstream_doors.gateway_state",
+    "prompts_waiting_in": "agent_runtime.upstream_doors.gateway_state",
     "running_authorities": "agent_runtime.upstream_doors.gateway_state",
     "session_of_route": "agent_runtime.upstream_doors.gateway_state",
     "scan_bundled_platform_names": "agent_runtime.upstream_doors.gateway_state",
@@ -233,6 +234,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "update_source_completion_request": "agent_runtime.upstream_doors.install_and_update",
     "valid_approval_modes": "agent_runtime.upstream_doors.tool_guards",
     "wrap_approval_answers": "agent_runtime.upstream_doors.tool_guards",
+    "wrap_call_refusals": "agent_runtime.upstream_doors.tool_guards",
     "whisper_confident_text": "agent_runtime.upstream_doors.transcription",
     "xai_device_code_login": "agent_runtime.upstream_doors.sign_in",
 }

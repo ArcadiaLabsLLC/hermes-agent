@@ -447,13 +447,31 @@ def _session_stream(ctx):
     def after_tool_call(tool_name=None, args=None, result=None, tool_call_id="", session_id="", **context):
         """``post_tool_call`` (one callback): the turn-outcome fold, then what the console shows beyond
         ``tool.complete``, joined to it by ``tool_call_id``."""
-        from agent_runtime.plugin_doors.harness import tool_extra
+        from agent_runtime.plugin_doors.harness import keep_refused_call, show_refused_call, tool_extra
 
         record_turn_outcome(tool_name=tool_name, args=args, result=result, tool_call_id=tool_call_id,
                             session_id=session_id, **context)
-        extra = tool_extra(tool_name, args, result) if session_id and tool_call_id else None
+        if context.get("status") == "blocked":
+            # Only upstream's own word that it ran nothing: no answer of a tool has this status.
+            refused = show_refused_call(tool_name, args, call_id=tool_call_id, session_id=session_id,
+                                        told=context.get("error_message") or "")
+            if refused:
+                # MUTATION: leave it out and test_a_write_under_look_only_says_the_level_stopped_it reads no reason later.
+                keep_refused_call(session_id, tool_call_id, refused)
+            extra = {"refused": refused} if refused else None
+        else:
+            extra = tool_extra(tool_name, args, result) if session_id and tool_call_id else None
         if extra:
             ctx.emit_to_session(session_id, "tool.extra", {"tool_call_id": tool_call_id, **extra})
+
+    def open_prompt(session_id="", params=None, **prompt):
+        """``on_session_prompt``: a chat on the session owner waits for an approval or an answer."""
+        from agent_runtime.plugin_doors.harness import owner_prompt_opened, prompt_extra
+
+        # MUTATION: leave it out and test_an_approval_nobody_answered_leaves_every_screen hears no sentence.
+        if extra := prompt_extra({**(params or {}), **prompt}):
+            ctx.emit_to_session(session_id, "prompt.extra", extra)
+        owner_prompt_opened(session_id=session_id, params=params, **prompt)
 
     def speak(session_id, payload):
         ctx.emit_to_session(session_id, "spoken_sentence", payload)
@@ -477,7 +495,7 @@ def _session_stream(ctx):
         if agent is not None and session_id == agent.session_id:  # a subagent's finish is not the persona's
             finish_spoken_turn(agent, assistant_response, emit=speak)
 
-    return after_tool_call, hear_stream_delta, after_llm_call
+    return after_tool_call, hear_stream_delta, after_llm_call, open_prompt
 
 
 def _loadable_skills(raw):
@@ -541,10 +559,13 @@ def request_suggestion_rpc(params, *, session_id=None, **_context):
 
 
 def chat_page_rpc(params, *, session_id=None, **_context):
-    """``plugin.eternia-harness.chat_page {session_id, limit?, cursor?}``: the chat's last rows, or the ones before."""
-    from agent_runtime.plugin_doors.harness import read_chat_page
+    """``plugin.eternia-harness.chat_page {session_id, limit?, cursor?}``: the chat's last rows, or the ones before;
+    ``prompt_extras``: the ``prompt.extra`` of each approval that waits in it."""
+    from agent_runtime.plugin_doors.harness import read_chat_page, waiting_prompt_extras, with_refused_calls
 
-    return read_chat_page(params, session_id=session_id)
+    page = read_chat_page(params, session_id=session_id)
+    return {**page, "messages": with_refused_calls(page["session_id"], page["messages"]),
+            "prompt_extras": waiting_prompt_extras(page["session_id"])}
 
 
 def stamp_chat_owner_rpc(params, *, session_id=None, **_context):
@@ -601,13 +622,6 @@ def end_turn(**kwargs):
         from agent_runtime.plugin_doors.harness import export_after_owner_turn
 
         export_after_owner_turn(*ended)
-
-
-def open_prompt(**kwargs):
-    """``on_session_prompt``: a chat on the session owner waits for an approval or an answer."""
-    from agent_runtime.plugin_doors.harness import owner_prompt_opened
-
-    owner_prompt_opened(**kwargs)
 
 
 def settle_prompt(**kwargs):
@@ -733,9 +747,11 @@ def _put_eternias_rules_on_the_agents() -> None:
     """The same in every process that runs an agent."""
     from agent_runtime.plugin_doors.harness import (
         hold_other_shells, keep_answers_where_they_were_given, leave_remote_writes_to_the_owners_answer,
-        put_on_the_owner, quicken_owner_start, read_every_zone_name, surface_answers_since, surface_gateway_session)
+        put_on_the_owner, quicken_owner_start, read_every_zone_name, say_why_a_call_is_refused, surface_answers_since,
+        surface_gateway_session)
 
     hold_other_shells()  # an agent without the shell gets none through Codex or a language server
+    say_why_a_call_is_refused()
     leave_remote_writes_to_the_owners_answer()
     keep_answers_where_they_were_given(ours=surface_gateway_session, mode_since=surface_answers_since)
     quicken_owner_start()
@@ -776,13 +792,13 @@ def register(ctx) -> None:
     ctx.register_rpc("submission.lend", SubmissionLends(_loadable_skills, _course_grant, _lens_turn).lend)
     ctx.register_hook("pre_llm_call", begin_turn)
     ctx.register_hook("on_session_end", end_turn)
-    ctx.register_hook("on_session_prompt", open_prompt)
     ctx.register_hook("on_session_prompt_settled", settle_prompt)
     ctx.register_hook("pre_tool_call", refuse_tool_call)
     ctx.register_hook("post_api_request", record_usage_ledger_row)
-    after_tool_call, hear_stream_delta, after_llm_call = _session_stream(ctx)
+    after_tool_call, hear_stream_delta, after_llm_call, open_prompt = _session_stream(ctx)
     ctx.register_hook("post_llm_call", after_llm_call)
     ctx.register_hook("post_tool_call", after_tool_call)
+    ctx.register_hook("on_session_prompt", open_prompt)
     ctx.register_hook("on_session_delete", forget_deleted_chats)
     ctx.register_hook("post_compaction", mark_compaction)
     ctx.register_rpc("turn_facts", turn_facts_rpc)

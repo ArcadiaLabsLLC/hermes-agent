@@ -261,6 +261,7 @@ def test_an_approval_the_session_owner_holds_is_its_accounts_to_see_and_answer(
     assert "result" in _call("runtime.chat.goal.clear", **session)
     [waiting] = _call(read, **chat, client_scope=MINE)["result"]["approvals"]
     assert "victim" in waiting["command"] and [choice["id"] for choice in waiting["choices"]] == ["once", "deny"]
+    assert waiting["summary"] == f"Deletes {victim} for good, with everything in it."
     [listed] = _call(read, **install, client_scope=MINE)["result"]["approvals"]
     assert (listed["id"], listed["session_id"]) == (waiting["id"], chat["session_id"])
 
@@ -276,6 +277,50 @@ def test_an_approval_the_session_owner_holds_is_its_accounts_to_see_and_answer(
     assert _call(respond, **{**answer, "choice": "deny"}, client_scope=MINE)["result"]["accepted"]
     turn.join(60)
     assert victim.is_dir() and _call(read, **chat, client_scope=MINE)["result"]["approvals"] == []
+
+
+@pytest.mark.timeout(90)  # a real gateway start and two turns
+@pytest.mark.parametrize("persona_turns", ["approvals:\n  mode: manual\n  timeout: 60\n"], indirect=True)
+def test_an_answer_for_the_chat_covers_the_kind_there_only(persona_turns, chat, monkeypatch, tmp_path):  # noqa: F811
+    from agent_runtime.chat_verbs import operator_session_controls
+
+    from tests.agent_runtime.test_authority_turn_requester import _owner
+
+    authority, model, _persona = persona_turns
+    authority.identity = _owner()  # a person's own chat
+    client = operator_session_controls.AuthorityClient(authority.held["runner"], authority.loop)  # no socket to dial here
+    monkeypatch.setattr(operator_session_controls, "AuthorityClient", lambda: client)
+    folders = [tmp_path / name for name in ("one", "two", "three")]
+    for folder in folders:
+        folder.mkdir()
+    one, two, three = ({"tool": "terminal", "args": {"command": f"rm -rf {folder}"}} for folder in folders)
+
+    def answered(session_id, choice):
+        """A turn there, its one question answered."""
+        turn = threading.Thread(target=authority.turn, kwargs={"session_id": session_id})
+        turn.start()
+        rows = []
+        wait_for(lambda: rows.extend(authority.run(waiting(session_id))) or rows, 60)
+        if choice == "session":
+            [row] = _call(CONVERSATION + "approvals", **chat, client_scope=MINE)["result"]["approvals"]
+            assert [offered["id"] for offered in row["choices"]] == ["once", "session", "deny"]
+            assert _call(CONVERSATION + "approval.respond", **chat, client_scope=MINE, approval_id=rows[0]["prompt_id"],
+                         choice=choice)["result"]["accepted"]
+        else:
+            assert client.answer_approval(authority.home, session_id, rows[0]["prompt_id"], choice)
+        turn.join(60)
+
+    async def waiting(session_id):
+        rpc, _ = await authority.client()
+        return (await rpc("session.resume", session_id=session_id))["prompts"]
+
+    model.script = [one, two, {"text": "done"}]
+    answered(chat["session_id"], "session")  # the second step of the kind asks nobody
+    assert [folder.exists() for folder in folders] == [False, False, True]
+    elsewhere = authority.turn("hello").session_id
+    model.script = [three, {"text": "done"}]
+    answered(elsewhere, "deny")  # asked again there
+    assert folders[2].exists()
 
 
 @pytest.mark.timeout(90)  # a real gateway start and five turns

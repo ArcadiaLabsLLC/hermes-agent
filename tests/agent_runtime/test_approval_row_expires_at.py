@@ -53,6 +53,27 @@ def test_both_reads_say_the_deadline_the_wait_enforces_and_it_leaves_with_the_ro
         "error"]["data"]["reason"] == "approval_expired"
 
 
+def test_an_answer_for_the_chat_is_refused_where_it_is_not_offered(placed_agent, monkeypatch):
+    from approval import gate
+
+    _manual_approvals()
+    chat = target(placed_agent["persona_instance_id"])
+    root, listed = chat["session_id"], gate.list_gateway_approvals
+    monkeypatch.setattr(gate, "list_gateway_approvals", lambda key: [{**row, "allow_session": False} for row in listed(key)])
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        task = pool.submit(_guard, root)
+        try:
+            [row] = wait_until(lambda: pending_session_approvals(root), what="the raised row")
+            answer = {**chat, "approval_id": row["id"]}
+            assert inspect("approval.respond", {**answer, "choice": "session"})["error"]["data"][
+                "reason"] == "invalid_approval_response"
+            assert not task.done()
+            assert inspect("approval.respond", {**answer, "choice": "once"})["result"]["accepted"]
+            assert task.result(timeout=10)["approved"] is True
+        finally:
+            gate.unregister_gateway_notify(root)
+
+
 def test_a_dispatched_turns_person_wait_says_it_never_expires(lead):
     """Killing mutation: register the notify without ``expires=not policy.dispatched`` -> the row carries the
     platform-safe year as a date (red)."""

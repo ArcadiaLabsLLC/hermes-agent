@@ -20,22 +20,11 @@ from agent_runtime.chats import PersonaChatBusyError, persona_chat_root_lease
 from agent_runtime.install_roots import resolve_persona_profile, roots
 from agent_runtime.runtime_config import load_agent_runtime_config
 from agent_runtime.vocabulary import (
-    PERMISSION_MODE_PROFILE_DEFAULT, PERMISSION_MODE_READ_ONLY, PERMISSION_MODE_UNBOUNDED, effective_permission_mode)
+    LEVEL_APPROVALS, LEVEL_LOOK, PERMISSION_MODE_PROFILE_DEFAULT, PERMISSION_MODE_READ_ONLY, PERMISSION_MODE_UNBOUNDED,
+    level_name)
 
 __layer__ = "lanes"
 __all__ = ["chat_level_facts", "set_chat_level"]
-
-LOOK, CUSTOM = "look", "custom"
-#: Each level's approval policy; ``look`` leaves the chat's as it is.
-_APPROVALS = {LOOK: None, "every": "manual", "unsure": "smart", "never": "off"}
-
-
-def _level(mode: str, approvals: str) -> str:
-    if effective_permission_mode(mode) == PERMISSION_MODE_READ_ONLY:
-        return LOOK
-    named = {asks: level for level, asks in _APPROVALS.items() if asks}
-    return named.get(approvals, CUSTOM) if effective_permission_mode(mode) == PERMISSION_MODE_UNBOUNDED else CUSTOM
-
 
 def _persona_and_binding(instance: Any) -> tuple[Any, Any]:
     persona = inspection_persona(instance, load_agent_runtime_config())
@@ -51,7 +40,7 @@ def chat_level_facts(params: dict) -> dict:
         persona, binding = _persona_and_binding(instance)
         with persona_profile_context(binding, runtime_root=roots.store_root()):
             approval = resolved_session_controls(params["session_id"], provider=None, model=None)["approval"]
-            default = _level(default_permission_mode(), approval_policy_mode())
+            default = level_name(default_permission_mode(), approval_policy_mode())
         record = ChatToolPermissionStore().standing(persona_id=persona.id, session_id=params["session_id"])
         chosen = record is not None and record.mode != PERMISSION_MODE_PROFILE_DEFAULT
         managed = approval["source"] == "managed"
@@ -60,12 +49,12 @@ def chat_level_facts(params: dict) -> dict:
         lifted = ChatToolPermissionStore().get(persona_id=persona.id, session_id=params["session_id"])
         return {
             **inspection_identity(params, session.owner),
-            "level": _level(record.mode if chosen else default_permission_mode(), approval["mode"]),
+            "level": level_name(record.mode if chosen else default_permission_mode(), approval["mode"]),
             "default_level": default,
             "is_default": not chosen and approval["source"] != "conversation",
             "writable": not managed,
             "locked_by": "managed" if managed else None,
-            "levels": [] if managed else [level for level, asks in _APPROVALS.items() if asks is None or asks in offered],
+            "levels": [] if managed else [level for level, asks in LEVEL_APPROVALS.items() if asks is None or asks in offered],
             "lifted_replies": (lifted.turns_remaining or 0) if lifted is not None
             and lifted.mode == PERMISSION_MODE_UNBOUNDED else 0,
         }
@@ -76,7 +65,7 @@ def set_chat_level(params: dict) -> dict:
     things and leaves the level. Answers the level as it then is. A chat that is replying takes ``look`` and the one reply,
     and no other level until it is done."""
     lift, level = params.get("allow_next_reply", False), params.get("level")
-    if type(lift) is not bool or lift == ("level" in params) or not (level is None or level in _APPROVALS):
+    if type(lift) is not bool or lift == ("level" in params) or not (level is None or level in LEVEL_APPROVALS):
         raise OperatorConversationRefused("invalid_level")
     facts = chat_level_facts(params)
     if not facts["writable"]:
@@ -88,7 +77,7 @@ def set_chat_level(params: dict) -> dict:
     chat = {"persona_id": persona.id, "session_id": params["session_id"]}
     if lift:
         ChatToolPermissionStore().set(**chat, mode=PERMISSION_MODE_UNBOUNDED, reason="the next reply", turns_remaining=1)
-    elif level == LOOK:
+    elif level == LEVEL_LOOK:
         _save_level(chat, level)
     else:
         try:  # a running turn asks by the chat's approvals as they were when it began
@@ -105,13 +94,13 @@ def _save_level(chat: dict, level: str | None) -> None:
     have all tools, on the new one. The mode's write tells every screen of the chat."""
     controls, session_id = SessionControlStore(), chat["session_id"]
     before = controls.read(session_id).get("approval_mode")
-    if level != LOOK:
-        controls.update(session_id, "approval_mode", _APPROVALS.get(level))
-    mode = {None: PERMISSION_MODE_PROFILE_DEFAULT, LOOK: PERMISSION_MODE_READ_ONLY}.get(level, PERMISSION_MODE_UNBOUNDED)
+    if level != LEVEL_LOOK:
+        controls.update(session_id, "approval_mode", LEVEL_APPROVALS.get(level))
+    mode = {None: PERMISSION_MODE_PROFILE_DEFAULT, LEVEL_LOOK: PERMISSION_MODE_READ_ONLY}.get(level, PERMISSION_MODE_UNBOUNDED)
     try:
         ChatToolPermissionStore().set(**chat, mode=mode, reason="the chat's level")
     except BaseException:
         # MUTATION: drop this and test_a_level_is_saved_whole_or_not_at_all's chat asks less than its level says.
-        if level != LOOK:
+        if level != LEVEL_LOOK:
             controls.update(session_id, "approval_mode", before)
         raise

@@ -57,21 +57,22 @@ def agent_tool_detail(agent: Any) -> dict[str, Any]:
     }
 
 
-def _with_its_account(persona: Any, summary: Any) -> dict[str, Any]:
-    """The row with ``provider_account``, whose account pays a turn; for the detail only, as it reads the agent's files."""
-    row = to_jsonable(summary)
-    return {**row, "provider_account": _provider_account(persona, row.get("effective_provider"))}
-
-
-def _provider_account(persona: Any, provider: str | None) -> str | None:
+def _with_its_settings(persona: Any, summary: Any) -> dict[str, Any]:
+    """The row with ``provider_account``, whose account pays a turn, and ``default_level``, how much the agent may do in a
+    chat that chose nothing (as ``chat_verbs.chat_level`` names it); for the detail only, as it reads the agent's files."""
     from agent_runtime.agent_readiness import persona_profile_context
-    from agent_runtime.install_roots import resolve_persona_profile
+    from agent_runtime.chat_tools import approval_policy_mode, default_permission_mode
+    from agent_runtime.install_roots import resolve_persona_profile, roots
     from agent_runtime.providers import answering_account
+    from agent_runtime.vocabulary import level_name
 
-    if persona is None or not provider or (binding := resolve_persona_profile(persona)).readiness != "ready":
-        return None
-    with persona_profile_context(binding):
-        return answering_account(provider)
+    row = {**to_jsonable(summary), "provider_account": None, "default_level": None}
+    if persona is None or (binding := resolve_persona_profile(persona)).readiness != "ready":
+        return row
+    with persona_profile_context(binding, runtime_root=roots.store_root()):
+        if provider := row.get("effective_provider"):
+            row["provider_account"] = answering_account(provider)
+        return {**row, "default_level": level_name(default_permission_mode(), approval_policy_mode())}
 
 
 def _root_of_its_chat(session_id: str, instance_id: str, instances: Any, reader: Any) -> str:
@@ -144,7 +145,7 @@ def persona_instance_detail_for_id(entity_id: str, *, session_id: str | None = N
         settings = {} if persona is None else {"settings": agent_settings_summary(persona, instance)}
         summary = None
         if unreachable_reason(instance, persona_profiles()) is None:
-            summary = _with_its_account(persona, persona_instance_summary(
+            summary = _with_its_settings(persona, persona_instance_summary(
                 instance, persona, roster=ensure_persisted_personas, instance_id=instance_id))
         result = {**detail, **directory_fields(persona, (instance,)), **settings, "persona_instance": summary,
                   **instance_activity(instance, agents_in_turn((instance,)), instance_id=instance_id)}

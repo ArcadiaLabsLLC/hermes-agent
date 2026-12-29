@@ -45,6 +45,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "is_shared_settings": "agent_runtime.tool_guards.config_address",
     "current_tool_execution_scope": "agent_runtime.tool_guards.execution_scope",
     "denotes_same_file": "agent_runtime.tool_guards.path_identity",
+    "current_terminal_envelope_scope": "agent_runtime.tool_guards.terminal_envelope.records",
     "ended_grant": "agent_runtime.tool_guards.turn_grants",
     "ENVELOPE_DECISION_LOG": "agent_runtime.tool_guards.terminal_envelope.records",
     "expand_target": "agent_runtime.tool_guards.self_repo_guard_vars",

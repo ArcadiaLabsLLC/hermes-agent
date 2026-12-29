@@ -47,7 +47,7 @@ BOARD_TOOLS = frozenset({"work_row"})
 SCHEDULE_TOOLS = frozenset({"schedule_manage"})
 # MUTATION: drop ``| SCHEDULE_TOOLS`` and test_schedule_tool_sent_to_opted_in_agent reddens (the tool is deferred).
 #: The plan tool (``RT-PLAN-TOOL-IS-HIDDEN-BEHIND-TOOL-SEARCH``, owner 2026-11-14: "yes they should see the tool").
-#: Upstream's curated ``tools.deferral.defer`` default names ``todo_list``; a direct call then answered
+#: Upstream's curated ``tools.tool_search.defer`` default names ``todo_list``; a direct call then answered
 #: "does not exist" (live, 2026-11-14) and every Eternia plan surface reads what this tool writes. Promoted here,
 #: not by editing upstream's default list, so the upstream footprint does not grow — the cost of that choice: a
 #: user's own ``defer`` list cannot hide it (this set is checked first; the plan is a core surface). It grants
@@ -95,10 +95,14 @@ def never_defer_tool_names(config=None) -> frozenset[str]:
         from tools.deferral import load_config_readonly
 
         config = load_config_readonly()  # no write on discovery
+    return always_sent_tool_names() | frozenset(getattr(config, "never_defer", None) or ())
+
+
+def always_sent_tool_names() -> frozenset[str]:
+    """The promotions no setting changes."""
     from agent_runtime.app_functions import always_loaded_app_function_tools
 
-    return (_NEVER_DEFER_TOOLS | always_loaded_app_function_tools() |
-            frozenset(getattr(config, "never_defer", None) or ()))
+    return _NEVER_DEFER_TOOLS | always_loaded_app_function_tools()
 
 
 logger = logging.getLogger("tools.deferral")
@@ -109,7 +113,7 @@ class UnmatchedNeverDefer:
     """A never-defer name that matches NO registered tool, so it un-hides nothing.
 
     ``source`` is ``"hardcoded"`` (this module's promotions) or ``"config"``
-    (``tools.deferral.never_defer``); ``registered_as`` is the one registered name whose
+    (``tools.tool_search.never_defer``); ``registered_as`` is the one registered name whose
     MCP tail equals it — the bare-verb spelling that hid the launcher_qa promotion for a day.
     """
 

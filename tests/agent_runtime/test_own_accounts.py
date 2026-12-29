@@ -187,13 +187,13 @@ def test_an_own_sign_in_is_renewed_in_the_agents_own_store(homes, monkeypatch, p
 def test_the_detail_of_an_agent_names_the_account(held):
     from types import SimpleNamespace
 
-    from agent_runtime.agent_views.detail import _with_its_account
+    from agent_runtime.agent_views.detail import _with_its_settings
     from agent_runtime.install_roots import resolve_persona_profile
 
     persona = SimpleNamespace(id="neko", hermes_profile="neko")
     held.save("own", **{KEY: "own-key"})
     assert resolve_persona_profile(persona).readiness == "ready"
-    assert [_with_its_account(persona, {"effective_provider": provider})["provider_account"]
+    assert [_with_its_settings(persona, {"effective_provider": provider})["provider_account"]
             for provider in ("deepseek", "openai-codex", None)] == ["own", "connections", None]
 
 

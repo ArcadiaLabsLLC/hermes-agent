@@ -41,6 +41,7 @@ holds what upstream's gateway asks of a turn and ``profile_runner/`` the parts o
 - ``persona_turn_binding``: The bound persona turn's wire-tool receipt: what its first dispatched request carried.
 - ``profile_runner/``: The profile runner — one agent run under a profile's runtime (the package map, rule 16).
 - ``ready_agent``: A new chat's agent, built before its first message through the turn's own steps.
+- ``refused_call_records``: The calls Hermes refused in a chat, recorded as it refuses them and joined to its rows.
 - ``run_budget``: ONE per-run budget authority — "what bounded this turn?", answered once.
 - ``side_runs``: Refuses a run upstream starts beside an agent's chat, which none of the agent's rules would hold.
 - ``submission_lends``: What Eternia lends one message's turn on the session authority, in memory only: the
@@ -78,6 +79,8 @@ _LAZY_EXPORTS: dict[str, str] = {
     "hold_title_upgrade": "agent_runtime.turn_run.title_upgrade_defer",
     "keep_cleared_interrupt_reason": "agent_runtime.turn_run.turn_stop",
     "keep_far_pictures": "agent_runtime.turn_run.authority_turn_facts",
+    "keep_refused_call": "agent_runtime.turn_run.refused_call_records",
+    "with_refused_calls": "agent_runtime.turn_run.refused_call_records",
     "keep_owner_capture": "agent_runtime.turn_run.owner_suggestions",
     "make_agent_ready": "agent_runtime.turn_run.ready_agent",
     "MAX_CHOICES": "agent_runtime.turn_run.mission_chat_clarify",

@@ -67,7 +67,7 @@ def test_a_toolset_switched_off_is_gone_from_every_chat(persona_turns, edition, 
         model.script = [{"tool": "web_search", "args": {"query": "x"}}, {"text": "ok"}]
         authority.turn("again", session_id=chat)
         assert "web_search" not in model.tools(-1) and "read_file" in model.tools(-1)
-        assert "does not exist in this session" in str(model.tool_results()[-1])
+        assert "a person switched web off" in str(model.tool_results()[-1])
     write_approval(authority.home, "web", mode="grant")
     authority.turn("and back", session_id=chats[0])
     assert "web_search" in model.tools(-1)

@@ -171,6 +171,31 @@ def test_what_is_changed_before_the_message_holds_for_it(eternia):
     assert "terminal" not in offered(asked)
 
 
+def test_a_switch_or_a_level_before_the_message_holds_for_it(eternia):
+    """The switch is the profile's and the level the chat's; neither is in the settings the agent was built from. The
+    gateway's own key names the toolsets kept off, the policy compares the blocked tools."""
+    from agent_runtime.chat_tools import ChatToolPermissionStore
+    from agent_runtime.chat_tools.bundled_toolsets import write_approval
+
+    home = eternia.authority.home
+    home_file = home / "made.txt"
+
+    def tools_after(change):
+        chat, _window = eternia.new()
+        wait_for(lambda: eternia.kept(chat), 20, what="the agent of the new chat")
+        ready = set(eternia.kept(chat).valid_tool_names)
+        change(chat)
+        eternia.model.script = [{"tool": "write_file", "args": {"path": str(home_file), "content": "x"}}, {"text": "ok"}]
+        eternia.send(chat)
+        there, _ = home_file.exists(), home_file.unlink(missing_ok=True)
+        return "write_file" in ready, "write_file" in eternia.model.tools(-1), there
+
+    assert tools_after(lambda _chat: write_approval(home, "file", mode="revoke")) == (True, False, False)
+    assert tools_after(lambda _chat: write_approval(home, "file", mode="grant")) == (False, True, True)
+    assert tools_after(lambda chat: ChatToolPermissionStore().set(
+        persona_id="neko", session_id=chat, mode="read_only", reason="the chat's level")) == (True, False, False)
+
+
 def test_nobody_else_gets_one(eternia):
     """Not the operator, not another account on this chat, and not a chat that is written in."""
     chat, _window = eternia.new(shown=False)

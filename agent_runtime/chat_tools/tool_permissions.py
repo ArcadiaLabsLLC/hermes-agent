@@ -199,7 +199,7 @@ class ChatToolPermissionStore:
                 payload["standing_mode"] = record.standing_mode = _standing_mode(raw.get(key), key)
             raw[key] = payload
             atomic_json_write(self.path, raw, indent=2, sort_keys=True)
-        _tell(session_id)
+        _tell(persona_id, session_id)
         return record
 
     def consume_turn(self, *, persona_id: str, session_id: str | None) -> ChatToolPermission | None:
@@ -207,7 +207,7 @@ class ChatToolPermissionStore:
             return None
         with self._writing():
             spent = self._spend(persona_id, session_id)
-        _tell(session_id)
+        _tell(persona_id, session_id)
         return spent
 
     def _spend(self, persona_id: str, session_id: str) -> ChatToolPermission | None:
@@ -257,11 +257,12 @@ class ChatToolPermissionStore:
         return data if isinstance(data, dict) else {}
 
 
-def _tell(session_id: str) -> None:
-    from agent_runtime.chats import ChatActivity, tell_chat_activity
+def _tell(persona_id: str, session_id: str) -> None:
+    """On the event log: the process that runs a chat's replies writes here too, and the serve tells the readers."""
+    from agent_runtime.chat_binding import announce_listed_chat
 
     # MUTATION: drop this and test_a_chats_permission_change_tells_its_owner_and_moves_its_row hears nothing.
-    tell_chat_activity(session_id, ChatActivity.PERMISSION_CHANGED)
+    announce_listed_chat(session_id, persona_id, "permission_changed")
 
 
 def _record_expresses_opinion(record: ChatToolPermission | None) -> bool:
