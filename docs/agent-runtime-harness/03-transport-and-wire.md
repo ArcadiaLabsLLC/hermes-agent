@@ -595,12 +595,13 @@ provider's own words this runtime cannot send. Reading them never fetches a cata
 `runtime.operator.conversation.approvals` lists what a chat waits on: `id`, `command`, `description`, `choices`
 and `expires_at`, with secrets taken out. `choices` has `once` and `deny`, and in a person's own chat also
 `session`: this kind of step in this chat, until its approval mode is set again
-(`chat_turn/engine/standing_answers.py`). `summary` is one plain sentence of what the step does, worked out by
-rule from the command (`chat_settings/approval_summary.py`); it is left out unless a rule covers the whole
-command. Whoever answers in the chat reads the same sentence there, on this computer and on a paired device:
+(`chat_turn/engine/standing_answers.py`). `summary` says in plain words what the step does, worked out by rule
+from the command (`chat_settings/approval_summary.py`): one sentence of its own when a rule covers the whole
+command, else what the command was flagged for and that it may do more; it is left out for a flag nobody wrote
+words for. Whoever answers in the chat reads the same sentence there, on this computer and on a paired device:
 upstream's `approval.request` and the `prompts` of `session.resume` have a closed shape, so it comes as
 `plugin.eternia-harness.prompt.extra {prompt_id, summary}` just after the request, and as the `prompt_extras` of a
-`chat_page` for a chat opened later, a list of the same rows. No rule, no row. With `{scope: "install",
+`chat_page` for a chat opened later, a list of the same rows. No words, no row. With `{scope: "install",
 install_id, client_scope}` and nothing else it lists every waiting chat of the account, each row with its
 `session_id`, `persona_instance_id`, `persona_id` and `workspace_id`. If one queue cannot be read the whole answer
 is `approval_inventory_unavailable`, never a shorter list.
@@ -859,6 +860,8 @@ right is stopped before its next turn.
   live runs of a workspace without it. A member's `display.code` is one of `ready`, `finished`, `queued`,
   `working`, `listening`, `waiting_input`, `uncertain`, `stopping`, `joining`, `removing`, `removed`,
   `failed`, `unknown`; its `label` is the text to show.
+  A task that waits for an approval has `question.request {id, method: "approval", params}`: `command`, `description`,
+  `choices` (`once`, `deny`) and the `summary` [an agent's own chat has](#waiting-approvals), when there is one.
 - **`run.list`** pages an account's runs, newest first (`limit` 1–100, default 50; `after` takes
   `next_cursor`). Runs opened after the first page are not in it.
 - **`roster {workspace_id, purpose}`** offers agents for a `room` or a `table`, each with `available` and

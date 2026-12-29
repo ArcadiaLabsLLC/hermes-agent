@@ -376,9 +376,13 @@ class AuthorityExecution:
         prompt = row["prompt"]
         if prompt is None:
             return None
+        from agent_runtime.chat_settings import prompt_extra
+
+        summary = (prompt_extra(prompt) or {}).get("summary")
         return {"request": {"id": prompt["prompt_id"], "method": "approval", "params": {
             "command": prompt["command"], "description": prompt["description"],
-            "choices": [c for c in prompt["choices"] if c in _ROOM_APPROVALS]}}}
+            "choices": [c for c in prompt["choices"] if c in _ROOM_APPROVALS],
+            **({"summary": summary} if summary else {})}}}
 
     def settle_dead(self, tasks, reconcile) -> None:
         for task in tasks:

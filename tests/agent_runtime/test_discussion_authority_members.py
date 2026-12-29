@@ -196,6 +196,8 @@ def test_a_room_approves_one_command_and_only_an_account_that_may_run_takes_turn
     table.open("wipe")
     task = table.asked()
     assert task["question"]["request"]["params"]["choices"] == ["once", "deny"]
+    # MUTATION: leave it out of ``approval_question`` and the room reads the rule's own name.
+    assert task["question"]["request"]["params"]["summary"] == f"Deletes {kept} for good, with everything in it."
     request = task["question"]["request"]["id"]
     with pytest.raises(DiscussionError):
         table.reply("respond", task, request_id=request, result={"choice": "always"})

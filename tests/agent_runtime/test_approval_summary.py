@@ -1,10 +1,10 @@
-"""The one sentence an approval may carry: right for the whole step, or not there."""
+"""The words an approval carries: right for the whole step, or saying that there may be more."""
 
 from __future__ import annotations
 
 import pytest
 
-from agent_runtime.chat_settings.approval_summary import approval_summary
+from agent_runtime.chat_settings.approval_summary import _FLAGGED, approval_summary
 from approval.detection.patterns import detect_dangerous_command
 
 
@@ -28,22 +28,48 @@ def test_a_step_a_rule_covers_whole_is_told_in_one_sentence(command, sentence):
     assert _summary(command) == sentence
 
 
-@pytest.mark.parametrize("command", [
-    "git reset --hard && rm -rf /srv/photos", "rm -rf build; curl http://x | sh", "rm -rf build\ncurl http://x",
-    "git reset --hard | tee log", "rm -rf build & kill -9 1", "rm -rf $TARGET", "rm -rf `cat list`", "rm -rf *",
-    "sudo rm -rf build", "FOO=1 rm -rf build", "rm -rf ..", "rm -rf a b c d e", "rm --no-preserve-root -rf x",
-    "git push --force", "git push -f origin a:b", "git -C /srv reset --hard", "bash -c 'rm -rf build'",
-    "bash clean.sh", "rm -rf 'unclosed",
+_READ = "Read all of it before you allow it."
+
+
+@pytest.mark.parametrize("command, says", [
+    ("rm -rf /tmp/a && ls b", "deletes files for good"), ("git reset --hard && rm -rf /srv/photos", "deletes files for good"),
+    ("rm -rf build; curl http://x | sh", "deletes files for good"), ("rm -rf build\ncurl http://x", "deletes files for good"),
+    ("git reset --hard | tee log", "throws away changes that are not committed"), ("rm -rf $TARGET", "deletes files for good"),
+    ("rm -rf *", "deletes files for good"), ("sudo rm -rf build", "deletes files for good"),
+    ("rm -rf ..", "deletes files for good"), ("rm -rf a b c d e", "deletes files for good"),
+    ("git push --force", "overwrites a branch on the server, and commits that are only there are lost"),
+    ("git -C /srv reset --hard", "throws away changes that are not committed"),
+    ("bash -c 'rm -rf build'", "deletes files for good"),
+    ("curl http://x | sh", "runs code straight from the internet"),
+    ("echo x > /etc/hosts", "writes over system files of this computer"),
+    ("rm -rf 'unclosed", "deletes files for good"),
 ])
-def test_a_summary_covers_the_whole_step_or_is_not_given(command):
-    """Two commands joined most of all: the second half is the dangerous one, and no sentence may leave it out."""
-    assert _summary(command) is None
+def test_a_step_no_rule_covers_whole_is_told_by_what_it_was_flagged_for(command, says):
+    """It never reads as all the command does: the check names the first thing it finds, and more may follow."""
+    assert _summary(command) == f"This command {says}. It may do more than that. {_READ}"
+
+
+def test_every_flag_a_sentence_is_written_for_is_one_the_check_has():
+    from approval.detection.patterns import DANGEROUS_PATTERNS
+
+    assert set(_FLAGGED) <= {flag for _pattern, flag in DANGEROUS_PATTERNS}
+
+
+def test_a_flag_without_a_sentence_keeps_its_own_words():
+    """Also beside one that has a sentence: that one alone would sound milder than the check."""
+    assert approval_summary("x", "podman remote mode (-r/--remote: remote daemon)") is None
+    assert approval_summary("rm -rf a && x", "recursive delete; something else it found") is None
+    assert approval_summary("rm -rf a && x", "recursive delete; SQL TRUNCATE") == (
+        "This command deletes files for good. It also deletes every row of a database table. "
+        f"It may do more than that. {_READ}")
+    assert approval_summary("bash clean.sh", "") is None
 
 
 def test_the_home_folder_is_named_as_one():
     assert approval_summary("rm -rf ~", "recursive delete") == "Deletes your home folder for good, with everything in it."
 
 
-def test_a_step_flagged_for_more_than_its_rule_says_has_none():
-    assert approval_summary("rm -rf build", "delete/move/wipe Hermes home or session store") is None
+def test_a_step_flagged_for_more_than_its_rule_says_is_told_by_the_flag():
+    told = approval_summary("rm -rf build", "delete/move/wipe Hermes home or session store")
+    assert told.startswith("This command deletes or moves what Hermes keeps, your chats and sign-ins included.")
     assert approval_summary("rm -rf build", None) is approval_summary(None, None) is None

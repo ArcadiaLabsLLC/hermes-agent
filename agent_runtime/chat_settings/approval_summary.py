@@ -1,8 +1,9 @@
-"""One plain sentence of what a step that waits for a person does, worked out by rule from its command.
+"""What a step that waits for a person does, in plain words worked out by rule from its command.
 
-A sentence is only given for a command a rule covers whole: one program, every word of it understood, flagged for what
-the sentence says and for nothing more. Two commands joined, a script, a pattern or a variable has none: the person reads
-the command itself then.
+A command a rule covers whole has one sentence of its own: one program, every word of it understood, flagged for what the
+sentence says and for nothing more. Any other (two joined, a script, a pattern, a variable) is told by what it was flagged
+for, never as all it does: the check names the first thing it finds. A flag nobody wrote words for has none, and the
+person reads its own name.
 """
 
 from __future__ import annotations
@@ -21,9 +22,27 @@ _NAMES_MAX = 4
 
 
 def approval_summary(command: str | None, description: str | None) -> str | None:
-    # MUTATION: drop the test of the whole text and test_a_summary_covers_the_whole_step_or_is_not_given's joined
-    # commands are told by their first half.
-    if not command or not _PLAIN.fullmatch(command):
+    if not command:
+        return None
+    return _whole_sentence(command, description) or _flagged_words(description)
+
+
+def _flagged_words(description: str | None) -> str | None:
+    """What every flag of *description* says; None when one has no words here: the others would sound milder."""
+    does = [_FLAGGED.get(flag.strip()) for flag in (description or "").split(";")]
+    if None in does:
+        return None
+    first, *more = dict.fromkeys(does)
+    # MUTATION: leave out that it may do more and test_a_step_no_rule_covers_whole_is_told_by_what_it_was_flagged_for
+    # tells a delete with a download behind it as a delete.
+    return " ".join([f"This command {first}.", *(f"It also {one}." for one in more),
+                     "It may do more than that. Read all of it before you allow it."])
+
+
+def _whole_sentence(command: str, description: str | None) -> str | None:
+    # MUTATION: drop this and test_a_step_no_rule_covers_whole_is_told_by_what_it_was_flagged_for's joined commands are
+    # told by their first half.
+    if not _PLAIN.fullmatch(command):
         return None
     try:
         words = shlex.split(command)
@@ -118,3 +137,106 @@ _RULES: tuple[tuple[tuple[str, ...], set[str], Callable[[list[str]], str | None]
     (("git", "push"), _FORCE_PUSH, _push_sentence),
     (("git", "branch", "-D"), {"git branch force delete"}, _branch_sentence),
 )
+
+#: What a flagged command does -> the check's own names for it (``approval.detection.patterns``). Never milder than the
+#: name; one that is hard to say truly stays out, and its own name is shown.
+_SAID: dict[str, tuple[str, ...]] = {
+    "deletes files for good": (
+        "delete in root path", "recursive delete", "recursive delete (long flag)",
+        "recursive delete (flags after operands)", "Windows cmd destructive delete",
+        "Windows PowerShell destructive delete", "Windows PowerShell destructive delete (later in the script)",
+        "PowerShell destructive delete (Remove-Item)", "PowerShell destructive delete (alias after pipe)",
+        "Windows destructive delete (recursive/quiet switch)", "xargs with rm", "find -exec/-execdir rm", "find -delete"),
+    "erases a whole disk or drive": (
+        "format filesystem", "format filesystem (Format-Volume)", "wipe disk (Clear-Disk)", "format drive (format.com)"),
+    "writes straight to a disk, which can erase all of it": ("write to block device",),
+    "changes how a disk is divided, which can erase all of it": ("disk partitioning (diskpart)",),
+    "copies raw data, which can overwrite a whole disk": ("disk copy",),
+    "deletes backups of this computer": (
+        "delete volume shadow copies (vssadmin)", "delete volume shadow copies (wmic)", "delete backups (wbadmin)"),
+    "deletes a whole database or one of its tables": ("SQL DROP",),
+    "deletes every row of a database table": ("SQL DELETE without WHERE", "SQL TRUNCATE"),
+    "changes how this computer starts": ("modify boot configuration (bcdedit /set)",),
+    "deletes settings from the Windows registry": (
+        "registry delete (reg delete)", "registry value delete (Remove-ItemProperty -Force)"),
+    "changes the Windows registry": (
+        "registry write (reg add/import/copy/restore/load/unload)", "registry write (regedit /s silent .reg import)",
+        "registry write (sp/ni/Set-Item/New-Item on a registry path)",
+        "registry write (setx persistent environment variable)",
+        "registry value write (Set-ItemProperty / New-ItemProperty)"),
+    "writes over system files of this computer": (
+        "overwrite system config", "copy/move file into system config path", "in-place edit of system config",
+        "in-place edit of system config (long flag)"),
+    "writes over protected files of this computer: system files, keys, sign-ins or a whole disk": (
+        "overwrite system file via tee", "overwrite system file via redirection",
+        "copy/move file into sensitive credential/SSH/shell-rc path"),
+    "changes files that hold keys or sign-ins, or that run whenever a terminal opens": (
+        "in-place edit of sensitive credential/SSH/shell-rc path",
+        "in-place edit of sensitive credential/SSH/shell-rc path (long flag)",
+        "in-place edit of sensitive credential/SSH/shell-rc path (perl/ruby)"),
+    "writes over a project's settings or passwords": (
+        "overwrite project env/config via tee", "overwrite project env/config via redirection",
+        "overwrite project env/config file"),
+    "lets every user of this computer change files": (
+        "world/other-writable permissions", "recursive world/other-writable (long flag)"),
+    "gives every user of this computer access to files": ("grant Everyone access (icacls)",),
+    "hands files over to the administrator (root)": ("recursive chown to root", "recursive chown to root (long flag)"),
+    "can run with full administrator rights": (
+        "sudo with privilege flag (stdin/askpass/shell/list)", "sudo with combined-flag privilege escalation"),
+    "stops, restarts or switches off a service of this computer": (
+        "stop/restart system service", "force stop service (Stop-Service -Force)"),
+    "stops or deletes a service of this computer": ("stop/delete service (sc)",),
+    "stops every program that is running": ("kill all processes",),
+    "stops running programs by force, and what they had not saved is lost": (
+        "force kill processes", "force kill processes (taskkill /F)", "force kill processes (Stop-Process -Force)",
+        "force kill processes (killall -KILL)", "force kill processes (killall -s KILL)"),
+    "stops every running program whose name fits a pattern": ("kill processes by regex (killall -r)",),
+    "starts copies of itself until this computer stops responding": ("fork bomb",),
+    "runs code straight from the internet": (
+        "pipe remote content to shell", "execute remote script via process substitution",
+        "execute remote content via command substitution", "pipe remote content to PowerShell (iwr | iex)",
+        "execute remote content via Invoke-Expression", "execute a just-downloaded file"),
+    "gives another computer control of this one": (
+        "reverse shell via /dev/tcp or /dev/udp redirect", "reverse shell via netcat -e/-c",
+        "reverse shell via socat EXEC:/SYSTEM:"),
+    "runs code that is hidden from view": (
+        "PowerShell encoded command execution", "pipe decoded content to shell (possible command obfuscation)",
+        "pipe xxd-decoded content to shell (possible command obfuscation)",
+        "pipe tr-transformed output to shell (possible command obfuscation)",
+        "pipe openssl-decoded content to shell (possible command obfuscation)"),
+    "holds invisible characters, which can hide what it does": (
+        "invisible or bidirectional Unicode control character (possible obfuscation)",),
+    "sends keys or passwords to another computer": (
+        "upload a secret or credential file via curl/wget (possible exfiltration)",
+        "pipe a credential file into a curl/wget upload (possible exfiltration)"),
+    "asks this cloud computer for its own keys": ("cloud metadata endpoint access (instance credentials)",),
+    "reads the keys or sign-ins that Hermes keeps": ("read the keys or sign-ins that Hermes keeps",),
+    "deletes or moves what Hermes keeps, your chats and sign-ins included": (
+        "delete/move/wipe Hermes home or session store",),
+    "writes over what Hermes keeps, such as your chats and sign-ins": ("overwrite Hermes session/credential store",),
+    "changes the chats that Hermes keeps": ("modify Hermes session store via sqlite3",),
+    "changes the settings or keys of Hermes itself": (
+        "in-place edit of Hermes config/env", "in-place edit of Hermes config/env (long flag)",
+        "in-place edit of Hermes config/env (perl/ruby)"),
+    "changes when Hermes asks you before it runs something": ("hermes config set approval settings",),
+    "changes where Hermes sends your messages, or the key it uses there": (
+        "hermes config set of a model's address, key or provider",),
+    "stops or restarts Hermes, and every agent at work with it": (
+        "stop/restart hermes gateway (kills running agents)", "hermes update (restarts gateway, kills running agents)",
+        "stop/restart hermes launchd service (kills running agents)", "kill hermes/gateway process (self-termination)"),
+    "stops or restarts containers": (
+        "docker compose restart/stop/kill/down (container lifecycle)", "docker restart/stop/kill (container lifecycle)"),
+    "deletes stopped containers and unused data": (
+        "docker/podman container/system prune, podman system reset (deletes stopped containers and unused data)",),
+    "deletes containers": ("docker/podman rm (container destruction)", "docker compose rm (container destruction)"),
+    "deletes the data of containers for good": ("docker/podman volume rm/prune (volume data destruction)",),
+    "throws away changes that are not committed": ("git reset --hard (destroys uncommitted changes)",),
+    "deletes files that git does not track": ("git clean with force (deletes untracked files)",),
+    "overwrites a branch on the server, and commits that are only there are lost": tuple(_FORCE_PUSH),
+    "deletes a git branch, with the commits that are nowhere else": (
+        "git branch force delete", "git branch force delete (long flags)",
+        "git branch force delete (long flags, force-first)"),
+    "uninstalls software": ("package manager uninstall",),
+    "shuts down or restarts another computer": ("shut down or reboot a remote host (ssh)",),
+}
+_FLAGGED = {flag: does for does, flags in _SAID.items() for flag in flags}
