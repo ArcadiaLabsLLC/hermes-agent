@@ -246,7 +246,7 @@ jobs:
       - name: Install test environment
         uses: ./.github/actions/retry
         with:
-          command: uv sync --locked --python 3.14 --extra all --extra telegram --group dev
+          command: uv sync --locked --python 3.14 --extra all --extra telegram --extra discord --extra slack --group dev
 
       - name: Point the runner at the synced interpreter
         run: |
@@ -260,6 +260,7 @@ jobs:
         run: scripts/run_tests.sh tests/agent_runtime tests/hermes_cli tests/hermes_state
         env:
           HERMES_REQUIRE_TELEGRAM_EXTRA: "1"
+          HERMES_REQUIRE_CHAT_APP_EXTRAS: "1"
           HERMES_TEST_WORKERS: 4
           HERMES_TEST_FILE_TIMEOUT: 600
           OPENROUTER_API_KEY: ""

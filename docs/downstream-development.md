@@ -126,7 +126,7 @@ installing the project (the runner puts the worktree on the path):
 ```bash
 UV_PROJECT_ENVIRONMENT=~/.venvs/hermes-test-314 uv sync --locked --python 3.14 \
   --no-install-project --extra all --group dev --group test --extra anthropic --extra bedrock \
-  --extra mistral --extra fal --extra modal --extra parallel-web --extra telegram --extra keychain
+  --extra mistral --extra fal --extra modal --extra parallel-web --extra telegram --extra discord --extra slack --extra keychain
 uv pip install --python ~/.venvs/hermes-test-314/bin/python -r requirements-fork-dev.txt
 ln -sfn ~/.venvs/hermes-test-314 ~/.venvs/hermes-test
 ```
