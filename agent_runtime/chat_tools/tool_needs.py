@@ -18,12 +18,16 @@ def cannot_run(name: str) -> bool:
 
 def tool_needs(name: str) -> dict[str, str]:
     """``code``, ``text`` and, where one setting gives it, ``restorable_via``."""
+    from agent_runtime.app_functions import APP_FUNCTIONS_TOOLSET
     from tools.registry import registry
 
     if name in _DRIVES_A_CHROME and _has_the_browser_program():
         return {"code": "running_chrome", "restorable_via": "browser.cdp_url",
                 "text": "Start Chrome with remote control on this computer, or set its address in browser.cdp_url."}
     entry = registry.get_entry(name)
+    if entry is not None and entry.toolset == APP_FUNCTIONS_TOOLSET:
+        # MUTATION: drop it and test_an_app_function_reaches_only_the_eternia_that_declared_it is sent to hermes tools.
+        return {"code": "setup", "text": "Open this chat in Eternia: the app does this itself."}
     keys = [str(key) for key in (entry.requires_env if entry else None) or ()]
     if len(keys) == 1:
         return {"code": "setup", "text": f"Set {keys[0]} for this agent's profile."}

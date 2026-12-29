@@ -159,3 +159,20 @@ def test_a_call_id_used_again_is_no_refusal(monkeypatch, tmp_path):
         {"role": "tool", "tool_call_id": "call_1", "content": refused.result(), "refused": refused.fields()}])
     assert (first["refused"], first["content"]) == (refused.fields(), refused.result())
     assert "refused" not in later and "refused" not in forged
+
+
+def test_an_odd_line_of_the_record_is_passed_over(monkeypatch, tmp_path):
+    from agent_runtime.turn_run import keep_refused_call, refused_call_records, with_refused_calls
+
+    monkeypatch.setenv("HERMES_HOME", str(tmp_path))
+    monkeypatch.setattr(refused_call_records, "_chat_root", lambda session_id, _home=None: session_id)
+    refused = RefusedCall("level", "write_file did not run.", "look", "file")
+    keep_refused_call("chat", "call_0", {**refused.fields(), "since": "a newer Hermes"})
+    with (tmp_path / "turn_facts" / "chat.refused").open("ab") as record:
+        for odd in (b"{}", b"[]", b'{"tool_call_id": "call_1"}', b'{"tool_call_id": [], "code": "level", "text": "x"}',
+                    b'{"tool_call_id": "call_1", "code": "level", "text": "x", "level": {}}',
+                    '{"tool_call_id": "call_1", "text": "\u00e9'.encode()[:-1]):
+            record.write(odd + b"\n")
+    rows = [{"role": "tool", "tool_call_id": f"call_{at}", "content": refused.result()} for at in (0, 1)]
+    first, second = with_refused_calls("chat", rows)
+    assert first["refused"] == refused.fields() and "refused" not in second

@@ -468,7 +468,7 @@ def read_turn_facts(session_id: str, submission_ids: Any = None) -> list[dict[st
 
 def _kept_lines(path: Path) -> list[dict[str, Any]]:
     lines = []
-    for raw in path.read_text(encoding="utf-8").splitlines() if path.is_file() else ():
+    for raw in path.read_text(encoding="utf-8", errors="replace").splitlines() if path.is_file() else ():
         try:
             line = json.loads(raw)
         except ValueError:

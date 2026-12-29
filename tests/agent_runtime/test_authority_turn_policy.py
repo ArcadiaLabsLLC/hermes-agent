@@ -421,7 +421,7 @@ def test_an_app_function_reaches_only_the_eternia_that_declared_it(persona_turns
                     {"text": "none"}]
     assert authority.turn(before=lambda session_id: attach(session_id, watcher)).outcome == "completed"
     assert "eternia_open_page" not in model.tools(-1)
-    assert "not available in this session" in model.tool_results()[-1]
+    assert "Open this chat in Eternia" in model.tool_results()[-1]
     assert not any((e.get("params") or {}).get("type", "").startswith("plugin.eternia-harness.app_function")
                    for e in watcher.events)
 

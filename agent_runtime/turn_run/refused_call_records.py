@@ -45,8 +45,20 @@ def with_refused_calls(session_id: str, rows: Any, home: Path | None = None) -> 
     path = _facts_path(_chat_root(session_id, home), home)
     kept: dict[str, list[RefusedCall]] = {}
     for line in _kept_lines(path.with_suffix(REFUSED_CALLS)) if path is not None else ():
-        kept.setdefault(line.pop("tool_call_id"), []).append(RefusedCall(**line))
+        if (refused := _refused_call(line)) is not None:
+            kept.setdefault(line["tool_call_id"], []).append(refused)
     return [_joined(row, kept.get(str(row.get("tool_call_id")), ())) if _is_result(row) else row for row in rows]
+
+
+def _refused_call(line: Mapping[str, Any]) -> RefusedCall | None:
+    """A kept line's refusal; None for one not of the shape. What another Hermes wrote beside it is left out."""
+    # MUTATION: build it from the line as it is and test_an_odd_line_of_the_record_is_passed_over opens no chat.
+    if not all(isinstance(line.get(key), str) for key in ("tool_call_id", "code", "text")):
+        return None
+    optional = {key: line.get(key) for key in ("level", "group")}
+    if not all(value is None or isinstance(value, str) for value in optional.values()):
+        return None
+    return RefusedCall(line["code"], line["text"], **optional)
 
 
 def _is_result(row: Any) -> bool:

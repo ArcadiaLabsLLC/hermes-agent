@@ -35,7 +35,8 @@ def runs(tmp_path, monkeypatch):
     plugin._put_eternias_rules_on_the_agents()
     answers = []
 
-    def asked(chat, data, **_how):
+    def asked(chat, data, **how):
+        session_controls._record_approval_deadline(chat, data, **{"expires": True, **how})
         runs.choices = [choice["id"] for choice in session_controls.pending_session_approvals(chat)[0]["choices"]]
         runs.offered = {word for word in ("session", "permanent") if data[f"allow_{word}"]}
         gate.resolve_gateway_approval(chat, answers.pop() or "deny")
