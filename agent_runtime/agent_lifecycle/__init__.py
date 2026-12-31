@@ -23,7 +23,8 @@ import only the names in ``__all__``; the modules here import one another, never
 - ``workspace_move``: an agent goes to another workspace as itself, its chats, model and bot with it.
 - ``sort_existing``: stages a shipped agent's profile and places its reference, for a fresh install and for a realm
   pull that meets a seat of one this install never held.
-- ``agent_copy_delete``: deletes an agent copy you made, in one step: it leaves every agent list.
+- ``agent_copy_delete``: deletes an agent copy you made, in one step: it leaves every agent list; and puts away the
+  agents of a deleted Hermes profile the same way.
 - ``agent_retire``: the inverse of the placement verb: one call takes an agent off the level.
 - ``fresh_install_seed``: the agents a root without agents gets: Neko Mission Lead and Base Agent.
 
@@ -48,6 +49,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "perform_agent_retire": "agent_runtime.agent_lifecycle.agent_retire",
     "only_read_refusal": "agent_runtime.agent_lifecycle.gates",
     "place_agent_seat": "agent_runtime.agent_lifecycle.perform",
+    "put_away_agents_of_deleted_profiles": "agent_runtime.agent_lifecycle.agent_copy_delete",
     "seed_fresh_install_persona": "agent_runtime.agent_lifecycle.fresh_install_seed",
     "_reply": "agent_runtime.agent_lifecycle.phases",
     "_repoint": "agent_runtime.agent_lifecycle.agent_duplicate",

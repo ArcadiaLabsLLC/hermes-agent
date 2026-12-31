@@ -17,8 +17,7 @@ from agent_runtime.install_roots import roots
 from agent_runtime.vocabulary import Refusal, is_a_bots
 from agent_runtime.agent_views.summary import persona_instance_mission_fields
 from agent_runtime.agents import (
-    PersonaInstanceStore, directory_fields, ensure_persisted_personas, is_runtime_persona, reconcile_profile_personas,
-    sync_shipped_agents,
+    PersonaInstanceStore, directory_fields, ensure_persisted_personas, is_runtime_persona, sync_shipped_agents,
 )
 from agent_runtime.runtime_config import load_agent_runtime_config
 from agent_runtime.install_roots import read_install_identity
@@ -41,7 +40,7 @@ class InstanceCatalogUnavailable(Refusal, ValueError):
 
 def prepare_instance_catalog(seated: Callable[[str], frozenset[str] | None] = lambda _install_id: None,
                              as_read: Callable[[list], list] = list) -> dict:
-    """Discover profiles and list the install's instances without starting work (no hidden copy is made).
+    """List the install's instances without starting work (no hidden copy is made).
 
     *seated* answers an install's instances seated in a running room, or ``None`` when it cannot say;
     the RPC door passes the discussion run store's answer (a lane, above this store), and with *as_read* the roster
@@ -52,7 +51,6 @@ def prepare_instance_catalog(seated: Callable[[str], frozenset[str] | None] = la
     store = PersonaInstanceStore()
     _read_instances(store)
     config = load_agent_runtime_config()
-    reconcile_profile_personas(config)
     sync_shipped_agents()
     personas = {p.id: p for p in ensure_persisted_personas(config) if is_runtime_persona(p)}
     last_used = last_turn_started_by_instance()

@@ -33,7 +33,7 @@ def looks_like_persona_instance_id(token: object) -> bool:
 
 
 #: The one prefix of a profile persona's id (``profile_<name>``): the persona a Hermes profile stands for,
-#: found by discovery rather than authored. Its own channel ``personainst_profile_<name>`` is the one
+#: picked as an agent rather than authored. Its own channel ``personainst_profile_<name>`` is the one
 #: channel still opened on a persona's id (``InstanceKind.PROFILE_CHANNEL``).
 PROFILE_PERSONA_PREFIX = "profile_"
 

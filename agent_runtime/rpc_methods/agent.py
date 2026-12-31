@@ -39,6 +39,7 @@ def _runtime_agent_directory(rid: Any, params: dict, context: RpcContext | None 
     (``state``, ``goal_id``, ``current_chat_goal``, the frame summary row's own values)."""
     from agent_runtime.agent_views import prepare_instance_catalog
     from agent_runtime.agent_actions import enrich_agent_read
+    from agent_runtime.agent_lifecycle import put_away_agents_of_deleted_profiles
     from agent_runtime.serve_methods import ERR_INVALID_PARAMS, defer_read
 
     if set(params) - {"client_scope"}:
@@ -51,6 +52,7 @@ def _runtime_agent_directory(rid: Any, params: dict, context: RpcContext | None 
             seen = instances if reads is None else [item for item in instances if reads(item.workspace_id)]
             return _as_read_by(seen, scope)
 
+        put_away_agents_of_deleted_profiles()
         catalog = prepare_instance_catalog(seated=_running_group_chat_seats, as_read=as_read)
         return ok(rid, enrich_agent_read(catalog, authority=getattr(context, "authority", None), client_scope=scope))
 

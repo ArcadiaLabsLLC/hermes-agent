@@ -45,7 +45,7 @@ runtime.persona.instance.list    ``{persona_instances: [{                     ``
                                  ``{instance_id}``'s ``persona_instance`` (the
                                  canonical id or an alias of it)
 runtime.persona.list             ``{agents: [{persona_id, display_name,       ``agent_views.template_listing.
-                                 profile_readiness, home_agent,               read_persona_list_with_new_profiles``
+                                 profile_readiness, home_agent,               read_persona_list``
                                  gateway_running, avatar_version, placements}],
                                  available_personas: [{persona_id,
                                  display_name, profile_readiness,

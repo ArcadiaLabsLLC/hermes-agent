@@ -20,10 +20,12 @@ __all__ = [
 def _cmd_agent_list(args) -> int:
     """The rows ``runtime.persona.list`` answers (one feature-door read), as the roster the active runtime holds."""
 
-    from agent_runtime.agent_views import read_persona_list_with_new_profiles
+    from agent_runtime.agent_lifecycle import put_away_agents_of_deleted_profiles
+    from agent_runtime.agent_views import read_persona_list
     from agent_runtime.prompt_observability import _SkillObservabilityResolver
 
-    rows = read_persona_list_with_new_profiles(skill_resolver=_SkillObservabilityResolver(root_registries=None))["agents"]
+    put_away_agents_of_deleted_profiles()
+    rows = read_persona_list(skill_resolver=_SkillObservabilityResolver(root_registries=None))["agents"]
     envelope = attach_root_observability(list_envelope("agent", sort_rows(rows, getattr(args, "sort", None))))
     emit_envelope(envelope, args=args)
     return 0

@@ -20,6 +20,7 @@ __layer__ = "lanes"
 # name -> module owning it: the single source of truth for __all__ and __getattr__.
 _LAZY_EXPORTS: dict[str, str] = {
     "_delete_plan": "agent_runtime.agent_actions.agent_delete_plan",
+    "_realm_hold": "agent_runtime.agent_actions.agent_delete_plan",
     "action_inventory": "agent_runtime.agent_actions.actions",
     "action_target_refusal": "agent_runtime.agent_actions.actions",
     "agent_action_facts": "agent_runtime.agent_actions.actions",

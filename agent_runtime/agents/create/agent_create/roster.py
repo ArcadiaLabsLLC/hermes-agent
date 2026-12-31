@@ -141,7 +141,7 @@ def _persona_is_unknown(persona_id: str, persona: Any | None = None) -> bool:
     """Does this create name a persona that does not exist?
 
     One rule for every id, ``profile_<token>`` included: only a stored persona is placed
-    (profile discovery stores the row for a profile no persona owns).
+    (a profile no persona owns is stored when a create picks it, ``AgentFromProfile``).
 
     ``persona`` is the caller's already-resolved persona object, from
     :func:`persona_by_id`, which answers stored rows only, so "the caller found one"

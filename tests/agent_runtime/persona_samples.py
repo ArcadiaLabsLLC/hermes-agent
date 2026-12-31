@@ -72,9 +72,8 @@ def sample_personas() -> list[AgentPersona]:
 
 
 def save_discovered_profile_persona(name: str, *, make_profile: bool = False) -> AgentPersona:
-    """Store the ``profile_<name>`` row profile discovery (``reconcile_profile_personas``) saves for a
-    profile no persona owns: the one way an unowned profile becomes placeable. ``make_profile`` first
-    creates the real profile discovery would have found (a placement needs it)."""
+    """Store the ``profile_<name>`` agent of a profile, as records made before a person had to pick one hold it.
+    ``make_profile`` first creates the real profile (a placement needs it)."""
     from agent_runtime.agents import AgentStore
 
     if make_profile:

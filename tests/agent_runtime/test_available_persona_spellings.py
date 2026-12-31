@@ -41,7 +41,7 @@ def test_a_template_row_names_its_persona_by_its_own_id(monkeypatch):
 
 def test_a_profile_no_stored_persona_owns_is_not_offered_as_a_template(monkeypatch):
     """Only a stored persona is placed, so a profile no persona owns has nothing to
-    place and is no row (profile discovery stores its ``profile_<name>`` owner)."""
+    place and is no row (a create's source list offers it, ``agent_template_rows``)."""
     rows = _rows(monkeypatch, [_Template("orphan"), _Template("solo")], [_Agent("alice", "solo")])
 
     assert list(rows) == ["alice"]

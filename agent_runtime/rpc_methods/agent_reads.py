@@ -118,15 +118,17 @@ def _runtime_persona_instance_subscribe(rid: Any, params: dict, context: RpcCont
 
 @method("runtime.persona.list", tier=TIER_READ)
 def _runtime_persona_list(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
-    """Lean agent templates with readiness, gateway status and placements. New local
-    profiles are admitted as personas first, at most once per discovery window, as a frame
-    build does, so the list names a profile made since the last frame."""
+    """Lean agent templates with readiness, gateway status and placements. The agents of a
+    deleted profile are put away first, so the list never names one."""
 
     def read() -> dict:
-        from agent_runtime.agent_views import read_persona_list_with_new_profiles
+        from agent_runtime.agent_lifecycle import put_away_agents_of_deleted_profiles
+        from agent_runtime.agent_views import read_persona_list
         from agent_runtime.prompt_observability import _SkillObservabilityResolver
 
-        return readable_placements(read_persona_list_with_new_profiles(
+        # MUTATION: drop this call and test_deleting_a_profile_takes_its_agent_and_its_copies_away reddens.
+        put_away_agents_of_deleted_profiles()
+        return readable_placements(read_persona_list(
             skill_resolver=_SkillObservabilityResolver(root_registries=None),
             authority=getattr(context, "authority", None), client_scope=asker), access_check(params, context))
 

@@ -363,16 +363,17 @@ that has the skill does it itself.
 
 ### A Hermes profile becomes an agent
 
-A named profile made outside Eternia (`hermes profile create`) gets a persona of its own, `profile_<name>`, the next
-time `runtime.persona.list` (at most every 15 seconds) or `runtime.agent.directory` is answered
-(`agents/profiles/profile_persona_discovery.py`). Nothing is started or placed.
+A named profile made outside Eternia (`hermes profile create`) is no agent until a person picks it as the source of a
+new one (owner 2026-12-31). `runtime.agent.templates` offers it after the agents
+(`agents/profiles/profile_persona_discovery.py`), and `runtime.agent.create` with it makes that profile the agent,
+`profile_<name>`, its memory with it (`agent_lifecycle/perform.py`, `AgentFromProfile`). Any other source is copied.
 
-- Only a live profile that is really set up counts: never `default`, a deleted one, or a leftover folder with an empty
-  `.env`.
-- A profile that a persona already names, that a shipped agent uses, or that belongs to an agent's own copy gets none.
-  An id that is taken is logged and left alone.
-- The persona starts proposal-only, with the profile's memory on and no tool grant. Later edits to it stay.
-- A failed look is logged and tried again; it never reads as "no profiles".
+- Only a live profile that is really set up is offered: never `default`, a deleted one, or a leftover folder with an
+  empty `.env`, and none that an agent, a shipped agent or an agent's own copy already runs on.
+- The agent starts proposal-only, with the profile's memory on and no tool grant.
+- `hermes profile delete` takes the agent with it: the next agent list archives its record and its copies in the
+  workspaces first (`agent_lifecycle/agent_copy_delete.py`). A shipped agent stays; one a realm holds, or one still
+  answering, stays until that ends. A rename removes nothing.
 
 ### Character sheets
 

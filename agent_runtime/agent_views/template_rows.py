@@ -1,7 +1,6 @@
 """The persona (agent template) wire rows: one ``agents[]`` row per persona, one
 ``available_personas[]`` row per profile template, and the label sanitizers those
-rows pass through. A pure read: admitting new profiles as personas is the caller's
-explicit step (``profile_persona_discovery.admit_new_profile_personas``).
+rows pass through. A pure read.
 """
 
 from __future__ import annotations
@@ -179,8 +178,8 @@ def available_persona_summary(agents) -> list[dict]:
 
     The launcher's Presets lane takes ``persona_id`` off these rows verbatim into
     ``runtime.agent.create``, so each row names a stored persona exactly: a persona is named by
-    its id, never by its profile. A profile no stored persona owns is no row (profile discovery
-    stores its ``profile_<name>`` persona first); a profile two personas own is two rows.
+    its id, never by its profile. A profile no stored persona owns is no row (a person
+    picks it as a new agent's source, ``agent_template_rows``); a profile two personas own is two rows.
 
     A profile that is the home of a copy the person made — an independent copy
     (the persona store's record pairs ``agent_<digest>`` with ``agent-<digest>``)

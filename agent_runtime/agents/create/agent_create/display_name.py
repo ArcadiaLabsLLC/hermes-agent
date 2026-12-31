@@ -54,13 +54,17 @@ def honest_default_display_name(persona_id: str, persona: Any | None = None) -> 
 
 
 def agent_template_rows() -> list[dict[str, str]]:
-    """The templates a create accepts, each ``{id, name}`` under its honest default name.
+    """The templates a create accepts, each ``{id, name}`` under its honest default name: every agent, then every
+    profile no agent runs on, last so a dialog never opens on one.
 
     The same persisted persona catalog that validates a create; raises ``PersonaRosterUnavailable`` when
     it cannot be read.
     """
 
-    return [{"id": persona.id, "name": honest_default_display_name(persona.id, persona)} for persona in persona_roster()]
+    from agent_runtime.agents.profiles.profile_persona_discovery import unowned_profile_agents
+
+    return [{"id": persona.id, "name": honest_default_display_name(persona.id, persona)}
+            for persona in [*persona_roster(), *unowned_profile_agents()]]
 
 
 def _worn_number(name: Any, root: str) -> int | None:

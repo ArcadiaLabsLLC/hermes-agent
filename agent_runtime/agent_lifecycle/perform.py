@@ -14,8 +14,8 @@ from dataclasses import replace
 from typing import Any
 
 from agent_runtime.agents import (
-    ERR_CONFLICT, ERR_HANDLER_FAILED, ERR_NOT_FOUND, PHASE_INSTANCE, AgentCreateOutcome, AgentEditRefused,
-    install_id, placed_seat_display_name, refused)
+    ERR_CONFLICT, ERR_HANDLER_FAILED, ERR_NOT_FOUND, PHASE_INSTANCE, AgentCreateNameTaken, AgentCreateOutcome,
+    AgentEditRefused, AgentStore, install_id, name_is_taken, placed_seat_display_name, refused, unowned_profile_agents)
 from agent_runtime.agent_lifecycle.agent_create_reservations import (
     AgentCreateReservationError, digest_of, placement_lock, reserve_agent_create)
 from agent_runtime.agent_lifecycle.finish import place, seated_result, standing_actor, try_desk, unseated_result
@@ -25,7 +25,9 @@ from agent_runtime.agent_lifecycle.gates import (
     parse_request, refuse_only_read, refuse_reservation, refuse_standing, refuse_unauthorized, refuse_unknown_workspace)
 from agent_runtime.agent_lifecycle.mint import MINT_FAULTS, mint_new_agent, mint_seated, mint_template, refuse_mint, standing_instance
 from agent_runtime.chat_binding import add_instance
-from agent_runtime.vocabulary import STDIO_OWNER, persona_chat_session_id_for
+from agent_runtime.store import agent_create_lock
+from agent_runtime.vocabulary import (
+    STDIO_OWNER, AgentPersona, NotFound, is_profile_persona, persona_chat_session_id_for)
 
 __layer__ = "lanes"
 
@@ -62,14 +64,37 @@ def perform_agent_create(
     an agent without a desk is visible and the same press gives it one. ``rolled_back`` in a refusal says whether
     nothing of this press stands.
 
+    A source that is a Hermes profile no agent runs on becomes the agent itself (:class:`AgentFromProfile`).
+
     ``persona`` is the CLI's pre-resolved persona, for its naming. ``authority`` is the authorization backstop: the
     serve's ``AuthorizedCaller``, asked again here, so a lane that forgot to ask cannot reach the verb. Every lock
     in the path is a cross-process FILE lock, so this is correct with or without a live serve beside it.
     ``agents_own`` is an agent's own ask from its terminal: ``client_scope`` then only says whose its chat is.
     """
 
-    return AgentCreate(params, updated_by=updated_by, persona=persona, authority=authority,
-                       agents_own=agents_own).run()
+    picked = _picked_profile(params) if persona is None else None
+    create = AgentCreate if picked is None else AgentFromProfile
+    return create(params, updated_by=updated_by, persona=picked or persona, authority=authority,
+                  agents_own=agents_own).run()
+
+
+def _picked_profile(params: dict[str, Any]) -> AgentPersona | None:
+    """The agent of the profile *params* pick as their source: unsaved while no agent runs on it, or the one an
+    earlier try of this same press saved."""
+
+    wanted = params.get("persona_id")
+    if not isinstance(wanted, str) or not is_profile_persona(wanted) or params.get("source_instance_id") is not None:
+        return None
+    try:
+        saved = AgentStore().get(wanted)
+    except NotFound:
+        return next((agent for agent in unowned_profile_agents() if agent.id == wanted), None)
+    # MUTATION: answer None here and test_a_pick_cut_short_is_finished_by_the_same_press reddens.
+    return saved if saved.readiness.get(_PICKED_BY) == _press_key(params) else None
+
+
+def _press_key(params: dict[str, Any]) -> str:
+    return str(params.get("request_id") or params.get("idempotency_key") or "").strip()
 
 
 def perform_agent_place(
@@ -129,6 +154,9 @@ def place_agent_seat(
         params, updated_by=updated_by, persona=persona, authority=authority, requested_by=requested_by, call=False,
     ).run()
 
+
+#: On the record of a profile's own agent: the key of the press that picked the profile.
+_PICKED_BY = "picked_by"
 
 #: An unreadable seat's cure, same key FIRST: the receipt stays open.
 _MISSING_INSTANCE_NEXT = (
@@ -284,7 +312,7 @@ class AgentCreate:
     def make(self, receipt: Any) -> AgentCreateOutcome:
         request, fresh = self.request, receipt.record is None
         # The agent this press makes; a place makes none.
-        identity = planned_identity(request.placement_id, request.idempotency_key) if self.NAMES_A_NEW_AGENT else None
+        identity = self.new_identity(request)
         self.persona_id = identity[0] if identity else request.persona_id
         try:
             if fresh:
@@ -306,6 +334,9 @@ class AgentCreate:
             return made
         receipt.finish(made)
         return AgentCreateOutcome(result={**made, "idempotent_replay": False})
+
+    def new_identity(self, request: Any) -> tuple[str, str] | None:
+        return planned_identity(request.placement_id, request.idempotency_key)
 
     def refuse_or_open(self, receipt: Any, identity: tuple[str, str] | None) -> AgentCreateOutcome | None:
         """Every refusal a new press can get while nothing is made; then its receipt."""
@@ -393,12 +424,59 @@ class AgentCreate:
         )
 
 
+class AgentFromProfile(AgentCreate):
+    """A create whose source is a Hermes profile no agent runs on: that profile becomes the agent, its memory and
+    settings with it, never a copy of it (owner 2026-12-31). ``persona`` is the agent it would be."""
+
+    def new_identity(self, request: Any) -> None:
+        return None
+
+    def authorize_access(self) -> None:
+        """The caller's half of a create's check: no stored agent is copied, so there is none to ask about."""
+
+        from agent_runtime.agent_actions import require_access
+
+        require_access(self.METHOD, self.authority, self.params)
+
+    def new_instance(self, store: Any, request: Any) -> Any:
+        self.save_agent()
+        return add_instance(
+            store, session_id=request.session_id, persona_id=request.persona_id, placement_id=request.placement_id,
+            display_name=request.display_name, workspace_id=request.workspace_id, realm_id=request.realm_id,
+            client_scope=request.client_scope,
+        )
+
+    def make_template(self) -> dict[str, Any]:
+        started = time.monotonic()
+        agent = self.save_agent()
+        return unseated_result(self.request, agent, phases={"agent_ms": _ms(started), "total_ms": _ms(self.started)})
+
+    def save_agent(self) -> AgentPersona:
+        """The profile's agent under the name given; the one an earlier try of this press saved stands."""
+
+        from agent_runtime.agent_lifecycle.agent_duplicate import AGENT_NAME_LOCK
+
+        with agent_create_lock(AGENT_NAME_LOCK):
+            standing = _picked_profile(self.params)
+            if standing is None:
+                raise AgentEditRefused("placement_conflict")
+            if standing.readiness:
+                return standing
+            if name_is_taken(self.request.display_name):
+                raise AgentCreateNameTaken(self.request.display_name)
+            return AgentStore().save(replace(
+                standing, display_name=self.request.display_name, readiness={_PICKED_BY: _press_key(self.params)}))
+
+
 class AgentPlace(AgentCreate):
     """One ``perform_agent_place`` call: :class:`AgentCreate`'s steps, minus the identity."""
 
     METHOD = "runtime.agent.place"
     NAMES_A_NEW_AGENT = False
     SEAT_OPTIONAL = False
+
+    def new_identity(self, request: Any) -> None:
+        return None
 
     def authorize_access(self) -> None:
         from agent_runtime.agent_actions import authorize_placement
