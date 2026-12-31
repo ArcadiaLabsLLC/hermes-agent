@@ -59,3 +59,54 @@ def test_timed_byte_stream_is_still_an_httpx_sync_stream():
     timed = _timed_byte_stream_class()
     assert issubclass(timed, httpx.SyncByteStream)
     assert _timed_byte_stream_class() is timed  # one class, so the isinstance re-wrap guard holds
+
+
+_WHO_BRINGS_IT = """
+import io, json, sys, traceback
+sys.path.insert(0, ROOT)
+WATCHED, brought = WATCH, {}
+def importing(event, args):
+    if event == "import" and args[0] in WATCHED and args[0] not in brought:
+        brought[args[0]] = [f"{at.filename[len(ROOT) + 1:]}:{at.lineno}" for at in traceback.extract_stack()
+                            if at.filename.startswith(ROOT)][-4:]
+sys.addaudithook(importing)
+def held(*names):
+    return {name: brought.get(name) for name in names if name in sys.modules}
+"""
+
+
+def _fresh(code: str, watch: tuple[str, ...], tmp_path: Path) -> dict:
+    home = tmp_path / "home"
+    home.mkdir()
+    env = {**os.environ, "HERMES_HOME": str(home), "HERMES_AGENT_RUNTIME_ROOT": str(home / "runtime")}
+    env.pop("HERMES_HEAD_HOME", None)
+    script = f"ROOT, WATCH = {str(PROJECT_ROOT)!r}, {watch!r}\n" + _WHO_BRINGS_IT + code
+    ran = subprocess.run([sys.executable, "-c", script], cwd=str(PROJECT_ROOT), env=env, capture_output=True,
+                         text=True, timeout=25, check=False)
+    assert ran.returncode == 0, ran.stderr[-3000:]
+    return json.loads(ran.stdout.strip().splitlines()[-1])
+
+
+def test_a_serve_that_listed_and_described_an_agent_holds_no_tool_engine(tmp_path):
+    """57 MB in a process that runs no turn (2026-12-31). MUTATION: call ``registered_tool_tokens`` in
+    ``resolve_tool_visibility`` and this names its file. About 4 s: a fresh process's imports are what it checks."""
+    said = _fresh("""
+import threading
+from agent_runtime.serve_process import serve_loop
+described = threading.Event()
+class Out(io.StringIO):
+    def write(self, text):
+        if '"result"' in text and '"runtime.persona.get"' in text:
+            described.set()
+        return super().write(text)
+def asked():
+    for method, params in (("runtime.persona.list", {}), ("runtime.persona.get", {"persona_id": "neko_supervisor"})):
+        yield json.dumps({"jsonrpc": "2.0", "id": method, "method": method, "params": params}) + "\\n"
+    described.wait(20)
+    yield json.dumps({"op": "shutdown"}) + "\\n"
+out = Out()
+serve_loop(asked(), out)
+answers = {f["id"]: f for f in map(json.loads, out.getvalue().splitlines()) if "result" in f}
+print(json.dumps({"tools": answers["runtime.persona.get"]["result"]["persona"]["tool_count"], "held": held(*WATCHED)}))
+""", ("tools.schemas", "run_agent", "mcp", "fastapi", "openai", "anthropic"), tmp_path)
+    assert said["tools"] > 0 and said["held"] == {}

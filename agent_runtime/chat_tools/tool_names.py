@@ -78,12 +78,6 @@ def cached_tool_names_for_toolsets(toolsets: tuple[str, ...], blocked_tool_names
     return tuple(sorted(name for name in names if name not in blocked))
 
 
-def estimate_model_tool_tokens(tool_names: list[str]) -> int:
-    """What the named tools cost together if every one were sent: the sum of :func:`registered_tool_tokens`."""
-
-    return sum(registered_tool_tokens(tool_names).values())
-
-
 def registered_tool_tokens(tool_names: Iterable[str]) -> dict[str, int]:
     """Each named tool's size in tokens, from its registered schema as the wire carries it
     (``downstream_schema.wire_tool_tokens``). A name the registry does not hold gets a size for its name alone,

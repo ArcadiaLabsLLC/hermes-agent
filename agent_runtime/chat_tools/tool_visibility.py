@@ -18,11 +18,10 @@ from agent_runtime.chat_tools.personas import PERSONA_BLOCKED_TOOLS, REGISTRY_HY
 from agent_runtime.chat_tools.persona_profiles import declared_lane_toolsets, effective_toolsets
 from agent_runtime.mcp import declared_mcp_server_names
 from agent_runtime.vocabulary import PERMISSION_MODE_READ_ONLY, effective_permission_mode, unique_texts
-from agent_runtime.chat_tools.tool_surface import SIZE_METHOD, DispositionReason, blocked_reason
+from agent_runtime.chat_tools.tool_surface import DispositionReason, blocked_reason
 
 from agent_runtime.chat_tools.registry_population import get_toolset_for_tool
 from agent_runtime.chat_tools.tool_names import (
-    estimate_model_tool_tokens,
     file_write_tools,
     mutating_tools,
     tool_names_for_toolsets,
@@ -176,7 +175,6 @@ def resolve_tool_visibility(
         final_tools=final_tools,
         blocked_entries=blocked_entries,
     )
-    token_estimate = estimate_model_tool_tokens(final_tools)
     resolution = {
         "schema_version": TOOL_VISIBILITY_SCHEMA_VERSION,
         "persona_id": persona.id,
@@ -205,14 +203,6 @@ def resolve_tool_visibility(
         "final_model_tools": final_tools,
         "callable_tools": [_tool_entry(name, mutating) for name in final_tools],
         "final_tool_count": len(final_tools),
-        # Backwards-compatible scalar. New consumers use the typed estimate so
-        # the UI never presents this name-length heuristic as an exact bill.
-        "model_tool_tokens": token_estimate,
-        "model_tool_token_estimate": {
-            "value": token_estimate,
-            "exact": False,
-            "method": SIZE_METHOD,
-        },
         "blocked_tool_names": [entry["name"] for entry in blocked_entries],
         "blocked_tools": blocked_entries,
         "withheld_tools": withheld_tools,
