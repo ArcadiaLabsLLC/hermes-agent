@@ -52,6 +52,28 @@ def test_what_a_first_turn_needs_is_loaded_before_a_person_waits_for_it(monkeypa
         sys.modules.pop("a_first_turn_needs_this", None)
 
 
+@pytest.mark.parametrize("provider, loaded", [("openrouter", False), ("anthropic", True)])
+def test_anthropics_library_waits_for_an_agent_that_uses_it(monkeypatch, tmp_path, provider, loaded,
+                                                            isolate_agent_runtime_root):
+    from agent_runtime.agents import AgentStore
+    from agent_runtime.vocabulary import AgentPersona
+    from hermes_constants import get_hermes_home
+
+    (get_hermes_home() / "config.yaml").write_text(json.dumps({"model": {"provider": provider, "default": "claude-opus-4-6"}}))
+    AgentStore().save(AgentPersona(id="writer", display_name="Writer", role="agent"))
+    (tmp_path / "library_of_anthropic.py").write_text("")
+    monkeypatch.syspath_prepend(tmp_path)
+    monkeypatch.setattr(owner_start, "_A_FIRST_TURN_LOADS", ())
+    monkeypatch.setattr(owner_start, "_ANTHROPICS_LIBRARY", "library_of_anthropic")
+    bootstrap = SimpleNamespace(warm_openai_sdk=lambda: None)
+    owner_start._load_what_a_first_turn_needs(bootstrap)
+    try:
+        bootstrap.warm_openai_sdk()
+        assert ("library_of_anthropic" in sys.modules) is loaded
+    finally:
+        sys.modules.pop("library_of_anthropic", None)
+
+
 def test_a_module_another_thread_still_imports_is_changed_when_whole(monkeypatch, tmp_path):
     """The gateway, while its owner's plugins load beside it."""
     (tmp_path / "half_loaded_gateway.py").write_text(

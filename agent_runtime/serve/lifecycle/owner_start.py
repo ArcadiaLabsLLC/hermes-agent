@@ -70,7 +70,28 @@ _A_FIRST_TURN_LOADS = (
     "agent_runtime.turn_run.operator_turn_policy", "agent_runtime.turn_context.mission_chat_turn_context",
     "tui_gateway.contracts.registry", "gateway.stream_consumer", "agent.agent_init", "agent.conversation_loop",
     "agent.chat_completion_helpers", "agent.title_generator", "agent.subagent_lifecycle", "httpcore", "truststore",
-    "nemo_relay", "agent.anthropic_adapter", "anthropic.resources.messages")
+    "nemo_relay", "agent.anthropic_adapter")
+#: Loaded with them where an agent's model speaks its messages: 16 MB that other owners do without.
+_ANTHROPICS_LIBRARY = "anthropic.resources.messages"
+
+
+def _an_agent_uses_anthropic() -> bool:
+    """By the model each agent runs on, a chat's own pick aside: that chat's first turn loads the library itself.
+    True where it cannot be told."""
+    from agent_runtime.agent_readiness import agent_model_choice
+    from agent_runtime.agents import AgentStore, PersonaInstanceStore
+    from agent_runtime.providers import selected_api_mode
+
+    try:
+        personas = {persona.id: persona for persona in AgentStore().list_all()}
+        agents = [(persona, None) for persona in personas.values()]
+        agents += [(personas.get(copy.persona_id), copy) for copy in PersonaInstanceStore().scan_all().instances]
+        runs = [agent_model_choice(persona, copy) for persona, copy in agents]
+        return any("anthropic_messages" == (each.api_mode or selected_api_mode(each.provider, each.model))
+                   for each in runs)
+    except Exception:
+        logger.debug("which agents use Anthropic could not be told", exc_info=True)
+        return True
 
 
 def _load_what_a_first_turn_needs(bootstrap) -> None:
@@ -84,7 +105,8 @@ def _load_what_a_first_turn_needs(bootstrap) -> None:
     def and_the_rest() -> None:
         warm()
         begun = time.monotonic()
-        for name in _A_FIRST_TURN_LOADS:
+        # MUTATION: load it always and test_anthropics_library_waits_for_an_agent_that_uses_it finds it unasked.
+        for name in (*_A_FIRST_TURN_LOADS, *([_ANTHROPICS_LIBRARY] if _an_agent_uses_anthropic() else ())):
             try:
                 importlib.import_module(name)
             except Exception:  # an optional library this install has not, or one the turn itself will name
