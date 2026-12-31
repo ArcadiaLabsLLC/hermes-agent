@@ -110,3 +110,11 @@ answers = {f["id"]: f for f in map(json.loads, out.getvalue().splitlines()) if "
 print(json.dumps({"tools": answers["runtime.persona.get"]["result"]["persona"]["tool_count"], "held": held(*WATCHED)}))
 """, ("tools.schemas", "run_agent", "mcp", "fastapi", "openai", "anthropic"), tmp_path)
     assert said["tools"] > 0 and said["held"] == {}
+
+
+def test_the_tool_engine_loads_without_the_mcp_or_anthropic_library(tmp_path):
+    """What every chat owner loads before its first chat. MUTATION: import ``interactive_login`` at the top of
+    ``tools/connectors/mcp_oauth.py`` again and this names it. About 4 s, as above."""
+    said = _fresh("import gateway.run, run_agent\nprint(json.dumps(held(*WATCHED)))\n",
+                  ("mcp", "anthropic"), tmp_path)
+    assert said == {}

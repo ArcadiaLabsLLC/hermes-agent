@@ -1,8 +1,8 @@
 {
-  "measured_at": "2026-12-27",
+  "measured_at": "2026-12-31",
   "base": "364f658202",
-  "files": 236,
-  "deleted_lines": 801,
+  "files": 237,
+  "deleted_lines": 802,
   "heavy": 1,
   "reasons": [
     {
@@ -2185,6 +2185,21 @@
       },
       "reason": "an agent's own sign-in is renewed in the agent's own `auth.json`. The function is also asked while sign-ins are resolved in a start that has not put the fork's wrappers on, so a wrapper is not certain to be met",
       "owner_ruling": "2026-12-11 · Harness_Brain/80 — Archive/Queues/runtime-queue-2026-12.md, RT-PKG-UPSTREAM-FILES-KEEP-A-FORK-EDIT-ONLY-WHERE-NO-UPSTREAM-HOOK-SERVES (owner, for all upstream files: \"our modifications to upstream ideally should be removed unless there is no other way and we need to make their interface cleaner or add a feature\"); no ruling on this file alone"
+    },
+    {
+      "change": "lane w1231-slim-hermes: the connections tool loads without the MCP library",
+      "before": {
+        "files": 236,
+        "deleted_lines": 801,
+        "heavy": 1
+      },
+      "after": {
+        "files": 237,
+        "deleted_lines": 802,
+        "heavy": 1
+      },
+      "reason": "The MCP sign-in is imported where a sign-in runs, so a chat owner that has no MCP server does not load the MCP library (about 27 MB). Upstream keeps that library lazy everywhere else; belongs in a pull request",
+      "owner_ruling": "2026-12-31 · coordinator session: \"first we slim them down\""
     }
   ]
 }
