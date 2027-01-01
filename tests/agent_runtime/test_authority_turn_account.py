@@ -119,7 +119,8 @@ def test_what_an_app_function_is_told_of_its_turn(persona_turns):  # noqa: F811
                             "launcher.page.open": lambda params: calls.append(params["_meta"]) or {}}, None)
         eternia.rpc, eternia.loop = (await authority.client(eternia))[0], asyncio.get_running_loop()
         await eternia.rpc("session.resume", session_id=session_id)
-        eternia.token = (await eternia.rpc("plugin.eternia-harness.app_functions.declare", session_id=session_id))["token"]
+        eternia.token = (await eternia.rpc("plugin.eternia-harness.app_functions.declare", session_id=session_id,
+                                           tools=[page]))["token"]
 
     for starter, origin, told in ((_owner(), "local", True), (_phone(ACCOUNT), "paired_device", True),
                                   (_PEER, "paired_device", False)):

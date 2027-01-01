@@ -9,7 +9,7 @@ from types import SimpleNamespace
 import pytest
 
 from agent_runtime.app_functions import launcher_app_functions as app
-from tests.agent_runtime.test_launcher_app_functions import _Launcher
+from tests.agent_runtime.test_launcher_app_functions import _Launcher, told
 from agent_runtime.chat_tools.downstream_schema import brief_request_tools
 from tools.deferral import ToolSearchConfig, assemble_tool_defs, dispatch_tool_describe
 
@@ -43,7 +43,7 @@ def clean():
 @contextmanager
 def linked(launcher, origin=app.ORIGIN_LOCAL):
     link = app.LauncherLink(launcher, origin)
-    app.refresh_app_function_tools(link)
+    told(link)
     token = app.bind_launcher_link(link)
     try:
         yield link
@@ -120,7 +120,7 @@ def test_memo_keeps_linked_unlinked_and_other_connection_definitions_separate(mo
     other = _Launcher(_CATALOG)
     with linked(other):
         assert tool_schemas._tool_defs_cache_key([app.APP_FUNCTIONS_TOOLSET], None, False) not in cache
-    assert len(eager.sent) == 1
+    assert eager.sent == []
 
 
 def test_redeclaration_changes_the_memo_scope_even_when_the_registry_is_unchanged(monkeypatch):
@@ -131,13 +131,13 @@ def test_redeclaration_changes_the_memo_scope_even_when_the_registry_is_unchange
     legacy = [{k: v for k, v in tool.items() if k != 'always_loaded'} for tool in _CATALOG]
     # Another link's prewarm may sync its catalog before our constructor runs.
     with linked(first) as link:
-        app.refresh_app_function_tools(app.LauncherLink(_Launcher(legacy), app.ORIGIN_LOCAL))
+        told(app.LauncherLink(_Launcher(legacy), app.ORIGIN_LOCAL))
         eager = tools.schemas.get_tool_definitions([app.APP_FUNCTIONS_TOOLSET], quiet_mode=True)
         assert 'launcher_generated_create' in names(eager)
         old_key = tool_schemas._tool_defs_cache_key([app.APP_FUNCTIONS_TOOLSET], None, False)
         app.forget_launcher_connection(first)
         first.tools = legacy
-        app.refresh_app_function_tools(link)
+        told(link)
         new_key = tool_schemas._tool_defs_cache_key([app.APP_FUNCTIONS_TOOLSET], None, False)
         assert new_key != old_key, 'a retired catalog must not lend its discovery policy to its replacement'
         current = tools.schemas.get_tool_definitions([app.APP_FUNCTIONS_TOOLSET], quiet_mode=True)

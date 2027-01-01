@@ -66,7 +66,7 @@ _ONE_CHAT = {
     _PLUGIN + "turn_facts": "submission_ids", _PLUGIN + "suggestion.request": "",
     _PLUGIN + "question.skip": "submission_id",
     _PLUGIN + "submission.lend": "course_credential model_text skills submission_id",
-    _ANSWERS: "", _PLUGIN + "app_functions.answer": "frame token",
+    _ANSWERS: "tools", _PLUGIN + "app_functions.answer": "frame token",
     _PLUGIN + "chat_owner.stamp": "client_scope persona_instance_id",
     _PLUGIN + "chat_owner.move": "client_scope persona_instance_id",
     _PLUGIN + "chat_owner.waited": "client_scope", _PLUGIN + "chat_owner.waited_shown": "client_scope ids",

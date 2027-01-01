@@ -304,7 +304,8 @@ class AuthorityExecution:
             # MUTATION: drop this and test_discussion_authority_members' old question's turn runs a second time.
             if on_terminal is None and _from_before(member) and _untouched(snapshot):
                 return {"outcome": "lost"}  # the old engine's turn ended with it; asking again could do its work twice
-            token = (await rpc(_PLUGIN + "app_functions.declare", session_id=session))["token"] if launcher else None
+            token = (await rpc(_PLUGIN + "app_functions.declare", session_id=session,
+                               tools=await asyncio.to_thread(_told_by, launcher)))["token"] if launcher else None
             turn.admission = await submit_alone(
                 rpc, session_id=session, text=prompt, submission_id=submission_id(key),
                 turn_author={"id": f"discussion:{key[0]}", "name": execution_spec(run).name, "is_bot": True})
@@ -580,6 +581,17 @@ async def _mutate(rpc, chat, request_id, operation, payload) -> dict[str, Any]:
     return await rpc("session.mutate", session_id=chat["session_id"], request_id=request_id, operation=operation,
                      expected_revision=chat["revision"], expected_generation=chat["execution_generation"],
                      payload=payload)
+
+
+def _told_by(launcher) -> list:
+    """The app functions of the Eternia connection that sent the room's message; none when it does not say."""
+    from agent_runtime.app_functions import LIST_METHOD
+
+    try:
+        return launcher(LIST_METHOD, {}).get("tools") or []
+    except Exception:
+        logger.info("a discussion's Eternia did not tell its app functions", exc_info=True)
+        return []
 
 
 async def _answer_app_function(rpc, session_id, token, launcher, request) -> None:

@@ -32,10 +32,11 @@ def quicken_owner_start() -> None:
 
 def shorten_the_gateways_start() -> None:
     """What of it lies in the gateway; put on with the rest of Eternia's part (``owner_whole``)."""
-    from gateway import run, run_platform_reconcile
+    from gateway import run, run_platform_reconcile, run_runtime, run_startup
 
     _leave_messaging_platforms_unread(run_platform_reconcile.GatewayPlatformReconcileMixin)
     take_chats_before_tool_servers(run)
+    _take_chats_before_the_engine_is_warm(run_startup.GatewayStartupMixin, run_runtime)
     let_the_owner_rest()
     if runs_here("agent_runtime.messaging.platforms"):  # no phone connects a bot
         from agent_runtime.serve.lifecycle.eternia_open import eternia_is_open
@@ -43,6 +44,31 @@ def shorten_the_gateways_start() -> None:
 
         put_the_guard_on(eternia_is_open)
         when_whole("agent.process_bootstrap", "first-turn", _load_what_a_first_turn_needs)
+
+
+def _take_chats_before_the_engine_is_warm(gateway, runtime) -> None:
+    """Upstream keeps its door shut until the code of a turn is loaded, so that no messaging app's message meets half of
+    it. An owner of chats writes a message down before its turn begins, and the turn loads what is missing itself: it
+    opens first and warms right after, by itself, whether or not anybody writes."""
+    from gateway.run_sessions_only import runner_sessions_only
+
+    warm, open_up = gateway._start_startup_warmup, runtime.publish_gateway_runtime_ready
+    if hasattr(warm, "__wrapped__"):
+        return
+
+    @functools.wraps(warm)
+    def once_it_is_open(self) -> None:
+        # MUTATION: drop the check and test_a_full_gateway_warms_before_it_opens warms nothing.
+        if not runner_sessions_only(self):
+            warm(self)
+
+    @functools.wraps(open_up)
+    def then_warm(runner) -> None:
+        open_up(runner)
+        if runner_sessions_only(runner):
+            warm(runner)
+
+    gateway._start_startup_warmup, runtime.publish_gateway_runtime_ready = once_it_is_open, then_warm
 
 
 def _leave_messaging_platforms_unread(gateway) -> None:
