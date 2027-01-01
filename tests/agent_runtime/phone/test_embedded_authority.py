@@ -439,7 +439,8 @@ def test_a_chat_runs_on_the_pipe_and_a_kill_settles_only_what_no_person_sent(fir
     env, model, first = first_life
     code, second = _life(env, "second", first["automated"], first["typed"], first["far"]["base"])
     assert second["automated"] == {}  # the lost automated message is over, so the one behind it ran
-    assert "after the kill" in str(model.requests[-1]["messages"][-1]["content"])
+    # Not by its place: an agent's afterwork asks the model too.
+    assert any("after the kill" in str(asked["messages"][-1]["content"]) for asked in model.requests)
     assert second["typed"] == {"u-slow": "unknown", "after-" + first["typed"]: "queued"}  # a person is asked first
     # MUTATION: take an app that names no account for one that lends, and the computer's waiting message starts.
     assert second["lent"]
