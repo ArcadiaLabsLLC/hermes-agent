@@ -11,6 +11,7 @@ from pathlib import Path
 
 from agent_runtime.tool_guards.execution_scope import terminal_folders, where_it_leads
 from agent_runtime.tool_guards.settings_reading import changes_read
+from agent_runtime.vocabulary import one_reading, real_path
 
 __layer__ = "models"
 
@@ -59,9 +60,10 @@ def fold_shared_settings(command: str, fold: Callable[[str], str]) -> str:
     for the bound home, in every spelling a shell has."""
     from hermes_constants import reset_hermes_home_override, set_hermes_home_override
 
+    homes = _shared_homes()
     # MUTATION: leave this out and test_however_it_is_started goes unasked.
-    read = "".join(f"{change} ;\n" for change in changes_read(command, _shared_homes(), terminal_folders))
-    for home in _shared_homes() if _A_SETTING.search(command) else ():
+    read = "".join(f"{change} ;\n" for change in changes_read(command, homes, terminal_folders))
+    for home in homes if _A_SETTING.search(command) else ():
         bound = set_hermes_home_override(str(home))
         try:
             # MUTATION: leave this out and an edit in place of a shared home's settings does not ask.
@@ -87,5 +89,7 @@ def _shared_homes() -> set[Path]:
     from hermes_constants import get_default_hermes_root
 
     root, head = get_default_hermes_root(), get_hermes_head_home()
-    homes = [root, *([head, root / "profiles" / head.name] if head.resolve().parent == root.resolve() / "profiles" else [])]
-    return {spelled for home in homes for spelled in (home, home.resolve())}
+    with one_reading():  # each folder on the way is looked at once
+        in_it = Path(real_path(head)).parent == Path(real_path(root)) / "profiles"
+        homes = [root, *([head, root / "profiles" / head.name] if in_it else [])]
+        return {spelled for home in homes for spelled in (home, Path(real_path(home)))}

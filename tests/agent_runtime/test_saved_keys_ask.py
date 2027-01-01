@@ -139,3 +139,32 @@ def test_a_terminal_still_loading_left_no_folder(homes, project, monkeypatch):
     """Two agents' first commands at once: one loads the terminal while the other's is looked at, which still asks."""
     monkeypatch.setitem(sys.modules, "tools.terminal_tool", ModuleType("tools.terminal_tool"))
     assert homes.in_a_turn(lambda: (_asks("cat link"), _asks("ls src"))) == (True, False)
+
+
+def test_the_list_is_upstreams_own(homes, tmp_path, monkeypatch):
+    """The same files and folders as ``file_safety`` says, through every kind of link: a file's, a folder's, a home's."""
+    from agent import file_safety
+    from agent_runtime.tool_guards import saved_keys
+
+    user, kept = tmp_path / "user", tmp_path / "kept"
+    (user / ".config").mkdir(parents=True)
+    kept.mkdir()
+    (kept / "gh").mkdir()
+    (user / ".config/gh").symlink_to(kept / "gh")
+    (user / ".netrc").symlink_to(kept / "netrc")  # leads nowhere yet
+    (user / "a link").symlink_to(homes.path["own"])
+    monkeypatch.setenv("HOME", str(user))
+    (homes.path["own"] / "auth.json").symlink_to(kept / "sign-ins")
+    (homes.path["own"] / "mcp-tokens").symlink_to(kept)
+    (homes.root / "profiles/moved").symlink_to(kept / "gh")
+    (homes.root / "profiles/gone").symlink_to(kept / "nothing")
+
+    def lists():
+        ours = saved_keys.SavedKeys()._stores
+        files, folders = file_safety.credential_locations()
+        others = [set(map(file_safety.deny_key, stores)) for stores in file_safety.resolved_home_credential_stores()]
+        assert saved_keys._homes() == tuple(map(str, file_safety.hermes_credential_homes()))
+        return ours, (files - others[0], tuple(folder for folder in folders if folder not in others[1]))
+
+    ours, upstreams = homes.in_a_turn(lists)
+    assert ours[0] == upstreams[0] and set(ours[1]) == set(upstreams[1]) and str(kept / "sign-ins") in ours[0] and len(ours[0]) > 40

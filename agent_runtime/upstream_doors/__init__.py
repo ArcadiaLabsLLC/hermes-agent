@@ -16,11 +16,13 @@ Its modules, by upstream area:
 - ``checkpoints``: the checkpoint store's git runner and timeout, store paths, a project's ref and index, the path
   check, the file hash and the agent-write ledger.
 - ``mcp_client``: the MCP client's server cache, keys, session wait and tool re-registration.
-- ``tool_guards``: tool search's BM25 scorer, the terminal's guards and timeouts, file-tool paths, the address judge, approval policy, the verdict and registry generation.
+- ``tool_guards``: tool search's BM25 scorer, the terminal's guards and timeouts, file-tool paths, the address judge, approval policy, the verdict,
+  registry generation, and where keys may lie and by what names.
 - ``skill_lookups``: the skills tools' lookups and sync hash.
 - ``agent_loop``: the main model, compression threshold, surrogate sanitizing, streaming and the OpenAI class.
 - ``subagents``: the live subagent registry and the delegation settings.
-- ``gateway_state``: pid liveness, async delivery, the pending-agent sentinel, bundled platforms and the pass before a turn.
+- ``gateway_state``: pid liveness, async delivery, the pending-agent sentinel, bundled platforms, the pass before a turn and
+  the turn's read of its profile.
 - ``install_and_update``: startup, kept commands, checkout recovery, Git, backup, desktop and update completion.
 - ``plugins``: plugin admission filters and module eviction.
 - ``cli_home``: platform home, doctor sections, the config lock and ``${VAR}`` grammar, secret-source aliases, the gateway command's
@@ -49,6 +51,9 @@ __layer__ = "models"
 
 # name -> module owning it: the single source of truth for __all__ and __getattr__.
 _LAZY_EXPORTS: dict[str, str] = {
+    "key_folders": "agent_runtime.upstream_doors.tool_guards",
+    "key_names": "agent_runtime.upstream_doors.tool_guards",
+    "the_turns_profile_read": "agent_runtime.upstream_doors.gateway_state",
     "PendingSteer": "agent_runtime.upstream_doors.steering",
     "RUNTIME_NOTE_ENVELOPE": "agent_runtime.upstream_doors.steering",
     "account_identity_id": "agent_runtime.upstream_doors.credentials",
