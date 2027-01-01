@@ -27,6 +27,7 @@ __all__ = [
     "session_store",
     "session_store_holder",
     "session_store_path",
+    "session_store_replaced",
 ]
 
 
@@ -95,6 +96,11 @@ def session_store_holder(store: object):
     if isinstance(store, Persistence):
         store = store._bound_store()
     return store.holder()
+
+
+def session_store_replaced(store: object) -> bool:
+    """``StoreHolder._db_file_was_replaced``: another file, or none, is where the one this handle has open was."""
+    return session_store_holder(store)._db_file_was_replaced()
 
 
 def is_session_store(store: object) -> bool:

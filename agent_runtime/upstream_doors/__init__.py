@@ -207,6 +207,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "session_store": "agent_runtime.upstream_doors.sessions",
     "session_store_holder": "agent_runtime.upstream_doors.sessions",
     "session_store_path": "agent_runtime.upstream_doors.sessions",
+    "session_store_replaced": "agent_runtime.upstream_doors.sessions",
     "skill_manage_target": "agent_runtime.upstream_doors.skill_lookups",
     "skills_sync_primitives": "agent_runtime.upstream_doors.skill_lookups",
     "skills_tool_inspection_doors": "agent_runtime.upstream_doors.skill_lookups",

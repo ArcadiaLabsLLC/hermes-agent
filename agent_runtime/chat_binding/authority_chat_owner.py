@@ -12,26 +12,23 @@ its own.
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Mapping
+from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
 from agent_runtime.chat_binding.chat_list_moves import announce_chat_list_move, recorded_chat
+from agent_runtime.chat_binding.whose_chat import readable_profile_chats
 from agent_runtime.chats import chat_in, row_metadata
 from agent_runtime.chats import (
     UNSTAMPED, ConversationOwnerError, client_scope as account_digest, owner_admits, require_session_owner,
     session_client_scope)
 from agent_runtime.chats import owner_row
-from agent_runtime.chats import PERSONA_CHAT_SESSION_SOURCE
-from agent_runtime.vocabulary import PERSONA_CHAT_SCRATCH_SOURCE
 
 __layer__ = "lanes"
-__all__ = ["STAMP_KEYS", "archived_chats_rpc", "readable_chats_rpc", "readable_profile_chats", "stamp_chat_owner",
+__all__ = ["STAMP_KEYS", "archived_chats_rpc", "readable_chats_rpc", "stamp_chat_owner",
            "account_reaches_helper"]
 
 STAMP_KEYS = ("client_scope", "mission_chat_root_id", "persona_id", "persona_instance_id")
-#: A delegated helper's rows and an agent run's scratch ones carry its agent but are no chat of the person's.
-_HELPER_SOURCES = frozenset({"subagent", PERSONA_CHAT_SCRATCH_SOURCE})
 
 
 def stamp_chat_owner(params: dict[str, Any], *, session_id: str | None,
@@ -140,37 +137,6 @@ def archived_chats_rpc(params: dict[str, Any], **_context: Any) -> dict[str, Any
             for entry in entries if entry.session.session_id in readable]
     end = start + limit
     return {"sessions": rows[start:end], "next_cursor": str(end) if end < len(rows) else None}
-
-
-def readable_profile_chats(home: Path, session_ids: Iterable[str], *, client_scope: str | None) -> frozenset[str]:
-    """The chats of the profile at ``home`` that ``client_scope`` may read, as today's account chat list shows them:
-    an agent's chats alone (an external gateway's among them), never a terminal's, a schedule's, a helper's or a
-    scratch one; then the one owner rule: its account's and the untagged ones, never a Lens Episode's, a paired
-    install's or one whose row does not read. None is a person signed out, who is shown only the chats that record no
-    account: what a list shows, not a security boundary (whoever asks holds this computer's own access, and
-    ``owner_admits`` reads None as its operator). A continuation is judged with the chat it continues."""
-
-    from persistence_assembly import open_persistence_reader
-
-    with open_persistence_reader(home) as db:
-        roots = {item: next(iter(db.lineage.lineage(item)), item) for item in {*session_ids} if item}
-        open_ = {item for item in {*roots, *roots.values()} if _account_chat_listed(owner_row(db, item), client_scope)}
-    return frozenset(item for item, root in roots.items() if item in open_ and root in open_)
-
-
-def _account_chat_listed(row: dict[str, Any] | None, scope: str | None) -> bool:
-    if row is None:
-        return False
-    source, config = row.get("source"), row_metadata(row)
-    # MUTATION: answer True for any source and test_a_new_chat_is_stamped_once's terminal chat is listed.
-    if source != PERSONA_CHAT_SESSION_SOURCE and (source in _HELPER_SOURCES or not config.get("persona_instance_id")):
-        return False
-    try:
-        owner = session_client_scope(row)
-        # MUTATION: ask owner_admits alone and test_a_new_chat_is_stamped_once lists an account's chat signed out.
-        return owner is None if scope is None else owner_admits(owner, scope)
-    except ConversationOwnerError:
-        return False
 
 
 def account_reaches_helper(home: Path, helper: str, *, client_scope: str | None) -> bool:
