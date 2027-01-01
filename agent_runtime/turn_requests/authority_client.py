@@ -262,7 +262,15 @@ class AuthorityClient:
 
         gateway, loop = self._gateway, self._loop
         if gateway is None and (here := owner_in_this_process()) is not None:
-            gateway, loop = here.start()
+            from hermes_cli.gateway_client import GatewayUnavailableError
+
+            try:
+                gateway, loop = here.start()
+            except GatewayUnavailableError as exc:
+                # Another Hermes runs these chats until the person stops it: their agents are asked there meanwhile.
+                # MUTATION: raise it and test_agents_are_asked_where_another_hermes_runs_the_chats is answered by nobody.
+                if exc.reason_code != "owner_not_ours":
+                    raise
 
         async def call():
             async with (_dialed(Path(profile_home), None if subject == owner else subject) if gateway is None

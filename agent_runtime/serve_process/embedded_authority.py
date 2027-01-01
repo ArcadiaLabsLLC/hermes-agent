@@ -231,7 +231,8 @@ class EmbeddedAuthority:
         try:
             asyncio.run(self._serve_gateway())
         except BaseException as exc:  # health: allow BLE001 -- the thread's boundary: logged, and every waiting call answered
-            logger.exception("the embedded session authority ended")
+            # A refusal says it all, and every request of an agent asks again.
+            logger.error("the embedded session authority ended: %s", exc, exc_info=getattr(exc, "other", None) is None)
             reason, refused = f"the chat engine could not run: {type(exc).__name__}: {exc}", getattr(exc, "reason", None)
             other = getattr(exc, "other", None)
         with self._lock:

@@ -10,6 +10,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
+import tools.session_search_tool  # noqa: F401  registers its tool before a test's own registry is taken down
 from hermes_time import now
 
 from agent_runtime.serve_methods import serve_rpc

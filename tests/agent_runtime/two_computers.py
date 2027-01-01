@@ -1,10 +1,8 @@
-"""Neko's computer and Mika's, paired, each a real serve with its chat owner: ``two_computers``, and the snippets a test runs
-in one of them. A file's tests share the pair: a boot, a pairing and two owner starts are 20 to 40 s. Each test gets a new
+"""Neko's computer and Mika's, paired, each a real serve that runs its chats: ``two_computers``, and the snippets a test runs
+in one of them. A file's tests share the pair: a boot and a pairing are 20 to 40 s. Each test gets a new
 script on the one model, and both agents' settings as they were; the chats of the tests before it stay."""
 
 from __future__ import annotations
-
-from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 
@@ -45,23 +43,8 @@ from agent_runtime.store import owner_work
 print(json.dumps({"asked": [prompt["kind"] for chat in owner_work().chats if chat.waiting
                             for prompt in AuthorityClient().prompts(chat.home, chat.session_id)]}))
 """
-_END_OWNER = """
-import os, signal
-from hermes_constants import get_hermes_home
-from hermes_cli.gateway_runtime import _owner_pid
-if pid := _owner_pid(get_hermes_home()):
-    os.kill(pid, signal.SIGKILL)
-"""
-#: The owner that a computer's first chat would start.
-_START_OWNER = """
-from hermes_cli.gateway_runtime import ensure_gateway_runtime
-from hermes_constants import get_hermes_home
-ensure_gateway_runtime(get_hermes_home(), idle_exit=True, sessions_only=True)
-"""
-
-
 class _Pair:
-    """The two computers, booted and paired, their owners starting. ``there`` is Mika's address for an agent of Neko's."""
+    """The two computers, booted and paired. ``there`` is Mika's address for an agent of Neko's."""
 
     def __init__(self, folder):
         self.model, self.agents = _Model(), dict(neko=_Install("A", folder / "a"), mika=_Install("B", folder / "b"))
@@ -74,7 +57,6 @@ class _Pair:
                                        for name, on in self.agents.items())):
             assert code == 0, output
         boot_together(self.computers)
-        self.owners = [ThreadPoolExecutor(1).submit(computer.python, _START_OWNER) for computer in self.computers]
         try:
             self.there = self._pair(a, b)
         except BaseException:
@@ -101,10 +83,7 @@ class _Pair:
         return _Script(self.model)
 
     def end(self):
-        for owner in self.owners:
-            owner.result()
         stop_together(self.computers)
-        together(*(lambda on=on: on.python(_END_OWNER) for on in self.computers))
         self.model.server.shutdown()
 
     def owner_logs(self) -> str:

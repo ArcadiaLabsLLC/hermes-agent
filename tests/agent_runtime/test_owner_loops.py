@@ -68,9 +68,11 @@ _STANDS = {
 }
 
 
-def _names() -> set[str]:
-    """``Thread-3 (_monitor)`` is ``_monitor``, ``asyncio_2`` is ``asyncio``."""
-    return {re.sub(r"^Thread-\d+ \((.+)\)$|[-_]\d+$", r"\1", thread.name) for thread in threading.enumerate()}
+def _names(others=()) -> set[str]:
+    """``Thread-3 (_monitor)`` is ``_monitor``, ``asyncio_2`` is ``asyncio``. ``others``: the threads that were there before,
+    an owner's of an earlier test among them, which bear the same names."""
+    return {re.sub(r"^Thread-\d+ \((.+)\)$|[-_]\d+$", r"\1", thread.name) for thread in threading.enumerate()
+            if thread not in others}
 
 
 @pytest.fixture
@@ -79,7 +81,7 @@ def eternias_owner(monkeypatch):
     _install(in_memory(), monkeypatch)
     monkeypatch.setattr(owner_loops, "launcher_spawned", lambda _env: True)
     model = _Model()
-    others = _names() | {"run_until_complete"}  # the thread the test's owner runs in
+    others = set(threading.enumerate())
     authority = _Authority(_neko(model)[0])
     authority.model = model
     yield authority, others
@@ -99,7 +101,7 @@ def test_what_guards_a_person_is_never_held_and_a_window_of_hermes_own_gets_the_
     assert not running & _WAITS
     assert running >= {"_async_delegation_watcher", "_delegation_auto_resume_watcher", "_profile_reconcile_watcher",
                        "_session_housekeeping_watcher", "_cache_edge_watcher", "_drain_control_watcher"}
-    names = _names() - others
+    names = _names(others) - {"run_until_complete"}  # the thread the test's owner runs in
     assert names >= {"planned-stop-watcher", "gateway-loop-liveness-watchdog", "gateway-housekeeping",
                      "nous-guest-handoff", "nous-auth-keepalive"}
     # MUTATION: start one more thread or supervised loop with the owner and it is named here.

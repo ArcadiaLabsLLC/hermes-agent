@@ -1,18 +1,14 @@
-"""Eternia's Hermes loads each plugin once for each agent, and a provider's when somebody asks for one (owner 2026-11-22).
-
-The program that first loads a plugin writes down what it registers (``<home>/state/plugin_uses.json``); from then on it
-is held back when that proves it brings nothing but providers.
-"""
+"""Eternia's Hermes loads each plugin once for each agent, and a provider's when somebody asks for one (owner 2026-11-22)."""
 
 from __future__ import annotations
 
 import json
 import os
-import shutil
 import subprocess
 import sys
 import threading
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -30,207 +26,80 @@ def _no_filter():
     plugin_mod.set_plugin_load_filter(None)
 
 
-def test_only_providers_wait():
-    def needed(*registers, key="p", asked=()):
-        return plugin_uses._needed(key, {"registers": list(registers)}, set(asked))
-
-    assert needed("register_web_search_provider") is False
-    assert needed("register_web_search_provider", asked={"Browser"}) is False
-    assert needed("register_web_search_provider", "register_tts_provider", asked={"TTS"}) is True
-    for other in ("register_tool", "register_hook", "register_platform", "state:_portable_mcp_servers"):
-        assert needed("register_web_search_provider", other) is True, other
-    assert needed() is True, "registered nothing where recorded"
-    assert plugin_uses._needed("p", None, set()) is True, "unknown to the record"
-    assert needed(key="dashboard_auth/a") is False
-
-
-def test_hermes_own_plugins_are_recorded_once_for_all_agents_and_forget_nothing(tmp_path, monkeypatch):
-    """Every agent is a home of its own; the second one loads none of them again."""
-    from agent_runtime.chat_tools import plugin_tools
-    from hermes_cli import plugins as plugin_mod
-    from hermes_constants import reset_hermes_home_override, set_hermes_home_override
-
-    monkeypatch.setenv("HERMES_HOME", str(tmp_path))
-    monkeypatch.setattr(plugin_mod, "_plugin_managers_by_home", {})
-    monkeypatch.setattr(plugin_mod, "_plugin_manager", None)
-    (tmp_path / "config.yaml").write_text("plugins:\n  enabled: [eternia-harness, eternia-lens]\n", encoding="utf-8")
-    agent = tmp_path / "profiles" / "neko"
-    agent.mkdir(parents=True)
-    (agent / "config.yaml").write_bytes((tmp_path / "config.yaml").read_bytes())
-    plugin_uses.enable_selective_load()
-    try:
-        first = plugin_tools()
-        rows = json.loads(plugin_uses.record_path(tmp_path).read_text(encoding="utf-8"))["plugins"]
-        assert "register_tool" in rows["eternia-harness"]["registers"] and len(rows) > 20
-        token = set_hermes_home_override(agent)
-        try:
-            second = plugin_tools()
-            loaded = plugin_mod.get_plugin_manager()._plugins
-        finally:
-            reset_hermes_home_override(token)
-        assert second == first and {"lens_read", "skill_search"} <= set(first)
-        assert {"eternia-harness", "eternia-lens", "web/xai"} <= set(loaded) and "web/tavily" not in loaded
-        assert not plugin_uses.record_path(agent).exists()
-    finally:
-        for manager in list(plugin_mod._plugin_managers_by_home.values()):
-            manager.unload()
-
-
-class _Manifest:
-    def __init__(self, key: str) -> None:
-        self.key = key
-
-
-def test_a_held_plugin_is_not_loaded(monkeypatch):
-    from hermes_cli import plugins as plugin_mod
-
-    manager = plugin_mod.PluginManager.__new__(plugin_mod.PluginManager)
-    monkeypatch.setattr(plugin_mod, "gate_manifest", lambda *a: (_ for _ in ()).throw(AssertionError("gated")))
-    plugin_mod.set_plugin_load_filter(lambda manifest: False)
-    assert manager._gate_manifest(_Manifest("x"), set(), None) is False
-    plugin_mod.set_plugin_load_filter(lambda manifest: True)
-    with pytest.raises(AssertionError, match="gated"):
-        manager._gate_manifest(_Manifest("x"), set(), None)
-
-
-# ── recorded, then held ──────────────────────────────────────────────────────
-
-
-def _plugin(home, name, body, version="1.0.0"):
-    plugin = home / "plugins" / name
-    plugin.mkdir(parents=True)
-    (plugin / "plugin.yaml").write_text(f'name: {name}\nversion: "{version}"\n', encoding="utf-8")
-    lines = [
-        "from pathlib import Path",
-        "def _h(args, **kw):",
-        "    return '{}'",
-        "def register(ctx):",
-        f"    with open(Path(__file__).parent.parent / 'loads.txt', 'a') as f: f.write('{name} ')",
-        *(f"    {line}" for line in body),
-    ]
-    (plugin / "__init__.py").write_text("\n".join(lines) + "\n", encoding="utf-8")
-
-
-def _tool(name, toolset):
-    schema = {"name": name, "description": "x", "parameters": {"type": "object", "properties": {}}}
-    return f"ctx.register_tool(name={name!r}, toolset={toolset!r}, handler=_h, schema={schema!r})"
-
-
 _PICTURES = """
-    from agent.image_gen_provider import ImageGenProvider
-    class Pictures(ImageGenProvider):
-        name = 'p-ha'
-        def generate(self, *args, **kwargs): return {}
-    ctx.register_image_gen_provider(Pictures())"""
+import time
+from pathlib import Path
+from agent.image_gen_provider import ImageGenProvider
+
+class Pictures(ImageGenProvider):
+    name = "p-pictures"
+    def generate(self, *args, **kwargs): return {}
+
+def register(ctx):
+    with open(Path(__file__).with_name("loads.txt"), "a") as file: file.write("x")
+    time.sleep(0.3)
+    ctx.register_image_gen_provider(Pictures())
+"""
 
 
-@pytest.fixture
-def plugin_home(tmp_path, monkeypatch):
+def _plugin(parent, code):
+    folder = parent / "image_gen" / "p-pictures"
+    folder.mkdir(parents=True)
+    (folder / "plugin.yaml").write_text("name: p-pictures\nversion: 1.0.0\nkind: backend\n", encoding="utf-8")
+    (folder / "__init__.py").write_text(code, encoding="utf-8")
+    return folder
+
+
+def test_only_hermes_own_providers_wait(tmp_path):
+    """What a load registers may hang on an agent's keys and settings; what the code names does not."""
+    def brings(code, source="bundled"):
+        folder = _plugin(tmp_path / str(len(list(tmp_path.iterdir()))), code)
+        return plugin_uses.brings(SimpleNamespace(path=str(folder), source=source))
+
+    assert brings(_PICTURES) == {"Image gen"}
+    for more in ("ctx.register_tool(name='draw')", "ctx.register_hook('x', f)", "ctx.subscribe('x', f)",
+                 "getattr(ctx, 'register_' + kind)()"):
+        assert brings(f"{_PICTURES}    if os.environ.get('SOME_KEY'): {more}\n") is None, more
+    assert brings("def register(ctx): helper(ctx)\n") is None, "adds nothing that it names"
+    assert brings(_PICTURES, source="user") is None, "a person's own"
+
+
+def test_what_waits_of_hermes_own_plugins():
+    root = Path(plugin_uses.__file__).resolve().parents[2] / "plugins"
+    folders = [file.parent for file in root.glob("*/*/plugin.yaml")]
+    waits = {f"{folder.parent.name}/{folder.name}": found for folder in folders
+             if (found := plugin_uses.brings(SimpleNamespace(path=str(folder), source="bundled"))) is not None}
+    assert {key.split("/")[0] for key in waits} == {"browser", "dashboard_auth", "delegation", "image_gen", "video_gen", "web"}
+    assert not {"web/xai", "video_gen/xai"} & set(waits), "they bring tools as well"
+    assert len(waits) >= 25
+
+
+def test_two_chats_of_one_agent_at_once_both_get_its_providers(tmp_path, monkeypatch):
+    from agent import image_gen_registry  # before the program holds anything back
     from hermes_cli import plugins as plugin_mod
 
-    home = tmp_path / "home"
-    (tmp_path / "bundled").mkdir()
-    monkeypatch.setenv("HERMES_HOME", str(home))
+    folder = _plugin(tmp_path / "bundled", _PICTURES)
+    (tmp_path / "home").mkdir()
+    monkeypatch.setenv("HERMES_HOME", str(tmp_path / "home"))
     monkeypatch.setenv("HERMES_BUNDLED_PLUGINS", str(tmp_path / "bundled"))
-    _plugin(home, "p-hook", ["ctx.register_hook('pre_tool_call', lambda **kw: None)"])
-    _plugin(home, "p-lens", [_tool("p_lens_look", "p_lens")])
-    _plugin(home, "p-ha", [_PICTURES], version="2.0.1")
-    (home / "config.yaml").write_text(
-        "plugins:\n  enabled: [p-hook, p-lens, p-ha]\n  disabled: []\n", encoding="utf-8")
     monkeypatch.setattr(plugin_mod, "_plugin_managers_by_home", {})
     monkeypatch.setattr(plugin_mod, "_plugin_manager", None)
-    yield home
-    for manager in list(plugin_mod._plugin_managers_by_home.values()):
-        manager.unload()
-
-
-def _discover():
-    from hermes_cli import plugins as plugin_mod
-
-    plugin_mod.discover_plugins()
-
-
-def _loads(home):
-    path = home / "plugins" / "loads.txt"
-    return path.read_text(encoding="utf-8").split() if path.exists() else []
-
-
-def _new_process():
-    """A fresh serve process: no plugin_uses state, no plugin managers."""
-
-    from hermes_cli import plugins as plugin_mod
-
-    for manager in list(plugin_mod._plugin_managers_by_home.values()):
-        manager.unload()
-    plugin_mod._plugin_managers_by_home.clear()
-    plugin_mod._plugin_manager = None
-    plugin_uses._reset()
-
-
-def test_a_plugin_is_recorded_on_first_load_then_held(plugin_home, caplog):
-    from hermes_cli import plugins as plugin_mod
-
     plugin_uses.enable_selective_load()
     plugin_mod.discover_plugins()
-    assert sorted(_loads(plugin_home)) == ["p-ha", "p-hook", "p-lens"], "not written down: loaded"
-    local = json.loads(plugin_uses.record_path(plugin_home).read_text(encoding="utf-8"))["plugins"]
-    assert local["p-ha"].pop("of") and local["p-ha"] == {"registers": ["register_image_gen_provider"]}
-    assert "register_hook" in local["p-hook"]["registers"]
-
-    _new_process()
-    caplog.set_level("INFO", logger="agent_runtime.chat_tools.plugin_uses")
-    plugin_uses.enable_selective_load()
-    plugin_mod.discover_plugins()
-    assert sorted(_loads(plugin_home)) == ["p-ha", "p-hook", "p-hook", "p-lens", "p-lens"], \
-        "recorded: held while nobody asks for a picture service; the hook and the tool still load"
-    assert "p-ha" not in plugin_mod.get_plugin_manager()._plugins
-    assert "op=recorded" not in caplog.text, "a recorded plugin is not recorded again"
-
-    # Edited under the same version: its record is no longer of it.
-    with (plugin_home / "plugins" / "p-ha" / "__init__.py").open("a", encoding="utf-8") as code:
-        code.write("# one line more\n")
-    _new_process()
-    plugin_uses.enable_selective_load()
-    plugin_mod.discover_plugins()
-    assert _loads(plugin_home).count("p-ha") == 2
-
-
-def test_an_older_record_holds_nothing_back(plugin_home):
-    """It named a plugin's tools apart from its providers."""
-    plugin_uses.enable_selective_load()
-    _discover()
-    path = plugin_uses.record_path(plugin_home)
-    record = json.loads(path.read_text(encoding="utf-8"))
-    record["schema_version"] -= 1
-    path.write_text(json.dumps(record), encoding="utf-8")
-    _new_process()
-    plugin_uses.enable_selective_load()
-    _discover()
-    assert _loads(plugin_home).count("p-ha") == 2
-
-
-def test_two_chats_of_one_agent_at_once_both_get_its_providers(plugin_home):
-    from agent import image_gen_registry  # before the program holds anything back
-
-    code = plugin_home / "plugins" / "p-ha" / "__init__.py"
-    code.write_text("import time; time.sleep(0.3)\n" + code.read_text(encoding="utf-8"), encoding="utf-8")
-    plugin_uses.enable_selective_load()
-    _discover()  # records all three
-    _new_process()
-    plugin_uses.enable_selective_load()
-    _discover()
+    assert not (folder / "loads.txt").exists(), "nobody asked"
     together, found = threading.Barrier(2, timeout=10), []
 
     def chat():
         together.wait()
-        found.append(image_gen_registry.get_provider("p-ha") is not None)
+        found.append(image_gen_registry.get_provider("p-pictures") is not None)
 
     chats = [threading.Thread(target=chat) for _ in range(2)]
     for one in chats:
         one.start()
     for one in chats:
         one.join(10)
-    assert found == [True, True] and _loads(plugin_home).count("p-ha") == 2
+    assert found == [True, True] and (folder / "loads.txt").read_text() == "x"
+    plugin_mod.get_plugin_manager().unload()
 
 
 # ── the one program ───────────────────────────────────────────────────────
@@ -267,22 +136,15 @@ def _say(tmp_path, script, how):
     return json.loads(done.stdout.rpartition("SAID")[2])
 
 
-@pytest.fixture(scope="module")
-def written_down(tmp_path_factory):
-    """A root and one more agent, whose start has written down what each plugin registers."""
-    root = tmp_path_factory.mktemp("written_down")
-    (root / "profiles" / "neko").mkdir(parents=True)
+@pytest.fixture
+def two_agents(tmp_path):
+    """A root and one more agent."""
     config = ("plugins:\n  enabled: [eternia-harness, eternia-lens]\n"
               "dashboard:\n  basic_auth:\n    username: owner\n    password: of-this-test\n")
-    for home in (root, root / "profiles" / "neko"):
+    for home in (tmp_path, tmp_path / "profiles" / "neko"):
+        home.mkdir(parents=True, exist_ok=True)
         (home / "config.yaml").write_text(config, encoding="utf-8")
-    _say(root, "", "held")
-    return root
-
-
-@pytest.fixture
-def two_agents(written_down, tmp_path):
-    return shutil.copytree(written_down, tmp_path / "root")
+    return tmp_path
 
 
 _TOOLS = """
@@ -343,13 +205,13 @@ _DASHBOARD = """
 from hermes_cli.dashboard_auth import list_providers
 from agent_runtime.chat_tools import plugin_uses
 out["before"] = [p.name for p in list_providers()]
-load = plugin_uses._load_what_is_needed_now
-def fails(): raise RuntimeError("no sign-in")
+load = plugin_uses._bring
+def fails(kind): raise RuntimeError("no sign-in")
 if plugin_uses._state["enabled"]:
-    plugin_uses._load_what_is_needed_now = fails
+    plugin_uses._bring = fails
     try: import hermes_cli.web_server
     except RuntimeError as why: out["refused"] = [str(why), "hermes_cli.web_server" in sys.modules]
-    plugin_uses._load_what_is_needed_now = load
+    plugin_uses._bring = load
 import hermes_cli.web_server as web
 out["after"] = [p.name for p in list_providers()]
 out["in each home"] = [[k for k in keys if k.startswith("dashboard_auth/")] for keys in both(loaded)]

@@ -93,6 +93,6 @@ def test_a_chat_says_whose_store_holds_it_and_whether_it_has_files(chats, monkey
     theirs = tmp_path / "home" / "profiles" / "ada"
     theirs.mkdir(parents=True)
     with closing(open_test_store(theirs / "state.db")) as db:
-        stored_chat(db, "persona_chat_gone_0123456789ab", "gone")
+        stored_chat(db, "persona_chat_gone_0123456789ab", "gone", client_scope=ACCOUNT_A)
     # MUTATION: name the chat head's profile and this chat's delete goes to a store that has no such chat.
     assert _get(monkeypatch, "persona_chat_gone_0123456789ab", ACCOUNT_A)["result"]["chat"]["profile"] == "ada"

@@ -109,6 +109,9 @@ class ChatPrincipal:
     #: Asks whether the caller is proven on this namespace's own account (``devices.on_own_account``), when a reader
     #: is built; None proves nothing.
     proves_own: Callable[[], bool] | None = None
+    #: Which agents' chats that record no account this account reaches (``chat_history.AgentReach``); None for a caller
+    #: that is not asked.
+    agent_reach: Any = None
 
     @property
     def own(self) -> bool:

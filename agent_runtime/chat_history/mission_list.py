@@ -1,7 +1,7 @@
 """The account's missions as Eternia lists them: each saved chat with a goal, and where it stands."""
 from __future__ import annotations
 
-from agent_runtime.chats import request_client_scope
+from agent_runtime.chats import current_chat_principal, request_client_scope
 from agent_runtime.chat_history.method_params import MISSION_PARAMS
 from agent_runtime.chat_history.mission_goals import MissionRefused, Root, installation, roots
 from agent_runtime.store import OwnerWork, owner_work
@@ -75,6 +75,13 @@ def _mission_collect(install, scope):
     raise MissionRefused("mission_snapshot_busy")
 
 
+def _left_out_unasked():
+    """A chat was left out because nobody could say whether the account reaches its agent."""
+    asker = current_chat_principal()
+    # MUTATION: answer False and test_its_mission_is_told_as_the_chat_is' list says it is whole while nobody answers.
+    return bool(asker and asker.agent_reach and asker.agent_reach.unasked)
+
+
 def list_missions(params):
     limit = params.get("limit", 100)
     if (params.keys() - set(MISSION_PARAMS) or type(limit) is not int or not 1 <= limit <= 100
@@ -89,4 +96,4 @@ def list_missions(params):
     except Exception as exc:
         raise MissionRefused() from exc
     rows.sort(key=lambda row: (*row[:2], row[2]["mission_id"]))
-    return {"items": [item for *_, item in rows[:limit]]}
+    return {"items": [item for *_, item in rows[:limit]], "complete": not _left_out_unasked()}

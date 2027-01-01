@@ -52,7 +52,8 @@ def _subscribe_discussion(rid, params, context, granted, ok, err):
     watch = discussion_subscription(_service(context), params, principal=context.principal, granted=granted)
     watched = ACCOUNT_WATCH if watch.workspace_id is None else watch.workspace_id
     asked = AskedWatch(context.connection_key, watched, push_lane({"client_scope": context.principal.client_scope}, context),
-                       watch.reader, hears=watch.hears, ends=watch.workspace_id is not None, wants=watch.wants,
+                       watch.reader, hears=lambda check, push, _facts: watch.hears(check, push),
+                       ends=watch.workspace_id is not None, wants=watch.wants,
                        console=is_machine_owner(context.caller))
     DISCUSSION_SUBSCRIPTIONS.register(context.connection_key, context.emit, watched, asked)
     try:

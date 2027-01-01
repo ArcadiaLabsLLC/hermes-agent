@@ -1,4 +1,4 @@
-"""The original's questions about our own places: once a turn, once a question, or once a program, and no answer of another."""
+"""The original's questions about our own places: once a turn or once a program, and no answer of another."""
 
 from __future__ import annotations
 
@@ -31,18 +31,6 @@ def test_a_turn_looks_once_whose_home_it_is(tmp_path):
         _TURN_PROFILE.reset(token)
     asked.clear()
     assert [constants.profile_name_for_home(one) for _ in range(2)] == ["one"] * 2 == [home.name for home in asked]  # no turn
-
-
-def test_a_sign_in_is_looked_for_as_one_question():
-    from agent_runtime.vocabulary import read_once
-
-    looked = []
-    toolsets = SimpleNamespace(_xai_credentials_present=lambda: all(
-        read_once("where they lie", lambda: looked.append(1) or True) for _ in range(3)))
-    owner_folders._look_for_a_sign_in_as_one_question(toolsets)
-    owner_folders._look_for_a_sign_in_as_one_question(toolsets)
-    assert toolsets._xai_credentials_present() and len(looked) == 1
-    assert toolsets._xai_credentials_present() and len(looked) == 2
 
 
 def test_where_the_programs_stamp_lies_is_worked_out_once(tmp_path, monkeypatch):

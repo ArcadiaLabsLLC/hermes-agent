@@ -9,8 +9,8 @@ import subprocess
 import sys
 import threading
 import time
-from importlib.machinery import PathFinder
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from importlib.machinery import PathFinder
 from types import SimpleNamespace
 
 import pytest
@@ -144,9 +144,9 @@ def test_a_module_loaded_at_the_same_moment_is_changed_too(monkeypatch, tmp_path
                 looked.set()
                 go_on.wait(5)
 
-    # Before the one that finds it, which is not the last one where another test's module brought a finder of its own.
-    at = sys.meta_path.index(PathFinder)
-    monkeypatch.setattr(sys, "meta_path", [*sys.meta_path[:at], AfterTheLook(), *sys.meta_path[at:]])
+    # Before the one that reads folders, wherever it stands: a library may have put its own behind it.
+    reads_folders = sys.meta_path.index(PathFinder)
+    monkeypatch.setattr(sys, "meta_path", [*sys.meta_path[:reads_folders], AfterTheLook(), *sys.meta_path[reads_folders:]])
     importing = threading.Thread(target=importlib.import_module, args=("just_begun_gateway",))
     importing.start()
     try:
@@ -182,6 +182,42 @@ warm_up.join()
 from tui_gateway.contracts.registry import METHODS
 print(found == len(METHODS) > 0, found)
 """
+
+
+_A_REQUEST_AS_THE_WARM_UP_BEGINS = """
+import asyncio, importlib, threading
+from types import SimpleNamespace
+import gateway.session_controls
+from agent_runtime.chat_binding.acting_account import _dispatched
+from agent_runtime.serve.lifecycle.owner_start import _A_FIRST_TURN_LOADS
+
+async def dispatch(connection, request):
+    return "answered"
+
+async def first_request():
+    together.wait()
+    return await _dispatched(dispatch, SimpleNamespace(), {"method": "session.create"})
+
+together = threading.Barrier(2)
+
+def warm_up():
+    together.wait()
+    for name in _A_FIRST_TURN_LOADS:
+        if name.startswith("tui_gateway."):
+            importlib.import_module(name)
+    print("warm")
+
+warming = threading.Thread(target=warm_up)
+warming.start()
+print(asyncio.run(first_request()))
+warming.join()
+"""
+
+
+def test_a_request_as_the_warm_up_begins_is_answered():
+    """MUTATION: warm ``tui_gateway.contracts.registry`` and the first new chat fails with a deadlock, or the warm-up does."""
+    ran = subprocess.run([sys.executable, "-c", _A_REQUEST_AS_THE_WARM_UP_BEGINS], capture_output=True, text=True, timeout=25)
+    assert sorted(ran.stdout.split()) == ["answered", "warm"], ran.stdout + ran.stderr
 
 
 def test_a_request_during_the_warm_up_finds_every_method_declared():

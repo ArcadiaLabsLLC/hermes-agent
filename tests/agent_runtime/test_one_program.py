@@ -17,9 +17,9 @@ import time
 import uuid
 from pathlib import Path
 
-import psutil
 import pytest
 
+from agent_runtime.serve.registry.serve_liveness import pid_alive
 from tests.agent_runtime._no_window import no_window
 from tests.agent_runtime.session_owner import _Model, in_memory
 from tests.waiting import wait_until
@@ -231,7 +231,7 @@ def desktop():
     assert theirs == "ready"
     made.start()
     made.kept = made.ask("runtime.gateway.attach")["error"]["data"]
-    made.alive = psutil.pid_exists(made.kept["owner"]["pid"])
+    made.alive = pid_alive(made.kept["owner"]["pid"])
     made.stopped = made.ask("runtime.gateway.stop_other", **{key: made.kept["owner"][key] for key in ("pid", "started_at")})["result"]
     yield made
     made.process.stdin.close()
@@ -244,7 +244,7 @@ def desktop():
 def test_a_hermes_that_a_terminal_started_keeps_the_chats_until_the_person_stops_it(desktop):
     """MUTATION: ask it to leave, as an older Eternia's own, and the terminal loses its gateway without a word."""
     assert (desktop.kept["reason"], desktop.kept["owner"]["kind"], desktop.kept["owner"]["chats"]) == ("owner_not_ours", "terminal", 0)
-    assert desktop.alive and desktop.stopped["state"] == "gone" and not psutil.pid_exists(desktop.kept["owner"]["pid"])
+    assert desktop.alive and desktop.stopped["state"] == "gone" and not pid_alive(desktop.kept["owner"]["pid"])
     assert desktop.ask("runtime.gateway.attach")["result"]["url"]
 
 

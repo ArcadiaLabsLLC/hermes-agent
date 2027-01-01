@@ -14,6 +14,7 @@ import pytest
 
 from agent_runtime.observability import loaded_code, processor_time, work_looks as looks, work_record
 from agent_runtime.observability.work_record import record_work, work_step
+from tests.waiting import wait_until
 
 
 @pytest.fixture(autouse=True)
@@ -51,6 +52,9 @@ def test_a_look_says_what_a_step_waits_for():
     def waits():
         with work_step("outer"), work_step("waits"):
             threading.Event().wait(0.6)
+            # The first look may come later than that where many threads are at work: a step nobody looked at says nothing.
+            step = work_record._recording.looks.standing[threading.get_native_id()]
+            wait_until(lambda: any(step.stood), timeout=8, what="a look at the step that waits")
 
     said = _recorded(*(threading.Thread(target=computes, args=(f"computes{n}",)) for n in range(3)), threading.Thread(target=waits))
     (outer,), (inner,) = _lines(said, "outer"), _lines(said, "waits")

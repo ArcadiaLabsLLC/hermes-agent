@@ -418,13 +418,13 @@ def _chat_that_answered(dispatch_id: str) -> str:
 
 def _took(submission_id: str) -> tuple[Path, str, str] | None:
     """``(home, first id, sender's principal)`` of the chat here that took the message ``submission_id``."""
-    from persistence_assembly import open_persistence_reader
+    from agent_runtime.chats import chat_store_reader
 
     from agent_runtime.store import owner_homes
 
     for home in owner_homes():
         try:
-            with open_persistence_reader(home) as db:
+            with chat_store_reader(home) as db:
                 if rows := db.admissions.match(request_id=submission_id):
                     chat = rows[-1].target_session_id
                     return home, next(iter(db.lineage.lineage(chat)), chat), rows[-1].principal_id
@@ -436,10 +436,10 @@ def _took(submission_id: str) -> tuple[Path, str, str] | None:
 def _with_admissions(read: Any) -> Any:
     """``read(the profile's admissions)``, or None when they do not read: an origin decides nothing."""
     from hermes_constants import get_hermes_home
-    from persistence_assembly import open_persistence_reader
+    from agent_runtime.chats import chat_store_reader
 
     try:
-        with open_persistence_reader(get_hermes_home()) as db:
+        with chat_store_reader(get_hermes_home()) as db:
             return read(db.admissions)
     except Exception:
         logger.warning("the chat's waiting messages cannot be read", exc_info=True)
@@ -547,9 +547,9 @@ def _chat_root(session_id: str, home: Path | None = None) -> str:
     """The chat's first part, whose id the lists and the stream name: a compression moves its turns to a new part."""
 
     from hermes_constants import get_hermes_home
-    from persistence_assembly import open_persistence_reader
+    from agent_runtime.chats import chat_store_reader
 
-    with open_persistence_reader(Path(home or get_hermes_home())) as db:
+    with chat_store_reader(Path(home or get_hermes_home())) as db:
         # MUTATION: answer ``session_id`` and test_authority_compressed_chat loses the turns after the compression.
         return next(iter(db.lineage.lineage(session_id)), session_id)
 

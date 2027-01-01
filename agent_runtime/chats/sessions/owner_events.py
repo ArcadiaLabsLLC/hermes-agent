@@ -166,9 +166,9 @@ def _names(session_id: str, turn_id: str) -> tuple[str, str]:
 
     try:
         from hermes_constants import get_hermes_home
-        from persistence_assembly import open_persistence_reader
+        from agent_runtime.chats.sessions.chat_session_db import chat_store_reader
 
-        with open_persistence_reader(get_hermes_home()) as db:
+        with chat_store_reader(get_hermes_home()) as db:
             running = [row for row in db.admissions.list(session_id=session_id) if row.status == "started"]
         name, sent = turn_name((row.admission_id, row.request_id) for row in running)
     except Exception:
@@ -242,13 +242,13 @@ def _tell(event_type: str, session_id: str, turn_id: str | None, *, an_agents_on
     try:
         from hermes_constants import get_hermes_home
         from hermes_time import now
-        from persistence_assembly import open_persistence_reader
+        from agent_runtime.chats.sessions.chat_session_db import chat_store_reader
 
         from agent_runtime.chats.sessions.chat_record import row_metadata, chat_in
         from agent_runtime.store import EventLog
         from agent_runtime.vocabulary import Event
 
-        with open_persistence_reader(get_hermes_home()) as db:
+        with chat_store_reader(get_hermes_home()) as db:
             chat = chat_in(db, session_id)
         if chat is not None:
             root, agent, persona = chat.root["id"], chat.instance_id or "", row_metadata(chat.root).get("persona_id")
