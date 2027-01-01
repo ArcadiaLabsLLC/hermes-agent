@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import os
+import shutil
 import subprocess
 import sys
 import threading
@@ -328,16 +329,22 @@ def _say(tmp_path, script, *argv):
     return json.loads(done.stdout.rpartition("SAID")[2])
 
 
-@pytest.fixture
-def two_agents(tmp_path):
+@pytest.fixture(scope="module")
+def written_down(tmp_path_factory):
     """A root and one more agent, whose start has written down what each plugin registers."""
-    (tmp_path / "profiles" / "neko").mkdir(parents=True)
+    root = tmp_path_factory.mktemp("written_down")
+    (root / "profiles" / "neko").mkdir(parents=True)
     config = ("plugins:\n  enabled: [eternia-harness, eternia-lens]\n"
               "dashboard:\n  basic_auth:\n    username: owner\n    password: of-this-test\n")
-    for home in (tmp_path, tmp_path / "profiles" / "neko"):
+    for home in (root, root / "profiles" / "neko"):
         (home / "config.yaml").write_text(config, encoding="utf-8")
-    _say(tmp_path, "", *_AS_ETERNIA_STARTS_IT[1:])
-    return tmp_path
+    _say(root, "", *_AS_ETERNIA_STARTS_IT[1:])
+    return root
+
+
+@pytest.fixture
+def two_agents(written_down, tmp_path):
+    return shutil.copytree(written_down, tmp_path / "root")
 
 
 _TOOLS = """
@@ -383,6 +390,25 @@ out["asked"] = at(root, web_then_look); out["there"] = at(root / "profiles" / "n
     said = _say(two_agents, ask, *_AS_ETERNIA_STARTS_IT[1:])
     assert "web/tavily" in said["asked"]
     assert said["there"] == said["late"] == said["start"][1]
+
+
+@pytest.mark.timeout(90)
+def test_what_is_switched_off_loads_when_it_is_switched_on(two_agents):
+    ask = _TOOLS.partition("out[")[0] + """
+from agent_runtime.chat_tools.bundled_toolsets import write_approval
+from hermes_constants import get_hermes_home
+from tools.toolsets import session_disabled_toolsets
+def without(): return [t["function"]["name"] for t in get_tool_definitions(toolsets(), session_disabled_toolsets(None, "cli"), quiet_mode=True, skip_tool_search_assembly=True)]
+def switch(mode): both(lambda: write_approval(get_hermes_home(), ["browser", "browser-cdp", "browser-use"], mode=mode))
+switch("revoke"); out["off"] = both(without); out["loaded off"] = both(loaded)
+switch("grant"); out["on"] = both(without); out["loaded on"] = both(loaded)
+"""
+    whole = _say(two_agents, ask, "gateway", "run")
+    held = _say(two_agents, ask, *_AS_ETERNIA_STARTS_IT[1:])
+    assert held["off"] == whole["off"] and held["on"] == whole["on"]
+    for off, on in zip(held["loaded off"], held["loaded on"]):
+        assert not any(key.startswith("browser/") for key in off) and "web/tavily" in off
+        assert {key for key in on if key not in off} == {"browser/browser_use", "browser/browserbase", "browser/firecrawl"}
 
 
 @pytest.mark.timeout(60)

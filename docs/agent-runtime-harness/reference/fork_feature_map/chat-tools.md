@@ -10,7 +10,7 @@ Decides which tools a chat lane sees and may run: toolsets, permissions, approva
 - **permissions** (Tool permissions and approvals): What a chat may do without asking and what it must ask, its blocked tools, and a coordinator's budget.
 - **terminal** (The agent's terminal): The terminal safety envelope, its timeouts, and guards against risky commands.
 
-Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 40 / 8,770; not sorted yet 5 / 854.
+Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 40 / 8,784; not sorted yet 5 / 854.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.persona.permission.preview`: hermes-connection.per-call-reads
@@ -27,7 +27,7 @@ Extraction: done (`RT-PKG-WHAT-AN-AGENTS-TURN-MAY-USE-LIVES-IN-ONE-FOLDER-BEHIND
 
 - Waits on: agent-readiness, agents, app-functions, build-identity, chat-binding, chats, install-roots, mcp, runtime-config, skills, store, tool-guards, upstream-doors, vocabulary.
 - Waited on by: agent-views, chat-history, chat-settings, chat-verbs, command-start, harness-cli, lens, rpc-methods, serve-process, turn-context, turn-run.
-- Uses (links): vocabulary (73), install-roots (33), mcp (26), tool-guards (14), upstream-doors (9), app-functions (8), runtime-config (6), agents (4), chats (4), skills (4), chat-binding (2), store (2), agent-readiness (1), build-identity (1).
+- Uses (links): vocabulary (73), install-roots (34), mcp (26), tool-guards (14), upstream-doors (9), app-functions (8), runtime-config (6), agents (4), chats (4), skills (4), chat-binding (2), store (2), agent-readiness (1), build-identity (1).
 - Used by (links): agent-views (18), turn-run (15), chat-verbs (9), chat-settings (8), harness-cli (8), rpc-methods (7), serve-process (7), lens (6), turn-context (4), chat-history (2), command-start (1).
 
 ### Upward edges it owns
@@ -64,7 +64,7 @@ Each file's job is its line in its package's docstring (`scripts/fork_feature_jo
 | `agent_runtime/chat_tools/permission_operations.py` | an operator's permission verbs: the tool-diff preview and setting a chat's mode. | permissions | 201 | good | move whole | New: the operator's permission verbs (the tool-diff preview, a profile conversation's preview, setting a chat's mode) behind the door, moved out of the harness CLI so the CLI prints and the runtime.persona.permission.* methods only check, resolve the persona and call it. |  |  |
 | `agent_runtime/chat_tools/persona_profiles.py` | the bound profile's toolset declaration. | scope | 241 | good | move whole | Reached, one job each (charsheet draft and pipeline, agent create phases, bundled agents, persona assignments and templates, profiles, looks, subagents), no copy and no design fault found; neko.md is packaged seed data read by fresh_install_seed and the bundled catalog. |  |  |
 | `agent_runtime/chat_tools/personas.py` | the toolset words of a persona's declaration: the lane default, the tools a persona is blocked from and what a declaration read found. | scope | 264 | good | move whole | Reached, one job each (charsheet draft and pipeline, agent create phases, bundled agents, persona assignments and templates, profiles, looks, subagents), no copy and no design fault found; neko.md is packaged seed data read by fresh_install_seed and the bundled catalog. |  |  |
-| `agent_runtime/chat_tools/plugin_uses.py` | which plugins a readied agent uses, so a process loads only those, each once; what each registers is written down by the process that first loads it. | scope | 579 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. | command-start |  |
+| `agent_runtime/chat_tools/plugin_uses.py` | which plugins a readied agent uses, so a process loads only those, each once; what each registers is written down by the process that first loads it. | scope | 593 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. | command-start |  |
 | `agent_runtime/chat_tools/program_surroundings.py` | an agent's code and tool servers start with that agent's own temp folder and settings. | permissions | 109 | not sorted yet |  |  |  |  |
 | `agent_runtime/chat_tools/refused_calls.py` | why a call did not run, said to the agent, the live chat and the stored chat alike. | permissions | 167 | good | move whole | Rebuilt: every run's blocked-tool set lives in one owned ToolBlockStore (its lock, session map and context variable), declared with its reset. |  |  |
 | `agent_runtime/chat_tools/registry_population.py` | the tool registry populated on demand, plugin discovery and a tool's toolset. | scope | 100 | good | move whole | Rebuilt from the 794-line tool_visibility.py: the visibility resolve keeps its file; registry population, tool names and token estimates, and the readiness memo (a ProfileReadinessMemo registered with process_state, its allowlist row gone) are their own modules. |  |  |
