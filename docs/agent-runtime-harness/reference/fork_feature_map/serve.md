@@ -9,7 +9,7 @@ Carries Eternia's calls to the long-running Hermes process: its socket and pushe
 - **socket** (The socket): One durable socket per runtime root: its hello and connections, the CLI relay, request control, and its pushes and subscriptions.
 - **registry** (Which serves run): Which serves run on this root, who started them, their secret and boot timeline.
 - **lifecycle** (Local serve recovery and gateway listener): Reconciles the desktop gateway in place and reports its live address, recovers an authenticated serve on request, and says when the serve is busy or idle.
-Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 41 / 7,609; not sorted yet 15 / 2,152.
+Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 41 / 7,609; not sorted yet 15 / 2,178.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.engines.in_use`: hermes-connection.providers, hermes-connection.serve-session
@@ -59,7 +59,7 @@ Each file's job is its line in its package's docstring (`scripts/fork_feature_jo
 | `agent_runtime/serve/lifecycle/owner_loops.py` | holds back that owner's loops for what Eternia has not, until something of theirs is there. | lifecycle | 222 | not sorted yet |  |  |  |  |
 | `agent_runtime/serve/lifecycle/owner_news.py` | the chats' process tells the serve that something was written, on one standing question. | lifecycle | 85 | not sorted yet |  |  |  |  |
 | `agent_runtime/serve/lifecycle/owner_rest.py` | an owner that was asked to leave leaves also when its chats are never all quiet at once. | lifecycle | 121 | not sorted yet |  |  |  |  |
-| `agent_runtime/serve/lifecycle/owner_start.py` | takes out of that owner's start what it does twice or for nothing. | lifecycle | 203 | not sorted yet |  |  |  |  |
+| `agent_runtime/serve/lifecycle/owner_start.py` | takes out of that owner's start what it does twice or for nothing. | lifecycle | 229 | not sorted yet |  |  |  |  |
 | `agent_runtime/serve/lifecycle/owner_tool_servers.py` | has a chat owner take chats before it has reached its agents' tool servers, and end that search before it closes them. | lifecycle | 66 | not sorted yet |  |  |  |  |
 | `agent_runtime/serve/lifecycle/owner_whole.py` | puts Eternia's part on the gateway once that is whole, and has an owner without it leave. | lifecycle | 122 | not sorted yet |  |  |  |  |
 | `agent_runtime/serve/lifecycle/serve_busy.py` | the ``busy`` frame, when the liveness pump announces it, and the quiet-request ``request_progress`` frame. | lifecycle | 125 | good | move whole | Whether the serve is busy or idle and the busy frame it sends, moved out of the command-line layer behind the serve door; the session keeps the thread and the drain ops. |  |  |

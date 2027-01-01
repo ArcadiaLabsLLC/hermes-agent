@@ -27,10 +27,12 @@ PAGE = {"name": "eternia_open_page", "method": "launcher.page.open", "descriptio
 def eternia(persona_turns, monkeypatch):  # noqa: F811
     """Eternia signed in as ``MINE``: ``new()`` makes a chat with its box on screen, ``send(chat)`` is its message,
     ``kept(chat)`` the agent the gateway holds for it and ``built`` each chat an agent was built for."""
+    from agent_runtime.app_functions import launcher_app_functions
     from agent_runtime.turn_run import operator_agent_build
     from tests.agent_runtime.persona_instance_mint import mint_instance
 
     authority, model, _persona = persona_turns
+    launcher_app_functions._reset_for_tests()  # the tool registry is new for each test, what it was told before is not
     authority.identity = _owner()
     seat = mint_instance("neko").id
     world = types.SimpleNamespace(authority=authority, model=model, built=[], hold=None, seat=seat)
