@@ -56,12 +56,16 @@ class _Pair:
         for code, output in together(*(lambda name=name, on=on: on.python(_SEAT, name, self.config)
                                        for name, on in self.agents.items())):
             assert code == 0, output
+        self.before_the_service()
         boot_together(self.computers)
         try:
             self.there = self._pair(a, b)
         except BaseException:
             self.end()
             raise
+
+    def before_the_service(self):
+        """What a person did on them before Eternia was opened."""
 
     @staticmethod
     def _pair(a, b):

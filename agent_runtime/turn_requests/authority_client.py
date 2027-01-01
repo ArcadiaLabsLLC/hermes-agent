@@ -26,6 +26,7 @@ import contextvars
 import functools
 import hashlib
 import itertools
+import time
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any
@@ -37,6 +38,9 @@ __all__ = ["MAX_TURNS", "AuthorityClient"]
 _CALL_TIMEOUT_SECONDS = 30
 _CHROME_WITHIN_SECONDS = 60
 _LOOK_WITHIN_SECONDS = 2
+#: How long a call waits while another Hermes that ran the chats ends and this one takes them, and what the other says then.
+_CHANGES_OVER_WITHIN_S = 20.0
+_IT_LEAVES = frozenset({"runtime_draining", "runtime_retired"})
 #: The running turns one look names at most.
 MAX_TURNS = 200
 #: ``owner_calls``, as the plugin serves it.
@@ -241,14 +245,14 @@ class AuthorityClient:
 
     def _run(self, profile_home: Path, verb, subject: str | None = None, *,
              approves: bool = False) -> Any:
-        return self.converse(profile_home, lambda rpc, _next: verb(rpc), subject, answers=approves)
+        return self.converse(profile_home, lambda rpc, _next: verb(rpc), subject, answers=approves, again=True)
 
     def converse(self, profile_home: Path, verb, subject: str | None = None, *, answers: bool = False,
-                 timeout: float | None = _CALL_TIMEOUT_SECONDS) -> Any:
+                 timeout: float | None = _CALL_TIMEOUT_SECONDS, again: bool = False) -> Any:
         """``await verb(rpc, next_event)`` on one connection: ``rpc(method, **params)``, and ``next_event(seconds)``, the
         next event's params (``type``, ``session_id``, ``payload``) or None when none came. For a sender that stays on
         its turn's chat (a group chat's member turn); ``timeout`` None lets it stay as long as it needs. ``answers``:
-        the call carries a person's answer to an approval or a question."""
+        the call carries a person's answer to an approval or a question. ``again``: it may be said twice."""
 
         from gateway.owner_identity import host_owner_subject
         from gateway.session_identity import parse_authenticated_subject
@@ -267,10 +271,10 @@ class AuthorityClient:
             try:
                 gateway, loop = here.start()
             except GatewayUnavailableError as exc:
-                # Another Hermes runs these chats until the person stops it: their agents are asked there meanwhile.
-                # MUTATION: raise it and test_agents_are_asked_where_another_hermes_runs_the_chats is answered by nobody.
                 if exc.reason_code != "owner_not_ours":
                     raise
+                # MUTATION: raise it and test_agents_are_asked_where_another_hermes_runs_the_chats is answered by nobody.
+                return _asked_elsewhere(here, Path(profile_home), verb, subject, answers=answers, timeout=timeout, again=again)
 
         async def call():
             async with (_dialed(Path(profile_home), None if subject == owner else subject) if gateway is None
@@ -281,6 +285,49 @@ class AuthorityClient:
             # Its own context: the profile override below ends with the call.
             return contextvars.copy_context().run(asyncio.run, call())
         return asyncio.run_coroutine_threadsafe(asyncio.wait_for(call(), timeout), loop).result()
+
+
+def _asked_elsewhere(here: Any, profile_home: Path, verb, subject: str, *, answers: bool, timeout: float | None,
+                     again: bool) -> Any:
+    """Another Hermes runs these chats until the person stops it: asked there, and here as soon as that one has ended. None
+    is started for it. Said twice only with ``again``: a message's id admits it once, whichever of the two hears it."""
+
+    from gateway.owner_identity import host_owner_subject
+    from hermes_cli.gateway_client import GatewayClientError, GatewayRPCError, GatewayUnavailableError, connect_gateway
+    from hermes_cli.gateway_runtime import attachable, discover_gateway_endpoint
+
+    until, said = time.monotonic() + _CHANGES_OVER_WITHIN_S, False
+
+    async def call(endpoint):
+        nonlocal said
+        async with connect_gateway(endpoint, subject=None if subject == host_owner_subject() else subject) as other:
+            said = True
+            return await verb(_without_the_banner(other.rpc), functools.partial(_next_event, other.events))
+
+    def asked():
+        from hermes_constants import set_hermes_home_override
+
+        set_hermes_home_override(profile_home)  # whose chats: the ticket is minted for this profile alone
+        if attachable(found := discover_gateway_endpoint(profile_home)):
+            return asyncio.run(call(found.endpoint))
+        raise GatewayUnavailableError(f"gateway {found.state}: {found.reason_code or 'not_ready'}", found.state, found.reason_code)
+
+    while True:
+        try:
+            return contextvars.copy_context().run(asked)
+        except GatewayClientError as exc:
+            leaves = not isinstance(exc, GatewayRPCError) or str(exc) in _IT_LEAVES
+            # MUTATION: raise it and test_a_message_sent_as_the_other_hermes_ends_is_taken_here_once is refused.
+            if not leaves or said and not again or time.monotonic() >= until:
+                raise
+        time.sleep(0.25)
+        try:
+            running = here.start()
+        except GatewayUnavailableError as exc:
+            if exc.reason_code != "owner_not_ours":
+                raise
+        else:
+            return AuthorityClient(*running).converse(profile_home, verb, subject, answers=answers, timeout=timeout)
 
 
 def _without_the_banner(rpc: Any) -> Any:
