@@ -175,9 +175,8 @@ class SetupManager:
 
     def capabilities(self):
         automatic = bool(_pinned_backends())
-        return self.envelope(features={"detect": True, "path_validate": True, "hardware": True,
-            "releases": automatic, "install": automatic, "cancel": automatic, "activate": True,
-            "offline_import": False, "host_browser": False}, automatic_platforms=[_host_label()] if automatic else [],
+        return self.envelope(features={"detect": True, "hardware": True,
+            "releases": automatic, "install": automatic, "cancel": automatic, "activate": True}, automatic_platforms=[_host_label()] if automatic else [],
             unsupported_reason=None if automatic else "No prebuilt llama.cpp runtime exists for this host; use an existing executable.")
 
     def status(self):

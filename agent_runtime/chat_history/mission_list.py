@@ -1,13 +1,5 @@
-"""One live projection for the mission deck, attention list and exact navigation."""
+"""The account's missions as Eternia lists them: each saved chat with a goal, and where it stands."""
 from __future__ import annotations
-
-from datetime import datetime, timezone
-import hashlib
-import hmac
-import json
-import secrets
-import threading
-import time
 
 from agent_runtime.chats import request_client_scope
 from agent_runtime.chat_history.method_params import MISSION_PARAMS
@@ -16,24 +8,8 @@ from agent_runtime.store import OwnerWork, owner_work
 
 __layer__ = "lanes"
 
+#: The phases, most urgent first.
 _ORDER = ("awaiting_input", "failed", "blocked", "in_progress", "unknown", "ready")
-_ATTENTION = frozenset(_ORDER[:3])
-_KEY = secrets.token_bytes(32)
-_LOCK = threading.Lock()
-_revision = 0
-
-
-def _next_revision():
-    """Reserve BEFORE any reads. A slower earlier collection cannot get a later number at completion."""
-    global _revision
-    with _LOCK:
-        _revision = max(_revision + 1, time.time_ns() // 1000)
-        return _revision
-
-
-def _digest(*parts):
-    encoded = json.dumps(parts, allow_nan=False, sort_keys=True, separators=(",", ":")).encode()
-    return hmac.new(_KEY, encoded, hashlib.sha256).hexdigest()
 
 
 def _waiting(sessions, owner_chats):
@@ -69,112 +45,48 @@ def _phase(goal, *, running, failed, waiting):
     return next((phase for phase, holds in evidence if holds), "unknown")
 
 
-def _mission_item(root: Root, install, scope, waiting, running):
+def _mission_item(root: Root, waiting, running):
+    """The mission's row, its urgency and when its goal last moved."""
     # The owner says a turn runs, its record that one failed or was lost.
     # MUTATION: drop ``failed_turn`` and a turn that died with the owner's process reads unknown.
     phase = _phase(root.goal, running=running, failed=root.failed_turn, waiting=waiting)
-    destination = {"install_id": install, "workspace_id": root.workspace}
     target = None
     if phase != "unknown" and not root.archived:
-        target = {**destination, "persona_id": root.persona, "persona_instance_id": root.holder,
-                  "session_id": root.session}
-    item = {**destination, "mission_id": root.session, "title": root.goal.goal,
-            "agent_count": len(root.members), "phase": phase, "urgency": _ORDER.index(phase),
-            "needs_attention": None if phase == "unknown" else phase in _ATTENTION,
-            "next_action": "open_console" if target else "none", "target": target}
-    activity = max(root.goal.created_at, root.goal.last_turn_at)
-    item["item_revision"] = _digest("item", scope, root.owner, root.members, root.raw, item, activity)
-    return activity, item
+        target = {"persona_instance_id": root.holder, "session_id": root.session}
+    item = {"mission_id": root.session, "title": root.goal.goal, "workspace_id": root.workspace, "phase": phase,
+            "target": target}
+    return _ORDER.index(phase), -max(root.goal.created_at, root.goal.last_turn_at), item
 
 
-def _mission_collect(scope, workspace=None, session=None):
-    """Recheck the root owner, placement, membership and goal after reading dependent sources."""
-    current = installation()
+def _mission_collect(install, scope):
+    """Recheck the root owner, placement and goal after reading dependent sources."""
     for _ in range(2):
-        live = roots(scope, workspace=workspace, session=session)
+        if installation() != install:
+            raise MissionRefused("installation_changed")
+        live = roots(scope)
         work = owner_work() if live else OwnerWork()
         if not work.answered:
             raise MissionRefused()  # what runs and what waits is the owner's to say
-        owner_chats = work.chats
-        waiting = _waiting(live, owner_chats) if live else set()
-        running = {chat.session_id for chat in owner_chats}
-        rows = [_mission_item(root, current, scope, sid in waiting, sid in running) for sid, root in live.items()]
-        if current == installation() and live == roots(scope, workspace=workspace, session=session):
-            return current, rows
+        waiting = _waiting(live, work.chats) if live else set()
+        running = {chat.session_id for chat in work.chats}
+        rows = [_mission_item(root, sid in waiting, sid in running) for sid, root in live.items()]
+        if install == installation() and live == roots(scope):
+            return rows
     raise MissionRefused("mission_snapshot_busy")
 
 
-def _mission_summary(rows):
-    items = [item for _, item in rows]
-    attention = sum(item["needs_attention"] is True for item in items)
-    active = sum(item["phase"] == "in_progress" for item in items)
-    unknown = sum(item["phase"] == "unknown" for item in items)
-    pulse = next(name for count, name in ((attention, "attention"), (active, "active"), (unknown, "unknown"),
-                                          (len(items), "ready"), (1, "empty")) if count)
-    return {"mission_count": len(items), "agent_count": sum(item["agent_count"] for item in items),
-            "attention_count": attention, "active_count": active, "unknown_count": unknown, "pulse": pulse}
-
-
-def _mission_query(params):
-    mode = params.get("mode", "operational")
-    exact = mode == "exact"
-    limit = 1 if exact else params.get("limit", 5)
-    required = {"install_id"} | ({"workspace_id", "mission_id"} if exact else set())
-    forbidden = {"limit", "cursor"} if exact else {"mission_id", "expected_item_revision"}
-    strings = [v for key, v in params.items() if key != "limit"]
-    if (not required <= params.keys() or forbidden.intersection(params) or params.keys() - set(MISSION_PARAMS)
-            or any(not isinstance(v, str) or not v or v.strip() != v or len(v) > 256 for v in strings)
-            or mode not in {"operational", "attention", "exact"} or type(limit) is not int or not 1 <= limit <= 100):
-        raise MissionRefused("invalid_params", -32602)
-    query = {"install_id": params["install_id"], "workspace_id": params.get("workspace_id"),
-             "mode": mode, "limit": limit}
-    if exact:
-        query["mission_id"] = params["mission_id"]
-    return query
-
-
-def _mission_page(rows, query, params, scope):
-    recent = query["workspace_id"] is None and "limit" not in params
-    rows.sort(key=lambda pair: (-pair[0], pair[1]["mission_id"]))
-    if not recent:
-        rows.sort(key=lambda pair: pair[1]["urgency"])
-    generation = _digest("page", scope, query, recent, [item["item_revision"] for _, item in rows])
-    start = 0
-    if "cursor" in params:
-        offset, _, token = params["cursor"].partition(".")
-        if not offset.isascii() or not offset.isdecimal() or not 0 < int(offset) < len(rows) or not (
-                token.isascii() and hmac.compare_digest(token, _digest(generation, offset))):
-            raise MissionRefused("stale_cursor")
-        start = int(offset)
-    end = start + query["limit"]
-    page = [item for _, item in rows[start:end]]
-    page.sort(key=lambda item: item["urgency"])
-    cursor = None if end >= len(rows) else f"{end}.{_digest(generation, str(end))}"
-    return page, cursor
-
-
 def list_missions(params):
-    revision = _next_revision()
-    query = _mission_query(params)
+    limit = params.get("limit", 100)
+    if (params.keys() - set(MISSION_PARAMS) or type(limit) is not int or not 1 <= limit <= 100
+            or any(not isinstance(params.get(key, "x"), str) for key in ("client_scope", "install_id"))
+            or not params.get("install_id")):
+        raise MissionRefused("invalid_params", -32602)
     scope = request_client_scope(params)
     try:
-        if installation() != query["install_id"]:
-            raise MissionRefused("installation_changed")
-        current, rows = _mission_collect(scope, query["workspace_id"], query.get("mission_id"))
-        if current != query["install_id"]:
-            raise MissionRefused("installation_changed")
-        if query["mode"] == "attention":
-            rows = [pair for pair in rows if pair[1]["needs_attention"]]
-        if query["mode"] == "exact":
-            if not rows:
-                raise MissionRefused("mission_not_found", 4001)
-            if "expected_item_revision" in params and params["expected_item_revision"] != rows[0][1]["item_revision"]:
-                raise MissionRefused("stale_item")
-        items, cursor = _mission_page(rows, query, params, scope)
-        return {"scope": query, "revision": revision, "complete": cursor is None, "fresh": True,
-                "generated_at": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
-                "next_cursor": cursor, "summary": _mission_summary(rows), "items": items}
+        rows = _mission_collect(params["install_id"], scope)
     except MissionRefused:
         raise
     except Exception as exc:
         raise MissionRefused() from exc
+    rows.sort(key=lambda row: (*row[:2], row[2]["mission_id"]))
+    return {"items": [item for *_, item in rows[:limit]]}

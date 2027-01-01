@@ -19,7 +19,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "arm_review_prompts": "agent_runtime.skill_review.review_prompts",
     "fold_review_timing": "agent_runtime.skill_review.skill_modes:on_post_tool_call",
     "set_skill_mode": "agent_runtime.skill_review.skill_modes",
-    "SkillModeError": "agent_runtime.skill_review.review_words",
 }
 
 __all__ = sorted(_LAZY_EXPORTS)

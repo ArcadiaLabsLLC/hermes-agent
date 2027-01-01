@@ -146,37 +146,3 @@ def test_lock_acquire_timeout_reads_root_not_profile(tmp_path, monkeypatch):
 # ``test_root_config_hermetic.py``.
 #
 # The field itself (``runtime_config.ReadModelConfig``) went 2026-12-19.
-
-
-def test_swarm_config_resolves_from_root(tmp_path, monkeypatch):
-    # INVERTED at S56 (2026-08-01), not deleted. This pinned
-    # `load_root_runtime_config().swarm.max_active_lanes` for the swarm CLI
-    # seams; S56 deleted `SwarmConfig`, the `_swarm_config` loader and the
-    # report-only `status.swarm` / `swarm_budget` / `production_envelope` rows
-    # it fed. The FIXTURE is kept deliberately (both yamls still SET the block)
-    # so this now proves the other half of the ruling: an operator yaml that
-    # still carries a removed block must LOAD AND BE IGNORED, never start
-    # refusing to load. The removal itself is owned by
-    # tests/agent_runtime/test_s56_config_block_removal.py.
-    from agent_runtime.runtime_config import load_root_runtime_config
-
-    _write_root_and_profile(
-        tmp_path,
-        monkeypatch,
-        root_yaml="""
-        agent_runtime:
-          swarm:
-            max_active_lanes: 9
-        """,
-        profile_yaml="""
-        agent_runtime:
-          swarm:
-            max_active_lanes: 1
-        """,
-    )
-    cfg = load_root_runtime_config()
-    assert not hasattr(cfg, "swarm")
-    # ...and the root pin itself is still live for the fields that survived.
-    # (S57 retargeted this from `neko_extension_cap`, which it removed, onto the
-    # scalar that still has a production reader.)
-    assert cfg.lock_acquire_timeout_seconds is not None

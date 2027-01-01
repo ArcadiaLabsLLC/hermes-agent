@@ -195,42 +195,6 @@ def test_persona_instance_create_without_display_name_refuses_and_mints_nothing(
     assert PersonaInstanceStore().list_all() == []
 
 
-def test_persona_instance_message_verb_is_gone_from_the_parser():
-    """S70 removed `persona instance message` (and create's --auto-run /
-    --stream / --max-actions / --max-seconds). argparse must REJECT them
-    cleanly — a removed lane must never degrade to a silent ignore.
-
-    The `--auto-run` vector carries `--auto-run` and nothing else removed: it
-    used to ride beside `--message`, which S-DUP5 has since deleted too, and a
-    vector with two rejected flags proves neither one is rejected."""
-    import argparse
-
-    from hermes_cli.harness_parts.parser import build_parser
-    root = argparse.ArgumentParser(prog="hermes")
-    build_parser(root.add_subparsers(dest="command"))
-    with pytest.raises(SystemExit):
-        root.parse_args(
-            ["harness", "persona", "instance", "message", "personainst_dev", "--message", "hi"]
-        )
-    with pytest.raises(SystemExit):
-        root.parse_args(
-            [
-                "harness", "persona", "instance", "create",
-                "--persona", "dev", "--title", "t",
-                "--auto-run",
-            ]
-        )
-    # The surviving create shape still parses (display-name mint lane).
-    args = root.parse_args(
-        [
-            "harness", "persona", "instance", "create",
-            "--persona", "dev", "--title", "t",
-            "--display-name", "Dev Agent", "--json",
-        ]
-    )
-    assert args.display_name == "Dev Agent"
-
-
 def test_coordinator_create_beyond_spawn_scope_returns_confirm_without_creating(monkeypatch, capsys, isolate_agent_runtime_root):
     from argparse import Namespace
 

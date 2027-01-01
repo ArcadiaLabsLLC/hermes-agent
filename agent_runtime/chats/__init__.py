@@ -143,7 +143,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "record_chat_move": "agent_runtime.chats.sessions.chat_moves",
     "restore_chat_move": "agent_runtime.chats.sessions.chat_moves",
     "same_path": "agent_runtime.chats.sessions.chat_scope_model",
-    "stored_session_row": "agent_runtime.chats.sessions.stored_chat_row",
 }
 
 __all__ = sorted(_LAZY_EXPORTS)

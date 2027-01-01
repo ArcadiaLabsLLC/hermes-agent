@@ -1,15 +1,12 @@
 """B11 at the public dispatcher, with real scoped chats, goal engine, Identity edits and work journal."""
-from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
 from dataclasses import replace
 import json
-import threading
 
 import pytest
 
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.chat_settings import chat_goal
-from agent_runtime.chat_history import mission_list
 from agent_runtime.install_roots import ensure_install_identity
 from agent_runtime.install_roots import roots
 from agent_runtime.serve_methods import serve_rpc
@@ -52,9 +49,7 @@ def test_identity_requires_real_goal(placed_agent):
     assert reason(edit(placed_agent, sid, OTHER)) == "goal_not_found"
     result(edit(placed_agent, sid))
     assert reason(edit(placed_agent, "", OTHER)) == "goal_not_found"
-    assert read()["items"][0]["agent_count"] == 1
     result(edit(placed_agent, ""))
-    assert read()["items"][0]["agent_count"] == 0
     goal.clear()
     assert reason(edit(placed_agent, sid)) == "goal_not_found"
     assert not read()["items"]
@@ -63,18 +58,10 @@ def test_identity_requires_real_goal(placed_agent):
 def test_scoped_root_navigation(placed_agent):
     sid = arm(placed_agent)
     chat_goal.manager(sid).mark_done("ok")
-    response = read(workspace_id=WORKSPACE)
-    item, = response["items"]
-    assert item["mission_id"] == sid and item["title"] == "Ship" and item["agent_count"] == 0
-    assert item["target"] == {"persona_id": PERSONA, "persona_instance_id": placed_agent["persona_instance_id"],
-                              "install_id": response["scope"]["install_id"], "workspace_id": WORKSPACE, "session_id": sid}
-    assert item["next_action"] == "open_console"
-    exact = dict(mode="exact", mission_id=sid, workspace_id=WORKSPACE, expected_item_revision=item["item_revision"])
-    assert read(**exact)["items"] == [item]
-    assert reason(rpc(**{**exact, "workspace_id": "elsewhere"})) == "mission_not_found"
+    assert read()["items"] == [{
+        "mission_id": sid, "title": "Ship", "workspace_id": WORKSPACE, "phase": "ready",
+        "target": {"persona_instance_id": placed_agent["persona_instance_id"], "session_id": sid}}]
     assert reason(rpc(install_id="elsewhere")) == "installation_changed"
-    chat_goal.manager(sid).set("Again")
-    assert reason(rpc(client_scope=OWNER, **exact)) == "stale_item"
 
 
 def test_suppress_foreign_and_share_untagged(placed_agent):
@@ -82,10 +69,7 @@ def test_suppress_foreign_and_share_untagged(placed_agent):
     visible = {arm(placed_agent), arm(placed_agent, "Shared", None)}
     answer = read()
     assert {i["mission_id"] for i in answer["items"]} == visible
-    assert answer["summary"]["mission_count"] == 2
     assert not any(key in json.dumps(answer) for key in ("Classified", secret, OTHER, "details_hidden"))
-    exact = dict(mode="exact", client_scope=OWNER, workspace_id=WORKSPACE)
-    assert rpc(mission_id=secret, **exact) == rpc(mission_id="missing", **exact)
     assert len(result(rpc())["items"]) == 3
 
 
@@ -95,7 +79,7 @@ def test_a_session_owner_that_does_not_answer_is_no_empty_list(placed_agent, rec
     assert [item["mission_id"] for item in read()["items"]] == [sid]
     recorded_owner.answers = False
     # MUTATION: read on in ``_mission_collect`` and in ``_owner_tickets`` and a question that waits is not in the list.
-    assert rpc(client_scope=OWNER)["error"]["data"] == {"reason": "mission_unavailable", "complete": False, "fresh": False}
+    assert rpc(client_scope=OWNER)["error"]["data"] == {"reason": "mission_unavailable"}
     recorded_owner.answers = True
     assert [item["mission_id"] for item in read()["items"]] == [sid]
 
@@ -164,11 +148,11 @@ def test_a_turn_that_failed_on_a_living_session_owner_reads_failed(placed_agent)
         db.admissions.settle(epoch=epoch, admission_id=turn.admission_id, generation=turn.generation, outcome=outcome,
                              result={"result": {"final_response": ""}, "usage": {}})
         [item] = read()["items"]
-        return item["phase"], item["needs_attention"], item["next_action"]
+        return item["phase"], item["target"] is not None
 
     with open_chat_writer(sid) as db:
         epoch = db.runtime.begin_epoch(instance_id="owner")
-        assert take(db, epoch, "one", "failed") == ("failed", True, "open_console")
+        assert take(db, epoch, "one", "failed") == ("failed", True)
         assert take(db, epoch, "two", "completed")[0] == "unknown"  # the next turn is newer than the failure
         assert take(db, epoch, "three", "interrupted")[0] == "unknown"  # the person's own Stop is no failure
         take(db, epoch, "four", "failed")
@@ -176,52 +160,15 @@ def test_a_turn_that_failed_on_a_living_session_owner_reads_failed(placed_agent)
     assert read()["items"][0]["phase"] == "unknown"  # the failure is older than this goal
 
 
-def test_attention_order_and_cursor_bind_the_whole_visible_answer(placed_agent):
+def test_the_most_urgent_mission_comes_first_and_the_limit_holds(placed_agent):
     blocked = arm(placed_agent, "First")
     goal = chat_goal.manager(blocked)
     goal.state.last_verdict = "blocked"
     goal.pause("blocked")
-    second = arm(placed_agent, "Second")
-    chat_goal.manager(second).mark_done("done")
-    page = read(limit=1)
-    assert not page["complete"] and page["fresh"]
-    assert page["items"][0]["mission_id"] == blocked
-    assert page["summary"]["pulse"] == "attention"
-    assert read(mode="attention")["items"] == page["items"]
-    cursor = page["next_cursor"]
-    final = read(limit=1, cursor=cursor)
-    assert final["complete"] and final["items"][0]["mission_id"] == second
-    assert reason(rpc(limit=1, client_scope=OTHER, cursor=cursor)) == "stale_cursor"
-    goal.resume()
-    assert reason(rpc(limit=1, client_scope=OWNER, cursor=cursor)) == "stale_cursor"
-
-
-def test_older_answer_finishing_last_has_lower_revision(placed_agent, monkeypatch):
-    sid = arm(placed_agent)
-    slow, release = threading.Event(), threading.Event()
-    original = mission_list._mission_page
-
-    def delay(*args):
-        page = original(*args)
-        if not slow.is_set():
-            slow.set()
-            assert release.wait(15)
-        return page
-
-    monkeypatch.setattr(mission_list, "_mission_page", delay)
-    with ThreadPoolExecutor(max_workers=4) as pool:
-        first = pool.submit(read)
-        try:
-            assert slow.wait(15)
-            chat_goal.manager(sid).mark_done("verified")
-            newer = list(pool.map(lambda _: read(), range(6)))
-        finally:
-            release.set()
-        older = first.result()
-    assert older["items"][0]["phase"] == "unknown"
-    assert all(r["items"][0]["phase"] == "ready" for r in newer)
-    revisions = {r["revision"] for r in newer}
-    assert len(revisions) == 6 and min(revisions) > older["revision"]
+    done = arm(placed_agent, "Second")
+    chat_goal.manager(done).mark_done("done")
+    assert [item["mission_id"] for item in read()["items"]] == [blocked, done]
+    assert [item["mission_id"] for item in read(limit=1)["items"]] == [blocked]
 
 
 def test_preview_rechecks_goal_at_apply_and_never_discloses_foreign_link(placed_agent):
@@ -287,7 +234,7 @@ def test_computer_scope_cannot_be_widened_or_reused_after_revocation(placed_agen
     assert reason(queued[0]()) == "device_account_unbound"
 
 
-def test_two_heads_same_title_distinct_roots_one_shared_membership(isolate_agent_runtime_root):
+def test_two_heads_same_title_distinct_roots(isolate_agent_runtime_root):
     from tests.agent_runtime.office_seed import seed_workspace_record
 
     seed_workspace_record("ws1")
@@ -298,21 +245,18 @@ def test_two_heads_same_title_distinct_roots_one_shared_membership(isolate_agent
         with closing(chat_store(home)) as db:
             chats.append(stored_chat(db, f"persona_chat_{agent.id}_0123456789ab", name))
     alices, bobs = chats
-    for agent in agents:
-        PersonaInstanceStore().update(replace(agent, goal_id=alices))
     for chat in chats:
         goal = chat_goal.manager(chat)
         goal.set("The same title")
         goal.mark_done("done")
     items = {item["mission_id"]: item for item in read()["items"]}
     assert set(items) == {alices, bobs}
-    assert (items[bobs]["agent_count"], items[alices]["agent_count"]) == (0, 2)
     assert items[alices]["target"]["persona_instance_id"] == agents[0].id
     assert items[alices]["target"]["session_id"] == alices
 
 
-@pytest.mark.parametrize("params", [{"all_accounts": True}, {"mode": "exact"}, {"limit": True},
-                                    {"mission_id": "x"}, {"limit": 0}, {"cursor": ""}, {"workspace_id": None}])
+@pytest.mark.parametrize("params", [{"all_accounts": True}, {"limit": True}, {"limit": 0}, {"limit": 101},
+                                    {"install_id": ""}])
 def test_closed_query_shape(isolate_agent_runtime_root, params):
     assert rpc(**params)["error"]["code"] == -32602
 
@@ -328,7 +272,6 @@ def test_live_socket_round_trip(placed_agent):
         connection.send({"jsonrpc": "2.0", "id": "deck", "method": METHOD,
                          "params": {"install_id": install, "client_scope": OWNER}})
         response = result(_read_rpc(connection, "deck"))
-        assert response["complete"] and response["fresh"]
         assert [row["mission_id"] for row in response["items"]] == [root]
         assert secret not in json.dumps(response)
 
@@ -357,4 +300,3 @@ def test_mission_follows_only_a_ledger_proven_chat_move(placed_agent):
     moved, = read()["items"]
     assert moved["mission_id"] == original["mission_id"] == sid
     assert moved["target"]["persona_instance_id"] == second.id
-    assert moved["item_revision"] != original["item_revision"]

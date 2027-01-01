@@ -11,5 +11,4 @@ CONVERSATION_LIST_METHOD_PARAMS = (
     "all_accounts", "archived_only", "before", "client_scope", "include_archived", "install_id", "limit", "persona_id",
     "persona_instance_id", "query",
 )
-MISSION_PARAMS = ("client_scope", "cursor", "expected_item_revision", "install_id", "limit",
-                  "mission_id", "mode", "workspace_id")
+MISSION_PARAMS = ("client_scope", "install_id", "limit")

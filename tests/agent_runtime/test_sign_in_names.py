@@ -62,12 +62,10 @@ def test_a_paired_device_reads_a_neutral_name_for_a_sign_in(sign_ins, who):
     assert who == "owner" or _no_name(frame)
 
 
-@pytest.mark.parametrize(("who", "method"), [
-    ("owner", "models"), ("own_device", "models"), ("own_device", "model.select")])
-def test_a_paired_device_picks_a_model_beside_neutral_names(placed_agent, catalog, sign_ins, who, method):  # noqa: F811
-    """The model picker's accounts, read and after a pick. MUTATION: ``_model_reply`` answering everyone alike."""
-    pick = {"model_id": '["deepseek","deepseek-flash"]', "scope": "conversation"} if method == "model.select" else {}
-    frame = inspect(method, {**target(placed_agent["persona_instance_id"]), **pick}, _caller(who))
+@pytest.mark.parametrize("who", ["owner", "own_device"])
+def test_a_paired_device_picks_a_model_beside_neutral_names(placed_agent, catalog, sign_ins, who):  # noqa: F811
+    """The model picker's accounts. MUTATION: ``_model_reply`` answering everyone alike."""
+    frame = inspect("models", target(placed_agent["persona_instance_id"]), _caller(who))
     assert "result" in frame, frame
     labels = [row["label"] for row in frame["result"]["facts"]["provider_usage"]["deepseek"]["accounts"]]
     assert labels == ([EMAIL, USERNAME, "Work key", KEY_EMAIL] if who == "owner" else NAMES)

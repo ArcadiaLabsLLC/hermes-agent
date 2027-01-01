@@ -19,11 +19,18 @@ def cannot_run(name: str) -> bool:
 def tool_needs(name: str) -> dict[str, str]:
     """``code``, ``text`` and, where one setting gives it, ``restorable_via``."""
     from agent_runtime.app_functions import APP_FUNCTIONS_TOOLSET
+    from agent_runtime.chat_tools.browser_to_open import BROWSER_TOOL
     from tools.registry import registry
 
     if name in _DRIVES_A_CHROME and has_the_browser_program():
         return {"code": "running_chrome", "restorable_via": "browser.cdp_url",
                 "text": "Connect Chrome to this chat, or set the address of a running one in browser.cdp_url."}
+    if name == BROWSER_TOOL and has_the_browser_program() and cannot_run(name):  # not for want of the terminal
+        from browser.session_cloud import executable_path
+
+        # Hermes downloads none over a program somebody named.
+        other = "correct browser.executable_path" if executable_path() else "run hermes pm install chromium"
+        return {"code": "no_browser", "text": f"There is no browser to open. Connect Chrome to this chat, or {other}."}
     entry = registry.get_entry(name)
     if entry is not None and entry.toolset == APP_FUNCTIONS_TOOLSET:
         # MUTATION: drop it and test_an_app_function_reaches_only_the_eternia_that_declared_it is sent to hermes tools.

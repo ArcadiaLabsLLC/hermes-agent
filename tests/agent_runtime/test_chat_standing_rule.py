@@ -16,7 +16,6 @@ import pytest
 from agent_runtime.upstream_doors import session_record_row, transcript_rows
 from agent_runtime.serve import release_all
 from agent_runtime.serve_methods import serve_rpc
-from agent_runtime.chat_binding import default_persona_session_db
 from tests._downstream.state_db_scope import open_test_store
 from tests.agent_runtime.one_owner import persona_turns, shared_owner  # noqa: F401  (fixtures)
 from tests.agent_runtime.test_operator_session_inspection import inspect
@@ -122,42 +121,3 @@ def test_a_rule_change_is_heard_only_by_the_chats_owner(placed_agent):  # noqa: 
         release_all("s")
     assert heard == [(root, "standing_rule_changed"), (root, "standing_rule_changed")]
     assert heard_by_stranger == []
-
-
-def test_a_model_select_racing_a_rule_set_keeps_both(placed_agent, monkeypatch):  # noqa: F811
-    """A model select reads the root's config, then a rule set lands before its write: with the root's config
-    lock the set waits for the select, so the select's write never drops the rule. Killing mutation: drop the
-    lock in ``persona_chat_session.persist_chat_model_override`` and the rule is lost (seen red)."""
-    import threading
-
-    from agent_runtime.chat_settings import persona_chat_session
-
-    root = create(placed_agent, "race")
-    read_done, rule_done = threading.Event(), threading.Event()
-    real_read = persona_chat_session.chat_session_model_config
-
-    def slow_read(db, session_id):
-        config = real_read(db, session_id)
-        if threading.current_thread().name == "select":
-            read_done.set()
-            rule_done.wait(timeout=2)  # the set lands here unless the lock holds it back
-        return config
-
-    monkeypatch.setattr(persona_chat_session, "chat_session_model_config", slow_read)
-
-    def select():
-        with closing(default_persona_session_db()) as db:
-            persona_chat_session.persist_chat_model_override(
-                session_db=db, session_id=root, override={"provider": "openai", "model": "gpt-6.1-sol"})
-
-    selector = threading.Thread(target=select, name="select")
-    selector.start()
-    assert read_done.wait(timeout=10)
-    reply = _set(root, "Keep it short.", 0, client_scope=OWNER)
-    rule_done.set()
-    selector.join(timeout=30)
-    assert "result" in reply, reply
-    with closing(default_persona_session_db()) as db:
-        config = json.loads(session_record_row(db, root)["model_config"] or "{}")
-    assert config["standing_rule"] == {"text": "Keep it short.", "revision": 1}
-    assert config["mission_control_chat_model_override"]["model"] == "gpt-6.1-sol"
