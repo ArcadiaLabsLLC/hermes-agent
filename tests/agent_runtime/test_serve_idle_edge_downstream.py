@@ -123,3 +123,14 @@ def test_a_restart_past_a_silent_session_owner_says_a_reply_may_be_cut_off(serve
     result, _ = serve("stop", {"drain_for_restart": [{"event": "draining", "reply_may_be_cut_off": True},
                                                       {"event": "drain_complete"}]})
     assert (result["status"], result["reply_may_be_cut_off"]) == ("stopped", True)
+
+
+def test_a_replacement_serve_is_no_chats(monkeypatch):
+    started = []
+    for name in ("HERMES_SESSION_ID", "HERMES_SESSION_KEY", "HERMES_SESSION_TURN_AUTHORITY", "HERMES_TURN_LINEAGE"):
+        monkeypatch.setenv(name, "a-chats")
+    monkeypatch.setenv("HERMES_SESSION_OWNER_CHATS", "1")
+    monkeypatch.setattr(recovery.subprocess, "Popen", lambda argv, **how: started.append(how["env"]))
+    recovery._spawn_replacement_serve(("hermes",), parent_pid=None)
+    # MUTATION: start it with ``os.environ`` and this reddens; drop names by their prefix and its setting goes too.
+    assert "a-chats" not in started[0].values() and started[0]["HERMES_SESSION_OWNER_CHATS"] == "1"

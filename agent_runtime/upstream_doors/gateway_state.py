@@ -13,6 +13,7 @@ Hook-PR rows (each door goes when upstream publishes its name):
 
 from __future__ import annotations
 
+from collections.abc import Collection
 from contextlib import asynccontextmanager
 from types import SimpleNamespace
 from typing import Any
@@ -20,6 +21,7 @@ from typing import Any
 __layer__ = "models"
 __all__ = [
     "ask_which_tools_answer",
+    "chat_env_names",
     "fallback_baseline_model",
     "fallback_models_read",
     "hygiene_agent_build",
@@ -35,6 +37,14 @@ __all__ = [
     "stored_chat_policy",
     "turn_before_its_message",
 ]
+
+
+def chat_env_names() -> Collection[str]:
+    """``gateway.session_context._VAR_MAP``: what names a chat in a program's environment. No prefix does:
+    ``HERMES_SESSION_OWNER_CHATS`` is a setting."""
+    from gateway.session_context import _VAR_MAP
+
+    return _VAR_MAP
 
 
 def pid_exists(pid: int) -> bool:

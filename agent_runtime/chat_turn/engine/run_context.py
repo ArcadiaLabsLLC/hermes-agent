@@ -17,7 +17,7 @@ With nothing bound every function is a no-op and the process env answers as befo
 
 from __future__ import annotations
 
-from collections.abc import Iterator, MutableMapping
+from collections.abc import Iterator, Mapping, MutableMapping
 from contextlib import contextmanager
 from contextvars import ContextVar
 from typing import TYPE_CHECKING
@@ -32,6 +32,7 @@ __layer__ = "models"
 __all__ = [
     "TURN_AUTHORITY_ENV",
     "apply_run_context_child_env",
+    "environ_of_no_chat",
     "turn_authority_scope",
     "turn_requester",
     "turn_submission",
@@ -98,3 +99,14 @@ def apply_run_context_child_env(env: MutableMapping[str, str]) -> None:
         env[TURN_AUTHORITY_ENV] = token
     else:
         env.pop(TURN_AUTHORITY_ENV, None)
+
+
+def environ_of_no_chat(environ: Mapping[str, str]) -> dict[str, str]:
+    """*environ* for a program that is no chat's: a service, or a command that a feed names."""
+
+    from agent.delegation_context import DELEGATED_CHILD_ENV_MARKER
+    from agent.turn_lineage import TURN_LINEAGE_ENV
+    from agent_runtime.upstream_doors import chat_env_names
+
+    of_a_chat = {TURN_AUTHORITY_ENV, TURN_LINEAGE_ENV, DELEGATED_CHILD_ENV_MARKER, *chat_env_names()}
+    return {name: value for name, value in environ.items() if name not in of_a_chat}

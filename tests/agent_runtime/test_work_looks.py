@@ -12,7 +12,7 @@ import time
 
 import pytest
 
-from agent_runtime.observability import loaded_code, work_looks as looks, work_record
+from agent_runtime.observability import loaded_code, processor_time, work_looks as looks, work_record
 from agent_runtime.observability.work_record import record_work, work_step
 
 
@@ -102,6 +102,20 @@ def test_a_short_step_has_its_own_computing_time():
     computed = [job[6] for job in _lines(_recorded(threading.Thread(target=steps)), "short")]
     # One to three milliseconds each. A clock that moves by 15.6 ms says 0 for most.
     assert len(computed) == 20 and all(0 < each < 15_000 for each in computed)
+
+
+def test_the_rate_of_cycles_is_right_from_the_first_call(monkeypatch):
+    class Kernel:
+        def QueryThreadCycleTime(self, _thread, into):
+            into._obj.value = time.thread_time_ns() * 3
+            return 1
+
+    if sys.platform != "win32":
+        monkeypatch.setattr(processor_time, "_windows", Kernel)
+        # MUTATION: take the first of the nine and it is off whenever that one was interrupted.
+        assert processor_time._ns_a_cycle() == pytest.approx(1 / 3, rel=0.05)
+    else:
+        assert processor_time._ns_a_cycle() == pytest.approx(processor_time._NS_A_CYCLE, rel=0.03)
 
 
 def test_a_memory_sweep_is_a_line_and_takes_no_lock():
