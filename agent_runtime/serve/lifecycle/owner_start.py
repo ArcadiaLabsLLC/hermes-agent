@@ -19,6 +19,7 @@ from agent_runtime.providers import ask_vertex_only_where_it_is_named, hand_out_
 from agent_runtime.serve.lifecycle.owner_loops import hold_what_eternia_has_not
 from agent_runtime.serve.lifecycle.owner_pipe import wait_at_the_pipe_until_somebody_comes
 from agent_runtime.serve.lifecycle.owner_rest import let_the_owner_rest
+from agent_runtime.serve.lifecycle.owner_token_memo import remember_counts_by_contents
 from agent_runtime.serve.lifecycle.owner_tool_servers import take_chats_before_tool_servers
 from agent_runtime.vocabulary import one_reading, read_once, when_whole
 from hermes_constants import hermes_home_key
@@ -37,6 +38,7 @@ def quicken_owner_start() -> None:
     when_whole("tools.schemas", "one-look-at-what-is-there", _look_once_for_one_list_of_tools)
     when_whole("hermes_cli.nous_account", "asked-once", _ask_for_the_account_once)
     when_whole("hermes_cli.model_switch_providers", "vertex-named", ask_vertex_only_where_it_is_named)
+    when_whole("agent.model_metadata", "counts-by-contents", remember_counts_by_contents)
 
 
 def _look_once_for_one_list_of_tools(schemas) -> None:
