@@ -68,23 +68,17 @@ def persona_readiness(
 ) -> tuple[str | None, dict[str, dict[str, Any]]]:
     """``(home_agent_persona_id, readiness by persona id)``: Home's agent and the readied ones walked.
 
-    The walk loads only the plugins the walked agents use (``plugin_uses``; a no-op outside a
-    process that enabled selective loading). *only_persona_id* walks that one agent at most (when it is
+    The walk loads no plugin for an agent's toolsets: a held one's tools are known by name
+    (``chat_tools.plugin_tools``). *only_persona_id* walks that one agent at most (when it is
     wanted); Home is still decided over every agent.
     """
 
-    from agent_runtime.chat_tools import effective_toolsets
-    from agent_runtime.chat_tools import admit_for_toolsets
     from agent_runtime.agent_readiness import profile_readiness_for_persona, readiness_walk_scope
 
     home = home_agent_persona_id(agents)
     wanted = {home, *readied_persona_ids()}
     if only_persona_id is not None:
         wanted &= {only_persona_id}
-    admit_for_toolsets(
-        name for agent in agents if _persona_id(agent) in wanted for name in effective_toolsets(agent)
-    )
-
     # MUTATION: walk every agent again and test_readiness_demand's
     # "a build walks only Home's agent and the readied ones" reddens.
     with readiness_walk_scope():
