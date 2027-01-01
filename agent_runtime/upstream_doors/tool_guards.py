@@ -144,19 +144,21 @@ def wrap_call_refusals(when_loaded, *, names, scope, check) -> None:
         when_loaded(module, "wrap_call_refusals", partial(hang, name, wrap))
 
 
-def wrap_approval_answers(**wraps) -> None:
+def wrap_approval_answers(when_loaded, **wraps) -> None:
     """Hang *wraps* (the gate's own name for a step -> what wraps it) on how upstream asks for, keeps and reads an
-    approval's answer; ``approval.gateway_wait`` is asked under its own name too. Once a process. By name: upstream
-    publishes none of these steps, and one it drops raises here."""
+    approval's answer; ``approval.gateway_wait`` is asked under its own name too. Once each, by *when_loaded*
+    (``vocabulary.when_whole``): a process that asks nobody loads neither. By name: upstream publishes none of these
+    steps, and one it drops raises there."""
+    from functools import partial
 
-    from approval import gate, gateway_wait
+    def hang(names, module):
+        for name in names:
+            step = getattr(module, name)
+            if not hasattr(step, "eternias"):
+                wrapped = wraps[name](step)
+                wrapped.eternias = True
+                setattr(module, name, wrapped)
 
-    for name, wrap in wraps.items():
-        step = getattr(gate, name)
-        if hasattr(step, "eternias"):
-            return
-        wrapped = wrap(step)
-        wrapped.eternias = True
-        setattr(gate, name, wrapped)
-        if hasattr(gateway_wait, name):
-            setattr(gateway_wait, name, wrapped)
+    # The wait first: the gate takes its name as it loads, and one wrapped already is left as it is.
+    when_loaded("approval.gateway_wait", "wrap_approval_answers", partial(hang, ["_await_gateway_decision"]))
+    when_loaded("approval.gate", "wrap_approval_answers", partial(hang, list(wraps)))

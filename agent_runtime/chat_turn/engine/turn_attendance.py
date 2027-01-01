@@ -126,10 +126,14 @@ def turn_starter(*, schedule: bool = False) -> str | None:
 def leave_remote_writes_to_the_owners_answer() -> None:
     """Called by the eternia-harness plugin's registration. Upstream refuses a turn no person sent a push to a main
     branch, a pull request merge and a GitHub write along with the dangerous calls; here the two are one answer each.
-    Upstream's own wakes keep its rule. Once a process."""
+    Upstream's own wakes keep its rule. Once, when the gate is loaded."""
 
-    from approval import gate
+    from agent_runtime.vocabulary import when_whole
 
+    when_whole("approval.gate", "remote-writes", _ask_the_owners_answer)
+
+
+def _ask_the_owners_answer(gate) -> None:
     writes = gate.detect_remote_writes
     if getattr(writes, "asks_the_answer", False):
         return
