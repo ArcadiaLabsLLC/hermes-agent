@@ -9,12 +9,14 @@ from __future__ import annotations
 import functools
 import importlib
 import logging
+import os
 import socket
 import threading
 import time
 
 from agent_runtime.install_roots import runs_here
 from agent_runtime.serve.lifecycle.owner_loops import hold_what_eternia_has_not
+from agent_runtime.serve.lifecycle.owner_pipe import wait_at_the_pipe_until_somebody_comes
 from agent_runtime.serve.lifecycle.owner_rest import let_the_owner_rest
 from agent_runtime.serve.lifecycle.owner_tool_servers import take_chats_before_tool_servers
 from agent_runtime.vocabulary import when_whole
@@ -39,6 +41,8 @@ def shorten_the_gateways_start() -> None:
     hold_what_eternia_has_not(run)
     take_chats_before_tool_servers(run)
     let_the_owner_rest()
+    if os.name == "nt":
+        when_whole("gateway.runtime_bootstrap_windows", "quiet-pipe", wait_at_the_pipe_until_somebody_comes)
     if runs_here("agent_runtime.messaging.platforms"):  # no phone connects a bot
         from agent_runtime.serve.lifecycle.eternia_open import eternia_is_open
         from agent_runtime.messaging import put_the_guard_on

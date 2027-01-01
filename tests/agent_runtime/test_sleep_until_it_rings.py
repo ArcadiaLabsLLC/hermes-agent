@@ -67,13 +67,13 @@ def test_what_the_chats_process_writes_rings_in_the_serve_and_its_end_is_known_a
 def test_an_owner_in_the_serve_itself_is_not_rung_after(tmp_path, monkeypatch, stop):
     asked = []
 
-    def owner(_root, _verb, *, params, timeout):
+    def owner(_root, params):
         asked.append(params)
         if params:
             stop.wait(0.05)
         return rings_heard(), True
 
-    monkeypatch.setattr("gateway.control_socket.query_gateway_control_checked", owner)
+    monkeypatch.setattr(owner_news, "_ask", owner)
     before = rings_heard()
     threading.Thread(target=owner_news.hear_the_owner, args=(stop, tmp_path), daemon=True).start()
     assert _until(lambda: len(asked) >= 3)
