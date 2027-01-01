@@ -139,6 +139,10 @@ def _hold_page_tools() -> None:
     """Upstream's three places, once per process and only when a Chrome is connected: where a page tool asks for its
     address, where the harness keeps its running helper (one per profile, on the address it first got), and the
     remembered answer whether the tools can run, which is one for all chats of a profile."""
+    from agent_runtime.install_roots import runs_here
+
+    if not runs_here("tools.browser_cdp_tool"):  # no installed edition has page tools; ``_why_no_chrome`` said so
+        return
     from browser import session_cdp
     from tools import browser_cdp_tool, browser_dialog_tool, browser_use_cli
     from tools.registry import no_cache_check_fn, registry

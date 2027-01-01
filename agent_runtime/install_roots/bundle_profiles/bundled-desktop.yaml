@@ -192,6 +192,7 @@ packaging:
     - terminal_backends
     - agent.subagents.worktree
     - tools.discord_tool
+    - plugins.platforms.discord.onboarding   # ships all the same, without the tool above: see left_out
     # Hermes's own mic/speaker features (matrix: "—" on bundled desktop).
     - speech.voice.mode
     - speech.voice.live
@@ -322,6 +323,9 @@ packaging:
         - tools.computer_use.cua_backend_device
         - plugins/browser
         - plugins/computer_use
+    - why: "the agent's Discord tools, which are off: only upstream's set-up of a bot in a terminal (plugins.platforms.discord.onboarding) asks Discord with them, and here a bot is set up in Eternia"
+      names:
+        - tools.discord_tool
     - why: "every messaging adapter but Telegram, Discord and Slack, and the HTTP API server: gateway.platform_adapters is false, so the gateway starts none"
       names:
         - gateway.platforms._http_client_limits
