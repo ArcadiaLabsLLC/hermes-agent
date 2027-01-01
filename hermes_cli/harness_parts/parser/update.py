@@ -22,5 +22,6 @@ def add_update(subs) -> None:
     apply.add_argument("--expected-target", required=True)
     apply.add_argument("--mode", choices=("fast-forward", "preserve-and-reset"), default="fast-forward")
     apply.add_argument("--end-replies", action="store_true",
-                       help="End replies that are still running; without it a running reply refuses the update")
+                       help="Update although agents reply; a reply is ended, or goes on in an open Eternia and may fail. "
+                            "Without it a running reply refuses the update")
     apply.set_defaults(func=commands.apply)

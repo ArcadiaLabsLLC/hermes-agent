@@ -152,7 +152,8 @@ minutes apart, until the owner has left. A running reply is never cut (`agent_ru
 
 **When the files are replaced under a running Hermes** (an update from a terminal, a `git pull`), what is loaded goes on and
 what loads later is the new version's. A new message is taken and its turn waits, up to two minutes, for the restart that
-Eternia asks for once Hermes is idle; a running reply is left alone. A Hermes that started while an update was at work
+Eternia asks for once Hermes is idle; a running reply is left alone. Where no Eternia listens (`runtime.lists.subscribe`),
+as in a Hermes that a terminal started, nothing waits. A Hermes that started while an update was at work
 takes no chats with its old code (`owner_changing`) (`agent_runtime/serve/lifecycle/files_replaced.py`).
 
 **When the build stalls.** Every phase prints `phase <name>: <s>s` and the build ends with `phase total`. The closure is

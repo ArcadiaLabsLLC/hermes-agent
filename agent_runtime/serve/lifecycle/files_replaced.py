@@ -3,7 +3,8 @@
 What is loaded goes on, but what loads from now on is another version's: an agent's first tool call was refused for a
 module that is gone. Eternia starts Hermes again as soon as it is idle, so a message sent meanwhile is taken and kept as
 always and its turn begins in the next Hermes (:func:`hold_new_turns`); a running reply is left alone. It waits while an
-update is at work too. If no restart comes, for a reply that takes long or with nobody there to do it, the chats go on.
+update is at work too. If no restart comes, as while a reply takes long, the chats go on. Where no Eternia listens, as in a
+Hermes that a terminal started, nobody would restart it and nothing waits.
 """
 
 from __future__ import annotations
@@ -13,6 +14,9 @@ import time
 from pathlib import Path
 
 from agent_runtime.build_identity import build_stamp, running_build_status
+from agent_runtime.launcher_supervision import eternia_is_gone
+from agent_runtime.serve.socket.serve_workspace_subscriptions import LIST_SUBSCRIPTIONS
+from agent_runtime.store import owner_in_this_process
 from agent_runtime.upstream_doors import checkout_revision_fingerprint, hold_queued_messages
 
 __layer__ = "lanes"
@@ -56,11 +60,16 @@ def hold_new_turns() -> None:
     hold_queued_messages(_holds, _LOOKS_EVERY_S)
 
 
+def _eternia_would_restart_it() -> bool:
+    """The chats run in the program Eternia started, and it hears there that the installed build moved."""
+    return owner_in_this_process() is not None and LIST_SUBSCRIPTIONS.has_subscribers() and not eternia_is_gone()
+
+
 def _holds() -> bool:
     global _since
     from hermes_constants import get_default_hermes_root
 
-    if not (files_were_replaced() or an_update_is_at_work(get_default_hermes_root())):
+    if not _eternia_would_restart_it() or not (files_were_replaced() or an_update_is_at_work(get_default_hermes_root())):
         _since = None
         return False
     if _since is None:
