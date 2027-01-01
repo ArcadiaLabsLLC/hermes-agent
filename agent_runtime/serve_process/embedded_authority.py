@@ -335,7 +335,6 @@ def _fit_the_desktop(on_ready: Callable[[Any], None]) -> None:
     process's own, for upstream counts those keys as its agent's and no other's. But upstream keeps the gateway's lock,
     control socket and records there too, where a terminal's ``hermes`` would not look: here they are the root's, as of a
     gateway that runs alone."""
-    from agent_runtime.chat_tools import enable_selective_load
     from agent_runtime.serve import make_room_for_the_owner
     from hermes_cli.gateway_runtime_start import SUPERVISOR_MARKER_ENV
     from hermes_constants import get_default_hermes_root
@@ -345,7 +344,6 @@ def _fit_the_desktop(on_ready: Callable[[Any], None]) -> None:
     root = get_default_hermes_root()
     make_room_for_the_owner(root)
     _work_in_the_roots_temp_folder(root)
-    enable_selective_load(agents_here=True)  # each agent's plugins come as it asks for them
     for module, name in _WHERE_ITS_RECORDS_LIE:
         owner, last, _function, _wrapper = function_in(importlib.import_module(module), name)
         # MUTATION: leave one and test_one_program finds the lock in the agent's home.
