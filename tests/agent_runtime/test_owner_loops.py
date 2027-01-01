@@ -196,6 +196,28 @@ def test_every_other_gateway_starts_its_loops_as_before(gateway, sessions_only, 
     assert gateway(sessions_only, eternias) == _ALL
 
 
+def test_only_a_window_of_hermes_own_starts_the_loops(gateway):
+    from agent_runtime.devices import left_waiting
+    from agent_runtime.turn_requests import submit_alone
+    from tui_gateway.connection_capabilities import apply_client_capabilities
+
+    ran, names = gateway(), []
+
+    async def rpc(method, **params):
+        if method == "client.capabilities":
+            names.append(params["client"])
+
+    asyncio.run(submit_alone(rpc, submission_id="sched:1", session_id="c", text="look"))
+    # A phone, a computer that uses this one's agents, a schedule or another agent's message.
+    for client in (left_waiting.device_label("phone"), left_waiting.computer_label("desk"), *names):
+        apply_client_capabilities(types.SimpleNamespace(client_identity=None), {"client": client})
+    time.sleep(0.1)
+    assert len(names) == 1 and ran == {"async_delegation_watcher"}
+
+    apply_client_capabilities(types.SimpleNamespace(client_identity=None), {"client": {"name": "hermes-tui"}})
+    assert _until(lambda: ran == _ALL), ran
+
+
 def _a_loop():
     from hermes_cli.loops import LoopManager
 
