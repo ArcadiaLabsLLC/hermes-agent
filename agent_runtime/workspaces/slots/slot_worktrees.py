@@ -153,20 +153,18 @@ class TurnObservation:
         import threading
 
         self.workspace_id, self.turn, self._run = workspace_id, turn, run
-        self.start_changes: dict[str, dict[str, list[str]]] = {}
-        self.end_changes: dict[str, dict[str, list[str]]] = {}
         self._start = threading.Thread(target=self._observe_start, name="slot-worktrees-start", daemon=True)
         self._end: threading.Thread | None = None
         if workspace_id:
             self._start.start()
 
     def _observe_start(self) -> None:
-        self.start_changes = observe_bound_slots(self.workspace_id, phase=PHASE_START, turn=self.turn, run=self._run)
+        observe_bound_slots(self.workspace_id, phase=PHASE_START, turn=self.turn, run=self._run)
 
     def _observe_end(self) -> None:
         if self._start.is_alive() or self._start.ident is not None:
             self._start.join(timeout=GIT_TIMEOUT_SECONDS * 2)
-        self.end_changes = observe_bound_slots(self.workspace_id, phase=PHASE_END, turn=self.turn, run=self._run)
+        observe_bound_slots(self.workspace_id, phase=PHASE_END, turn=self.turn, run=self._run)
 
     def finish(self) -> None:
         import threading

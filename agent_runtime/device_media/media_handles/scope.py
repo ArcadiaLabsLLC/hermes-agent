@@ -49,7 +49,6 @@ def build_media_scope(
     max_artifacts: int = MAX_SCOPE_ARTIFACTS,
     max_messages: int = MAX_SCOPE_MESSAGES,
     remote_completions: Iterable[Any] = (),
-    max_remote_artifacts: int = MAX_REMOTE_ARTIFACTS,
     agent_files: bool = False,
     reader=None,
     context_frames: Sequence[Any] = (),
@@ -93,11 +92,11 @@ def build_media_scope(
                 admitted = chat_admits(str(completion.get("sender_session_id") or ""))
                 (admitted_source if admitted else excluded_source).append(completion)
         refused_remote, _ = remote_artifacts_from_completions(
-            excluded_source, max_artifacts=max_remote_artifacts)
+            excluded_source, max_artifacts=MAX_REMOTE_ARTIFACTS)
         # MUTATION: keep every completion here and test_chat_owner_reach's far picture reaches account B, red.
         remote_source = admitted_source
     remote_rows, remote_truncated = remote_artifacts_from_completions(
-        remote_source, max_artifacts=max_remote_artifacts
+        remote_source, max_artifacts=MAX_REMOTE_ARTIFACTS
     )
     completions_scanned = len(list(remote_source)) if isinstance(remote_source, list) else 0
 

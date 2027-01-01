@@ -296,14 +296,9 @@ def detail_read(rid: Any, context: RpcContext | None, method_name: str, field: s
     return defer_read(rid, method_name, context, answer)
 
 
-def fence(rid: Any, answer, key: str, value: Any, *, readable_missing: bool = False) -> None:
-    """Raise the read's refusal unless the rule allows it (``account_fence.refusal``). ``readable_missing``: a
-    missing agent is left to the read's own missing answer (the operator's ``not_found`` is unchanged)."""
+def fence(rid: Any, answer, key: str, value: Any) -> None:
+    """Raise the read's refusal unless the rule allows it (``account_fence.refusal``)."""
 
-    from agent_runtime.workspace_access import Access
-
-    if readable_missing and answer is Access.MISSING:
-        return
     frame = refusal(rid, answer, key, value)
     if frame is not None:
         raise Refused(frame)

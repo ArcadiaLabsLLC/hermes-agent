@@ -471,7 +471,6 @@ def evaluate(
     now: datetime,
     expected_interval: timedelta,
     was_firing: bool,
-    has_gap: bool = False,
     watched_since: datetime | None = None,
     pushed: bool = False,
 ) -> Verdict:
@@ -487,7 +486,7 @@ def evaluate(
     if RuleForm(rule["form"]) is RuleForm.MISSING_DATA:
         return evaluate_missing_data(rule, observations, now=now, expected_interval=expected_interval,
                                      watched_since=watched_since, pushed=pushed)
-    if has_gap or not observations:
+    if not observations:
         return Verdict.UNKNOWN
     limit = continuity_limit(expected_interval)
     verdict = _evaluate_once(rule, observations, now=now, limit=limit, was_firing=was_firing)
