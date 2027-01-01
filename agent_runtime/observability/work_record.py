@@ -25,9 +25,9 @@ from agent_runtime.observability.work_looks import LOOK_S, Looks
 from agent_runtime.vocabulary import when_whole
 
 __layer__ = "models"
-__all__ = ["A_CHATS", "BEHIND", "CANCELLED", "FAILED", "FEATURE", "FINISHED", "PERSON_WAITS", "REQUEST", "TURN",
+__all__ = ["A_CHATS", "BEHIND", "CANCELLED", "FAILED", "FEATURE", "FINISHED", "FOLDERS", "PERSON_WAITS", "REQUEST", "TURN",
            "call_ended", "helpers_turns_are_steps", "record_work", "somebody_records", "work_inside", "work_opened",
-           "work_passed", "work_step"]
+           "work_passed", "work_step", "work_summed"]
 
 #: Who waits for it, and what it is.
 PERSON_WAITS, A_CHATS, BEHIND = 0, 1, 2
@@ -37,6 +37,10 @@ FINISHED, CANCELLED, FAILED = 0, 1, 2
 #: Lines kept. The control socket carries 512 KB in one answer, a line takes up to 90 bytes; what :mod:`work_looks` adds fits beside them.
 KEPT = 4800
 SILENT_S = 600.0
+#: Where our own fixed places are (the root, the profiles, the stores), and where a link leads: asked in several features.
+FOLDERS = "folders looked for"
+#: The span one line of :func:`work_summed` stands for.
+SUMMED_US = 1_000_000
 #: What a person's stop raises in the code it stops.
 _STOPS = (InterruptedError, asyncio.CancelledError, KeyboardInterrupt)
 
@@ -86,6 +90,7 @@ class _Recording:
         self.threads: dict[int, int] = {}
         self.works: deque[Work] = deque(maxlen=KEPT)
         self.calls: dict[Hashable, Work] = {}  # tool calls nobody said the outcome of yet
+        self.sums: dict[str, list[int]] = {}  # name -> since when (microseconds), nanoseconds computed since
         self.noted, self.heard, self.lock = 0, time.monotonic(), threading.Lock()
         self.looks = Looks(lambda: _kept_for() is self)
 
@@ -101,8 +106,22 @@ class _Recording:
             self.works.append(work)
             return work
 
+    def sum_up(self, name: str, cpu_ns: int, *, every_us: int = SUMMED_US) -> None:
+        now_us = time.monotonic_ns() // 1000
+        with self.lock:
+            kept = self.sums.setdefault(name, [now_us, 0])
+            kept[1] += cpu_ns
+            # MUTATION: a line for each and test_what_runs_many_times_a_second_is_one_line_a_second counts hundreds.
+            if now_us - kept[0] < every_us:
+                return
+            del self.sums[name]
+        line = self.note(name, BEHIND, FEATURE, kept[0], None).line
+        line[3], line[4], line[6], line[7] = 0, now_us - kept[0], kept[1] // 1000, FINISHED
+
     def handed_over(self) -> dict[str, Any]:
         self.looks.end()
+        for name in list(self.sums):
+            self.sum_up(name, 0, every_us=0)
         looked = self.looks.lines()
         with self.lock:
             works, lost = list(self.works), self.noted - len(self.works)
@@ -192,6 +211,21 @@ def work_step(name: str, rank: int | None = None, kind: int | None = None, *, ca
         if step.line[7] is not None:  # who ran it gave up on it before its thread came back
             how = step.line[7]
         step.ended(how, cpu_ns=computed_here() - (step.cpu_ns or 0))
+
+
+@contextmanager
+def work_summed(name: str) -> Iterator[None]:
+    """For what runs for a moment, many times a second, on any thread, as a word on its way to the readers: one line a
+    second for all of it, that spans the second and says what it computed in it."""
+
+    if _recording is None or (recording := _kept_for()) is None:
+        yield
+        return
+    before = computed_here()
+    try:
+        yield
+    finally:
+        recording.sum_up(name, computed_here() - before)
 
 
 def call_ended(call: Hashable, status: str | None) -> None:
