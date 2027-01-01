@@ -2,7 +2,7 @@
   "measured_at": "2027-01-01",
   "base": "364f658202",
   "files": 237,
-  "deleted_lines": 835,
+  "deleted_lines": 834,
   "heavy": 1,
   "reasons": [
     {
@@ -2210,11 +2210,11 @@
       },
       "after": {
         "files": 237,
-        "deleted_lines": 835,
+        "deleted_lines": 834,
         "heavy": 1
       },
       "reason": "Nothing Eternia uses needs the tracing package, and a chat owner no longer loads it. A requirement is dropped only by taking its lines out of upstream's own project file and lock; the code that asks for it stays upstream's and runs without it",
-      "owner_ruling": "2027-01-01 · coordinator session: yes to removing the tracing package if nothing we need breaks"
+      "owner_ruling": "2027-01-01 · coordinator session: \"sounds good lets take the idea and remove the package as long as it doesn't break anything we need\""
     }
   ]
 }
