@@ -30,13 +30,10 @@ __layer__ = "stores"
 
 
 def _plugin_registered_toolsets() -> set[str]:
-    from hermes_cli.plugins import discover_plugins
-    from tools.registry import registry
+    from agent_runtime.chat_tools.registry_population import plugin_tools
     from agent_runtime.chat_tools.toolset_manifest import builtin_toolset_names
     from tools.toolsets import TOOLSETS
-    from agent_runtime.chat_tools.plugin_uses import held_toolsets
 
-    discover_plugins()
     builtin = set(builtin_toolset_names())
     composites = {
         name
@@ -44,12 +41,8 @@ def _plugin_registered_toolsets() -> set[str]:
         if definition.get("includes") and not definition.get("tools")
     }
     return {
-        str(name)
-        # A plugin this process held back (``plugin_uses``) registers its toolsets when loaded.
-        for name in {*registry.get_registered_toolset_names(), *held_toolsets()}
-        if str(name) not in builtin
-        and str(name) not in composites
-        and not str(name).startswith(MCP_TOOLSET_PREFIX)
+        name for name in set(plugin_tools().values())
+        if name not in builtin and name not in composites and not name.startswith(MCP_TOOLSET_PREFIX)
     }
 
 

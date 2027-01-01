@@ -55,12 +55,13 @@ def _no_filter():
 
 
 _RECORD = {
-    "web/a": {"toolsets": (), "registers": ("register_web_search_provider",)},
-    "lens": {"toolsets": ("lens",), "registers": ()},
-    "hooks": {"toolsets": ("lens",), "registers": ("register_hook",)},
-    "stateful": {"toolsets": (), "registers": ("state:_portable_mcp_servers",)},
-    "quiet": {"toolsets": (), "registers": ()},
-    "platform": {"toolsets": ("home",), "registers": ("register_platform",)},
+    "web/a": {"tools": {}, "registers": ("register_web_search_provider",)},
+    "lens": {"tools": {"lens": ["look"]}, "registers": ()},
+    "hooks": {"tools": {"lens": ["look"]}, "registers": ("register_hook",)},
+    "stateful": {"tools": {}, "registers": ("state:_portable_mcp_servers",)},
+    "quiet": {"tools": {}, "registers": ()},
+    "platform": {"tools": {"home": ["ring"]}, "registers": ("register_platform",)},
+    "dashboard_auth/a": {"tools": {}, "registers": ()},
 }
 
 
@@ -75,11 +76,12 @@ def test_a_plugin_that_registers_anything_else_is_admitted():
     assert needed("stateful", toolsets, _RECORD) is True, "state the record cannot name"
     assert needed("quiet", toolsets, _RECORD) is True, "registered nothing where recorded"
     assert needed("not-recorded", toolsets, _RECORD) is True, "unknown to the record"
+    assert needed("dashboard_auth/a", toolsets, _RECORD) is False, "signs people in to a dashboard no serve is"
 
 
 def test_a_plugin_feeding_a_builtin_toolset_is_kept():
     record = committed_plugin_uses()
-    assert "skills" in record["eternia-harness"]["toolsets"]
+    assert "skill_search" in record["eternia-harness"]["tools"]["skills"]
     assert needed("eternia-harness", frozenset({"skills"})) is True
 
 
@@ -98,15 +100,13 @@ def test_the_committed_record_holds_everything_each_plugin_registers_here(tmp_pa
     live = dump.live_record(tmp_path)
     assert live, "nothing loaded: the comparison would prove nothing"
     committed = json.loads(plugin_uses.PLUGIN_USES_PATH.read_text(encoding="utf-8"))["plugins"]
+
+    def facts(row):
+        return {*row["registers"], *((toolset, tool) for toolset, tools in row["tools"].items() for tool in tools)}
+
     missing = {
-        key: {
-            "toolsets": sorted(set(row["toolsets"]) - set(committed.get(key, {}).get("toolsets", ()))),
-            "registers": sorted(set(row["registers"]) - set(committed.get(key, {}).get("registers", ()))),
-        }
-        for key, row in live.items()
-        if key not in committed
-        or set(row["toolsets"]) - set(committed[key]["toolsets"])
-        or set(row["registers"]) - set(committed[key]["registers"])
+        key: sorted(map(str, facts(row) - facts(committed.get(key, {"registers": (), "tools": {}}))))
+        for key, row in live.items() if key not in committed or facts(row) - facts(committed[key])
     }
     assert not missing, f"run `python scripts/dump_plugin_uses.py --write`: {missing}"
 
@@ -205,7 +205,7 @@ def test_a_plugin_outside_the_committed_record_is_recorded_on_first_load_then_he
     plugin_mod.discover_plugins()
     assert sorted(_loads(plugin_home)) == ["p-ha", "p-hook", "p-lens"], "unknown to both records: loaded"
     local = json.loads(plugin_uses.local_record_path(plugin_home).read_text(encoding="utf-8"))["plugins"]
-    assert local["p-ha"] == {"version": "2.0.1", "toolsets": ["p_ha"], "registers": []}
+    assert local["p-ha"] == {"version": "2.0.1", "tools": {"p_ha": ["p_ha_state"]}, "registers": []}
     assert "register_hook" in local["p-hook"]["registers"]
 
     _new_process()
@@ -223,6 +223,26 @@ def test_a_plugin_outside_the_committed_record_is_recorded_on_first_load_then_he
     plugin_uses.enable_selective_load()
     plugin_mod.discover_plugins()
     assert _loads(plugin_home).count("p-ha") == 2
+
+
+def test_a_held_plugins_tools_are_known_by_name(plugin_home):
+    """The serve answers which tools an agent has without loading them. A switched-off plugin's are not there."""
+    from agent_runtime.chat_tools import plugin_tools
+    from agent_runtime.chat_tools.tool_names import cached_tool_names_for_toolsets
+    from hermes_cli import plugins as plugin_mod
+
+    plugin_uses.enable_selective_load()
+    plugin_mod.discover_plugins()  # records all three
+    config = plugin_home / "config.yaml"
+    config.write_text(config.read_text(encoding="utf-8").replace("disabled: []", "disabled: [p-ha]"), encoding="utf-8")
+    _new_process()
+    before = _loads(plugin_home)
+    plugin_uses.enable_selective_load()
+    known = plugin_tools()
+    assert known["p_lens_look"] == "p_lens" and "p_ha_state" not in known
+    cached_tool_names_for_toolsets.cache_clear()
+    assert cached_tool_names_for_toolsets(("p_lens",), ()) == ("p_lens_look",)
+    assert set(_loads(plugin_home)[len(before):]) <= {"p-hook"}, "no name question loaded it"
 
 
 def test_a_newly_needed_plugin_is_loaded_once_beside_the_ones_already_loaded(plugin_home):

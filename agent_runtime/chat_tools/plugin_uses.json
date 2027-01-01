@@ -4,45 +4,45 @@
       "registers": [
         "register_browser_provider"
       ],
-      "toolsets": []
+      "tools": {}
     },
     "browser/browserbase": {
       "registers": [
         "register_browser_provider"
       ],
-      "toolsets": []
+      "tools": {}
     },
     "browser/firecrawl": {
       "registers": [
         "register_browser_provider"
       ],
-      "toolsets": []
+      "tools": {}
     },
     "dashboard_auth/basic": {
       "registers": [],
-      "toolsets": []
+      "tools": {}
     },
     "dashboard_auth/drain": {
       "registers": [],
-      "toolsets": []
+      "tools": {}
     },
     "dashboard_auth/nous": {
       "registers": [],
-      "toolsets": []
+      "tools": {}
     },
     "dashboard_auth/self_hosted": {
       "registers": [],
-      "toolsets": []
+      "tools": {}
     },
     "dashboard_auth/session_token": {
       "registers": [],
-      "toolsets": []
+      "tools": {}
     },
     "delegation/default": {
       "registers": [
         "register_delegation_provider"
       ],
-      "toolsets": []
+      "tools": {}
     },
     "disk-cleanup": {
       "registers": [
@@ -51,7 +51,7 @@
         "state:_hook_owners",
         "state:_plugin_commands"
       ],
-      "toolsets": []
+      "tools": {}
     },
     "eternia-harness": {
       "registers": [
@@ -69,178 +69,205 @@
         "state:_plugin_rpc_methods",
         "state:_system_prompt_sections"
       ],
-      "toolsets": [
-        "board",
-        "schedule",
-        "skills"
-      ]
+      "tools": {
+        "board": [
+          "work_row"
+        ],
+        "schedule": [
+          "schedule_manage"
+        ],
+        "skills": [
+          "skill_search"
+        ]
+      }
     },
     "eternia-lens": {
       "registers": [],
-      "toolsets": [
-        "lens"
-      ]
+      "tools": {
+        "lens": [
+          "lens_propose",
+          "lens_propose_repair",
+          "lens_read"
+        ]
+      }
     },
     "google_meet": {
       "registers": [],
-      "toolsets": []
+      "tools": {}
     },
     "image_gen/deepinfra": {
       "registers": [
         "register_image_gen_provider"
       ],
-      "toolsets": []
+      "tools": {}
     },
     "image_gen/fal": {
       "registers": [
         "register_image_gen_provider"
       ],
-      "toolsets": []
+      "tools": {}
     },
     "image_gen/krea": {
       "registers": [
         "register_image_gen_provider"
       ],
-      "toolsets": []
+      "tools": {}
     },
     "image_gen/meta-ai": {
       "registers": [
         "register_image_gen_provider"
       ],
-      "toolsets": []
+      "tools": {}
     },
     "image_gen/openai": {
       "registers": [
         "register_image_gen_provider"
       ],
-      "toolsets": []
+      "tools": {}
     },
     "image_gen/openai-codex": {
       "registers": [
         "register_image_gen_provider"
       ],
-      "toolsets": []
+      "tools": {}
     },
     "image_gen/openrouter": {
       "registers": [
         "register_image_gen_provider"
       ],
-      "toolsets": []
+      "tools": {}
     },
     "image_gen/xai": {
       "registers": [
         "register_image_gen_provider"
       ],
-      "toolsets": []
+      "tools": {}
+    },
+    "platforms/a2a": {
+      "registers": [],
+      "tools": {
+        "a2a": [
+          "a2a_call",
+          "a2a_discover",
+          "a2a_history",
+          "a2a_list",
+          "a2a_orchestrate"
+        ]
+      }
     },
     "security-guidance": {
       "registers": [
         "register_hook",
         "state:_hook_owners"
       ],
-      "toolsets": []
+      "tools": {}
     },
     "teams_pipeline": {
       "registers": [
         "register_cli_command",
         "state:_cli_commands"
       ],
-      "toolsets": []
+      "tools": {}
     },
     "video_gen/deepinfra": {
       "registers": [
         "register_video_gen_provider"
       ],
-      "toolsets": []
+      "tools": {}
     },
     "video_gen/fal": {
       "registers": [
         "register_video_gen_provider"
       ],
-      "toolsets": []
+      "tools": {}
     },
     "video_gen/openrouter": {
       "registers": [
         "register_video_gen_provider"
       ],
-      "toolsets": []
+      "tools": {}
     },
     "video_gen/xai": {
       "registers": [
         "register_video_gen_provider"
       ],
-      "toolsets": [
-        "video_gen"
-      ]
+      "tools": {
+        "video_gen": [
+          "xai_video_edit",
+          "xai_video_extend"
+        ]
+      }
     },
     "web/brave_free": {
       "registers": [
         "register_web_search_provider"
       ],
-      "toolsets": []
+      "tools": {}
     },
     "web/ddgs": {
       "registers": [
         "register_web_search_provider"
       ],
-      "toolsets": []
+      "tools": {}
     },
     "web/exa": {
       "registers": [
         "register_web_search_provider"
       ],
-      "toolsets": []
+      "tools": {}
     },
     "web/firecrawl": {
       "registers": [
         "register_web_search_provider"
       ],
-      "toolsets": []
+      "tools": {}
     },
     "web/keenable": {
       "registers": [
         "register_web_search_provider"
       ],
-      "toolsets": []
+      "tools": {}
     },
     "web/openai_native": {
       "registers": [
         "register_web_search_provider"
       ],
-      "toolsets": []
+      "tools": {}
     },
     "web/parallel": {
       "registers": [
         "register_web_search_provider"
       ],
-      "toolsets": []
+      "tools": {}
     },
     "web/perplexity": {
       "registers": [
         "register_web_search_provider"
       ],
-      "toolsets": []
+      "tools": {}
     },
     "web/searxng": {
       "registers": [
         "register_web_search_provider"
       ],
-      "toolsets": []
+      "tools": {}
     },
     "web/tavily": {
       "registers": [
         "register_web_search_provider"
       ],
-      "toolsets": []
+      "tools": {}
     },
     "web/xai": {
       "registers": [
         "register_web_search_provider"
       ],
-      "toolsets": [
-        "x_search"
-      ]
+      "tools": {
+        "x_search": [
+          "x_search"
+        ]
+      }
     }
   },
-  "schema_version": 1
+  "schema_version": 2
 }

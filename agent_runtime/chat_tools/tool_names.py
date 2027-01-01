@@ -11,10 +11,7 @@ from typing import Any, Iterable
 
 from tools.registry import registry
 
-from agent_runtime.chat_tools.registry_population import (
-    ensure_plugin_tools_registered,
-    ensure_tool_registry_populated,
-)
+from agent_runtime.chat_tools.registry_population import ensure_tool_registry_populated, plugin_tools
 from agent_runtime.chat_tools.toolset_manifest import builtin_tool_names_for_toolsets
 
 __layer__ = "stores"
@@ -44,14 +41,12 @@ def tool_names_for_toolsets(toolsets: list[str], *, blocked_tool_names: list[str
 def cached_tool_names_for_toolsets(toolsets: tuple[str, ...], blocked_tool_names: tuple[str, ...]) -> tuple[str, ...]:
     """The tools of these toolsets, minus the blocked ones — a NAME question.
 
-    ``manifest ∪ (registry after an explicit ``discover_plugins()``)``, ruled
-    2026-09-04 (R135.4). The manifest half answers every BUILTIN for one JSON
+    ``manifest ∪ plugin_tools()``, ruled 2026-09-04 (R135.4). The manifest half answers every BUILTIN for one JSON
     parse where this used to import ``model_tools``, whose module scope imports
     all 38 registrar modules under ``tools/`` — 3.1 s, paid on the first
     visibility resolve of every process, which on a create is inline on the
-    critical path. The registry half is what keeps the answer COMPLETE: plugin
-    and MCP tools register into the same singleton and are not in this tree, and
-    a manifest-only answer would quietly lose them.
+    critical path. The other half is what keeps the answer COMPLETE: plugin
+    and MCP tools are not in the manifest, and it alone would quietly lose them.
 
     The union is taken over NAMES and cannot double-count: a builtin present in
     both halves resolves to the same toolset in both, because the manifest is
@@ -64,17 +59,7 @@ def cached_tool_names_for_toolsets(toolsets: tuple[str, ...], blocked_tool_names
     wanted = set(toolsets)
     blocked = set(blocked_tool_names)
     names = set(builtin_tool_names_for_toolsets(toolsets))
-    # The plugin half. Explicit and idempotent since R135.4 — it used to ride in
-    # on the ``model_tools`` import this function no longer performs, and a
-    # reader that skipped it would answer with the builtins alone, memoised for
-    # the process's lifetime, with no error anywhere.
-    ensure_plugin_tools_registered()
-    toolset_for = registry.get_toolset_for_tool
-    names.update(
-        name
-        for name in registry.get_all_tool_names()
-        if str(toolset_for(name) or "") in wanted
-    )
+    names.update(name for name, toolset in plugin_tools().items() if toolset in wanted)
     return tuple(sorted(name for name in names if name not in blocked))
 
 
@@ -120,8 +105,7 @@ def mutating_tools() -> frozenset[str]:
 
     from agent_runtime.chat_tools.toolset_manifest import builtin_tool_names
 
-    ensure_plugin_tools_registered()
-    return FILE_WRITE_TOOLS.union(builtin_tool_names(), registry.get_all_tool_names()) - reading_tools()
+    return FILE_WRITE_TOOLS.union(builtin_tool_names(), plugin_tools()) - reading_tools()
 
 
 def file_write_tools() -> frozenset[str]:

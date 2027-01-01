@@ -10,7 +10,7 @@ What a plugin uses is read off what it REGISTERS, never off its manifest's
 names: ``eternia-harness`` registers ``skill_search`` into the builtin ``skills``
 toolset, which no manifest field says. Two records say it, both taken the same
 way (:func:`_trace_registrations`: each ``PluginContext.register_*`` call, a
-tool with its toolset, and every other piece of manager state a load grew):
+tool by name under its toolset, and every other piece of manager state a load grew):
 
 * the COMMITTED record, ``agent_runtime/chat_tools/plugin_uses.json``, for the plugins in
   Hermes's own tree (``scripts/dump_plugin_uses.py``;
@@ -24,13 +24,17 @@ tool with its toolset, and every other piece of manager state a load grew):
 A plugin is held back only when its record PROVES nothing readied needs it:
 everything it registers is a tool in a toolset no readied agent uses, a provider
 for such a toolset (an image or video backend, a web search or browser backend,
-TTS, delegation). Anything else — a hook, middleware, provider access, a secret
+TTS, delegation), or it signs people in to upstream's web dashboard, which a serve
+is not. Anything else — a hook, middleware, provider access, a secret
 source, skills, a messaging platform, any state not named here, or a plugin that
 registered nothing where it was recorded — is admitted.
 
+A question about NAMES (which tools a toolset holds, which toolset a tool is in) is
+answered for a held plugin by its record (:func:`held_tools`), so it loads nothing.
+
 The serve selects (:func:`enable_selective_load`, from its production wiring). The
-toolsets widen on demand — a build's readied agents, a persona prewarm, and every
-tool-definition list (``agent_runtime.chat_tools.tool_defs_observability``) — and a widening loads
+toolsets widen where tools are really used — every tool-definition list
+(``agent_runtime.chat_tools.tool_defs_observability``), a character's picture — and a widening loads
 only the plugins it newly admits (``load_admitted``), never re-loading the rest.
 """
 
@@ -53,7 +57,7 @@ __layer__ = "stores"
 logger = logging.getLogger(__name__)
 
 PLUGIN_USES_PATH = Path(__file__).resolve().parent / "plugin_uses.json"
-PLUGIN_USES_SCHEMA_VERSION = 1
+PLUGIN_USES_SCHEMA_VERSION = 2
 #: A home's record of the plugins the committed record does not know, under that home.
 LOCAL_RECORD_PARTS = ("state", "plugin_uses.json")
 
@@ -67,6 +71,8 @@ PROVIDER_TOOLSETS: dict[str, frozenset[str]] = {
     "register_tts_provider": frozenset({"tts"}),
     "register_delegation_provider": frozenset({"delegation"}),
 }
+#: Plugins of these folders sign people in to upstream's web dashboard; the process that serves it selects nothing.
+DASHBOARD_ONLY = "dashboard_auth/"
 #: Toolset names that resolve to every toolset (``toolsets.resolve_toolset``).
 EVERY_TOOLSET = frozenset({"all", "*"})
 #: Manager state a load grows as bookkeeping for a registration recorded by name above.
@@ -75,7 +81,7 @@ BOOKKEEPING_STATE = frozenset(
 )
 
 RECEIPT = "plugin_uses op=%s admitted=%d held=%d toolsets=%d pid=%d"
-RECORDED_RECEIPT = "plugin_uses op=recorded plugin=%s version=%s toolsets=%d registers=%d pid=%d"
+RECORDED_RECEIPT = "plugin_uses op=recorded plugin=%s version=%s tools=%d registers=%d pid=%d"
 
 _lock = threading.RLock()
 _state: dict[str, Any] = {
@@ -89,10 +95,12 @@ _state: dict[str, Any] = {
 _synced: weakref.WeakKeyDictionary = weakref.WeakKeyDictionary()
 #: home -> its local record, read once per process.
 _local: dict[str, dict[str, dict[str, Any]]] = {}
-#: home -> {plugin key: its row} for the plugins this home's discoveries held back.
-_held: dict[str, dict[str, Any]] = {}
+#: home -> {plugin key: (its row, its manifest)} for the plugins this home's discoveries held back.
+_held: dict[str, dict[str, tuple[dict[str, Any], Any]]] = {}
+#: home -> what :func:`held_tools` answers, until that home's ``_held`` changes.
+_held_tools: dict[str, dict[str, str]] = {}
 #: plugin key -> registrations of a load in progress (plugins the committed record does not know).
-_loading: dict[str, dict[str, set[str]]] = {}
+_loading: dict[str, dict[str, Any]] = {}
 
 
 def _reset() -> None:
@@ -104,6 +112,7 @@ def _reset() -> None:
         _synced.clear()
         _local.clear()
         _held.clear()
+        _held_tools.clear()
         _loading.clear()
     if untrace is not None:
         untrace()
@@ -112,7 +121,7 @@ def _reset() -> None:
         plugins.set_plugin_load_filter(None)
 
 
-register_process_state(__name__, _reset, holds=("_state", "_synced", "_local", "_held", "_loading"))
+register_process_state(__name__, _reset, holds=("_state", "_synced", "_local", "_held", "_held_tools", "_loading"))
 
 
 # ── recording ────────────────────────────────────────────────────────────────
@@ -170,29 +179,48 @@ def _trace_registrations(
     return untrace
 
 
-def _note_registration(row: dict[str, set[str]], name: str, args: tuple, kwargs: dict) -> None:
+def _note_registration(row: dict[str, Any], name: str, args: tuple, kwargs: dict) -> None:
     if name == "register_tool":
-        row["toolsets"].add(str(kwargs.get("toolset", args[1] if len(args) > 1 else None)))
+        tool, toolset = (*args, None, None)[:2]
+        row["tools"].setdefault(str(kwargs.get("toolset", toolset)), set()).add(str(kwargs.get("name", tool)))
     else:
         row["registers"].add(name)
 
 
-def _blank() -> dict[str, set[str]]:
-    return {"toolsets": set(), "registers": set()}
+def _blank() -> dict[str, Any]:
+    return {"tools": {}, "registers": set()}
 
 
-def record_plugin_uses() -> dict[str, dict[str, list[str]]]:
-    """Discover every enabled plugin of the current home with its registrations recorded.
+def _written(row: dict[str, Any]) -> dict[str, Any]:
+    """A row as both records keep it: ``{"tools": {toolset: [tool, ...]}, "registers": [...]}``."""
 
-    ``{plugin key: {"toolsets": [...], "registers": [...]}}``: the toolsets its
-    tools went into, and every other ``register_*`` call or ``state:<attr>`` the
-    load grew. Only the plugins that loaded here are recorded.
+    return {"tools": {toolset: sorted(names) for toolset, names in sorted(row["tools"].items())},
+            "registers": sorted(row["registers"])}
+
+
+def _read_rows(path: Path) -> dict[str, dict[str, Any]]:
+    """The rows of a record; a row without the tools' names (an older record) is no row, so the plugin is recorded anew."""
+
+    try:
+        plugins = json.loads(path.read_text(encoding="utf-8")).get("plugins")
+    except (OSError, ValueError, AttributeError):
+        return {}
+    return {
+        str(key): row for key, row in (plugins if isinstance(plugins, dict) else {}).items()
+        if isinstance(row, dict) and isinstance(row.get("tools"), dict) and isinstance(row.get("registers"), list)
+    }
+
+
+def record_plugin_uses() -> dict[str, dict[str, Any]]:
+    """Discover every enabled plugin of the current home with its registrations recorded (:func:`_written`).
+
+    Only the plugins that loaded here are recorded, and a platform that registered its tools without loading.
     """
 
     from hermes_cli import plugins as plugin_mod
     from hermes_cli.plugins_discovery import manifest_key
 
-    recorded: dict[str, dict[str, set[str]]] = {}
+    recorded: dict[str, dict[str, Any]] = {}
 
     def on_register(key: str, name: str, args: tuple, kwargs: dict) -> None:
         _note_registration(recorded.setdefault(key, _blank()), name, args, kwargs)
@@ -205,35 +233,21 @@ def record_plugin_uses() -> dict[str, dict[str, list[str]]]:
     try:
         manager = plugin_mod.get_plugin_manager()
         manager.discover_and_load(force=True)
-        loaded = {key for key, plugin in manager._plugins.items() if plugin.enabled and not plugin.error and not plugin.deferred}
+        loaded = {key for key, plugin in manager._plugins.items()
+                  if plugin.enabled and not plugin.error and (not plugin.deferred or key in recorded)}
     finally:
         untrace()
-    return {
-        key: {"toolsets": sorted(recorded.get(key, {}).get("toolsets", ())),
-              "registers": sorted(recorded.get(key, {}).get("registers", ()))}
-        for key in sorted(loaded)
-    }
+    return {key: _written(recorded.get(key) or _blank()) for key in sorted(loaded)}
 
 
 # ── the records ──────────────────────────────────────────────────────────────
 
 
 @lru_cache(maxsize=1)
-def committed_plugin_uses() -> dict[str, dict[str, tuple[str, ...]]]:
+def committed_plugin_uses() -> dict[str, dict[str, Any]]:
     """The committed record; an unreadable file is an empty record (every plugin admitted)."""
 
-    try:
-        data = json.loads(PLUGIN_USES_PATH.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return {}
-    plugins = data.get("plugins") if isinstance(data, dict) else None
-    if not isinstance(plugins, dict):
-        return {}
-    return {
-        str(key): {"toolsets": tuple(row.get("toolsets") or ()), "registers": tuple(row.get("registers") or ())}
-        for key, row in plugins.items()
-        if isinstance(row, dict)
-    }
+    return _read_rows(PLUGIN_USES_PATH)
 
 
 def local_record_path(home: Path | str) -> Path:
@@ -245,46 +259,33 @@ def _home_key(home: Path | str) -> str:
 
 
 def local_plugin_uses(home: Path | str) -> dict[str, dict[str, Any]]:
-    """``home``'s local record: ``{key: {"version", "toolsets", "registers"}}``; unreadable = empty."""
+    """``home``'s local record: each row with the ``version`` it was taken of; unreadable = empty."""
 
     key = _home_key(home)
     with _lock:
         if key in _local:
             return _local[key]
-    try:
-        data = json.loads(local_record_path(home).read_text(encoding="utf-8"))
-        plugins = data.get("plugins") if isinstance(data, dict) else None
-    except (OSError, ValueError):
-        plugins = None
-    rows = {
-        str(name): {"version": str(row.get("version") or ""), "toolsets": tuple(row.get("toolsets") or ()),
-                    "registers": tuple(row.get("registers") or ())}
-        for name, row in (plugins if isinstance(plugins, dict) else {}).items()
-        if isinstance(row, dict)
-    }
+    rows = _read_rows(local_record_path(home))
     with _lock:
         return _local.setdefault(key, rows)
 
 
-def _write_local_row(home: Path | str, plugin: str, version: str, row: dict[str, set[str]]) -> None:
+def _write_local_row(home: Path | str, plugin: str, version: str, row: dict[str, Any]) -> None:
     from agent_runtime.vocabulary import write_json_atomic
 
-    entry = {"version": version, "toolsets": tuple(sorted(row["toolsets"])),
-             "registers": tuple(sorted(row["registers"]))}
+    entry = {"version": version, **_written(row)}
     path = local_record_path(home)
     with _lock:
         local_plugin_uses(home)[plugin] = entry
-        try:  # merge onto the file: the other selecting process may have recorded meanwhile
-            on_disk = json.loads(path.read_text(encoding="utf-8")).get("plugins") or {}
-        except (OSError, ValueError, AttributeError):
-            on_disk = {}
-        merged = {**on_disk, plugin: {k: list(v) if isinstance(v, tuple) else v for k, v in entry.items()}}
+        # merge onto the file: the other selecting process may have recorded meanwhile
+        merged = {**_read_rows(path), plugin: entry}
         try:
             write_json_atomic(path, {"schema_version": PLUGIN_USES_SCHEMA_VERSION, "plugins": dict(sorted(merged.items()))})
         except OSError:
             logger.debug("plugin_uses local record not written for %s", plugin, exc_info=True)
             return
-    logger.info(RECORDED_RECEIPT, plugin, version or "-", len(entry["toolsets"]), len(entry["registers"]), os.getpid())
+    logger.info(RECORDED_RECEIPT, plugin, version or "-", sum(map(len, entry["tools"].values())),
+                len(entry["registers"]), os.getpid())
 
 
 def record_row(key: str, version: Any, home: Path | str | None = None) -> dict | None:
@@ -298,7 +299,7 @@ def record_row(key: str, version: Any, home: Path | str | None = None) -> dict |
 
         home = get_hermes_home()
     local = local_plugin_uses(home).get(key)
-    if local is None or local["version"] != str(version or ""):
+    if local is None or local.get("version") != str(version or ""):
         return None
     return local
 
@@ -307,9 +308,9 @@ def _row_needed(row: dict | None, toolsets: frozenset[str]) -> bool:
     if row is None:
         return True  # unknown to both records: loaded, and recorded as it loads
     registers = set(row["registers"])
-    if not registers and not row["toolsets"]:
+    if not registers and not row["tools"]:
         return True  # registered nothing where it was recorded: may register here
-    if set(row["toolsets"]) & toolsets:
+    if set(row["tools"]) & toolsets:
         return True
     for name in registers:
         reaches = PROVIDER_TOOLSETS.get(name)
@@ -323,7 +324,11 @@ def _row_needed(row: dict | None, toolsets: frozenset[str]) -> bool:
 def needed(key: str, toolsets: frozenset[str], record: dict | None = None) -> bool:
     """Whether a process readying agents with ``toolsets`` needs the plugin ``key``."""
 
-    return _row_needed((committed_plugin_uses() if record is None else record).get(key), toolsets)
+    return _needed(key, (committed_plugin_uses() if record is None else record).get(key), toolsets)
+
+
+def _needed(key: str, row: dict | None, toolsets: frozenset[str]) -> bool:
+    return not (row is not None and key.startswith(DASHBOARD_ONLY)) and _row_needed(row, toolsets)
 
 
 # ── the live recording ───────────────────────────────────────────────────────
@@ -387,12 +392,13 @@ def _admits(manifest: Any) -> bool:
         if _state["all"]:
             return True
         toolsets = _state["toolsets"] or frozenset()
-    home = get_hermes_home()  # the manager's own home: discovery runs inside its home scope
-    row = record_row(manifest_key(manifest), getattr(manifest, "version", ""), home)
-    if _row_needed(row, toolsets):
+    home, key = get_hermes_home(), manifest_key(manifest)  # the manager's own home: discovery runs inside its home scope
+    row = record_row(key, getattr(manifest, "version", ""), home)
+    if _needed(key, row, toolsets):
         return True
     with _lock:
-        _held.setdefault(_home_key(home), {})[manifest_key(manifest)] = row
+        _held.setdefault(_home_key(home), {})[key] = (row, manifest)
+        _held_tools.pop(_home_key(home), None)
     return False
 
 
@@ -402,7 +408,7 @@ def _log_receipt(op: str) -> None:
     with _lock:
         toolsets, every = _state["toolsets"] or frozenset(), _state["all"]
     rows = {**local_plugin_uses(get_hermes_home()), **committed_plugin_uses()}
-    held = 0 if every else sum(1 for row in rows.values() if not _row_needed(row, toolsets))
+    held = 0 if every else sum(1 for key, row in rows.items() if not _needed(key, row, toolsets))
     logger.info(RECEIPT, op, len(rows) - held, held, len(toolsets), os.getpid())
 
 
@@ -441,9 +447,10 @@ def _sync_active_manager() -> None:
         held = _held.get(home, {})
         # Only a plugin this home's discovery held can be newly admitted: no
         # rescan when the widening reaches none of them.
-        if not any(every or _row_needed(row, toolsets) for row in held.values()):
+        if not any(every or _needed(key, row, toolsets) for key, (row, _manifest) in held.items()):
             return
         _held.pop(home, None)  # the load below gates every held plugin again
+        _held_tools.pop(home, None)
     if getattr(manager, "_discovered", False):
         # MUTATION: skip this load and test_plugin_uses' "a newly needed plugin
         # is loaded once, beside the ones already loaded" reddens.
@@ -480,12 +487,24 @@ def admit_for_toolsets(toolsets: Iterable[str] | None) -> None:
     _sync_active_manager()
 
 
-def held_toolsets() -> frozenset[str]:
-    """The toolsets of the plugins the active home's discoveries held back (registered on load)."""
+def held_tools() -> dict[str, str]:
+    """``{tool: its toolset}`` of the plugins the active home's discoveries held back and its settings would load."""
 
+    from hermes_cli.plugins_discovery import _get_disabled_plugins, _get_enabled_plugins, gate_manifest
     from hermes_constants import get_hermes_home
 
+    home = _home_key(get_hermes_home())
     with _lock:
-        rows = list(_held.get(_home_key(get_hermes_home()), {}).values())
-    return frozenset(name for row in rows if row for name in row["toolsets"])
-
+        if home in _held_tools:
+            return _held_tools[home]
+        held = dict(_held.get(home, {}))
+    with_tools = [(row, manifest) for row, manifest in held.values() if row["tools"]]
+    disabled, enabled = (_get_disabled_plugins(), _get_enabled_plugins()) if with_tools else (set(), set())
+    tools = {
+        tool: toolset for row, manifest in with_tools
+        # MUTATION: drop the gate and test_a_held_plugins_tools_are_known_by_name names a switched-off plugin's tool.
+        if gate_manifest(manifest, disabled, enabled, frozenset(held)).action != "placeholder"
+        for toolset, names in row["tools"].items() for tool in names
+    }
+    with _lock:
+        return _held_tools.setdefault(home, tools)
