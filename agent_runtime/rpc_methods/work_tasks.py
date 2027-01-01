@@ -9,13 +9,15 @@ from agent_runtime.vocabulary import TIER_CONSOLE
 from agent_runtime.rpc_methods.account_fence import workspace_reader
 from agent_runtime.rpc_methods.chat_goal import note_who_asked
 from agent_runtime.rpc_methods.work import seen_by
-from agent_runtime.work import WORK_METHODS, Reason, WorkRefused, conversation_targets, work_request
+from agent_runtime.work import WORK_METHODS, Reason, WorkRefused
 from agent_runtime.serve_methods import defer_or_refuse, err, ok
 
 __layer__ = "lanes"
 
 
 def _work_reply(rid, operation, params, authority, executor=None, sees=None, reads=None, context=None):
+    from agent_runtime.work import conversation_targets, work_request
+
     try:
         if operation == "targets":
             return ok(rid, conversation_targets(params, authority, reads=reads))

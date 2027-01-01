@@ -20,6 +20,7 @@ and whose it is are ``chats``', below; undoing a chat is ``chat-undo``, above. I
 - ``messages``: opens one saved chat for a caller, after checking the caller owns it.
 - ``mission_goals``: reads the root goals from the same chat heads as saved chats and checks a requested goal is
   visible.
+- ``method_params``: the names and parameter keys of the chat lists' calls, for the serve's greeting.
 - ``mission_list``: one live projection of those goals for the mission deck, attention list and exact navigation.
 - ``operator_envelopes``: strips the composed runtime and skill envelopes from operator text for display, keeping
   its media markers.
