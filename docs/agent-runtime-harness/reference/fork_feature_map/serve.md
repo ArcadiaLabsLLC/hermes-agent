@@ -9,7 +9,7 @@ Carries Eternia's calls to the long-running Hermes process: its socket and pushe
 - **socket** (The socket): One durable socket per runtime root: its hello and connections, the CLI relay, request control, and its pushes and subscriptions.
 - **registry** (Which serves run): Which serves run on this root, who started them, their secret and boot timeline.
 - **lifecycle** (Local serve recovery and gateway listener): Reconciles the desktop gateway in place and reports its live address, recovers an authenticated serve on request, and says when the serve is busy or idle.
-Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 41 / 7,618; not sorted yet 19 / 2,215.
+Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 41 / 7,618; not sorted yet 19 / 2,217.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.engines.in_use`: hermes-connection.providers, hermes-connection.serve-session
@@ -29,9 +29,9 @@ Commands it owns, with the Eternia entries that run each (`eternia-callers.json`
 
 Extraction: done (`RT-PKG-THE-SERVE-LIVES-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 23 of the [extraction order](../fork-feature-map.md#extraction-order).
 
-- Waits on: agent-readiness, agent-views, agents, build-identity, chat-binding, chat-turn, chats, devices, discussions, install-roots, launcher-supervision, local-llm, mcp, messaging, observability, providers, running-work, store, turn-run, upstream-doors, vocabulary, workspace-access.
+- Waits on: agent-readiness, agent-views, agents, build-identity, chat-binding, chat-turn, chats, devices, discussions, install-roots, launcher-supervision, local-llm, mcp, messaging, observability, providers, reply-stream, running-work, store, turn-run, upstream-doors, vocabulary, workspace-access.
 - Waited on by: command-start, harness-cli, peer-calls, public-access, rpc-methods, serve-process.
-- Uses (links): vocabulary (44), devices (23), install-roots (17), store (14), chats (12), agents (9), observability (9), providers (7), running-work (4), chat-binding (3), workspace-access (3), messaging (2), turn-run (2), agent-readiness (1), agent-views (1), build-identity (1), chat-turn (1), discussions (1), launcher-supervision (1), local-llm (1), mcp (1), upstream-doors (1).
+- Uses (links): vocabulary (44), devices (23), install-roots (17), store (14), chats (12), agents (9), observability (9), providers (7), running-work (4), chat-binding (3), workspace-access (3), messaging (2), turn-run (2), agent-readiness (1), agent-views (1), build-identity (1), chat-turn (1), discussions (1), launcher-supervision (1), local-llm (1), mcp (1), reply-stream (1), upstream-doors (1).
 - Used by (links): serve-process (44), peer-calls (36), rpc-methods (32), harness-cli (30), public-access (2), command-start (1).
 
 ### Upward edges it owns
@@ -62,7 +62,7 @@ Each file's job is its line in its package's docstring (`scripts/fork_feature_jo
 | `agent_runtime/serve/lifecycle/owner_pipe.py` | on Windows, that owner's control pipe waits until somebody comes, and its stop comes as somebody too. | lifecycle | 70 | not sorted yet |  |  |  |  |
 | `agent_runtime/serve/lifecycle/owner_rest.py` | an owner that was asked to leave leaves also when its chats are never all quiet at once. | lifecycle | 128 | not sorted yet |  |  |  |  |
 | `agent_runtime/serve/lifecycle/owner_sleep.py` | that owner's listener, its housekeeping and the terminal's tidying sleep until they are told or due. | lifecycle | 147 | not sorted yet |  |  |  |  |
-| `agent_runtime/serve/lifecycle/owner_start.py` | takes out of that owner's start what it does twice or for nothing. | lifecycle | 272 | not sorted yet |  |  |  |  |
+| `agent_runtime/serve/lifecycle/owner_start.py` | takes out of that owner's start what it does twice or for nothing. | lifecycle | 274 | not sorted yet |  |  |  |  |
 | `agent_runtime/serve/lifecycle/owner_token_memo.py` | that owner remembers the count of a message's tokens by what it says, and keeps no text for it. | lifecycle | 40 | not sorted yet |  |  |  |  |
 | `agent_runtime/serve/lifecycle/owner_tool_servers.py` | has a chat owner take chats before it has reached its agents' tool servers, and end that search before it closes them. | lifecycle | 66 | not sorted yet |  |  |  |  |
 | `agent_runtime/serve/lifecycle/owner_whole.py` | puts Eternia's part on the gateway once that is whole, and has an owner without it leave. | lifecycle | 83 | not sorted yet |  |  |  |  |

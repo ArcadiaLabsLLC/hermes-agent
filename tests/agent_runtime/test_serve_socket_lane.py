@@ -59,8 +59,8 @@ from agent_runtime.serve_process import serve_loop
 WAIT = 15.0
 
 
-@pytest.fixture(autouse=True)
-def _serve_boots_never_wait_on_the_disk(monkeypatch):
+@contextmanager
+def _no_wait_on_the_disk():
     """Every serve here boots its stores from empty, and that boot fsyncs: the discussion and
     conversation stores' schema-init commits, and the runtime store's atomic JSON writes. On a box
     whose disk other work is flushing, those fsyncs queued behind it for up to the whole ``WAIT`` —
@@ -70,7 +70,8 @@ def _serve_boots_never_wait_on_the_disk(monkeypatch):
     rest sat in ``utils._atomic_write``'s ``os.fsync``). This file pins the socket lane, not a
     store's durability (the stores' own tests pin that), so here the stores commit at
     ``synchronous=OFF`` and an fsync returns at once: the same SQL, the same WAL, the same temp +
-    replace, no wait on someone else's flush. The 'ready' wait stays ``WAIT``
+    replace, no wait on someone else's flush. The 'ready' wait stays ``WAIT``. ``running_serve``
+    does it itself, for the files that borrow it
     (FH-SOCKET-DRAIN-CLAMP-TEST-MISSED-ITS-READY-FRAME-ONCE-IN-A-BUNDLE)."""
 
     import sqlite_support
@@ -87,10 +88,18 @@ def _serve_boots_never_wait_on_the_disk(monkeypatch):
     # ``agent_runtime.discussions.run_schema.connect`` (the run, definition and attempt stores)
     # imports ``open_db`` at call time and sets its level through ``sqlite_support._apply_synchronous_pragma``
     # (read at call time by the ``hosted_room_synchronous`` door).
-    monkeypatch.setattr(sqlite_util, "open_db", _open_db)
-    monkeypatch.setattr(sqlite_support, "_apply_synchronous_pragma",
-                        lambda conn, _level, *, db_label: conn.execute("PRAGMA synchronous=OFF"))
-    monkeypatch.setattr(os, "fsync", lambda fd: None)
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(sqlite_util, "open_db", _open_db)
+        patch.setattr(sqlite_support, "_apply_synchronous_pragma",
+                      lambda conn, _level, *, db_label: conn.execute("PRAGMA synchronous=OFF"))
+        patch.setattr(os, "fsync", lambda fd: None)
+        yield
+
+
+@pytest.fixture(autouse=True)
+def _serve_boots_never_wait_on_the_disk():
+    with _no_wait_on_the_disk():
+        yield
 
 
 class _Clock:
@@ -316,13 +325,14 @@ def running_serve(**kwargs):
 
     thread = threading.Thread(target=_run, name="serve-under-test", daemon=True)
     handle.thread = thread
-    thread.start()
-    try:
-        handle.ready = sink.wait_for("ready")
-        yield handle
-    finally:
-        pipe.close()
-        thread.join(WAIT)
+    with _no_wait_on_the_disk():
+        thread.start()
+        try:
+            handle.ready = sink.wait_for("ready")
+            yield handle
+        finally:
+            pipe.close()
+            thread.join(WAIT)
 
 
 @contextmanager

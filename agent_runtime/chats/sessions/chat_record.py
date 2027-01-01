@@ -18,7 +18,8 @@ from typing import Any
 from agent_runtime.chats.sessions import chat_session_db
 from agent_runtime.chats.sessions.chat_scope_model import ChatHeadSource, ChatSessionScope, same_path, without_path
 from agent_runtime.chats.sessions.continuation_owner import TERMINAL_SOURCES
-from agent_runtime.chats.sessions.conversation_owner import UNSTAMPED, recorded_client_scope, require_session_owner
+from agent_runtime.chats.sessions.conversation_owner import (
+    UNSTAMPED, ConversationOwnerError, current_chat_principal, recorded_client_scope, require_session_owner)
 from agent_runtime.chats.sessions.episode_marks import owner_row
 from agent_runtime.chats.sessions.persona_chat_identity import PERSONA_CHAT_SESSION_SOURCE
 from agent_runtime.vocabulary import (
@@ -92,11 +93,25 @@ class ChatRecord:
         """Whether the chat records no agent and no account though it was made on the session owner."""
         return self.row.get(UNSTAMPED) is True
 
-    def require_owner(self, client_scope: str | None) -> str | None:
-        """The account that owns the chat, or the one owner rule's ``ConversationOwnerError``."""
+    def require_owner(self, client_scope: str | None, *, change: bool = False) -> str | None:
+        """The account that owns the chat, or the one owner rule's ``ConversationOwnerError``. A chat that records none
+        follows its agent for a paired caller (``ChatPrincipal.agent_refusal``); ``change``: the call changes what the
+        agent may do in it."""
         for row in (self.root, self.row):
             require_session_owner(row, client_scope)
-        return recorded_client_scope(self.root)
+        owner = recorded_client_scope(self.root)
+        if client_scope is not None and (reason := refused_for_its_agent(owner, self.instance_id, change=change)):
+            raise ConversationOwnerError(reason)
+        return owner
+
+
+def refused_for_its_agent(owner: str | None, instance_id: str | None, *, change: bool = False) -> str | None:
+    """Why this request's paired account does not reach a chat that records no account, by its agent; ``None`` where it
+    does, where the chat records one and where the request is no paired account's."""
+    asker = current_chat_principal()
+    if owner is not None or not instance_id or asker is None or asker.agent_refusal is None:
+        return None
+    return asker.agent_refusal(instance_id, change=change)
 
 
 def row_metadata(row: Mapping[str, Any]) -> dict[str, Any]:

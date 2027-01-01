@@ -308,6 +308,9 @@ def _missing_dependency(missing: dict[str, str]) -> str:
 
 
 def test_declared_layers_are_bound_at_runtime_and_point_down():
+    """Waits for nothing but the processor: it loads every fork module once (4 s alone), and a red at the time limit says
+    that the computer was full, not that an import points up."""
+
     root = probe.ROOT
     declared = probe.declared_modules(root)
     layers, missing = {}, {}

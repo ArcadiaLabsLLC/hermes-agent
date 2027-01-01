@@ -15,7 +15,7 @@ from contextvars import ContextVar
 from typing import Any, TypeVar
 
 __layer__ = "models"
-__all__ = ["in_one_reading", "one_reading", "read_once", "real_path"]
+__all__ = ["in_one_reading", "one_reading", "read_once", "reading_of_its_own", "real_path"]
 
 _T = TypeVar("_T")
 _READ: ContextVar[dict[Hashable, Any] | None] = ContextVar("hermes_one_reading", default=None)
@@ -28,6 +28,17 @@ def one_reading() -> Iterator[None]:
     if _READ.get() is not None:
         yield
         return
+    token = _READ.set({})
+    try:
+        yield
+    finally:
+        _READ.reset(token)
+
+
+@contextmanager
+def reading_of_its_own() -> Iterator[None]:
+    """:func:`one_reading` for a guard: what an enclosing block has read is not taken for how things are now."""
+
     token = _READ.set({})
     try:
         yield

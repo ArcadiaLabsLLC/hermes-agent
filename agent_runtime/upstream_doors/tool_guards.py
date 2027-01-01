@@ -7,9 +7,12 @@ Hook-PR rows (each door goes when upstream publishes its name):
 
 from __future__ import annotations
 
+from pathlib import Path
 
 __layer__ = "models"
 __all__ = [
+    "key_folders",
+    "key_names",
     "address_is_private",
     "approval_verdict_reasoning",
     "effective_approval_mode",
@@ -162,3 +165,17 @@ def wrap_approval_answers(when_loaded, **wraps) -> None:
     # The wait first: the gate takes its name as it loads, and one wrapped already is left as it is.
     when_loaded("approval.gateway_wait", "wrap_approval_answers", partial(hang, ["_await_gateway_decision"]))
     when_loaded("approval.gate", "wrap_approval_answers", partial(hang, list(wraps)))
+
+
+def key_folders() -> tuple[Path, Path, set[str]]:
+    """Where keys may lie: the bound home, the root its profiles are in, and the user's own home folders, resolved."""
+    from agent.file_safety import _guard_homes, _hermes_home_path, _hermes_root_path
+
+    return _hermes_home_path(), _hermes_root_path(), _guard_homes()
+
+
+def key_names() -> tuple[tuple[str, ...], tuple[str, ...]]:
+    """The files and the folders with keys or sign-ins in each of Hermes' homes."""
+    from agent.file_safety import _CREDENTIAL_FILE_NAMES, _READ_DENIED_DIRS
+
+    return tuple(_CREDENTIAL_FILE_NAMES), tuple(entry[0] for entry in _READ_DENIED_DIRS)
