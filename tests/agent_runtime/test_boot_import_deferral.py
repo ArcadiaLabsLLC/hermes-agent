@@ -92,7 +92,9 @@ def test_a_serve_that_listed_and_described_an_agent_holds_no_tool_engine(tmp_pat
     ``resolve_tool_visibility`` and this names its file. About 4 s: a fresh process's imports are what it checks."""
     said = _fresh("""
 import threading
+from agent_runtime.chat_tools import enable_selective_load
 from agent_runtime.serve_process import serve_loop
+enable_selective_load()
 described = threading.Event()
 class Out(io.StringIO):
     def write(self, text):
@@ -108,7 +110,8 @@ out = Out()
 serve_loop(asked(), out)
 answers = {f["id"]: f for f in map(json.loads, out.getvalue().splitlines()) if "result" in f}
 print(json.dumps({"tools": answers["runtime.persona.get"]["result"]["persona"]["tool_count"], "held": held(*WATCHED)}))
-""", ("tools.schemas", "run_agent", "mcp", "fastapi", "openai", "anthropic"), tmp_path)
+""", ("tools.schemas", "run_agent", "mcp", "fastapi", "openai", "anthropic", "httpx", "snowballstemmer",
+      "gateway.platforms._shared", "terminal_backends.process_registry", "approval.gate", "hermes_plugins.web__exa"), tmp_path)
     assert said["tools"] > 0 and said["held"] == {}
 
 
