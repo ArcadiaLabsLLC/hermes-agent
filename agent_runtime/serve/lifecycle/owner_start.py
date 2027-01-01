@@ -19,6 +19,7 @@ from agent_runtime.providers import ask_vertex_only_where_it_is_named
 from agent_runtime.serve.lifecycle.owner_loops import hold_what_eternia_has_not
 from agent_runtime.serve.lifecycle.owner_pipe import wait_at_the_pipe_until_somebody_comes
 from agent_runtime.serve.lifecycle.owner_rest import let_the_owner_rest
+from agent_runtime.serve.lifecycle.owner_sleep import sleep_until_told
 from agent_runtime.serve.lifecycle.owner_tool_servers import take_chats_before_tool_servers
 from agent_runtime.vocabulary import one_reading, read_once, when_whole
 from hermes_constants import hermes_home_key
@@ -73,6 +74,7 @@ def shorten_the_gateways_start() -> None:
 
     _leave_messaging_platforms_unread(run_platform_reconcile.GatewayPlatformReconcileMixin)
     hold_what_eternia_has_not(run)
+    sleep_until_told()
     take_chats_before_tool_servers(run)
     _take_chats_before_the_engine_is_warm(run_startup.GatewayStartupMixin)
     let_the_owner_rest()
