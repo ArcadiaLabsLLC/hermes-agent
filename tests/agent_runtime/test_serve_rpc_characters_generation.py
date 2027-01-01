@@ -24,7 +24,7 @@ from agent_runtime.characters import FakeDraftsman, square_image
 from agent_runtime.vocabulary import STDIO_OWNER
 from agent_runtime.serve_methods import handle_request
 from agent_runtime.serve_methods import DEFERRED, ERR_CONFLICT, ERR_INVALID_PARAMS, RpcContext
-from tests.charsheet_stages import cheap_files  # noqa: F401  (autouse)
+from tests.charsheet_stages import cheap_files
 
 REAL_GENERATE = pipeline.provider._generate_image
 LONG = ("turnaround", "reroll_direction", "rows", "reroll_row", "compose", "auto")
@@ -99,9 +99,7 @@ def register(ctx):
 
 
 def test_a_drawing_loads_the_picture_providers_the_serve_held_back(draft, tmp_path, monkeypatch):
-    """The first thing asked of a serve in which no agent with picture tools was loaded. Mutation: drop
-    ``admit_for_toolsets`` in ``_generation`` -> the row is refused, no provider is there."""
-    from agent.image_gen_registry import get_provider
+    """The first thing asked of a serve in which nobody asked for a picture service yet."""
     from agent_runtime.characters.charsheet.pipeline import geometry
     from agent_runtime.chat_tools import enable_selective_load, plugin_uses
     from hermes_cli import plugins as plugin_mod
@@ -132,7 +130,7 @@ def test_a_drawing_loads_the_picture_providers_the_serve_held_back(draft, tmp_pa
             plugin_uses._reset()
             enable_selective_load()
             plugin_mod.discover_plugins()
-        assert get_provider("openai") is None, "held back at the start"
+        assert "image_gen/openai" not in plugin_mod.get_plugin_manager()._plugins, "held back at the start"
         result = rpc("rows", draft=draft, only=["idle-s"])
         assert result.get("result", {}).get("ok") is True, result
         assert drawn and all(drawn), "the provider drew, from the references it was given"

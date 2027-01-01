@@ -28,7 +28,7 @@ Which tools ride a turn
   committed manifest without importing tool code; ``toolset_manifest.json`` is that generated manifest
   (``scripts/dump_toolset_manifest.py``).
 - ``toolset_census``: toolsets a loaded plugin registered that no persona's declaration names.
-- ``plugin_uses``: which plugins a readied agent uses, so a process loads only those, each once; what each registers
+- ``plugin_uses``: each plugin once for each agent, a provider's when somebody asks for one; what each registers
   is written down by the process that first loads it.
 - ``loop_tool_lifecycles``: stand-ins for the loop's desktop tool lifecycles an install does not ship.
 - ``generated_tree_teach``: a generated-document path handed to a host file tool is taught, never routed.
@@ -92,9 +92,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "TOOLSET_SOURCE_PROFILE_UNRESOLVED": "agent_runtime.chat_tools.personas",
     "ToolsetDeclaration": "agent_runtime.chat_tools.personas",
     "validate_toolsets": "agent_runtime.chat_tools.personas",
-    "admit_for_toolsets": "agent_runtime.chat_tools.plugin_uses",
     "enable_selective_load": "agent_runtime.chat_tools.plugin_uses",
-    "select_in_the_chats_program": "agent_runtime.chat_tools.plugin_uses",
     "plugin_uses": "agent_runtime.chat_tools.plugin_uses",
     "registered_tool_tokens": "agent_runtime.chat_tools.tool_names",
     "_augment_chat_capabilities": "agent_runtime.chat_tools.chat_lane_scope",

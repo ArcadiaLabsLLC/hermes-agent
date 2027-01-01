@@ -66,19 +66,17 @@ def ensure_tool_registry_populated():
 
 
 def plugin_tools() -> dict[str, str]:
-    """``{tool: its toolset}`` of everything registered here and of the plugins this process held back: the half of a
-    NAME question the builtin manifest does not answer.
+    """``{tool: its toolset}`` of everything registered here: the half of a NAME question the builtin manifest does not
+    answer. A plugin that has a tool is never held back (``plugin_uses``).
 
     Plugin discovery runs EXPLICITLY (ruled 2026-09-04, R135.4): a reader that skipped it would silently drop every
     plugin tool. Idempotent, and it imports no registrar module under ``tools/``.
     """
 
-    from agent_runtime.chat_tools.plugin_uses import held_tools, record_unloaded_platforms
     from hermes_cli.plugins import discover_plugins
 
     discover_plugins()
-    record_unloaded_platforms()
-    return {**held_tools(), **{entry.name: entry.toolset for entry in registry.get_all_entries()}}
+    return {entry.name: entry.toolset for entry in registry.get_all_entries()}
 
 
 def get_toolset_for_tool(name: str) -> str | None:
