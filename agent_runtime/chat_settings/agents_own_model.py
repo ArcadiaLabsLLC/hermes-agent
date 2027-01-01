@@ -10,25 +10,51 @@ the ONE place a copy's own choice comes in: :func:`chat_profile_config` for a ch
 from __future__ import annotations
 
 import logging
+from contextvars import ContextVar
 from typing import Any
+
+from agent_runtime.vocabulary import one_reading
 
 __layer__ = "lanes"
 __all__ = ["chat_profile_config", "unstored_chat_config"]
 
 logger = logging.getLogger(__name__)
+#: The turn's own read of its profile, and by who asked what came of it.
+_THE_TURNS: ContextVar[tuple | None] = ContextVar("the_turns_config", default=None)
 
 
 def chat_profile_config(authority: Any, policy: Any, live: dict) -> dict:
-    """``live``, the profile's current config, as the chat ``policy`` belongs to resolves from it."""
+    """``live``, the profile's current config, as the chat ``policy`` belongs to resolves from it. A turn reads its profile
+    once and asks for each setting on its own, a dozen times as it begins: they share one answer, as they share the read."""
 
+    from agent_runtime.chat_settings.persona_chat_session import chat_being_read
+    from agent_runtime.upstream_doors import the_turns_profile_read
+
+    turn = the_turns_profile_read()
+    if turn is None or turn[1] is not live:
+        return _resolved(authority, policy, live)
+    of_turn, answers = _THE_TURNS.get() or (None, {})
+    if of_turn is not turn:
+        answers = {}
+        _THE_TURNS.set((turn, answers))
+    # The policy itself, not its value: two chats may hold equal ones, and belong to agents with models of their own.
+    # MUTATION: leave the chat and the policy out and test_a_turn_resolves_its_config_once gives one chat's model to another.
+    asked = id(authority), id(policy), chat_being_read()
+    if asked not in answers:
+        answers[asked] = policy, _resolved(authority, policy, live)  # with the policy, so that its id stays its own
+    return answers[asked][1]
+
+
+def _resolved(authority: Any, policy: Any, live: dict) -> dict:
     from agent_runtime.agents import agent_profile_config
     from agent_runtime.chat_settings.persona_chat_session import chat_being_read
     from gateway.session_persistence import authority_persistence
 
     store = authority_persistence(authority)
-    config = agent_profile_config(store.scope.profile_dir, live)
-    chat = _chat_of(authority, policy) or chat_being_read()
-    return _with_the_agents_own(config, _copy_of(store, chat)) if chat else config
+    with one_reading():
+        config = agent_profile_config(store.scope.profile_dir, live)
+        chat = _chat_of(authority, policy) or chat_being_read()
+        return _with_the_agents_own(config, _copy_of(store, chat)) if chat else config
 
 
 def unstored_chat_config(config: dict, store: Any, session_id: str) -> tuple[dict, dict | None]:

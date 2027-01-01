@@ -226,6 +226,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "HEX_DIGITS": "agent_runtime.vocabulary.serde",
     "in_one_reading": "agent_runtime.vocabulary.question_scope",
     "one_reading": "agent_runtime.vocabulary.question_scope",
+    "reading_of_its_own": "agent_runtime.vocabulary.question_scope",
     "read_once": "agent_runtime.vocabulary.question_scope",
     "real_path": "agent_runtime.vocabulary.question_scope",
     "hold_file_lock": "agent_runtime.vocabulary.file_locks",

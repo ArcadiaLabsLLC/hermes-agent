@@ -20,6 +20,7 @@ from typing import Any
 
 __layer__ = "models"
 __all__ = [
+    "the_turns_profile_read",
     "ask_which_tools_answer",
     "chat_env_names",
     "fallback_baseline_model",
@@ -211,3 +212,10 @@ async def turn_before_its_message(authority: Any, session_id: str) -> Any:
             yield turn_runner
         finally:
             runner._clear_session_env(names)
+
+
+def the_turns_profile_read() -> tuple[Any, dict | None] | None:
+    """The turn on hand as ``(its policy, its one read of its profile)``; None outside a turn."""
+    from gateway.session_policy import _TURN_PROFILE
+
+    return _TURN_PROFILE.get()

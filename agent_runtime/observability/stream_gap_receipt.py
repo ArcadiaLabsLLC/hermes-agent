@@ -53,6 +53,7 @@ from dataclasses import dataclass, field
 from typing import Any, Callable, Iterator, NamedTuple
 
 from agent_runtime.observability.send_window_receipt import SendWindow, receipt_value
+from agent_runtime.observability.work_record import somebody_records
 
 __layer__ = "policy"
 
@@ -405,7 +406,9 @@ def begin_stream_gap_receipt(agent: Any, client: Any) -> None:
 
     try:
         _finish_agent_receipt(agent, "abandoned")
-        receipt = StreamGapReceipt()
+        # A thread that wakes a hundred times a second, for each answer under way: only while somebody records.
+        # MUTATION: always start one and test_no_answer_is_sampled_while_nobody_records finds it.
+        receipt = StreamGapReceipt(probe_factory=_StallProbe if somebody_records() else None)
         setattr(agent, _AGENT_ATTR, receipt)
         http_client = getattr(client, "_client", None)
         hooks = getattr(http_client, "event_hooks", None)

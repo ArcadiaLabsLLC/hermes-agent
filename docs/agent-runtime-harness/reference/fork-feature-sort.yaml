@@ -1308,6 +1308,13 @@ sorts:
     kind: good
     why: "Used, no copy, no design fault found: policy tables, the terminal envelope package and the fork seams each do one job (the dead check found agent_runtime/chat_tools/toolset_scan.py and toolset_manifest.json reached by scripts/dump_toolset_manifest.py and agent_runtime/chat_tools/toolset_manifest.py, so they stay)."
     by: sort sweep (w1127m-hmsort1)
+  # reply-stream
+  - paths:
+      - agent_runtime/reply_stream/__init__.py
+      - agent_runtime/reply_stream/one_writer.py
+    kind: good
+    why: "One job: every chat's events reach their readers by one writer on the sockets' loop, in place of a thread a word. Upstream's queues, order and limits stay."
+    by: lane w0101-less-per-word
   # long-tool-calls
   - paths:
       - agent_runtime/long_tool_calls/__init__.py

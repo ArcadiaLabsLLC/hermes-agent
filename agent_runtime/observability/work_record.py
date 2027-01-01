@@ -26,7 +26,7 @@ from agent_runtime.vocabulary import when_whole
 
 __layer__ = "models"
 __all__ = ["A_CHATS", "BEHIND", "CANCELLED", "FAILED", "FEATURE", "FINISHED", "PERSON_WAITS", "REQUEST", "TURN",
-           "call_ended", "helpers_turns_are_steps", "record_work", "work_inside", "work_opened",
+           "call_ended", "helpers_turns_are_steps", "record_work", "somebody_records", "work_inside", "work_opened",
            "work_passed", "work_step"]
 
 #: Who waits for it, and what it is.
@@ -136,6 +136,10 @@ def _kept_for() -> _Recording | None:
     if recording is not None and time.monotonic() - recording.heard > SILENT_S:
         _recording = recording = None
     return recording
+
+
+def somebody_records() -> bool:
+    return _kept_for() is not None
 
 
 def work_opened(name: str, rank: int, kind: int) -> Work | None:
