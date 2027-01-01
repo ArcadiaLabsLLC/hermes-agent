@@ -41,6 +41,8 @@ def quicken_owner_start() -> None:
 def _look_once_for_one_list_of_tools(schemas) -> None:
     """One list of an agent's tools is one question (``question_scope``): its checks share what they read."""
     compute = schemas._compute_tool_definitions
+    if hasattr(compute, "__wrapped__"):  # each profile's registration calls this
+        return
 
     @functools.wraps(compute)
     def in_one_reading(*args, **kwargs):
@@ -54,6 +56,8 @@ def _ask_for_the_account_once(nous_account) -> None:
     """Whether web search may run is asked per way to search, each of which reads the whole store of sign-ins for the
     same account: fourteen times for one list of tools, a second of computing while a person waits for a chat."""
     ask = nous_account.get_nous_portal_account_info
+    if hasattr(ask, "__wrapped__"):
+        return
 
     @functools.wraps(ask)
     def once(**how):
