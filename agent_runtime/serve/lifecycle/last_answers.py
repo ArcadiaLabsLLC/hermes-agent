@@ -47,12 +47,25 @@ async def end_the_last_answers(runner: Any, closed: Callable[[], bool]) -> bool:
             _ask_the_person_later(runner)
             over = not any(unit.get("kind") in _ANSWERS for unit in runner._describe_active_work())
             if over:
+                _start_none_any_more(runner)
                 break
             await asyncio.sleep(_LOOKS_EVERY_S)
         return over
     finally:
-        if not over:
-            gates.open()
+        # MUTATION: keep them closed at the end and this Hermes is ended by force, and writes no word of why.
+        gates.open()
+
+
+def _start_none_any_more(runner: Any) -> None:
+    """Upstream's own fence of a gateway that ends; its chats that wait at their gate let go of their messages, which stay
+    queued."""
+    from gateway.session_authorities import all_authorities
+
+    runner._draining = True
+    for authority in all_authorities(runner):
+        for live in authority.sessions.values():
+            if live.task is not None and not live.task.done():
+                live.task.cancel()
 
 
 def _ask_the_person_later(runner: Any) -> None:

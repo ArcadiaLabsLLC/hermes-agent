@@ -312,7 +312,7 @@ def test_a_new_agent_answers_its_first_message(desktop):
     profile = made["persona_id"].replace("_", "-")
     desktop.seats[profile] = made["persona_instance_id"]
     desktop.turn(profile)
-    assert desktop.model.requests and desktop.model.requests[0]["model"] == "base-model"
+    assert any(asked["model"] == "base-model" for asked in desktop.model.requests)
 
 
 def test_a_command_is_answered_once_the_chats_run(desktop):

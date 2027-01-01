@@ -88,7 +88,7 @@ class LauncherSupervision:
         elif self.parent_pid is None:
             self._arm_launcher_supervision()
 
-    def _answers_end_first(self) -> bool:
+    def _answers_end_first(self, reason: str = EndReason.LAUNCHER_QUIT) -> bool:
         """Whether Eternia is closed and agents still answer: this runtime then ends when they have, by itself
         (``serve.lifecycle.last_answers``), and not at all when Eternia is opened again before."""
 
@@ -117,9 +117,10 @@ class LauncherSupervision:
                 logger.warning("the last answers could not be waited for", exc_info=True)
             self._answers_end = False
             if over:
-                self._on_parent_gone(EndReason.LAUNCHER_QUIT)
+                self._on_parent_gone(reason)
             elif self.end_reason is not None:
-                # MUTATION: keep the word and an Eternia that crashes after it came back is not started again.
+                # An Eternia that crashes after it came back is started again only then.
+                # MUTATION: keep the word and test_eternia_closes_while_agents_answer reads ``launcher_quit``.
                 self.end_reason.forget()
 
         start_serve_thread(wait, name="harness-serve-last-answers")
@@ -137,7 +138,7 @@ class LauncherSupervision:
                 if self.hard_exit is not None:
                     self.hard_exit(DRAIN_TIMEOUT_EXIT_CODE)
                 return False
-        if self._answers_end_first():
+        if self._answers_end_first(reason):
             return True
         self._note_end(reason)
         gone = {"event": str(reason), "pid": os.getpid(), "boot_id": self.boot_id,

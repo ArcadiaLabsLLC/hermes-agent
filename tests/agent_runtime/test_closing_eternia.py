@@ -90,7 +90,8 @@ def test_eternia_closes_while_agents_answer():
         desktop.send("base", chat, "kiwi-later", until=("queued",))
         wait_until(lambda: len(desktop.ask("runtime.gateway.attach")) and desktop.model.requests and len(
             [1 for text in ("kiwi-two", "kiwi-ask", "kiwi-delete") if asked_for(text)]) == 3, timeout=20, what="three answers that run")
-        quits(owners[1])
+        owners[1].kill()  # gone without a word, as from the task list
+        owners[1].wait(10)
         desktop.process.stdin.close()
         # MUTATION: let the two wait for the person and the last answer ends with Hermes still there.
         wait_until(lambda: any("closed Eternia" in told for told in last_words("kiwi-ask"))
@@ -98,6 +99,9 @@ def test_eternia_closes_while_agents_answer():
         assert desktop.process.poll() is None
         last.set()
         assert desktop.process.wait(40) == 0, desktop.log.read_text(encoding="utf-8")[-3000:]
+        ended = [json.loads(path.read_text(encoding="utf-8")) for path in desktop.root.rglob("*.ended.json")]
+        # Not ``launcher_quit``, as the first one did before it came back.
+        assert [each["reason"] for each in ended] == ["parent_exited"], list(desktop.root.rglob("serve_instances/*"))
         assert not asked_for("kiwi-later") and gone.is_dir()
 
         facts = [json.loads(path.read_text(encoding="utf-8").splitlines()[-1])

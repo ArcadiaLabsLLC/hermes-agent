@@ -376,6 +376,6 @@ class LauncherWatchdog:
             if decision.note_end is not None:
                 self._effects.note_end(decision.note_end)
             if decision.drain is not None:
-                # MUTATION: stop all the same and the next Eternia that joins such a runtime is not watched.
+                # MUTATION: stop all the same and in test_eternia_closes_while_agents_answer nobody watches the second Eternia.
                 if not self._effects.drain(decision.drain, beat.pid if beat else None):
                     self.stop()
