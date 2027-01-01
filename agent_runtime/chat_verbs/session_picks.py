@@ -93,6 +93,7 @@ def _resolving(resolve):
         from hermes_cli.model_switch import ModelSwitchResult
         from hermes_cli.providers import determine_api_mode
         from persistence.core.errors import AuthorityRefusal
+        from utils import base_url_host_matches
 
         provider, model = _named(kwargs.get("explicit_provider")), kwargs["raw_input"].strip()
         # MUTATION: drop this and test_a_saved_local_model_can_be_picked is refused, its server up or down.
@@ -107,7 +108,10 @@ def _resolving(resolve):
                                      api_mode=own.get("api_mode") or determine_api_mode("custom", url, model))
         try:
             picked = resolve(**kwargs)
-            refused, unsigned = None, not picked.api_key and _never_signed_in(picked.target_provider, model)
+            # Of all providers only OpenRouter's route comes without a key instead of a refusal, when nothing is saved.
+            # MUTATION: ask of no route and test_the_agents_own_endpoint_can_be_picked's OpenRouter is picked.
+            refused, unsigned = None, not picked.api_key and base_url_host_matches(
+                picked.base_url or "", "openrouter.ai") and _never_signed_in(picked.target_provider, model)
         except AuthorityRefusal as refusal:
             refused = refusal
             unsigned = refusal.reason == "model_resolution_failed" and _never_signed_in(provider, model)
