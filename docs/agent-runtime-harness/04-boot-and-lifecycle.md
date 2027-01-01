@@ -301,7 +301,11 @@ that agent's: upstream then refuses them to every other agent's turn (`embedded_
 
 **When another owner runs the root** (a terminal's, or an older Eternia's), it is asked to leave. While it works, or when
 a person or a service started it, it keeps the chats and the attach is refused in words, as while an update holds the
-install (`gateway_attach.py::make_room_for_the_owner`).
+install (`gateway_attach.py::make_room_for_the_owner`). One that is only starting, or has left and not ended yet, is waited
+for up to 15 s (`embedded_authority.TRY_AGAIN_AFTER`).
+
+**What upstream changes in the whole program** holds for the serve too. Its `tui_gateway.server` makes stdout the stderr
+as it is imported; the serve keeps its own, or no command would be answered (`frames.py::_KeepsTheServesOutput`).
 
 **How it starts quickly.** It takes chats first and looks for its agents' tool servers (MCP) beside that, three profiles
 at a time, the agent that gets a message first (`owner_tool_servers.py`, `agent_runtime/mcp/admission/start_search.py`).

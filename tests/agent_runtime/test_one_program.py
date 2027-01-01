@@ -58,7 +58,9 @@ class _Desktop:
             (home / "config.yaml").write_text(json.dumps({
                 "_config_version": 999, "model": {"default": f"{name}-model", "provider": "custom:planted", "context_length": 128000},
                 "providers": {"planted": {"api": self.model.base_url, "key_env": "PLANTED_KEY"}},
-                "approvals": {"mode": "off"}, "mcp_servers": {}}), encoding="utf-8")
+                "approvals": {"mode": "off"}, "mcp_servers": {},
+                # Upstream's gateway copies this one into its surroundings as it loads.
+                "auxiliary": {"vision": {"api_key": key}}}), encoding="utf-8")
             (home / ".env").write_text(f"PLANTED_KEY={key}\n{name.upper()}_ONLY_TOKEN={key}\n", encoding="utf-8")
         self.frames, self.log = [], box / "serve.err"
         self.process = subprocess.Popen(
