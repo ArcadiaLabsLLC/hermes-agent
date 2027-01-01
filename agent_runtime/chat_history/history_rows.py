@@ -6,11 +6,13 @@ Separate because it is the package's one SessionDB reader for session rows
 
 from __future__ import annotations
 
-from agent_runtime.upstream_doors import session_record_row
-
 import json
 import logging
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
 from typing import Any
+
+from agent_runtime.upstream_doors import session_record_row, session_store
 
 from agent_runtime.vocabulary import iso_timestamp
 from agent_runtime.agents import persona_instance_display_name
@@ -19,7 +21,6 @@ from agent_runtime.vocabulary import positive_int
 from agent_runtime.chats import recorded_client_scope
 from agent_runtime.chat_history.thread_reader import last_line
 from agent_runtime.chat_history.text import _safe_display_text
-from agent_runtime.chat_settings import CHAT_MODEL_OVERRIDE_CONFIG_KEY
 from agent_runtime.chat_history.read_words import (
     CHAT_REDACTION_UNKNOWN,
     canonical_chat_persona_id,
@@ -28,9 +29,14 @@ from agent_runtime.chat_history.read_words import (
 __layer__ = "stores"
 logger = logging.getLogger(__name__)
 __all__ = [
+    "ChatFacts",
+    "chat_facts",
     "chat_history_row",
+    "session_usage",
     "_model_config",
 ]
+
+_USAGE = ("input_tokens", "output_tokens", "total_tokens", "cache_read_tokens", "cache_write_tokens")
 
 
 def chat_history_row(
@@ -41,26 +47,17 @@ def chat_history_row(
     session_id: str,
     session_db: Any | None = None,
     last_words: bool = True,
+    facts: Mapping[str, ChatFacts] | None = None,
 ) -> dict[str, Any]:
-    """One chat's row: title, recency, counts, state, model, usage and the last words said in it. The chat itself is
-    read when it is opened, never for its row. ``last_words=False`` leaves them out."""
+    """One chat's row: title, recency, counts, state and the last words said in it. The chat itself is
+    read when it is opened, never for its row. ``last_words=False`` leaves them out. ``facts``: :func:`chat_facts` of a
+    list's chats, when the caller asked for them together."""
 
     persona_id = canonical_chat_persona_id(persona_id) or "unknown"
-    try:
-        from agent_runtime.chats import native_lineage_summary
-
-        lineage = native_lineage_summary(session_db, session_id)
-    except Exception:
-        lineage = {"active_session_id": session_id, "continuation_depth": 0}
-    said, said_status, stopped = _words_shown_last(
-        session_db, session_id, lineage["active_session_id"]) if last_words else ("", "safe", False)
+    fact = (chat_facts(session_db, [session_id]) if facts is None else facts).get(session_id) or ChatFacts(session_id)
+    said, said_status, stopped = _words_shown_last(session_db, session_id, fact) if last_words else ("", "safe", False)
     preview, preview_status = _safe_display_text(said, fallback="No messages yet.", limit=180)
-    lineage_aggregate = chat_lineage_aggregate(
-        session_db,
-        root_session_id=session_id,
-        active_session_id=lineage["active_session_id"],
-    )
-    stored_title = lineage_aggregate.get("title") or raw.get("title")
+    stored_title = fact.title or raw.get("title")
     raw_title = safe_assignment_text(stored_title, limit=120)
     title_fallback = "Untitled persona chat" if raw_title else f"{persona_id.replace('_', ' ').strip().title()} chat"
     title, title_status = _safe_display_text(stored_title, fallback=title_fallback, limit=120)
@@ -68,7 +65,6 @@ def chat_history_row(
     # A chat that was not read is not certified safe.
     redaction_status = next((word for word in ("would_redact", "redacted", CHAT_REDACTION_UNKNOWN)
                              if word in marks.values()), "safe")
-    would_redact = {label: status for label, status in marks.items() if status == "would_redact"}
     return {
         "session_id": session_id,
         **({"client_scope": owner} if (owner := recorded_client_scope(raw)) is not None else {}),
@@ -84,158 +80,124 @@ def chat_history_row(
         "title": title,
         "last_message_preview": preview,
         # Every STORED message across the lineage once (tool steps and results too), not the rows the chat shows.
-        "message_count": lineage_aggregate.get(
-            "message_count", positive_int(raw.get("message_count"), default=0)
-        ),
-        # The messages a person or the agent wrote in it; absent when they were not counted.
-        **({"visible_message_count": count} if (count := lineage_aggregate.get("visible_message_count")) is not None
-           else {}),
+        "message_count": positive_int(raw.get("message_count"), default=0) if fact.stored is None else fact.stored,
+        # Whether a person or the agent wrote in it; absent when it was not read.
+        **({"has_messages": bool(said)} if last_words and said_status != CHAT_REDACTION_UNKNOWN else {}),
         # Its last answer was stopped, and nobody wrote after it.
         **({"last_stopped": True} if stopped else {}),
         "created_at": iso_timestamp(raw.get("started_at")),
-        "updated_at": iso_timestamp(
-            lineage_aggregate.get("last_active") or raw.get("started_at")
-        ),
+        "updated_at": iso_timestamp(fact.last_said or raw.get("started_at")),
         "state": "archived" if bool(raw.get("archived")) else "open",
         "redaction_status": redaction_status,
-        **({"would_redact": would_redact} if would_redact else {}),
-        **token_usage_fields({**raw, **lineage_aggregate}),
-        **_history_model_fields(raw, session_id),
-        "root_chat_session_id": session_id,
-        "active_session_id": lineage["active_session_id"],
+        "active_session_id": fact.tip,
         "runtime_state": "cold",  # ``summary.LiveChats.mark_running`` says ``busy``
-        "continuation_depth": lineage["continuation_depth"],
     }
 
 
-def _words_shown_last(db: Any | None, session_id: str, tip: str) -> tuple[str, str, bool]:
+def _words_shown_last(db: Any | None, session_id: str, fact: ChatFacts) -> tuple[str, str, bool]:
     """:func:`thread_reader.last_line`, or that this chat was not read: its row stays in the list and says so."""
 
     try:
         if db is None:
             raise LookupError("no chat store is open")
-        return last_line(db, session_id, tip=tip)
+        # MUTATION: ask it of an empty chat too and test_the_list_asks_each_store_once counts four reads more.
+        return last_line(db, session_id, tip=fact.tip, parts=fact.parts) if fact.holds_messages else ("", "safe", False)
     except Exception:  # health: allow BLE001 -- one chat that does not read leaves the others listed
         logger.warning("the last words of chat %s do not read", session_id, exc_info=True)
         return "This chat's messages could not be read.", CHAT_REDACTION_UNKNOWN, False
 
 
-def chat_lineage_aggregate(
-    session_db: Any | None,
-    *,
-    root_session_id: str,
-    active_session_id: str,
-) -> dict[str, Any]:
-    """Aggregate usage/activity exactly once across root→compression tip."""
+@dataclass(frozen=True)
+class ChatFacts:
+    """What a chat's own row does not say of it, over the parts its compressions rotated it into."""
 
-    if session_db is None:
+    tip: str  # the part in use
+    parts: int = 1
+    title: str | None = None  # a compression moves the title to its new part
+    stored: int | None = None  # every stored message once; None: the row's own count is right
+    last_said: float | None = None
+    holds_messages: bool = True
+
+
+def chat_facts(session_db: Any | None, session_ids: Sequence[str]) -> dict[str, ChatFacts]:
+    """:class:`ChatFacts` of the chats *session_ids* (roots) of one store, asked together: only a chat something goes on
+    from is looked at by itself. Empty when the store does not read; each chat's last words then say so."""
+
+    if session_db is None or not session_ids:
         return {}
+    try:
+        return _facts_of(session_db, session_ids)
+    except Exception:  # health: allow BLE001 -- a store that does not read leaves the others listed
+        logger.warning("the chats of a store could not be counted", exc_info=True)
+        return {}
+
+
+def _facts_of(session_db: Any, session_ids: Sequence[str]) -> dict[str, ChatFacts]:
     from agent_runtime.upstream_doors import session_db_read_all, session_last_message_sql
 
-    current = active_session_id
-    seen: set[str] = set()
-    rows: list[dict[str, Any]] = []
+    continued = {row[0] for row in session_db_read_all(
+        session_db, "SELECT DISTINCT parent_session_id FROM sessions WHERE parent_session_id IN "
+                    "(SELECT value FROM json_each(?))", [json.dumps(list(session_ids))])}
+    tips: dict[str, tuple[str, str | None]] = {}
+    parts: dict[str, list[str]] = {}
+    for root in session_ids:
+        tips[root], parts[root] = (root, None), [root]
+        if root in continued:
+            tips[root], parts[root] = _parts_of(session_db, root)
+    pairs = [[root, part] for root, held in parts.items() for part in held]
+    # When the chat was last talked in, never when it was opened or left: a list ordered by that moved every chat a
+    # person looked at. The list is paged by the same time (``instance_history._history_page``).
+    # MUTATION: answer the session's ended_at and test_leaving_a_chat_does_not_move_it_in_the_list reddens.
+    said = dict(session_db_read_all(
+        session_db, f"SELECT root, MAX({session_last_message_sql('part.id')}) FROM (SELECT json_extract(value,'$[0]') AS root, "
+                    "json_extract(value,'$[1]') AS id FROM json_each(?)) part GROUP BY root", [json.dumps(pairs)]))
+    # What a compression copied stands twice, beside a summary: each message counts once. A chat of one part is counted
+    # in its own row.
+    # MUTATION: count the chats of one part too and a list costs more the longer its chats are.
+    several = [pair for pair in pairs if len(parts[pair[0]]) > 1]
+    stored = dict(session_db_read_all(
+        session_db, "SELECT root, COUNT(DISTINCT COALESCE(message_uid,m.id)) FROM (SELECT json_extract(value,'$[0]') AS root, "
+                    "json_extract(value,'$[1]') AS id FROM json_each(?)) part CROSS JOIN messages m ON m.session_id=part.id "
+                    "WHERE (active=1 OR compacted=1) AND COALESCE(display_metadata,'') NOT LIKE '%\"model_only\"%' "
+                    "GROUP BY root", [json.dumps(several)])) if several else {}
+    return {root: ChatFacts(tips[root][0], max(1, len(parts[root])), tips[root][1],
+                            stored.get(root, 0) if len(parts[root]) > 1 else None, said.get(root),
+                            holds_messages=len(parts[root]) != 1 or said.get(root) is not None)
+            for root in session_ids}
+
+
+def _parts_of(session_db: Any, root: str) -> tuple[tuple[str, str | None], list[str]]:
+    """``((the part in use, its title), every part from it back to *root*)``; no parts for a chat whose chain does not
+    lead back, which is then counted as its own row says."""
+
+    try:
+        tip = str(session_store(session_db).lineage.resolve_resume_target(root))
+    except Exception:
+        tip = root
+    title, parts, current = None, [], tip
+    while current and current not in parts:
+        row = session_record_row(session_db, current) or {}
+        title = row.get("title") if current == tip and tip != root else title
+        parts.append(current)
+        if current == root:
+            return (tip, title), parts
+        current = safe_assignment_text(row.get("parent_session_id"), limit=240)
+    return (tip, None), []
+
+
+def session_usage(session_db: Any, *, root_session_id: str, active_session_id: str) -> dict[str, int]:
+    """The tokens a chat spent, each of its parts once; empty when they do not lead back to *root_session_id*."""
+
+    rows, current, seen = [], active_session_id, set()
     while current and current not in seen:
         seen.add(current)
-        try:
-            row = session_record_row(session_db, current)
-        except Exception:
-            return {}
-        if not isinstance(row, dict):
+        if not isinstance(row := session_record_row(session_db, current), dict):
             return {}
         rows.append(row)
         if current == root_session_id:
-            break
+            return {key: sum(positive_int(row.get(key), default=0) for row in rows) for key in _USAGE}
         current = safe_assignment_text(row.get("parent_session_id"), limit=240)
-    if not rows or current != root_session_id:
-        return {}
-    result: dict[str, Any] = {}
-    for key in (
-        "input_tokens",
-        "output_tokens",
-        "total_tokens",
-        "cache_read_tokens",
-        "cache_write_tokens",
-        "message_count",
-    ):
-        result[key] = sum(positive_int(row.get(key), default=0) for row in rows)
-    parts = json.dumps([row["id"] for row in rows])
-    # When the chat was last talked in, never when it was opened or left: a list ordered by that moved every chat a
-    # person looked at. The list is paged by the same time (``instance_history._history_page``).
-    # MUTATION: answer row["ended_at"] and test_leaving_a_chat_does_not_move_it_in_the_list reddens.
-    ((latest,),) = session_db_read_all(
-        session_db, f"SELECT MAX({session_last_message_sql('value')}) FROM json_each(?)", [parts])
-    result["last_active"] = iso_timestamp(latest)
-    # What a compression copied stands twice, beside a summary: each message counts once.
-    ((stored, written),) = session_db_read_all(
-        session_db, "SELECT COUNT(DISTINCT uid), COUNT(DISTINCT CASE WHEN written THEN uid END) FROM (SELECT "
-        "COALESCE(message_uid,id) AS uid, role IN ('user','assistant') AND COALESCE(display_kind,'')<>'hidden' AND "
-        "TRIM(COALESCE(content,''))<>'' AS written FROM messages WHERE session_id IN (SELECT value FROM json_each(?)) "
-        "AND (active=1 OR compacted=1) AND COALESCE(display_metadata,'') NOT LIKE '%\"model_only\"%')", [parts])
-    result["visible_message_count"] = written
-    if len(rows) > 1:
-        # A compression moves the title to its new part.
-        # MUTATION: skip this and test_authority_compressed_chat's list row is the old part's.
-        result["message_count"], result["title"] = stored, rows[0].get("title")
-    return result
-
-
-def _history_model_fields(raw, session_id):
-    from agent_runtime.chat_settings import effective_chat_config
-
-    config = _model_config(raw.get("model_config"))
-    effective = effective_chat_config(session_id, config)
-    if effective is not config:
-        raw = dict(raw, model_config=effective, provider=None, model=None)
-    fields = _chat_model_fields(raw)
-    return {**fields, **_cache_policy_fields(raw, fields)}
-
-
-def _cache_policy_fields(raw: dict[str, Any], model_fields=None) -> dict[str, Any]:
-    """Emit the session's prompt-cache policy so the Launcher can render an
-    honest freshness/expiry indicator (see agent_runtime.providers.cache_policy).
-
-    Provider/model are resolved the same way the token label picks its effective
-    identity: a chat-scoped model override wins over the session's own record.
-    """
-    from agent_runtime.providers import resolve_cache_policy
-
-    if model_fields is None:
-        model_fields = _chat_model_fields(raw)
-    provider = model_fields.get("effective_provider") or safe_assignment_text(
-        raw.get("provider"), limit=220
-    ) or None
-    model = model_fields.get("effective_model") or safe_assignment_text(
-        raw.get("model"), limit=220
-    ) or None
-    policy = resolve_cache_policy(
-        provider=provider,
-        model=model,
-        api_mode=safe_assignment_text(raw.get("api_mode"), limit=60) or None,
-        base_url=safe_assignment_text(raw.get("base_url"), limit=400) or None,
-    )
-    return policy.as_snapshot_fields()
-
-
-def _chat_model_fields(raw: dict[str, Any]) -> dict[str, Any]:
-    model_config = _model_config(raw.get("model_config"))
-    override = model_config.get(CHAT_MODEL_OVERRIDE_CONFIG_KEY)
-    if not isinstance(override, dict):
-        override = {}
-    provider = safe_assignment_text(override.get("provider"), limit=220) or None
-    model = safe_assignment_text(override.get("model"), limit=220) or None
-    fallback_provider = safe_assignment_text(raw.get("provider"), limit=220) or None
-    fallback_model = safe_assignment_text(raw.get("model"), limit=220) or None
-    if not (provider or model or fallback_provider or fallback_model):
-        return {}
-    return {
-        "chat_provider": provider,
-        "chat_model": model,
-        "chat_model_scope": "mission_control_chat_session" if provider or model else None,
-        "chat_model_is_default": not bool(provider or model),
-        "effective_provider": provider or fallback_provider,
-        "effective_model": model or fallback_model,
-    }
+    return {}
 
 
 def _channel_origin(raw: dict[str, Any]) -> dict[str, str]:

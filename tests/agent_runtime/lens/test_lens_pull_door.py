@@ -348,6 +348,13 @@ def test_a_command_outside_the_allow_list_never_runs_and_no_shell_reads_its_argv
     selected = _feed("command_allowlisted", {"argv": json_out, "allow": [json_out], "extract": "$.queue.depth"})
     assert read_feed_source(selected, owner=None, sealed=True).value == 12.0
 
+    monkeypatch.setenv("HERMES_SESSION_ID", "a-chats")
+    monkeypatch.setenv("OF_THE_PERSON", "stays")
+    named = [sys.executable, "-c", "import os;print(('HERMES_SESSION_ID' in os.environ)*10+('OF_THE_PERSON' in os.environ))"]
+    asks = _feed("command_allowlisted", {"argv": named, "allow": [named], "extract": "$"})
+    # MUTATION: start it with the program's whole environment and this is 11.
+    assert read_feed_source(asks, owner=None, sealed=True).value == 1.0
+
 
 def test_prometheus_through_kube_proxy_reads_the_service_proxy_on_loopback():
     import httpx

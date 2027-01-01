@@ -13,52 +13,21 @@ sees it (upstream's gateway drain reads the same set). The refusal
 names WHICH hold answered, so the launcher reads the reason and never guesses
 at idleness from a ``work`` count.
 
-A reply on the session owner runs in another process, so the owner is asked (:func:`read_owner_hold`): one that runs
-a chat, or gives no answer, holds as ``chat_turn``. A person's restart is held by a silent owner for
-:data:`SILENT_OWNER_HOLDS_S` only; then it goes through, and the drain says a reply may be cut off.
+A reply runs in this program too (:func:`chats_hold`). What another Hermes runs on this folder holds nothing: it goes on
+when this serve ends.
 """
 from __future__ import annotations
 
 import sys
-import time
 from contextlib import nullcontext
 from enum import Enum
-from typing import Any, NamedTuple
+from typing import Any
 
 from agent_runtime.discussions import DiscussionError
 
 __layer__ = "lanes"
 
-__all__ = ["IdleDrainHold", "OwnerHold", "SILENT_OWNER_HOLDS_S", "claim_idle_drain", "claim_restart_drain", "idle_hold",
-           "native_pending_count", "read_owner_hold"]
-
-SILENT_OWNER_HOLDS_S = 60.0
-
-
-class OwnerHold(NamedTuple):
-    """What the session owner said last: a chat runs there, or since when (monotonic) it gives no answer."""
-
-    replying: bool = False
-    silent_since: float | None = None
-
-    @property
-    def holds(self) -> bool:
-        return self.replying or self.silent_since is not None
-
-    @property
-    def silent_too_long(self) -> bool:
-        return self.silent_since is not None and time.monotonic() - self.silent_since >= SILENT_OWNER_HOLDS_S
-
-
-def read_owner_hold(last: OwnerHold) -> OwnerHold:
-    """Ask the owner (up to two seconds when it is silent, so never under the admission lock). """
-
-    from agent_runtime.store import owner_work
-
-    work = owner_work()
-    if work.answered:
-        return OwnerHold(replying=bool(work.chats))
-    return OwnerHold(silent_since=last.silent_since or time.monotonic())
+__all__ = ["IdleDrainHold", "chats_hold", "claim_idle_drain", "claim_restart_drain", "idle_hold", "native_pending_count"]
 
 
 class IdleDrainHold(str, Enum):
@@ -76,12 +45,25 @@ class IdleDrainHold(str, Enum):
         return "unavailable" if self is IdleDrainHold.UNREADABLE else "busy"
 
 
-def claim_restart_drain(session: Any, owner: OwnerHold = OwnerHold()) -> IdleDrainHold | None:
+def chats_hold() -> IdleDrainHold | None:
+    """Whether a chat replies in this program."""
+
+    from agent_runtime.store import owner_in_this_process, owner_work
+
+    if (here := owner_in_this_process()) is None or here.running() is None:
+        return None
+    work = owner_work()
+    if not work.answered:
+        return IdleDrainHold.UNREADABLE
+    return IdleDrainHold.CHAT_TURN if work.chats else None
+
+
+def claim_restart_drain(session: Any, chats: IdleDrainHold | None = None) -> IdleDrainHold | None:
     """A person's restart is refused by a chat turn and by a long run, never by the rest of :func:`idle_hold`:
-    begun, it would close every door until the generation ends. Called under the serve admission lock."""
-    # MUTATION: drop silent_too_long and test_a_silent_session_owner_holds_a_restart_for_a_minute_only reddens.
-    if owner.holds and not owner.silent_too_long:
-        return IdleDrainHold.CHAT_TURN
+    begun, it would close every door until the generation ends. ``chats``: :func:`chats_hold`. Called under the serve
+    admission lock."""
+    if chats is IdleDrainHold.CHAT_TURN:
+        return chats
     return IdleDrainHold.LONG_RUN if _long_run_going(session) else None
 
 
@@ -89,13 +71,13 @@ def _long_run_going(session: Any) -> bool:
     return any(getattr(item, "is_long_run", False) for item in session.inflight.values())
 
 
-def idle_hold(session: Any, owner: OwnerHold = OwnerHold()) -> IdleDrainHold | None:
+def idle_hold(session: Any, chats: IdleDrainHold | None = None) -> IdleDrainHold | None:
     """THE idle answer: what holds this serve busy, or ``None`` when it is idle. A read, called under the serve
     admission lock: the idle drain claims on it (:func:`claim_idle_drain`) and the liveness pump's ``busy``
     frame carries it as ``held_by`` (``serve_busy.busy_frame``), so the busy light goes out exactly when a
     restart ``--if-idle`` would be let through. Discussion ownership that cannot be read holds it as ``unreadable``."""
-    if owner.holds:
-        return IdleDrainHold.CHAT_TURN
+    if chats is not None:
+        return chats
     if _long_run_going(session):
         return IdleDrainHold.LONG_RUN
     held = _cron_job_hold()
@@ -112,9 +94,9 @@ def idle_hold(session: Any, owner: OwnerHold = OwnerHold()) -> IdleDrainHold | N
     return IdleDrainHold.DISCUSSION if pending else None
 
 
-def claim_idle_drain(session: Any, owner: OwnerHold = OwnerHold()) -> IdleDrainHold | None:
+def claim_idle_drain(session: Any, chats: IdleDrainHold | None = None) -> IdleDrainHold | None:
     """Called under the serve admission lock: :func:`idle_hold`, then the discussion owner fences its own."""
-    hold = idle_hold(session, owner)
+    hold = idle_hold(session, chats)
     if hold is not None:
         return hold
     try:

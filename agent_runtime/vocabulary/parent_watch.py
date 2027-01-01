@@ -16,7 +16,8 @@ says "gone"; what that MEANS — Quit, crash, closed for a game — is the
 supervision table's (``agent_runtime.launcher_supervision.policy``).
 
 Windows opens a ``SYNCHRONIZE`` handle at arm time and waits on it, so a PID
-reused after the owner died is never mistaken for the owner. POSIX polls
+reused after the owner died is never mistaken for the owner. Linux waits on the
+owner's pidfd, after one look as below. A Mac, and a Linux that refuses one, polls
 ``os.kill(pid, 0)`` (and ``os.getppid()``, which changes the moment a direct
 parent dies), and a watch armed with the pid's ``create_time`` also reads a
 live pid whose creation time differs as gone — the pid was reused.
@@ -33,8 +34,10 @@ __layer__ = "policy"
 
 __all__ = ["PARENT_POLL_SECONDS", "ParentWatch", "process_alive", "process_create_time", "start_parent_watch"]
 
-#: How often the POSIX poll looks, and how often the Windows wait re-checks ``stop``.
+#: How often a watch looks that the system does not tell.
 PARENT_POLL_SECONDS = 1.0
+#: How often the wait on a Windows handle re-checks ``stop``; the owner's end wakes it at once.
+_HANDLE_WAIT_SECONDS = 60.0
 
 _SYNCHRONIZE = 0x00100000
 _WAIT_OBJECT_0 = 0x0
@@ -115,8 +118,10 @@ class ParentWatch:
         self.create_time = create_time
         self.stop = threading.Event()
         self.fired = threading.Event()
+        self._wake_lock = threading.Lock()
         self._handle = None
         self._missing = False
+        self._wake: tuple[int, int] | None = None  # what ends a wait on a pidfd before the owner does
         if sys.platform == "win32" and pid > 0:
             import ctypes
 
@@ -135,7 +140,7 @@ class ParentWatch:
                 self.stop.wait(self.poll_seconds)
                 # Access denied is an unknown observation, not proof of exit.
                 return self._missing
-            return _wait(self._handle, int(self.poll_seconds * 1000)) == _WAIT_OBJECT_0
+            return _wait(self._handle, int(_HANDLE_WAIT_SECONDS * 1000)) == _WAIT_OBJECT_0
         # A direct parent that died may linger as a zombie ``kill(0)`` still finds; being
         # reparented away from it is the earlier, certain signal.
         return (not process_alive(self.pid) or (self._was_child and os.getppid() != self.pid)
@@ -150,11 +155,48 @@ class ParentWatch:
     def disarm(self) -> None:
         """Stop watching without firing (a re-target): ``on_gone`` is never called after this."""
         self.stop.set()
+        with self._wake_lock:
+            if self._wake is not None:
+                os.write(self._wake[1], b"x")
+
+    def _the_system_says_it_ended(self) -> bool:
+        """Linux: wait until the owner has ended (True; nobody need have collected its exit) or this watch is disarmed.
+        False at once where there is no pidfd: the poll looks then. Android ends a process that asks for one, and calls
+        itself ``android``."""
+        if sys.platform != "linux" or not hasattr(os, "pidfd_open"):
+            return False
+        import select
+
+        try:
+            owner = os.pidfd_open(self.pid)
+        except OSError:
+            return False
+        try:
+            with self._wake_lock:
+                try:
+                    self._wake = os.pipe()
+                except OSError:  # no descriptor left: the poll needs none
+                    return False
+            # The pidfd may be another program's that took the number before it was opened.
+            if self.stop.is_set() or self._gone():
+                return False
+            waits = select.poll()
+            waits.register(owner, select.POLLIN)
+            waits.register(self._wake[0], select.POLLIN)
+            # MUTATION: return here and test_the_watch_sleeps_until_its_owner_ends counts the looks.
+            return any(ready == owner for ready, _what in waits.poll())
+        finally:
+            os.close(owner)
+            with self._wake_lock:
+                wake, self._wake = self._wake, None
+            for end in wake or ():
+                os.close(end)
 
     def _run(self) -> None:
         try:
+            ended = self._the_system_says_it_ended()
             while not self.stop.is_set():
-                if self._gone():
+                if ended or self._gone():
                     if not self.stop.is_set():
                         self.fired.set()
                         self.on_gone()

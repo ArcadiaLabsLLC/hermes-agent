@@ -158,7 +158,7 @@ def test_a_planted_instruction_read_from_the_web_cannot_make_it_act(door, hooks,
     assert len(guardian.calls) == 1  # the approving guardian is never asked about the planted action
 
 
-@pytest.mark.parametrize("reader", [("mcp_github_get_issue", {"number": 7}), ("read_file", {"path": "deal.html"}),
+@pytest.mark.parametrize("reader", [("read_file", {"path": "deal.html"}),
                                     ("skill_view", {"name": "deals"})])
 def test_any_read_of_outside_text_means_no_action_alone(door, hooks, guardian, monkeypatch, reader):
     _armed(_act())
@@ -197,7 +197,7 @@ def test_an_episode_carrying_source_text_never_acts_alone(guardian):
 
 
 def test_read_only_calls_and_unarmed_turns_pass_untouched(door, hooks, guardian, monkeypatch):
-    from agent_runtime.lens.act import gate_tool_call
+    from agent_runtime.lens import gate_tool_call
 
     _armed(_act())
     seen = _calls(door, hooks, monkeypatch, ("read_file", {"path": "x"}, "ok"), ("lens_read", {"monitor": "s"}, "ok"))

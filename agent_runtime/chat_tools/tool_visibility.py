@@ -13,16 +13,15 @@ from agent_runtime.mcp import LANE_MISSION_CHAT
 from agent_runtime.mcp import current_entry_point_lane, mcp_lane_requirement_failures
 from agent_runtime.mcp import MCP_DENIAL_CODES, machine_root_issue_codes
 from agent_runtime.vocabulary import AgentPersona, persona_role
-from agent_runtime.vocabulary import permission_mode_is_unbounded
+from agent_runtime.chat_tools.permission_default import cost_cut_applies
 from agent_runtime.chat_tools.personas import PERSONA_BLOCKED_TOOLS, REGISTRY_HYGIENE_BLOCKED_TOOLS, ToolsetDeclaration, blocked_tool_names
 from agent_runtime.chat_tools.persona_profiles import declared_lane_toolsets, effective_toolsets
 from agent_runtime.mcp import declared_mcp_server_names
-from agent_runtime.vocabulary import unique_texts
+from agent_runtime.vocabulary import PERMISSION_MODE_READ_ONLY, effective_permission_mode, unique_texts
 from agent_runtime.chat_tools.tool_surface import DispositionReason, blocked_reason
 
 from agent_runtime.chat_tools.registry_population import get_toolset_for_tool
 from agent_runtime.chat_tools.tool_names import (
-    estimate_model_tool_tokens,
     file_write_tools,
     mutating_tools,
     tool_names_for_toolsets,
@@ -114,8 +113,7 @@ def resolve_tool_visibility(
 ) -> dict[str, Any]:
     opts = options or ToolVisibilityOptions()
     role = persona_role(persona)
-    unbounded = _is_unbounded(opts)
-    resolved_toolsets = _resolved_toolsets(persona, opts, unbounded=unbounded)
+    resolved_toolsets = _resolved_toolsets(persona, opts)
     configured_toolsets = list(opts.configured_toolsets or resolved_toolsets)
     role_allowed_toolsets = list(resolved_toolsets)
     declaration = declared_lane_toolsets(persona)
@@ -125,7 +123,7 @@ def resolve_tool_visibility(
     # is not a permission tier. Before 2026-08-09 this line returned an empty set
     # for unbounded, so an unbounded preview claimed 17 tools the runtime would
     # strip — the count the plan corrects from 22 to 17 rather than to 0.
-    persona_blocked = REGISTRY_HYGIENE_BLOCKED_TOOLS if unbounded else blocked_tool_names()
+    persona_blocked = blocked_tool_names() if cost_cut_applies(opts.permission_mode, source=opts.permission_source) else REGISTRY_HYGIENE_BLOCKED_TOOLS
     requested_blocked = frozenset(unique_texts(opts.blocked_tool_names or []))
     if opts.chat_lane_blocked_tool_names is not None:
         # T9b chat-lane preview parity: use the chat-lane chokepoint's already
@@ -140,16 +138,15 @@ def resolve_tool_visibility(
     # a frozenset, so it is read here and handed down, never once per tool.
     mutating = mutating_tools()
     candidate_tools = tool_names_for_toolsets(resolved_toolsets, blocked_tool_names=[])
+    switched_off, held_back = (
+        frozenset(tool_names_for_toolsets(toolsets, blocked_tool_names=[])) & frozenset(candidate_tools)
+        for toolsets in _toolsets_kept_off(persona))
+    final_blocked = final_blocked | switched_off | held_back
     final_tools = tool_names_for_toolsets(resolved_toolsets, blocked_tool_names=sorted(final_blocked))
-    blocked_entries = _blocked_tool_entries(
-        sorted((set(candidate_tools) | set(unique_texts(final_blocked))) - set(final_tools)),
-        role_denies=frozenset(),
-        persona_denies=PERSONA_BLOCKED_TOOLS,
-        requested_denies=requested_blocked,
-        registry_hygiene_denies=REGISTRY_HYGIENE_BLOCKED_TOOLS,
-        mutating=mutating,
-    )
     candidate_set = set(candidate_tools)
+    blocked_entries = _shown_as_blocked(
+        opts, candidate_set, final_tools, final_blocked=final_blocked, without_level=persona_blocked,
+        requested=requested_blocked, mutating=mutating, switched_off=switched_off, held_back=held_back)
     withheld_tools = [entry for entry in blocked_entries if entry["name"] in candidate_set]
     policy_tools = [entry for entry in blocked_entries if entry["name"] not in candidate_set]
     excluded_toolsets = [
@@ -178,7 +175,6 @@ def resolve_tool_visibility(
         final_tools=final_tools,
         blocked_entries=blocked_entries,
     )
-    token_estimate = estimate_model_tool_tokens(final_tools)
     resolution = {
         "schema_version": TOOL_VISIBILITY_SCHEMA_VERSION,
         "persona_id": persona.id,
@@ -207,14 +203,6 @@ def resolve_tool_visibility(
         "final_model_tools": final_tools,
         "callable_tools": [_tool_entry(name, mutating) for name in final_tools],
         "final_tool_count": len(final_tools),
-        # Backwards-compatible scalar. New consumers use the typed estimate so
-        # the UI never presents this name-length heuristic as an exact bill.
-        "model_tool_tokens": token_estimate,
-        "model_tool_token_estimate": {
-            "value": token_estimate,
-            "exact": False,
-            "method": "registry_wire_chars_v1",
-        },
         "blocked_tool_names": [entry["name"] for entry in blocked_entries],
         "blocked_tools": blocked_entries,
         "withheld_tools": withheld_tools,
@@ -243,6 +231,16 @@ def resolve_tool_visibility(
         "resolution_id": resolution_id,
     }
     return resolution
+
+
+def _toolsets_kept_off(persona: AgentPersona) -> tuple[list[str], list[str]]:
+    """The toolsets a person switched off for the persona, and those this install holds back from it."""
+
+    from agent_runtime.install_roots import read_switched_off, resolve_persona_profile, withheld_by_the_install
+    from hermes_constants import get_hermes_home
+
+    home = resolve_persona_profile(persona).profile_home or get_hermes_home()
+    return [str(row["toolset"]) for row in read_switched_off(home)], list(withheld_by_the_install(home))
 
 
 def _requirement_failures(
@@ -422,6 +420,33 @@ def permission_state_for_persona(
     }
 
 
+def _shown_as_blocked(
+    opts: ToolVisibilityOptions, candidates: set[str], final_tools: list[str], *, final_blocked: frozenset[str],
+    without_level: frozenset[str], requested: frozenset[str], mutating: frozenset[str],
+    switched_off: frozenset[str], held_back: frozenset[str],
+) -> list[dict[str, Any]]:
+    """The blocked rows. A read-only chat's block names every tool there is that may change something; shown is what the
+    chat would have without it."""
+
+    shown, level = final_blocked, frozenset()
+    if effective_permission_mode(opts.permission_mode) == PERMISSION_MODE_READ_ONLY:
+        # MUTATION: show ``final_blocked`` and test_two_chats_of_one_agent_each_show_their_own_tools lists tools it never had.
+        shown = frozenset(name for name in final_blocked
+                          if name in candidates or name in without_level or name not in mutating)
+        level, requested = (shown & candidates) - without_level, frozenset()
+    return _blocked_tool_entries(
+        sorted((candidates | shown) - set(final_tools)),
+        role_denies=frozenset(),
+        persona_denies=PERSONA_BLOCKED_TOOLS,
+        requested_denies=requested,
+        registry_hygiene_denies=REGISTRY_HYGIENE_BLOCKED_TOOLS,
+        level_denies=level,
+        mutating=mutating,
+        switched_off=switched_off,
+        held_back=held_back,
+    )
+
+
 def _blocked_tool_entries(
     names: list[str],
     *,
@@ -429,7 +454,10 @@ def _blocked_tool_entries(
     persona_denies: frozenset[str],
     requested_denies: frozenset[str],
     registry_hygiene_denies: frozenset[str],
+    level_denies: frozenset[str],
     mutating: frozenset[str],
+    switched_off: frozenset[str],
+    held_back: frozenset[str],
 ) -> list[dict[str, Any]]:
     entries: list[dict[str, Any]] = []
     for name in names:
@@ -440,6 +468,9 @@ def _blocked_tool_entries(
             registry_hygiene_denies=registry_hygiene_denies,
             role_denies=role_denies,
             persona_denies=persona_denies,
+            level_denies=level_denies,
+            switched_off=switched_off,
+            held_back=held_back,
         ).value
         entries.append(
             {
@@ -493,7 +524,7 @@ def _mutation_boundary(tool_names: list[str], mutating: frozenset[str]) -> dict[
     }
 
 
-def _resolved_toolsets(persona: AgentPersona, options: ToolVisibilityOptions, *, unbounded: bool) -> list[str]:
+def _resolved_toolsets(persona: AgentPersona, options: ToolVisibilityOptions) -> list[str]:
     """The toolsets this preview resolves for — ONE answer for both modes (S0a A1).
 
     ``unbounded`` used to return ``all_registered_toolsets()`` here, which is why
@@ -507,7 +538,3 @@ def _resolved_toolsets(persona: AgentPersona, options: ToolVisibilityOptions, *,
     if options.enabled_toolsets is not None:
         return list(options.enabled_toolsets)
     return effective_toolsets(persona)
-
-
-def _is_unbounded(options: ToolVisibilityOptions) -> bool:
-    return permission_mode_is_unbounded(getattr(options, "permission_mode", ""))

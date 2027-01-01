@@ -14,17 +14,19 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-from agent_runtime.install_roots import roots
+from agent_runtime.install_roots import roots, store_root
 from agent_runtime.messaging.locations import messaging_bots_dir
 from agent_runtime.messaging.platforms.models import MessagingRefused, Platform, Reason
 from agent_runtime.vocabulary import hold_file_lock, read_json_dict, write_json_atomic
 
 __layer__ = "stores"
-__all__ = ["admits", "all_bots", "answers", "change_bot", "change_switches", "in_profile", "is_owner", "note_refused", "read_bot",
-           "read_switches", "refused_in_the_settings", "remove_bot"]
+__all__ = ["BOTS_ON_FILE", "admits", "all_bots", "answers", "change_bot", "change_switches", "in_profile", "is_owner",
+           "note_refused", "note_whether_one_is_on", "read_bot", "read_switches", "refused_in_the_settings", "remove_bot"]
 
 logger = logging.getLogger(__name__)
 
+#: In the store's root, ``{"on": bool}``: Eternia starts this service by itself while a bot is to answer.
+BOTS_ON_FILE = "bots_on.json"
 #: How many people the owner is shown who wrote and were not let in, and how often one's row is written again.
 REFUSED_MAX, REFUSED_AGAIN_S = 20, 60.0
 _NEW = {"people": {}, "refused": {}}
@@ -80,6 +82,15 @@ def all_bots() -> list[dict[str, Any]]:
     return [bot for bot in found if bot is not None]
 
 
+def note_whether_one_is_on() -> None:
+    """Keep :data:`BOTS_ON_FILE` true, for Eternia, which cannot ask while nothing runs here: never whose bot, or where."""
+    now = {"on": any(read_switches(bot["client_scope"])["on"] for bot in all_bots())}
+    path = store_root() / BOTS_ON_FILE
+    # MUTATION: leave a call of this out and test_eternia_is_told_whether_a_bot_is_on reddens.
+    if read_json_dict(path) != now:
+        write_json_atomic(path, now)
+
+
 def change_bot(profile: str, platform: Platform, change: Callable[[dict[str, Any]], None],
                *, make: bool = False) -> dict[str, Any]:
     """``change`` applied to the record under its lock; ``make``: a new one when there is none."""
@@ -93,11 +104,14 @@ def change_bot(profile: str, platform: Platform, change: Callable[[dict[str, Any
             bot = {"profile": profile, "platform": platform.value, **{key: type(new)(new) for key, new in _NEW.items()}}
         change(bot)
         write_json_atomic(path, bot)
-        return bot
+    if make:
+        note_whether_one_is_on()
+    return bot
 
 
 def remove_bot(profile: str, platform: Platform) -> None:
     _path(profile, platform).unlink(missing_ok=True)
+    note_whether_one_is_on()
 
 
 def _switches_path() -> Path:
@@ -116,7 +130,8 @@ def change_switches(account: str | None, changes: dict[str, bool]) -> dict[str, 
     with hold_file_lock(path.with_suffix(".lock"), timeout_seconds=10):
         now = {**read_switches(account), **changes}
         write_json_atomic(path, {**(read_json_dict(path) or {}), account or "": now})
-        return now
+    note_whether_one_is_on()
+    return now
 
 
 def answers(bot: dict[str, Any] | None, eternia_open: Callable[[], bool]) -> bool:

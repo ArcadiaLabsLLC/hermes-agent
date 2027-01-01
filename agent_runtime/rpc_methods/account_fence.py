@@ -31,7 +31,7 @@ from __future__ import annotations
 
 import functools
 
-from collections.abc import Callable
+from collections.abc import Callable, Collection
 from dataclasses import replace
 from enum import StrEnum
 from typing import Any
@@ -107,6 +107,8 @@ READ_ACCOUNTS: dict[str, tuple[Answers, str]] = {
     "runtime.health": (_I, "this serve's health"),
     "runtime.lists.subscribe": (_W, "fenced at delivery: workspaces, realms and agents notices by the rule; chats "
                                     "and missions by their owner rule; calls to the operator alone"),
+    "runtime.jobs.record": (_L, "LOCAL_CONSOLE_METHODS"),
+    "runtime.loaded_code": (_L, "LOCAL_CONSOLE_METHODS"),
     "runtime.local_llama.setup.capabilities": (_I, "this machine's local model runtime"),
     "runtime.local_llama.status": (_I, "this machine's local model runtime"),
     "runtime.local_models.readiness": (_I, "whether this machine could run a local model"),
@@ -220,7 +222,7 @@ def refusal(rid: Any, answer, key: str, value: Any, missing: Callable[[], dict] 
 
 
 def changes(*keys: str, when: Callable[[dict], bool] = lambda params: True, pulls: bool = False,
-            holds: Callable[[dict], dict[str, str]] = lambda params: {},
+            holds: Callable[[dict], dict[str, str | Collection[str]]] = lambda params: {},
             missing: Callable[[Any, str, Any], dict] | None = None):
     """Declare, under ``@method``, the params naming what a call changes (``workspace_id``, ``realm_id``, an agent's id;
     dotted for a nested one). A paired caller's call on a SERVER realm's workspace, realm or agent then runs only if
@@ -230,7 +232,7 @@ def changes(*keys: str, when: Callable[[dict], bool] = lambda params: True, pull
     (owner ruling 2026-12-21, in place of 2026-12-18's; row
     ``RT-PKG-A-PAIRED-ACCOUNT-CHANGES-NO-LOCAL-AGENTS-MODEL-PROFILE-SKILLS-OR-PERMISSIONS``). A call that only takes
     what the realm already shares (*pulls*) needs no ``publish`` of this namespace's own account.
-    *holds* names the agents that what the call replaces or removes belongs to, each by the param that names the thing:
+    *holds* names the agents that what the call replaces, removes or changes belongs to, one or several by the param that names the thing:
     asked too, and answered by that param alone. *missing* (rid, param, value): the method's own answer for an id that
     names nothing."""
 
@@ -243,7 +245,8 @@ def changes(*keys: str, when: Callable[[dict], bool] = lambda params: True, pull
                 return handler(rid, params, context)
             named = [(_last(key), *found) for key in keys for found in _server_realms(key, params)]
             # MUTATION: leave these out and test_paired_account_writes' stranger takes a chat from the team's agent.
-            named += [(key, params.get(key), realm) for key, agent in holds(params).items()
+            named += [(key, params.get(key), realm) for key, held in holds(params).items()
+                      for agent in ([held] if isinstance(held, str) else held)
                       for _, realm in _server_realms("persona_instance_id", {"persona_instance_id": agent})]
             if not named:
                 return handler(rid, params, context)
@@ -558,6 +561,18 @@ def _hears_agent(check, facts: dict):
     return unasked or Access.DENIED
 
 
+def _hears_board(check, facts: dict):
+    """A task board's notice is heard where the board is read (:func:`workspace_reader`)."""
+
+    from agent_runtime.work import PERSONAL_BOARD_ID
+    from agent_runtime.workspace_access import Access
+
+    if facts.get("workspace_id") == PERSONAL_BOARD_ID:
+        # MUTATION: return ALLOWED here and test_a_stranger_hears_no_notice_of_another_accounts_workspace hears the personal board.
+        return Access.ALLOWED if check.reader.operator or check.reader.own else Access.DENIED
+    return check.placed(facts.get("workspace_id"))
+
+
 def _hears_calls(check, facts: dict):
     """A call notice is heard where ``runtime.gateway.call.calls`` is read: this computer's operator alone
     (``LOCAL_CONSOLE_METHODS``), never a paired device's account."""
@@ -575,4 +590,4 @@ def _notice_rules() -> dict:
     from agent_runtime.serve import ListKind
 
     return {ListKind.WORKSPACES: _hears_workspace, ListKind.REALMS: _hears_realm, ListKind.AGENTS: _hears_agent,
-            ListKind.CALLS: _hears_calls}
+            ListKind.CALLS: _hears_calls, ListKind.BOARDS: _hears_board}

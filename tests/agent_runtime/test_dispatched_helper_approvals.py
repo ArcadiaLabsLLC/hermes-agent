@@ -23,7 +23,7 @@ import pytest
 from agent_runtime.install_roots import process_home_scope
 from agent_runtime.chat_settings import SessionControlStore
 from agent_runtime.chat_settings import (
-    APPROVAL_CHOICES, pending_session_approvals, session_approval_scope, turn_approval_policy)
+    pending_session_approvals, session_approval_scope, turn_approval_policy)
 from tests.agent_runtime.test_operator_session_inspection import target
 from tests.agent_runtime.placed_agent import PERSONA, placed_agent, qa_persona  # noqa: F401  (fixtures)
 from tests.waiting import wait_until
@@ -110,8 +110,8 @@ def test_a_manual_leads_helper_card_waits_past_the_helpers_window_until_answered
 
 
 def test_a_helper_answers_once_or_deny_never_a_standing_approval(lead):
-    """No agent and no card answer picks a session/always approval for a helper. Killing mutation: add
-    ``"session"`` to ``APPROVAL_CHOICES`` -> the console accepts a standing answer (red)."""
+    """No agent and no card answer picks a session/always approval for a helper. Killing mutation: offer
+    ``session`` whatever the deadline -> the console accepts a standing answer (red)."""
     from agent_runtime.chat_history import OperatorConversationRefused
     from agent_runtime.chat_verbs import respond_operator_approval
 
@@ -129,7 +129,6 @@ def test_a_helper_answers_once_or_deny_never_a_standing_approval(lead):
             if not future.done():
                 _answer(card, "deny")
         assert future.result(timeout=10)["approved"] is False
-    assert APPROVAL_CHOICES == ("once", "deny")
 
 
 def test_a_turn_from_a_chat_this_install_does_not_hold_asks(lead):

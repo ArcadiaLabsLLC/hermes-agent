@@ -15,3 +15,6 @@ row is otherwise valid, so only its own arm can catch it. -->
 - **`FX-ARCH-BAD-SHA` — Archived row with a bad sha** · DONE 2026-11-02 XYZ1234
 - **`FX-ARCH-CLOSED-NO-OWNER` — Owner close without owner** · CLOSED 2026-11-02: dropped
 - **`FX-ARCH-TWO-RESULTS` — Archived row with two results** · DONE 2026-11-02 3f9c2a1 · result: one · result: two
+- **`FX-ARCH-LONG-RESULT` — Result over the limit** · DONE 2026-11-02 here · result: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+- **`FX-ARCH-EMPTY-REVIEW` — Empty review** · DONE 2026-11-02 here · review:
+- **`FX-ARCH-LEAD-ID-ALONE`** — **Closed row whose ID stands alone in its bold** · DONE 2026-11-02 here

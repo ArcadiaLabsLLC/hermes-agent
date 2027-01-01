@@ -8,7 +8,11 @@ import contextvars
 import io
 import json
 import threading
+import types
+import time
 from typing import Any, TextIO
+
+from agent_runtime.observability import computed_here
 
 __layer__ = "stores"
 
@@ -26,6 +30,10 @@ __all__ = [
 _request_id: contextvars.ContextVar[str | None] = contextvars.ContextVar(
     "harness_serve_request_id", default=None
 )
+
+#: When the job on this pool worker had its answer and began to write it, by both clocks, and whether that is a
+#: refusal (``request_pool`` reads it).
+_job = threading.local()
 
 #: WHERE this request's frames go. Bound by ``_run`` alongside the request id,
 #: for the same span and in the same pool-worker context.
@@ -103,6 +111,16 @@ class _FrameWriter:
                 # same fact, learned a microsecond later. Latched here so the
                 # next frame does not have to rediscover it.
                 self._stream = None
+
+
+class _KeepsTheServesOutput(types.ModuleType):
+    """``sys`` while a serve runs. Upstream's ``tui_gateway.server`` makes stdout the stderr as it is imported, for a stdout
+    of its own that it keeps clean; a serve's chats import it, and no command would be answered from then on."""
+
+    def __setattr__(self, name: str, value: Any) -> None:
+        # MUTATION: let it through and test_a_command_is_answered_once_the_chats_run reads no line.
+        if name != "stdout" or value is not self.stderr:
+            super().__setattr__(name, value)
 
 
 class _LineFrameProxy(io.TextIOBase):
@@ -207,6 +225,12 @@ class _SafeSink:
         self._target = target
         self.write_failures = 0
 
+    @property
+    def gone(self) -> bool:
+        """The client hung up: nobody reads what would be written here."""
+
+        return bool(getattr(self._target, "closed", False))
+
     def emit(self, frame: dict[str, Any]) -> None:
         try:
             self._target.emit(frame)
@@ -229,6 +253,7 @@ def _emit_deferred_reply(build: Any, sink: Any) -> None:
         frame = build()
     except BaseException:  # pragma: no cover - deferred_reply already caught it
         return
+    _job.made = time.monotonic(), computed_here(), "error" in frame
     try:
         sink.emit(frame)
     except Exception:

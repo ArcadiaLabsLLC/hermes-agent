@@ -12,6 +12,7 @@ from typing import Any
 
 from agent_runtime.shared_chats.workspace_chat_export import export_session, shared_homes_of
 from agent_runtime.shared_chats.workspace_chat_fold import fold_from_remote
+from agent_runtime.vocabulary import start_serve_thread
 
 __layer__ = "stores"
 
@@ -44,9 +45,7 @@ def export_after_turn(session_db: Any, session_id: str | None, *, persona_instan
     if not background:
         run()
         return None
-    thread = threading.Thread(target=run, name="project-chat-export", daemon=True)
-    thread.start()
-    return thread
+    return start_serve_thread(run, name="project-chat-export")
 
 
 def export_after_owner_turn(session_id: str, persona_instance_id: str) -> None:

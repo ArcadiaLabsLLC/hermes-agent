@@ -57,6 +57,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "declared_mcp_server_names": "agent_runtime.mcp.declarations",
     "effective_required_mcp_servers": "agent_runtime.mcp.declarations",
     "persona_mcp_servers": "agent_runtime.mcp.declarations",
+    "reading_mcp_tools": "agent_runtime.mcp.admission.resolve",
     "release_mcp_admission": "agent_runtime.mcp.admission.release",
     "render_mcp_admission_line": "agent_runtime.mcp.admission.outcomes",
     "resolve_mcp_admission": "agent_runtime.mcp.admission.resolve",

@@ -6,7 +6,7 @@ two seats by running ``hermes harness persona instance create --add-instance`` i
 nothing refused it and each seat read ``spawned_by: operator``. The CLI coordinator doors (create,
 open-chat, retire, steer, update-profile, set-model) now read the asker from the terminal's chat
 session (``terminal_request_actor``) and the scope only from the store and the settings
-(``chat_start.staff.coordinator_scope``, the add-instance tool's own); the five argv scope flags are
+(``agent_lifecycle.staff.coordinator_scope``, the add-instance tool's own); the five argv scope flags are
 gone. Every witness is the persona-instance store or the payload the door printed.
 """
 
@@ -182,7 +182,8 @@ def test_an_agents_terminal_retire_grants_itself_no_kill_rights(qa_persona, dev_
     assert target in _instances()
 
 
-def test_an_agents_terminal_retire_of_a_seat_you_placed_asks_you(qa_persona, dev_persona, capsys, monkeypatch):
+@pytest.mark.parametrize("made_by", ["operator", "bot.telegram"])
+def test_an_agents_terminal_retire_of_a_seat_you_placed_asks_you(made_by, qa_persona, dev_persona, capsys, monkeypatch):
     # Before D1 an agent's terminal retire ran no coordinator review at all unless the agent declared
     # itself ``--requested-by coordinator``. Mutation: drop the session read in
     # ``_coordinator_actor_id`` -> the operator-placed seat is retired (exit 0) and this reds.
@@ -194,6 +195,9 @@ def test_an_agents_terminal_retire_of_a_seat_you_placed_asks_you(qa_persona, dev
     yours = perform_agent_place({"persona_id": "qa", "workspace_id": WORKSPACE, "idempotency_key": "yours"})
     assert yours.refusal is None, yours.refusal
     target = yours.result["persona_instance_id"]
+    from agent_runtime.agents import PersonaInstanceStore
+
+    PersonaInstanceStore().patch_fields(target, spawned_by=made_by)
     _in_terminal_of(lead, monkeypatch)
 
     code, payload = _run(["harness", "persona", "instance", "retire", target, "--requested-by", "operator"],

@@ -8,12 +8,14 @@ import json
 import os
 import threading
 import time
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
 
-from agent_runtime.agents import profile_agent
+from agent_runtime.agents import persona_instance_path, profile_agent
 from agent_runtime.chat_binding import stamp_chat_owner
+from agent_runtime.chats import open_chat
 from agent_runtime.serve_methods import LOCAL_CONSOLE_METHODS, RpcContext, handle_request
 from agent_runtime.vocabulary import STDIO_OWNER
 from gateway.session_persistence import authority_persistence
@@ -22,6 +24,8 @@ from tests.agent_runtime.recorded_owner import _in
 from tests.agent_runtime.telegram_extra import require_telegram_extra
 from tests.agent_runtime.fake_bot_api_server import BOT_ID, FakeTelegram
 from tests.agent_runtime.one_owner import persona_turns, shared_owner  # noqa: F401
+from tests.agent_runtime.session_owner import _Model
+from tests.agent_runtime.test_authority_model_picks import _named
 from tests.waiting import wait_until
 
 require_telegram_extra()
@@ -48,6 +52,7 @@ def desk(persona_turns, monkeypatch):  # noqa: F811
     from agent_runtime.agents import PersonaInstanceStore
     from agent_runtime.install_roots import store_root
     from agent_runtime.vocabulary import PersonaInstance
+    from tests.agent_runtime.office_seed import seed_workspace_record
 
     owner, model, persona = persona_turns
     token = f"{BOT_ID}:stand-in-{time.time_ns():026d}"
@@ -60,6 +65,7 @@ def desk(persona_turns, monkeypatch):  # noqa: F811
     monkeypatch.setattr("agent_runtime.serve.registry.serve_listing.another_serve_is_live", lambda _root: made.open)
     copy = PersonaInstance(id=f"personainst_{persona.id}_1", persona_id=persona.id, role="agent", display_name="Neko",
                            runtime_root=str(store_root()), workspace_id="ws1")
+    seed_workspace_record("ws1")
     PersonaInstanceStore().write(copy)
     agent = {"persona_instance_id": copy.id, "platform": "telegram"}
     made = SimpleNamespace(owner=owner, model=model, app=app, agent=agent, home=owner.home, open=True, token=token)
@@ -87,7 +93,7 @@ def desk(persona_turns, monkeypatch):  # noqa: F811
         return [row.session.session_id for row in rows if row.session.source == "telegram"]
 
     made.says, made.texts, made.app_chats = says, texts, app_chats
-    call("bot.add", **agent)
+    made.own = call("bot.add", **agent)["bot"]["persona_instance_id"]  # the copy of the agent the bot answers as
     call("switch", on=True, keep_answering=False)
     call("token.set", **agent, token=token)
     call("person.allow", **agent, user_id=str(OWNER), name="Max", owner=True)
@@ -109,10 +115,10 @@ def test_each_person_has_a_chat_of_their_own_that_eternia_lists_and_no_one_else_
     assert desk.says(desk.app.push_message, "secret words of Ana", user_id=GUEST, first_name="Ana") == ["hello Ana"]
     store = authority_persistence(desk.owner.held["authority"])
     chats = [chat_in(store, one) for one in desk.app_chats()]
-    assert len(chats) == 2 and {c.instance_id for c in chats} == {desk.agent["persona_instance_id"]}
+    assert len(chats) == 2 and {c.instance_id for c in chats} == {desk.own}
     assert {c.require_owner(MINE) for c in chats} == {MINE}
     # The person's own chat with the agent stays the current one: schedules and devices go there, not to a guest's.
-    assert instance_for_id(desk.agent["persona_instance_id"], PersonaInstanceStore().list_all())[1].default_chat_session_id is None
+    assert instance_for_id(desk.own, PersonaInstanceStore().list_all())[1].default_chat_session_id is None
     assert "very first message" not in str(desk.model.requests)
     assert "Ana" not in str(desk.model.requests[0]) and "hello Max" not in str(desk.model.requests[1]["messages"])
     # A stranger, a group and a channel: nothing fetched, nothing answered, no model asked.
@@ -163,7 +169,7 @@ def test_only_the_owner_answers_an_approval_and_only_once(desk):
     def asks(**reply):
         victim = desk.home / f"victim{time.monotonic_ns()}"
         victim.mkdir()
-        desk.model.script[:] = [{"tool": "terminal", "args": {"command": f"rm -rf {victim}"}, **reply}, {"text": "done"}]
+        desk.model.script[:] = [{"tool": "terminal", "args": {"command": f"rm -rf {victim.as_posix()}"}, **reply}, {"text": "done"}]
         return victim
 
     # Unmarked while their reply runs: the question is not theirs any more.
@@ -218,7 +224,7 @@ def test_a_guest_only_talks_and_the_same_person_marked_as_the_owner_can(desk):
     made.parent.mkdir(parents=True, exist_ok=True)
     made.write_bytes(b"%PDF-1.4")
     chat = desk.owner.turn("the melon is ripe", before=lambda sid: _in(desk.home, lambda: stamp_chat_owner(
-        {"client_scope": MINE}, session_id=sid, agent=profile_agent(desk.home, desk.agent["persona_instance_id"]))))
+        {"client_scope": MINE}, session_id=sid, agent=profile_agent(desk.home, desk.own))))
 
     def does(*calls):
         """One reply that makes these tool calls: what the model got back for each, and its first request."""
@@ -279,7 +285,7 @@ def test_a_guests_chat_never_is_the_agents_current_one(desk, monkeypatch):
     from tests.agent_runtime.test_unattended_approvals_on_the_owner import _requests_go_through
 
     monkeypatch.setenv("HERMES_SESSION_OWNER_CHATS", "1")
-    agent, store = desk.agent["persona_instance_id"], PersonaInstanceStore()
+    agent, store = desk.own, PersonaInstanceStore()
     desk.model.script[:] = [{"text": "hello Ana"}, {"text": "hello again"}]
     desk.says(desk.app.push_message, "secret words of Ana", user_id=GUEST)
     assert desk.says(desk.app.push_message, "/new", user_id=GUEST) == ["A new chat begins."]
@@ -331,7 +337,7 @@ def test_a_guests_chat_is_not_branched_and_the_owners_own_becomes_a_normal_chat(
 
     monkeypatch.setenv("HERMES_HEAD_HOME", os.environ["HERMES_HOME"])
     seed_workspace_record("ws1")
-    desk.owner.identity, agent = _owner(), PersonaInstanceStore().get(desk.agent["persona_instance_id"])
+    desk.owner.identity, agent = _owner(), PersonaInstanceStore().get(desk.own)
     named = {"install_id": ensure_install_identity(roots.store_root()).install_id, "workspace_id": "ws1",
              "persona_id": agent.persona_id, "persona_instance_id": agent.id}
     desk.model.script[:] = [{"text": "hello"}, {"text": "sure"}]
@@ -389,7 +395,7 @@ def test_a_guests_chat_takes_only_the_guests_words(desk, tmp_path):
     wait_until(lambda: not store.admissions.list(session_id=chat, pending_only=True), timeout=20)
     assert len(desk.model.requests) == asked + 1 and "about her" not in str(desk.app.sent[sent:])
     # Work somebody left running as the owner, and who is a guest when it ends.
-    waits = f"until [ -e {tmp_path / 'go'} ]; do sleep 0.05; done; echo BUILT"
+    waits = f"until [ -e {(tmp_path / 'go').as_posix()} ]; do sleep 0.05; done; echo BUILT"
     desk.model.script[:] = [{"tool": "terminal", "args": {"command": waits, "background": True, "notify_on_complete": True}},
                             {"text": "started"}]
     assert desk.says(desk.app.push_message, "build it", user_id=OWNER) == ["started"]
@@ -402,14 +408,16 @@ def test_a_guests_chat_takes_only_the_guests_words(desk, tmp_path):
 
 
 def test_work_left_in_the_background_is_told_once_where_it_was_asked_for(desk, tmp_path):
-    waits = f"until [ -e {tmp_path / 'go'} ]; do sleep 0.05; done; echo BUILT"
+    waits = f"until [ -e {(tmp_path / 'go').as_posix()} ]; do sleep 0.05; done; echo BUILT"
     desk.model.script[:] = [{"tool": "terminal", "args": {"command": waits, "background": True, "notify_on_complete": True}},
                             {"text": "started"}, {"text": "it is ready, password: hunter2hunter2"}]
     assert desk.says(desk.app.push_message, "build it") == ["started"]
     (tmp_path / "go").touch()
     wait_until(lambda: "it is ready" in desk.texts()[-1], timeout=20)
     assert "BUILT" in str(desk.model.requests[-1]["messages"][-1]) and len(desk.model.requests) == 3
-    assert [str(sent["chat_id"]) for sent in desk.app.sent] == [str(OWNER)] * 2 and "hunter2" not in desk.texts()[1]
+    # Hermes says beside it that the work ended, where that falls into the last moment of the turn that began it.
+    assert ["it is ready" in text for text in desk.texts()].count(True) == 1 and "hunter2" not in str(desk.texts())
+    assert {str(sent["chat_id"]) for sent in desk.app.sent} == {str(OWNER)}
 
 
 def test_a_bot_stops_with_eternia_unless_it_was_told_to_go_on(desk):
@@ -421,6 +429,8 @@ def test_a_bot_stops_with_eternia_unless_it_was_told_to_go_on(desk):
     state.write_text(json.dumps({"quit": eternia, "last_beat": eternia}), encoding="utf-8")
     desk.look()
     assert not desk.connected()
+    # Nothing failed and nothing is under way. MUTATION: word the last attempt and it is "connecting" for good.
+    assert call("bot.list")["bots"][0]["why"] == "eternia_closed"
     state.unlink()
     desk.open = False
     desk.look()
@@ -468,6 +478,16 @@ def test_an_owner_whose_guard_does_not_fit_connects_nothing_and_says_so(monkeypa
     assert run_sessions_only.runner_sessions_only is before and before(SimpleNamespace(_sessions_only=True))
 
 
+@pytest.mark.parametrize(("code", "word"), [
+    (None, "connecting"), ("telegram_auth_error", "token_rejected"), ("telegram_polling_conflict", "token_in_use"),
+    ("token_in_use_elsewhere", "token_in_use"), ("telegram-bot-token_lock", "token_in_use"),
+    ("telegram_connect_error", "unreachable"), ("telegram_network_error", "unreachable")])
+def test_a_bot_that_is_not_connected_says_why_in_one_word(code, word):
+    from agent_runtime.messaging.platforms import guard
+
+    assert guard._why_not(SimpleNamespace(fatal_error_code=code)) == word
+
+
 def test_a_bot_is_its_accounts_own_and_its_token_this_computers(desk, monkeypatch):
     from agent_runtime.install_roots import get_hermes_head_home
 
@@ -509,6 +529,8 @@ def test_a_token_is_kept_where_hermes_keeps_its_keys(desk, monkeypatch):
     desk.look()
     said.append(call("bot.list"))
     assert said[1]["bots"][0]["state"] == "not_connected" and wrong.split(":")[1] not in str(said) + told()
+    # The person is told why: this one is never tried again, so "wait" would be wrong.
+    assert said[1]["bots"][0]["why"] == "token_rejected"
     call("token.clear", **desk.agent)
     # A token that lies in the environment is nobody's bot.
     monkeypatch.setenv("TELEGRAM_BOT_TOKEN", desk.token)
@@ -522,6 +544,8 @@ def test_a_token_is_kept_where_hermes_keeps_its_keys(desk, monkeypatch):
         said = [call("token.set", **desk.agent, token=desk.token), call("bot.list")]
         desk.look()
         assert desk.connected() and said[1]["bots"][0]["token"] == "present" and desk.token not in str(said) + told()
+        # MUTATION: read the kept status file instead and the refused token's word outlives it.
+        assert "why" not in call("bot.list")["bots"][0]
         desk.model.script[:] = [{"text": "hello Max"}]
         assert desk.says(desk.app.push_message, "hi", user_id=OWNER) == ["hello Max"]
         assert not files() and any(desk.token.encode() in value for value in store.slots.values())
@@ -625,7 +649,7 @@ def test_an_outdated_owner_with_a_bot_rests_without_cutting_or_losing_a_reply(de
 
 def test_an_agents_own_model_answers_in_a_messaging_app(desk):
     """From the chat's first message, before Eternia ever opened it."""
-    seat = desk.agent["persona_instance_id"]
+    seat = desk.own
     reply = handle_request({"jsonrpc": "2.0", "id": 1, "method": "runtime.persona.instance.set_model",
                             "params": {"persona_instance_id": seat, "model": "its-own", "reasoning_effort": "low"}},
                            RpcContext(caller=STDIO_OWNER))
@@ -633,3 +657,174 @@ def test_an_agents_own_model_answers_in_a_messaging_app(desk):
     desk.says(desk.app.push_message, "hi", user_id=OWNER)
     asked = desk.model.requests[-1]
     assert (asked["model"], asked["reasoning_effort"]) == ("its-own", "low")
+    # Its /new says what the next message runs on, and the next message runs on it.
+    (said,) = desk.says(desk.app.push_message, "/new", user_id=OWNER)
+    assert "its-own" in said and "test-model" not in said, said
+    # /model says it too, to its owner; anybody else is told what there is.
+    (said,) = desk.says(desk.app.push_message, "/model", user_id=OWNER)
+    assert "its-own" in said and "in Eternia" in said, said
+    (said,) = desk.says(desk.app.push_message, "/model", user_id=GUEST)
+    assert "its-own" not in said and "/new starts" in said, said
+    desk.says(desk.app.push_message, "hi again", user_id=OWNER)
+    assert desk.model.requests[-1]["model"] == "its-own"
+
+
+def test_an_agents_own_provider_answers_in_a_messaging_app(desk):
+    """The agent's model is asked of the agent's provider: the profile's would be asked for a model it does not have."""
+    named = _Model()
+    (Path(os.environ["HERMES_HOME"]) / "config.yaml").write_text(_named(named), encoding="utf-8")
+    # Another provider chosen before leaves nothing of how it is spoken to.
+    for model, provider in (("claude-opus-5-5", "anthropic"), ("named-model", "custom:named")):
+        reply = handle_request({"jsonrpc": "2.0", "id": 1, "method": "runtime.persona.instance.set_model",
+                                "params": {"persona_instance_id": desk.own, "model": model, "provider": provider}},
+                               RpcContext(caller=STDIO_OWNER))
+        assert reply["result"]["ok"], reply
+    named.script[:] = [{"text": "hello from the other"}]
+    said = desk.says(desk.app.push_message, "hi", user_id=OWNER)
+    asked = [body["model"] for body in named.requests]
+    named.close()
+    assert (asked, said, desk.model.requests) == (["named-model"], ["hello from the other"], [])
+
+
+def test_a_bot_has_an_instance_of_its_agent_for_itself(desk):
+    """Made from the agent's profile, not from the copy that was named: that one's model, chats and place stay its own."""
+    from agent_runtime.agents import PersonaInstanceStore
+
+    store, named = PersonaInstanceStore(), desk.agent["persona_instance_id"]
+    (bot,) = [row for row in call("bot.list")["bots"] if row["platform"] == "telegram"]
+    own = store.get(bot["persona_instance_id"])
+    assert own.id != named and own.persona_id == store.get(named).persona_id
+    assert own.display_name.endswith("Telegram") and own.model is None
+    desk.model.script[:] = [{"text": "hello Max"}]
+    desk.says(desk.app.push_message, "hi", user_id=OWNER)
+    (chat,) = desk.app_chats()
+    with open_chat(chat) as (said, _store):
+        assert said.instance_id == own.id
+    # Added again, by any copy, it is the same one; one that was removed is made anew.
+    assert call("bot.add", **desk.agent)["bot"]["persona_instance_id"] == own.id
+    call("bot.remove", **desk.agent)
+    assert call("bot.add", **desk.agent)["bot"]["persona_instance_id"] == own.id
+    store.delete(own.id) if hasattr(store, "delete") else persona_instance_path(own.id).unlink()
+    again = call("bot.add", **desk.agent)["bot"]["persona_instance_id"]
+    assert again not in (own.id, named) and store.get(again).persona_id == own.persona_id
+
+
+def test_a_bots_agent_goes_to_another_workspace(desk, monkeypatch):
+    """Into another realm and back, as the same agent: it answers in the same chat, on its own model."""
+    from agent_runtime.agents import PersonaInstanceStore
+    from agent_runtime.office import OfficeStore
+    from agent_runtime.store import RealmStore, WorkspaceStore
+
+    realm = RealmStore().create(name="Ours")
+    WorkspaceStore().create(name="There", workspace_id="ws2", realm_id=realm.id)
+    store, office = PersonaInstanceStore(), OfficeStore()
+
+    def stands_in():
+        return [each for each in office.list_workspaces() for actor in office.scan_actors(each).actors
+                if actor.persona_instance_id == desk.own]
+
+    handle_request({"jsonrpc": "2.0", "id": 1, "method": "runtime.persona.instance.set_model",
+                    "params": {"persona_instance_id": desk.own, "model": "its-own"}}, RpcContext(caller=STDIO_OWNER))
+    desk.says(desk.app.push_message, "hi", user_id=OWNER)
+    (chat,) = desk.app_chats()
+    assert call("bot.move", **desk.agent, workspace_id="ws2")["bot"]["persona_instance_id"] == desk.own
+    moved = store.get(desk.own)
+    assert (moved.workspace_id, moved.realm_id, moved.model, stands_in()) == ("ws2", realm.id, "its-own", ["ws2"])
+    desk.says(desk.app.push_message, "still you?", user_id=OWNER)
+    assert desk.app_chats() == [chat] and desk.model.requests[-1]["model"] == "its-own"
+
+    for workspace, reason in (("nowhere", "unknown_workspace"), ("", "invalid_request")):
+        assert call("bot.move", **desk.agent, workspace_id=workspace)["data"]["reason"] == reason
+    with monkeypatch.context() as patch:
+        patch.setattr(PersonaInstanceStore, "turn_in_flight", staticmethod(lambda *_a, **_k: True))
+        assert call("bot.move", **desk.agent, workspace_id="ws1")["data"]["reason"] == "agent_busy"
+    assert call("bot.move", account=OTHERS, **desk.agent, workspace_id="ws1")["data"]["reason"] == "unknown_instance"
+    assert stands_in() == ["ws2"]
+    call("bot.move", **desk.agent, workspace_id="ws1")
+    assert (store.get(desk.own).workspace_id, stands_in()) == ("ws1", ["ws1"])
+
+
+def test_a_teammate_sees_that_the_bot_is_not_set_up_there_and_sets_it_up(desk):
+    """The agent comes with a realm and says which app it was made for; its bot, token and people do not."""
+    from agent_runtime.agents import PersonaInstanceStore, persona_instance_path
+    from agent_runtime.realm_families.persona_instance_sync import project_persona_instance, refuse_persona_instance
+    from agent_runtime.realm_families.persona_instance_sync.replicate import replicate_instance
+
+    store = PersonaInstanceStore()
+    call("bot.add", **desk.agent)
+    assert call("bot.list")["not_set_up"] == []
+    body = project_persona_instance(store.get(desk.own))
+    assert refuse_persona_instance(desk.own, body) is None
+
+    # The teammate's computer: the agent arrives, and there is no bot.
+    call("bot.remove", **desk.agent)
+    persona_instance_path(desk.own).unlink()
+    assert call("bot.list")["not_set_up"] == []
+    replicate_instance(store, body, realm_id="r")
+    waits = {"persona_instance_id": desk.own, "platform": "telegram"}
+    assert (call("bot.list")["bots"], call("bot.list")["not_set_up"]) == ([], [waits])
+
+    # Renamed by its team, it is still that agent; no second one is made.
+    store.update_profile(desk.own, display_name="Our helper")
+    before = {copy.id for copy in store.list_all()}
+    bot = call("bot.add", **waits)["bot"]
+    assert (bot["persona_instance_id"], bot["token"], bot["people"]) == (desk.own, "absent", [])
+    assert {copy.id for copy in store.list_all()} == before and store.get(desk.own).display_name == "Our helper"
+    assert call("bot.list")["not_set_up"] == []
+    # Another account here has a bot of its own for this agent: that is not this one's to set up.
+    assert call("bot.list", account=OTHERS)["not_set_up"] == []
+
+
+def test_an_agent_made_for_its_bot_gets_no_second_copy(desk):
+    """The person made it a moment ago, for this bot: it is the bot's own, and named so."""
+    from agent_runtime.agents import PersonaInstanceStore
+
+    store, named = PersonaInstanceStore(), desk.agent["persona_instance_id"]
+    call("bot.remove", **desk.agent)
+    before = {copy.id for copy in store.list_all()}
+    assert call("bot.add", **desk.agent, made_for_it=True)["bot"]["persona_instance_id"] == named
+    assert store.get(named).display_name.endswith(" · Telegram")
+    # Asked again without the word, or removed and added again, it stays the same one.
+    assert call("bot.add", **desk.agent)["bot"]["persona_instance_id"] == named
+    call("bot.remove", **desk.agent)
+    assert call("bot.add", **desk.agent)["bot"]["persona_instance_id"] == named
+    assert {copy.id for copy in store.list_all()} == before
+    assert call("bot.add", **desk.agent, made_for_it="yes")["data"]["reason"] == "invalid_request"
+
+
+@pytest.mark.parametrize("who", [OWNER, GUEST])
+def test_a_chat_begun_with_new_is_the_bots_copys_and_is_listed(desk, who):
+    """Also where the chat before it was another copy's, as one from before the bot had a copy of its own."""
+    from agent_runtime.chat_history.instance_history import read_instance_chats
+    from agent_runtime.messaging.platforms import bots
+    from agent_runtime.messaging.platforms.models import Platform
+
+    def answers_as(copy):
+        bots.change_bot(desk.home.name, Platform.TELEGRAM, lambda bot: bot.update(persona_instance_id=copy))
+
+    answers_as(desk.agent["persona_instance_id"])
+    desk.model.script[:] = [{"text": "one"}, {"text": "two"}, {"text": "three"}]
+    desk.says(desk.app.push_message, "hi", user_id=who)
+    (before,) = desk.app_chats()
+    answers_as(desk.own)
+    desk.says(desk.app.push_message, "/new", user_id=who)
+    desk.says(desk.app.push_message, "hi", user_id=who)
+    (after,) = set(desk.app_chats()) - {before}
+    with open_chat(before) as (old, _), open_chat(after) as (new, _):
+        assert (old.instance_id, new.instance_id) == (desk.agent["persona_instance_id"], desk.own)
+    assert after in [row["session_id"] for row in read_instance_chats(desk.own, limit=20)[0]]
+    desk.says(desk.app.push_message, "still there?", user_id=who)  # the same chat goes on
+    assert set(desk.app_chats()) == {before, after}
+
+
+def test_a_guests_new_in_the_middle_of_a_reply_is_answered(desk):
+    """Upstream answers a command beside a running turn on a way of its own."""
+    held, asked = threading.Event(), len(desk.model.requests)
+    desk.model.script[:] = [{"text": "the long one", "until": held}, {"text": "afresh"}]
+    desk.app.push_message("tell me a story", user_id=GUEST)
+    wait_until(lambda: len(desk.model.requests) > asked, timeout=20)
+    try:
+        assert desk.says(desk.app.push_message, "/new", user_id=GUEST) == ["A new chat begins."]
+    finally:
+        held.set()
+    assert desk.says(desk.app.push_message, "hi", user_id=GUEST) == ["afresh"]

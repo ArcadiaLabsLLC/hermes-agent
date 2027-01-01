@@ -79,6 +79,14 @@ def slot_worktrees_lock(workspace_id: str, slot: str) -> Iterator[None]:
 
 
 @contextlib.contextmanager
+def schedules_lock() -> Iterator[None]:
+    """The armed schedules (``work_schedules.schedule_store``): the serve fires them, agents change them from the
+    chats' process. Leaf lock, held for a read and a write: never across a fire or a board sync."""
+    with _file_lock(lock_dir() / "schedules.lock"):
+        yield
+
+
+@contextlib.contextmanager
 def office_lock(workspace_id: str) -> Iterator[None]:
     with realm_write_lock(), _file_lock(lock_dir() / "office" / f"{roots.safe_path_token(workspace_id)}.lock"):
         yield

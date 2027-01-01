@@ -12,6 +12,8 @@ from __future__ import annotations
 import logging
 from typing import Any
 
+from agent_runtime.vocabulary import one_reading
+
 __layer__ = "lanes"
 __all__ = ["chat_profile_config", "unstored_chat_config"]
 
@@ -19,16 +21,31 @@ logger = logging.getLogger(__name__)
 
 
 def chat_profile_config(authority: Any, policy: Any, live: dict) -> dict:
-    """``live``, the profile's current config, as the chat ``policy`` belongs to resolves from it."""
+    """``live``, the profile's current config, as the chat ``policy`` belongs to resolves from it. A turn reads its profile
+    once and asks for each setting on its own, a dozen times as it begins: they share one answer, as they share the read."""
 
+    from agent_runtime.chat_settings.persona_chat_session import chat_being_read
+    from agent_runtime.upstream_doors import once_a_turn, the_turns_profile_read
+
+    turn = the_turns_profile_read()
+    if turn is None or turn[1] is not live:
+        return _resolved(authority, policy, live)
+    # The policy itself, not its value: two chats may hold equal ones, and belong to agents with models of their own.
+    # MUTATION: leave the chat and the policy out and test_a_turn_resolves_its_config_once gives one chat's model to another.
+    asked = "the chat's config", id(authority), id(policy), chat_being_read()
+    return once_a_turn(asked, lambda: (policy, _resolved(authority, policy, live)))[1]  # with the policy, so that its id stays its own
+
+
+def _resolved(authority: Any, policy: Any, live: dict) -> dict:
     from agent_runtime.agents import agent_profile_config
     from agent_runtime.chat_settings.persona_chat_session import chat_being_read
     from gateway.session_persistence import authority_persistence
 
     store = authority_persistence(authority)
-    config = agent_profile_config(store.scope.profile_dir, live)
-    chat = _chat_of(authority, policy) or chat_being_read()
-    return _with_the_agents_own(config, _copy_of(store, chat)) if chat else config
+    with one_reading():
+        config = agent_profile_config(store.scope.profile_dir, live)
+        chat = _chat_of(authority, policy) or chat_being_read()
+        return _with_the_agents_own(config, _copy_of(store, chat)) if chat else config
 
 
 def unstored_chat_config(config: dict, store: Any, session_id: str) -> tuple[dict, dict | None]:
@@ -48,7 +65,7 @@ def _chat_of(authority: Any, policy: Any) -> str | None:
     from gateway.config import Platform
     from gateway.session_local_recovery import local_adapter_map
 
-    if policy is None or getattr(authority, "runner", None) is None:
+    if policy is None or getattr(getattr(authority, "runner", None), "adapters", None) is None:  # none runs a chat yet
         return None
     held = getattr(local_adapter_map(authority).get(Platform.LOCAL), "policies", {})
     # MUTATION: compare with ``==`` and test_an_agents_own_model_is_what_its_chats_ask_for's other copy runs on it.

@@ -252,6 +252,83 @@ def test_a_new_eternia_with_the_old_ones_process_number_is_not_the_one_that_quit
     assert desk.started == [[CRASHED]]
 
 
+@pytest.mark.parametrize("restart", [False, True])
+def test_a_bot_that_stopped_with_eternia_answers_again_once_eternia_is_opened(desk, monkeypatch, restart):
+    from agent_runtime.messaging.platforms import bots
+    from agent_runtime.serve.lifecycle.eternia_open import eternia_is_open
+
+    monkeypatch.setattr("agent_runtime.serve.registry.serve_listing.another_serve_is_live", lambda _root: True)
+    bots.change_switches("mine", {"on": True, "keep_answering": False})
+
+    def answers():
+        return bots.answers({"client_scope": "mine"}, eternia_is_open)
+
+    desk.beat(RUNNING)
+    assert answers()
+    desk.beat(QUITTING)
+    desk.hermes._pid_gone(ME)
+    if restart:
+        desk.restart_hermes()
+    assert not answers()
+    desk.beat(RUNNING, pid=os.getppid())  # the next window, at the same Hermes or at one started since
+    assert answers()
+    desk.beat(QUITTING, pid=os.getppid())
+    assert not answers()
+
+
+def test_eternia_is_told_whether_a_bot_is_on(desk):
+    """Eternia starts this service for a bot, and reads whether there is one from this file while nothing runs here."""
+    from agent_runtime.install_roots import store_root
+    from agent_runtime.messaging.platforms import bots
+    from agent_runtime.messaging.platforms.models import Platform
+
+    def told():
+        return json.loads((store_root() / bots.BOTS_ON_FILE).read_text(encoding="utf-8"))
+
+    bots.change_switches("mine", {"on": True})
+    assert told() == {"on": False}  # switched on, with no bot yet
+    bots.change_bot("neko", Platform.TELEGRAM, lambda bot: bot.update(client_scope="mine"), make=True)
+    assert told() == {"on": True}
+    bots.change_switches("mine", {"on": False})
+    assert told() == {"on": False}
+    bots.change_switches("mine", {"on": True})
+    bots.remove_bot("neko", Platform.TELEGRAM)
+    assert told() == {"on": False}
+
+
+@pytest.mark.parametrize("restart", [False, True])
+def test_a_bot_stops_with_an_eternia_that_went_without_a_quit(desk, monkeypatch, restart):
+    """Killed, or crashed in a build that is not brought back: nothing told Hermes, its process is just gone."""
+    from agent_runtime.serve.lifecycle.eternia_open import eternia_is_open
+
+    monkeypatch.setattr("agent_runtime.serve.registry.serve_listing.another_serve_is_live", lambda _root: True)
+    gone, started = set(), parent_watch.process_create_time
+    monkeypatch.setattr(parent_watch, "process_create_time", lambda pid: None if pid in gone else started(pid))
+    assert eternia_is_open()  # an Eternia that never told its process is judged by its Hermes alone
+    desk.beat(RUNNING)
+    assert eternia_is_open()
+    gone.add(ME)
+    # MUTATION: believe the file alone and the bots of a killed Eternia answer on.
+    assert not eternia_is_open()
+    if restart:
+        desk.restart_hermes()
+        assert not eternia_is_open()
+    # The next window is another process, with no Quit in between. MUTATION: save after a Quit alone and it stays closed.
+    desk.beat(RUNNING, pid=os.getppid())
+    assert eternia_is_open()
+
+
+def test_a_bot_answers_on_while_eternia_is_closed_for_a_game(desk, monkeypatch):
+    from agent_runtime.serve.lifecycle.eternia_open import eternia_is_open
+
+    monkeypatch.setattr("agent_runtime.serve.registry.serve_listing.another_serve_is_live", lambda _root: True)
+    desk.play("A")
+    desk.beat(CLOSING, "A")
+    desk.eternia_exits()
+    # MUTATION: ask for the process alone and the bots go silent for as long as the person plays.
+    assert eternia_is_open()
+
+
 def test_a_counter_that_starts_again_in_a_live_eternia_is_still_heard(desk):
     desk.beat(RUNNING, seq=500)
     desk.play("A")

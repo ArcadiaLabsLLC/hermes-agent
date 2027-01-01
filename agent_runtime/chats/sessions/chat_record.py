@@ -16,9 +16,10 @@ from pathlib import Path
 from typing import Any
 
 from agent_runtime.chats.sessions import chat_session_db
-from agent_runtime.chats.sessions.chat_scope_model import ChatHeadSource, ChatSessionScope, same_path
+from agent_runtime.chats.sessions.chat_scope_model import ChatHeadSource, ChatSessionScope, same_path, without_path
 from agent_runtime.chats.sessions.continuation_owner import TERMINAL_SOURCES
-from agent_runtime.chats.sessions.conversation_owner import UNSTAMPED, recorded_client_scope, require_session_owner
+from agent_runtime.chats.sessions.conversation_owner import (
+    UNSTAMPED, ConversationOwnerError, current_chat_principal, recorded_client_scope, require_session_owner)
 from agent_runtime.chats.sessions.episode_marks import owner_row
 from agent_runtime.chats.sessions.persona_chat_identity import PERSONA_CHAT_SESSION_SOURCE
 from agent_runtime.vocabulary import (
@@ -92,11 +93,25 @@ class ChatRecord:
         """Whether the chat records no agent and no account though it was made on the session owner."""
         return self.row.get(UNSTAMPED) is True
 
-    def require_owner(self, client_scope: str | None) -> str | None:
-        """The account that owns the chat, or the one owner rule's ``ConversationOwnerError``."""
+    def require_owner(self, client_scope: str | None, *, change: bool = False) -> str | None:
+        """The account that owns the chat, or the one owner rule's ``ConversationOwnerError``. A chat that records none
+        follows its agent for a paired caller (``ChatPrincipal.agent_reach``); ``change``: the call changes what the
+        agent may do in it."""
         for row in (self.root, self.row):
             require_session_owner(row, client_scope)
-        return recorded_client_scope(self.root)
+        owner = recorded_client_scope(self.root)
+        if client_scope is not None and (reason := refused_for_its_agent(owner, self.instance_id, change=change)):
+            raise ConversationOwnerError(reason)
+        return owner
+
+
+def refused_for_its_agent(owner: str | None, instance_id: str | None, *, change: bool = False) -> str | None:
+    """Why this request's paired account does not reach a chat that records no account, by its agent; ``None`` where it
+    does, where the chat records one and where the request is no paired account's."""
+    asker = current_chat_principal()
+    if owner is not None or not instance_id or asker is None or asker.agent_reach is None:
+        return None
+    return asker.agent_reach.refuses(instance_id, change=change)
 
 
 def row_metadata(row: Mapping[str, Any]) -> dict[str, Any]:
@@ -161,7 +176,7 @@ def _profile_store_scopes() -> list[ChatSessionScope]:
     from hermes_cli.profiles import get_profile_dir, list_profile_names
 
     head = chat_session_db.chat_session_db_path().parent
-    homes = [home for name in list_profile_names() if not same_path(home := get_profile_dir(name), head)]
+    homes = list(without_path(map(get_profile_dir, list_profile_names()), head))
     return [ChatSessionScope(home, ChatHeadSource.INSTANCE_RECORDED) for home in (*homes, head)]
 
 
@@ -174,11 +189,12 @@ def profile_at(home: Path) -> str | None:
 
 
 @contextmanager
-def open_chat_stores() -> Iterator[list[tuple[ChatSessionScope, Any | None]]]:
-    """Every chat store opened read-only, the chat head's last; ``None`` for one that is there and did not open."""
+def open_chat_stores(*, plain: bool = False) -> Iterator[list[tuple[ChatSessionScope, Any | None]]]:
+    """Every chat store opened read-only, the chat head's last; ``None`` for one that is there and did not open.
+    ``plain``: for a caller that never searches, as ``chat_session_db.open_chat_session_db`` says."""
 
     with ExitStack() as readers:
-        stores = ((scope, readers.enter_context(chat_session_db.chat_session_db_read_scope(scope)))
+        stores = ((scope, readers.enter_context(chat_session_db.chat_session_db_read_scope(scope, plain=plain)))
                   for scope in _profile_store_scopes())
         # Asked of the few that did not open alone: a list opens every agent's store, each once.
         yield [(scope, db) for scope, db in stores
@@ -197,13 +213,18 @@ def chat_in(db: Any, session_id: str, scope: ChatSessionScope | None = None) -> 
 
 
 @contextmanager
-def open_chat(session_id: str) -> Iterator[tuple[ChatRecord, Any]]:
+def open_chat(session_id: str, *, likely_home: Path | None = None) -> Iterator[tuple[ChatRecord, Any]]:
     """``(chat, reader)`` of the saved chat *session_id*, from whichever store holds it, or :class:`ChatNotFound`.
-    Checks no account: the caller asks :meth:`ChatRecord.require_owner`."""
+    Checks no account: the caller asks :meth:`ChatRecord.require_owner`. *likely_home*: the profile whose store is
+    read first, for a caller that was told it; every store is still asked, the chat head's last."""
 
     for _look in range(2):
         unread = moved = False
-        for scope in _profile_store_scopes():
+        *homes, head = _profile_store_scopes()
+        if likely_home is not None:
+            others = set(without_path((scope.head_home for scope in homes), likely_home))
+            homes.sort(key=lambda scope: scope.head_home in others)
+        for scope in (*homes, head):
             with chat_session_db.chat_session_db_read_scope(scope) as db:
                 if db is None:
                     unread = unread or chat_session_db.chat_session_store_exists(scope)

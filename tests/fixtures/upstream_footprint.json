@@ -1,8 +1,8 @@
 {
-  "measured_at": "2026-12-25",
+  "measured_at": "2027-01-01",
   "base": "364f658202",
-  "files": 224,
-  "deleted_lines": 780,
+  "files": 237,
+  "deleted_lines": 834,
   "heavy": 1,
   "reasons": [
     {
@@ -10,7 +10,7 @@
       "files": "237 -> 236: agent/turn_api_request.py back to upstream bytes",
       "deleted_lines": "1041 -> 1041: the hunk only added lines; heavy unchanged",
       "reason": "The stamps were a temporary diagnostic the owner kept against the DOORS-A ruling until the first-turn build_api_request cost was named; the 2026-10-25 live sitting read it at 9 ms, so agent_runtime/request_build_timing.py and its seam lines are deleted.",
-      "owner_ruling": "2026-10-25 \u00b7 live sitting, timing batch (RT-REMOVE-H-TURN1-A5: go)"
+      "owner_ruling": "2026-10-25 · live sitting, timing batch (RT-REMOVE-H-TURN1-A5: go)"
     },
     {
       "change": "Owner-requested conversation approval and speed controls",
@@ -128,7 +128,7 @@
     {
       "change": "lane h-upgaps (fork-hygiene row: footprint 172->175 red + ledger gaps): baseline the three MCP job-wake seams that landed unledgered (d9bb0469d2, owner ruling 2026-10-03)",
       "grandfathered": true,
-      "files": "173 -> 176: tools/mcp_tool_handlers.py (3 added, 0 deleted), tools/mcp_tool_health.py (2 added, 0 deleted), tools/process_registry_notifications.py (3 added, 0 deleted) \u2014 red on main since d9bb0469d2, named and not baselined by the h-turn1-tail row",
+      "files": "173 -> 176: tools/mcp_tool_handlers.py (3 added, 0 deleted), tools/mcp_tool_health.py (2 added, 0 deleted), tools/process_registry_notifications.py (3 added, 0 deleted) — red on main since d9bb0469d2, named and not baselined by the h-turn1-tail row",
       "deleted_lines": "883 -> 883: all three seams are additive; heavy unchanged at 4",
       "reason": "None can move to a fork module without an upstream edit: the wake needs the caller's routing read on the MCP tool worker thread plus the raw CallToolResult (no stock door; post_tool_call carries the capped handler JSON), the server's notifications/message (the logging callback is a private closure), and a renderer for a new completion_queue event type in the formatter the upstream CLI/TUI/gateway drains call. Each is a one-line call into tools/mcp_job_wake.py; the ledger rows are `hook` and name the door each wants."
     },
@@ -154,14 +154,14 @@
       "reason": "No fork door: with no history _restore_or_build_system_prompt never reads the session row, and build_turn_context skips the function entirely once _cached_system_prompt is set, so neither pre-seeding the row nor the cache reaches the first-turn tail (persist, on_session_start). The block calls agent_runtime.prewarmed_system_prompt.take_prewarmed_system_prompt with upstream's own _stored_prompt_matches_runtime; held PR row in upstream-footprint-ledger.md."
     },
     {
-      "change": "owner ruling 2026-10-02 (lane w13-hm): drop the Copilot plain-client carry in agent/process_bootstrap.py build_keepalive_http_client \u2014 upstream's bytes restored there",
+      "change": "owner ruling 2026-10-02 (lane w13-hm): drop the Copilot plain-client carry in agent/process_bootstrap.py build_keepalive_http_client — upstream's bytes restored there",
       "grandfathered": true,
       "files": "172 -> 172: agent/process_bootstrap.py still carries the _load_openai_cls sdk_import_failure guard",
       "deleted_lines": "882 -> 882: the carry was additive (5 added, 0 deleted); the file's added lines fall 10 -> 5; heavy unchanged at 4",
       "reason": "The 'second request stalls' cause did not reproduce on upstream 8d30c4eaab (lane h12-upfix 2026-09-30); Copilot now rides upstream's shared keepalive transport like every direct host, pinned by tests/agent/test_copilot_keepalive_no_carry.py."
     },
     {
-      "change": "owner ruling 2026-10-01: drop the watcher reply_to carry in gateway/run_notifications.py \u2014 Eternia Harness reports finished background work in Mission Control's own Background Work panel; chat-platform alerts follow upstream 10938a7cf9 (#52694, standalone, no stale reply anchor)",
+      "change": "owner ruling 2026-10-01: drop the watcher reply_to carry in gateway/run_notifications.py — Eternia Harness reports finished background work in Mission Control's own Background Work panel; chat-platform alerts follow upstream 10938a7cf9 (#52694, standalone, no stale reply anchor)",
       "grandfathered": true,
       "files": "173 -> 172: gateway/run_notifications.py is byte-identical to upstream",
       "deleted_lines": "883 -> 882: the one replaced upstream line is restored",
@@ -189,7 +189,7 @@
       "reason": "Two native OAuth fallback return sites must respect the explicitly selected credential authority. Red evidence: an empty owner otherwise borrowed another global account. Existing standalone fallback is preserved. Registry, credentials and model resolution are reused, not duplicated. See docs/downstream/provider-access-boundary-2026-10-01.md; generic extension seams are upstream candidates, not a submitted PR."
     },
     {
-      "change": "lane s2-g5: agent/secret_sources/bitwarden.py's _derive_encrypted_cache_key imports cryptography ImportError-guarded (raises RuntimeError, which both callers' best-effort cache paths already absorb) \u2014 phone-gate plan 2026-09-30, lane G5, owner decision D3",
+      "change": "lane s2-g5: agent/secret_sources/bitwarden.py's _derive_encrypted_cache_key imports cryptography ImportError-guarded (raises RuntimeError, which both callers' best-effort cache paths already absorb) — phone-gate plan 2026-09-30, lane G5, owner decision D3",
       "grandfathered": true,
       "files": "172 -> 173 (after the unified-documents row): agent/secret_sources/bitwarden.py",
       "deleted_lines": "879 -> 881: the two re-indented import lines; heavy unchanged at 4",
@@ -203,18 +203,18 @@
       "reason": "Discovery must precede the agent tool snapshot. Native turns bind the existing request transport; isolated compute must transport and settle discovery before its full session is registered. Capability policy, registry and documents remain Launcher-owned. Ordinary gateway paths retain their existing factory. See docs/downstream/unified-document-native-tools-2026-09-30.md."
     },
     {
-      "change": "lane s2-g4: hermes_bootstrap's module-level relaunch moved into hermes_cli.venv_sync.relaunch_if_needed (imported guarded) and tui_gateway.methods_prompt's pdf.attach moved into the new fork-carried tui_gateway/methods_pdf.py (registered in tui_gateway/server.py behind a guarded import) \u2014 phone-gate plan 2026-09-30, lane G4, bucket D4 (M6 doors with fork carry)",
+      "change": "lane s2-g4: hermes_bootstrap's module-level relaunch moved into hermes_cli.venv_sync.relaunch_if_needed (imported guarded) and tui_gateway.methods_prompt's pdf.attach moved into the new fork-carried tui_gateway/methods_pdf.py (registered in tui_gateway/server.py behind a guarded import) — phone-gate plan 2026-09-30, lane G4, bucket D4 (M6 doors with fork carry)",
       "grandfathered": true,
       "files": "170 -> 172: hermes_cli/venv_sync.py (relaunch_if_needed), tests/fixtures/resolution_allowlist.json (the pdftoppm `which` entry follows the handler to methods_pdf.py)",
       "deleted_lines": "743 -> 876: methods_prompt.py loses the pdf.attach handler and its two helpers (the moved lines), hermes_bootstrap.py the inline relaunch block, the allowlist one path; heavy unchanged at 4",
       "reason": "The bundled phone profile refuses a subprocess call in any kept module. hermes_bootstrap runs its relaunch at module level and every embedder imports it, and pdf.attach sits inside methods_prompt, which the in-process gateway needs; neither can be answered by a function-level stand-in, so each spawn moves to a module the phone switches off. The upstream PRs carrying the same moves (NousResearch/hermes-agent #129413 relaunch, #129414 pdf) retire this carry on merge; the fork's guarded imports and the ABI step inside relaunch_if_needed stay fork seams."
     },
     {
-      "change": "lane s2-g2: the phone's kept psutil and tty import sites guarded \u2014 hermes_cli/process_identity.py::_kill_process_tree_windows, hermes_constants_scratch.py::_own_lineage / reap_processes_rooted_in (psutil) and hermes_cli/secret_prompt.py::_masked_secret_prompt_posix (termios/tty) (phone-gate plan 2026-09-30, lane G2, buckets A psutil and B; the thin seams the plan names M6 with fork carry)",
+      "change": "lane s2-g2: the phone's kept psutil and tty import sites guarded — hermes_cli/process_identity.py::_kill_process_tree_windows, hermes_constants_scratch.py::_own_lineage / reap_processes_rooted_in (psutil) and hermes_cli/secret_prompt.py::_masked_secret_prompt_posix (termios/tty) (phone-gate plan 2026-09-30, lane G2, buckets A psutil and B; the thin seams the plan names M6 with fork carry)",
       "grandfathered": true,
       "files": "167 -> 170: hermes_cli/process_identity.py, hermes_constants_scratch.py, hermes_cli/secret_prompt.py",
       "deleted_lines": "738 -> 743: each import re-indented under try/except ImportError (1 + 2 + 2); heavy unchanged at 4",
-      "reason": "The bundled phone profile omits psutil (a phone starts no sibling process), which the closure allows only when every kept import site is ImportError-guarded, and refuses an unguarded termios/tty import. hermes_constants_scratch was to be switched off (plan bucket D1) but lane G1 kept it. secret_prompt was to be switched off behind a loop-placeholder stand-in (plan M2), but hermes_cli.config imports it while the embedded entry module itself is imported, before EmbeddedServe.start registers the placeholders \u2014 so the plan's own later step (guard the two imports) is taken now; the ImportError falls back to getpass, as any raise there already did. The upstream PRs are lane G4's; their merge retires this carry."
+      "reason": "The bundled phone profile omits psutil (a phone starts no sibling process), which the closure allows only when every kept import site is ImportError-guarded, and refuses an unguarded termios/tty import. hermes_constants_scratch was to be switched off (plan bucket D1) but lane G1 kept it. secret_prompt was to be switched off behind a loop-placeholder stand-in (plan M2), but hermes_cli.config imports it while the embedded entry module itself is imported, before EmbeddedServe.start registers the placeholders — so the plan's own later step (guard the two imports) is taken now; the ImportError falls back to getpass, as any raise there already did. The upstream PRs are lane G4's; their merge retires this carry."
     },
     {
       "change": "lane h13-sweep: the three MC timing stamps in agent/turn_api_request.py dropped (owner-delegated 2026-09-29, runtime-queue DOORS-A row option 1)",
@@ -277,7 +277,7 @@
       "grandfathered": true,
       "files": "179 -> 180: adds agent/tool_dispatch_helpers.py and hermes_cli/mcp_startup.py (additive, 0 deleted each), retires tools/mcp_tool.py",
       "deleted_lines": "954 -> 955: tui_gateway/server.py 5 -> 7, net of tools/mcp_tool.py leaving",
-      "reason": "Recorded by the h10 landing so the gate states main honestly; the owner's move-first ruling (2026-09-29) applies \u2014 whether the two new files can move behind a fork seam is the h11 program's to check."
+      "reason": "Recorded by the h10 landing so the gate states main honestly; the owner's move-first ruling (2026-09-29) applies — whether the two new files can move behind a fork seam is the h11 program's to check."
     },
     {
       "change": "landing of lane h10-fhrel onto main (after h10-rtseam and h10-rtfork)",
@@ -305,7 +305,7 @@
       "grandfathered": true,
       "files": "117 -> 155: origin/main 48ec00999a already measures 143 (unrecorded main drift, 26 files); p1-hsec adds 12 (its seams, reasons row above); p1-hsplit, p1-hloop and p1-hint add 0",
       "deleted_lines": "770 -> 921: all 151 from origin/main's unrecorded drift; the three phone lanes and p1-hint add 0 (every phone edit to an upstream file is additive)",
-      "reason": "The ratchet was red on main before this landing (main 143/921/4 vs fixture 117/770/3). The phone lanes' own share is p1-hsec's +12 additive seam files, argued in its row above; the main drift is not absorbed as reviewed \u2014 its audit and disposition stay the open fork-hygiene row 'Reconcile the upstream-footprint ledger with main's unrecorded growth'. Measured with scripts/upstream_footprint.py's own counting over git diff --numstat base..<ref> for origin/main, each lane commit and the tip."
+      "reason": "The ratchet was red on main before this landing (main 143/921/4 vs fixture 117/770/3). The phone lanes' own share is p1-hsec's +12 additive seam files, argued in its row above; the main drift is not absorbed as reviewed — its audit and disposition stay the open fork-hygiene row 'Reconcile the upstream-footprint ledger with main's unrecorded growth'. Measured with scripts/upstream_footprint.py's own counting over git diff --numstat base..<ref> for origin/main, each lane commit and the tip."
     },
     {
       "change": "Owner-approved optional Discussion conclusion, 2026-09-28",
@@ -347,7 +347,7 @@
       "grandfathered": true,
       "files": "448 -> 408: 40 files byte-identical to d337b736aa again (16 of them to upstream/main too) - 15 REVERT rows, 9 win-text-encoding tests, 7 website pages, the P6/P7 set (hermes_constants, profile_cmd, subcommands/profile, test_profile_delete_log_handlers), modal/singularity, ci.yaml, kanban_db, test_startup_latency_regressions",
       "deleted_lines": "2800 -> 2612 (profiles.py 29 -> 20, auxiliary_client 42 -> 2, turn_api_call 26 -> 1, the reverts and moves)",
-      "reason": "applied the ledger's decided dispositions: REVERTs, adopt-upstream duplicates, the three \u00a7 Seams defects, the four dropped-PR rulings, movable carries; heavy 12 -> 11"
+      "reason": "applied the ledger's decided dispositions: REVERTs, adopt-upstream duplicates, the three § Seams defects, the four dropped-PR rulings, movable carries; heavy 12 -> 11"
     },
     {
       "change": "lane S2 (seam/s2-plugin-surface-2026-09-24)",
@@ -411,7 +411,7 @@
       "grandfathered": true,
       "files": "346 -> 313",
       "deleted_lines": "2131 -> 1918",
-      "reason": "tests/hermes_cli carries restored to upstream's bytes (the fork's marks ride tests/_downstream/id_markers.py, fork tests ride *_downstream.py siblings). Class A1: 11 files whose fork hunks were dead on this runner \u2014 comments, reload removals and sys.modules restores already done by the directory's _sys_modules_identity_is_restored, the AWS scrub tests/conftest.py already does, doctor HERMES_HOME re-spellings the fork's PEP 562 _LIVE_HOME_NAMES already answers, a call re-routed to _bytecode_sweep that main still re-exports. Class A2: 9 files whose hardening upstream's bytes no longer need on this host \u2014 hang-bound widenings (active_sessions, relay_shared_metrics), host-OS fakes (managed_uv, update_stale_dashboard, owner 2026-09-24: drop the fakes), stubs for walks that fit the cap (update_autostash, update_fleet_restart_pending, local_quickstart), a Git-on-PATH respelling (kanban_reclaim_claim_lock_guard), and worktree_selfheal's pre-2.32-git hedge plus a second-pass test upstream's TestRepackStampede now owns. Class B/C: 13 files \u2014 marks, timeouts and platform treatments by test id (codex_cli_model_picker, lazy_command_exports, gateway_job_teardown_live, relaunch, kanban_boards), a marker-gated conftest fixture (background_agent_turns for the two notification-display witnesses; profiles' psutil-lister tests need nothing since lane ADOPT's fence patches psutil.process_iter), and rule-4 strict xfails naming the fork symbol with the opposite assertion in a sibling (config_read_guard, dashboard_tui_backcompat, dashboard_unified_launch, gateway_windows); mcp_config and profiles' fork tests moved to siblings importing the upstream fixture"
+      "reason": "tests/hermes_cli carries restored to upstream's bytes (the fork's marks ride tests/_downstream/id_markers.py, fork tests ride *_downstream.py siblings). Class A1: 11 files whose fork hunks were dead on this runner — comments, reload removals and sys.modules restores already done by the directory's _sys_modules_identity_is_restored, the AWS scrub tests/conftest.py already does, doctor HERMES_HOME re-spellings the fork's PEP 562 _LIVE_HOME_NAMES already answers, a call re-routed to _bytecode_sweep that main still re-exports. Class A2: 9 files whose hardening upstream's bytes no longer need on this host — hang-bound widenings (active_sessions, relay_shared_metrics), host-OS fakes (managed_uv, update_stale_dashboard, owner 2026-09-24: drop the fakes), stubs for walks that fit the cap (update_autostash, update_fleet_restart_pending, local_quickstart), a Git-on-PATH respelling (kanban_reclaim_claim_lock_guard), and worktree_selfheal's pre-2.32-git hedge plus a second-pass test upstream's TestRepackStampede now owns. Class B/C: 13 files — marks, timeouts and platform treatments by test id (codex_cli_model_picker, lazy_command_exports, gateway_job_teardown_live, relaunch, kanban_boards), a marker-gated conftest fixture (background_agent_turns for the two notification-display witnesses; profiles' psutil-lister tests need nothing since lane ADOPT's fence patches psutil.process_iter), and rule-4 strict xfails naming the fork symbol with the opposite assertion in a sibling (config_read_guard, dashboard_tui_backcompat, dashboard_unified_launch, gateway_windows); mcp_config and profiles' fork tests moved to siblings importing the upstream fixture"
     },
     {
       "change": "lane MOVE-A group 9 (seam/carry-move-a-2026-09-24)",
@@ -576,60 +576,60 @@
       "reason": "history-preserving merge and the supersession pass: 1 hunk retired (tests/hermes_cli/test_doctor_journal_modes.py's win32 skip on test_partial_holder_scan_is_never_an_all_clear, 14 -> 7 added: upstream now scans holders on Windows); no ledger row left, all 19 open upstream PRs still open; heavy flat at 4"
     },
     {
-      "change": "owner auth/provider commits 98f8a8caf9, 38f9345633, 09d722bb30 (2026-09-24) \u2014 hermes_cli/auth.py",
+      "change": "owner auth/provider commits 98f8a8caf9, 38f9345633, 09d722bb30 (2026-09-24) — hermes_cli/auth.py",
       "grandfathered": true,
       "files": "counted in 195 -> 200",
       "deleted_lines": "added/deleted at 749220ef00: 13/1 -> 18/1; batch total 990 -> 999; heavy unchanged at 4",
-      "reason": "Owner-requested: canonical browser sign-in exposed through a scoped machine transport, and canonical provider ids beside the login health labels. No plugin hook covers the per-provider sign-in sites, so the edit is in-file for now. Raised by the orchestrator 2026-09-25 after the fork-hygiene row filed on 2026-09-25 ([up-fp] ROSE on main); the move behind the plugin surface is the runtime-queue \u00a7 Seams row of the same date, which lowers this fixture back."
+      "reason": "Owner-requested: canonical browser sign-in exposed through a scoped machine transport, and canonical provider ids beside the login health labels. No plugin hook covers the per-provider sign-in sites, so the edit is in-file for now. Raised by the orchestrator 2026-09-25 after the fork-hygiene row filed on 2026-09-25 ([up-fp] ROSE on main); the move behind the plugin surface is the runtime-queue § Seams row of the same date, which lowers this fixture back."
     },
     {
-      "change": "owner auth/provider commits 98f8a8caf9, 38f9345633, 09d722bb30 (2026-09-24) \u2014 hermes_cli/auth_codex.py",
+      "change": "owner auth/provider commits 98f8a8caf9, 38f9345633, 09d722bb30 (2026-09-24) — hermes_cli/auth_codex.py",
       "grandfathered": true,
       "files": "195 -> 200 across the eight files of this batch (four newly touched)",
       "deleted_lines": "added/deleted at 749220ef00: new: 11/1; batch total 990 -> 999; heavy unchanged at 4",
-      "reason": "Owner-requested: canonical browser sign-in exposed through a scoped machine transport, and canonical provider ids beside the login health labels. No plugin hook covers the per-provider sign-in sites, so the edit is in-file for now. Raised by the orchestrator 2026-09-25 after the fork-hygiene row filed on 2026-09-25 ([up-fp] ROSE on main); the move behind the plugin surface is the runtime-queue \u00a7 Seams row of the same date, which lowers this fixture back."
+      "reason": "Owner-requested: canonical browser sign-in exposed through a scoped machine transport, and canonical provider ids beside the login health labels. No plugin hook covers the per-provider sign-in sites, so the edit is in-file for now. Raised by the orchestrator 2026-09-25 after the fork-hygiene row filed on 2026-09-25 ([up-fp] ROSE on main); the move behind the plugin surface is the runtime-queue § Seams row of the same date, which lowers this fixture back."
     },
     {
-      "change": "owner auth/provider commits 98f8a8caf9, 38f9345633, 09d722bb30 (2026-09-24) \u2014 hermes_cli/auth_codex_browser.py",
+      "change": "owner auth/provider commits 98f8a8caf9, 38f9345633, 09d722bb30 (2026-09-24) — hermes_cli/auth_codex_browser.py",
       "grandfathered": true,
       "files": "195 -> 200 across the eight files of this batch (four newly touched)",
       "deleted_lines": "added/deleted at 749220ef00: new: 4/1; batch total 990 -> 999; heavy unchanged at 4",
-      "reason": "Owner-requested: canonical browser sign-in exposed through a scoped machine transport, and canonical provider ids beside the login health labels. No plugin hook covers the per-provider sign-in sites, so the edit is in-file for now. Raised by the orchestrator 2026-09-25 after the fork-hygiene row filed on 2026-09-25 ([up-fp] ROSE on main); the move behind the plugin surface is the runtime-queue \u00a7 Seams row of the same date, which lowers this fixture back."
+      "reason": "Owner-requested: canonical browser sign-in exposed through a scoped machine transport, and canonical provider ids beside the login health labels. No plugin hook covers the per-provider sign-in sites, so the edit is in-file for now. Raised by the orchestrator 2026-09-25 after the fork-hygiene row filed on 2026-09-25 ([up-fp] ROSE on main); the move behind the plugin surface is the runtime-queue § Seams row of the same date, which lowers this fixture back."
     },
     {
-      "change": "owner auth/provider commits 98f8a8caf9, 38f9345633, 09d722bb30 (2026-09-24) \u2014 hermes_cli/auth_minimax.py",
+      "change": "owner auth/provider commits 98f8a8caf9, 38f9345633, 09d722bb30 (2026-09-24) — hermes_cli/auth_minimax.py",
       "grandfathered": true,
       "files": "195 -> 200 across the eight files of this batch (four newly touched)",
       "deleted_lines": "added/deleted at 749220ef00: new: 14/2; batch total 990 -> 999; heavy unchanged at 4",
-      "reason": "Owner-requested: canonical browser sign-in exposed through a scoped machine transport, and canonical provider ids beside the login health labels. No plugin hook covers the per-provider sign-in sites, so the edit is in-file for now. Raised by the orchestrator 2026-09-25 after the fork-hygiene row filed on 2026-09-25 ([up-fp] ROSE on main); the move behind the plugin surface is the runtime-queue \u00a7 Seams row of the same date, which lowers this fixture back."
+      "reason": "Owner-requested: canonical browser sign-in exposed through a scoped machine transport, and canonical provider ids beside the login health labels. No plugin hook covers the per-provider sign-in sites, so the edit is in-file for now. Raised by the orchestrator 2026-09-25 after the fork-hygiene row filed on 2026-09-25 ([up-fp] ROSE on main); the move behind the plugin surface is the runtime-queue § Seams row of the same date, which lowers this fixture back."
     },
     {
-      "change": "owner auth/provider commits 98f8a8caf9, 38f9345633, 09d722bb30 (2026-09-24) \u2014 hermes_cli/auth_nous.py",
+      "change": "owner auth/provider commits 98f8a8caf9, 38f9345633, 09d722bb30 (2026-09-24) — hermes_cli/auth_nous.py",
       "grandfathered": true,
       "files": "counted in 195 -> 200",
       "deleted_lines": "added/deleted at 749220ef00: 2/1 -> 22/1; batch total 990 -> 999; heavy unchanged at 4",
-      "reason": "Owner-requested: canonical browser sign-in exposed through a scoped machine transport, and canonical provider ids beside the login health labels. No plugin hook covers the per-provider sign-in sites, so the edit is in-file for now. Raised by the orchestrator 2026-09-25 after the fork-hygiene row filed on 2026-09-25 ([up-fp] ROSE on main); the move behind the plugin surface is the runtime-queue \u00a7 Seams row of the same date, which lowers this fixture back."
+      "reason": "Owner-requested: canonical browser sign-in exposed through a scoped machine transport, and canonical provider ids beside the login health labels. No plugin hook covers the per-provider sign-in sites, so the edit is in-file for now. Raised by the orchestrator 2026-09-25 after the fork-hygiene row filed on 2026-09-25 ([up-fp] ROSE on main); the move behind the plugin surface is the runtime-queue § Seams row of the same date, which lowers this fixture back."
     },
     {
-      "change": "owner auth/provider commits 98f8a8caf9, 38f9345633, 09d722bb30 (2026-09-24) \u2014 hermes_cli/auth_xai.py",
+      "change": "owner auth/provider commits 98f8a8caf9, 38f9345633, 09d722bb30 (2026-09-24) — hermes_cli/auth_xai.py",
       "grandfathered": true,
       "files": "195 -> 200 across the eight files of this batch (four newly touched)",
       "deleted_lines": "added/deleted at 749220ef00: new: 13/1; batch total 990 -> 999; heavy unchanged at 4",
-      "reason": "Owner-requested: canonical browser sign-in exposed through a scoped machine transport, and canonical provider ids beside the login health labels. No plugin hook covers the per-provider sign-in sites, so the edit is in-file for now. Raised by the orchestrator 2026-09-25 after the fork-hygiene row filed on 2026-09-25 ([up-fp] ROSE on main); the move behind the plugin surface is the runtime-queue \u00a7 Seams row of the same date, which lowers this fixture back."
+      "reason": "Owner-requested: canonical browser sign-in exposed through a scoped machine transport, and canonical provider ids beside the login health labels. No plugin hook covers the per-provider sign-in sites, so the edit is in-file for now. Raised by the orchestrator 2026-09-25 after the fork-hygiene row filed on 2026-09-25 ([up-fp] ROSE on main); the move behind the plugin surface is the runtime-queue § Seams row of the same date, which lowers this fixture back."
     },
     {
-      "change": "owner auth/provider commits 98f8a8caf9, 38f9345633, 09d722bb30 (2026-09-24) \u2014 hermes_cli/provider_catalog.py",
+      "change": "owner auth/provider commits 98f8a8caf9, 38f9345633, 09d722bb30 (2026-09-24) — hermes_cli/provider_catalog.py",
       "grandfathered": true,
       "files": "counted in 195 -> 200",
       "deleted_lines": "added/deleted at 749220ef00: 189/0 -> 192/0; batch total 990 -> 999; heavy unchanged at 4",
-      "reason": "Owner-requested: canonical browser sign-in exposed through a scoped machine transport, and canonical provider ids beside the login health labels. No plugin hook covers the per-provider sign-in sites, so the edit is in-file for now. Raised by the orchestrator 2026-09-25 after the fork-hygiene row filed on 2026-09-25 ([up-fp] ROSE on main); the move behind the plugin surface is the runtime-queue \u00a7 Seams row of the same date, which lowers this fixture back."
+      "reason": "Owner-requested: canonical browser sign-in exposed through a scoped machine transport, and canonical provider ids beside the login health labels. No plugin hook covers the per-provider sign-in sites, so the edit is in-file for now. Raised by the orchestrator 2026-09-25 after the fork-hygiene row filed on 2026-09-25 ([up-fp] ROSE on main); the move behind the plugin surface is the runtime-queue § Seams row of the same date, which lowers this fixture back."
     },
     {
-      "change": "owner auth/provider commits 98f8a8caf9, 38f9345633, 09d722bb30 (2026-09-24) \u2014 hermes_cli/subcommands/auth.py",
+      "change": "owner auth/provider commits 98f8a8caf9, 38f9345633, 09d722bb30 (2026-09-24) — hermes_cli/subcommands/auth.py",
       "grandfathered": true,
       "files": "counted in 195 -> 200",
       "deleted_lines": "added/deleted at 749220ef00: 35/0 -> 37/0; batch total 990 -> 999; heavy unchanged at 4",
-      "reason": "Owner-requested: canonical browser sign-in exposed through a scoped machine transport, and canonical provider ids beside the login health labels. No plugin hook covers the per-provider sign-in sites, so the edit is in-file for now. Raised by the orchestrator 2026-09-25 after the fork-hygiene row filed on 2026-09-25 ([up-fp] ROSE on main); the move behind the plugin surface is the runtime-queue \u00a7 Seams row of the same date, which lowers this fixture back."
+      "reason": "Owner-requested: canonical browser sign-in exposed through a scoped machine transport, and canonical provider ids beside the login health labels. No plugin hook covers the per-provider sign-in sites, so the edit is in-file for now. Raised by the orchestrator 2026-09-25 after the fork-hygiene row filed on 2026-09-25 ([up-fp] ROSE on main); the move behind the plugin surface is the runtime-queue § Seams row of the same date, which lowers this fixture back."
     },
     {
       "change": "weekly merge upstream/main 067fa1a257 (merge/upstream-2026-09-25, merge commit 2aa09594c5) + re-seats A/B + the supersession pass",
@@ -711,7 +711,7 @@
     {
       "change": "lane FOOTPRINT-DROP (lane/footprint-drop): sort-and-drop of the 151 footprint files (table: docs/agent-runtime-harness/planned/footprint-drop-2026-09-27.md)",
       "grandfathered": true,
-      "files": "151 -> 117: 34 files back at 2f14d5e6e4 bytes \u2014 32 upstream test files (5 linux marks moved to id_markers; 6 doc pointers / an unused import; 16 Windows respellings upstream's own platforms marks already skip; 2 respellings moved to *_downstream.py siblings with win32 strict xfails; the local-runtime stub, now a timeout mark by id; the redundant test_hermes_constants pin; the bypass self-test, now a win32 skip by id plus a sibling), the CRLF contributor file (a -text keeper), and hermes_cli/provider_catalog.py (its block is hermes_cli/provider_login_catalog.py)",
+      "files": "151 -> 117: 34 files back at 2f14d5e6e4 bytes — 32 upstream test files (5 linux marks moved to id_markers; 6 doc pointers / an unused import; 16 Windows respellings upstream's own platforms marks already skip; 2 respellings moved to *_downstream.py siblings with win32 strict xfails; the local-runtime stub, now a timeout mark by id; the redundant test_hermes_constants pin; the bypass self-test, now a win32 skip by id plus a sibling), the CRLF contributor file (a -text keeper), and hermes_cli/provider_catalog.py (its block is hermes_cli/provider_login_catalog.py)",
       "deleted_lines": "834 -> 766: the reverted files' deletions; heavy 4 -> 3 (agent/pet/generate/atlas.py 199 -> 109). Twelve kept files shrank into fork modules (each move's red is in its commit message): gateway.py 169 -> 20, gateway_windows.py 123 -> 5, tool_search.py 117 -> 37, terminal_tool.py 86 -> 30, plugins/memory 69 -> 2, subcommands/auth.py 37 -> 2, model_tools.py 31 -> 4, update_cmd_windows.py 30 -> 4, process_registry_notifications.py 29 -> 3, plugins_manifest.py 20 -> 5, live_system_guard.py 169 -> 39",
       "reason": "footprint moves to fork-owned modules, id marks and siblings; no behaviour change (bucket b found no load-time-safe wrap)"
     },
@@ -737,7 +737,7 @@
       "reason": "venv_is_current re-parses all 12 profile config.yaml files per call (enabled_plugins_ordered 650-800 ms on this box, 6-7 ms memoised) and a self-managed launch calls it twice; every caller is upstream pm code that resolves the name from the module, so no fork-side caller exists to wrap. Upstream PR candidate (the memo + its lines, draft D6)"
     },
     {
-      "change": "lane 1011-M2 (M2.01, 2026-10-10): two additive branches in gateway/run.py \u2014 _drain_gateway_watch_events keeps an mcp_job_finished event and _format_gateway_process_notification renders it through format_process_notification",
+      "change": "lane 1011-M2 (M2.01, 2026-10-10): two additive branches in gateway/run.py — _drain_gateway_watch_events keeps an mcp_job_finished event and _format_gateway_process_notification renders it through format_process_notification",
       "grandfathered": true,
       "files": "186 -> 187: gateway/run.py re-enters the footprint (5 added lines, 0 deleted)",
       "deleted_lines": "937 -> 937: additive only; heavy unchanged at 4",
@@ -779,7 +779,7 @@
       "reason": "a fork test never goes inside an upstream test file (Running the tests.md); the hunk landed unledgered with the 2026-10-07 carried-PR sync (7625cb7dad) and is not PR #124210's test (that PR adds different tests)"
     },
     {
-      "change": "lane build-1011-C5 (D3.03 stage 2): the 2026-10-07 carried-PR sync's remaining unledgered upstream edits settled \u2014 tests/hermes_cli/test_worktree_sync_base.py restored to v0.21.6 bytes; plugins/plugin_loader.py (5/1 -> 3/0) and tools/file_tools_read_tracking.py (12/4 -> 11/0) rewritten additively (owner ruling D3.03); the duplicate _posix_match_forms def at the foot of tools/file_tools.py deleted for one import (29/4 -> 9/4); three test files named under their PRs in carried_prs.json",
+      "change": "lane build-1011-C5 (D3.03 stage 2): the 2026-10-07 carried-PR sync's remaining unledgered upstream edits settled — tests/hermes_cli/test_worktree_sync_base.py restored to v0.21.6 bytes; plugins/plugin_loader.py (5/1 -> 3/0) and tools/file_tools_read_tracking.py (12/4 -> 11/0) rewritten additively (owner ruling D3.03); the duplicate _posix_match_forms def at the foot of tools/file_tools.py deleted for one import (29/4 -> 9/4); three test files named under their PRs in carried_prs.json",
       "grandfathered": true,
       "files": "192 -> 191: -tests/hermes_cli/test_worktree_sync_base.py (1/1, a respelled comment)",
       "deleted_lines": "937 -> 931: test_worktree_sync_base -1, plugin_loader -1, file_tools_read_tracking -4; heavy unchanged at 4",
@@ -939,7 +939,7 @@
         "heavy": 4
       },
       "reason": "Upstream v0.22.2 split the managed-local endpoint helpers out of agent/auxiliary_client.py into agent/auxiliary_managed_local.py; the fork's existing phone-wheel guard (lane p2-hphone 7d80bad505: shipped(\"hermes_cli.local_runtime\") before importing the supervisor) moved with it, 4 added lines, 0 deletions, and auxiliary_client.py lost the same 4. Upstream candidate: _managed_local_netloc catches OSError/ValueError/AttributeError but not the ImportError a wheel without hermes_cli.local_runtime raises.",
-      "owner_ruling": "2026-10-15 \u00b7 Merging upstream.md release merge (owner: do 1-4)"
+      "owner_ruling": "2026-10-15 · Merging upstream.md release merge (owner: do 1-4)"
     },
     {
       "change": "lane q-version: per-commit version-info cache (runtime-queue row 'Every hermes process resolves git version info at import')",
@@ -1088,8 +1088,8 @@
         "deleted_lines": 1057,
         "heavy": 1
       },
-      "reason": "picker auth-store memo seam (RT-PICKER-AUTH-DIRECT-READS): +3 additive lines in hermes_cli/model_switch_providers.py, files 233\u2192234; retires with up/picker-pool-snapshot",
-      "owner_ruling": "2026-10-21, owner: fork-first \u2014 upstream fixes ship on the fork with a prepared up/ branch held idle (RULED 2026-10-21 rows, 5e3946fc33)"
+      "reason": "picker auth-store memo seam (RT-PICKER-AUTH-DIRECT-READS): +3 additive lines in hermes_cli/model_switch_providers.py, files 233→234; retires with up/picker-pool-snapshot",
+      "owner_ruling": "2026-10-21, owner: fork-first — upstream fixes ship on the fork with a prepared up/ branch held idle (RULED 2026-10-21 rows, 5e3946fc33)"
     },
     {
       "change": "land/w1022d: lane guard (tools/self_repo_guard.py)",
@@ -1104,7 +1104,7 @@
         "heavy": 1
       },
       "reason": "self-repo guard Windows path seam (RT-SELF-REPO-GUARD-WINDOWS-PATHS): +1/-1 in tools/self_repo_guard.py::_shell_words_at via tools/path_identity.py::shell_path_operand; retires with up/self-repo-guard-windows-paths",
-      "owner_ruling": "2026-10-21, owner: fork-first \u2014 upstream fixes ship on the fork with a prepared up/ branch held idle (RULED 2026-10-21 rows, 5e3946fc33)"
+      "owner_ruling": "2026-10-21, owner: fork-first — upstream fixes ship on the fork with a prepared up/ branch held idle (RULED 2026-10-21 rows, 5e3946fc33)"
     },
     {
       "change": "rel-v0224: fix(merge) f0d4756010 carried (gateway/platforms/api_server.py)",
@@ -1149,7 +1149,7 @@
         "heavy": 1
       },
       "reason": "carry of deferred upstream PR #128649: one shared truststore context for httpx defaults, certifi re-resolved first; retire when the PR lands",
-      "owner_ruling": "2026-10-24 \u00b7 Harness_Brain/20 \u2014 Active Initiatives/fork-hygiene-queue.md FH-UP-PR-128649-CERTIFI-ROTATION (owner: \"defer prs but make sure the code needed is on our main\")"
+      "owner_ruling": "2026-10-24 · Harness_Brain/20 — Active Initiatives/fork-hygiene-queue.md FH-UP-PR-128649-CERTIFI-ROTATION (owner: \"defer prs but make sure the code needed is on our main\")"
     },
     {
       "change": "FH-UP-PR-128649-CERTIFI-ROTATION carry (tests/agent/test_ssl_verify.py)",
@@ -1164,7 +1164,7 @@
         "heavy": 1
       },
       "reason": "carry of deferred upstream PR #128649: its tests (shared-context identity + positive control); retire when the PR lands",
-      "owner_ruling": "2026-10-24 \u00b7 Harness_Brain/20 \u2014 Active Initiatives/fork-hygiene-queue.md FH-UP-PR-128649-CERTIFI-ROTATION (owner: \"defer prs but make sure the code needed is on our main\")"
+      "owner_ruling": "2026-10-24 · Harness_Brain/20 — Active Initiatives/fork-hygiene-queue.md FH-UP-PR-128649-CERTIFI-ROTATION (owner: \"defer prs but make sure the code needed is on our main\")"
     },
     {
       "change": "RT-SELF-REPO-GUARD-VAR-AND-GITDIR-TARGETS (tools/self_repo_guard.py)",
@@ -1178,8 +1178,8 @@
         "deleted_lines": 1041,
         "heavy": 1
       },
-      "reason": "Prepared idle branch up/self-repo-guard-windows-paths (owner 2026-10-21: upstream takes no PRs; fix fork-first). RT-SELF-REPO-GUARD-WINDOWS-PATHS (lane w1022d-guard): _shell_words_at hands a word through tools/path_identity.py::shell_path_operand first, so a backslash or Git-Bash /x/\u2026 cd / -C / --work-tree target keeps the path the shell hands git. RT-SELF-REPO-GUARD-VAR-AND-GITDIR-TARGETS (lane w1024t-hermes2, PR deferred: FH-DEFER-PR-SELF-REPO-GUARD-VARS): $VAR / ${VAR} in a cd / -C / --work-tree target expands from earlier statements' assignments then os.environ (never the same statement's prefix) or is refused as UNRESOLVED naming the word; the expansion, scoped shell variables and the refusal live in the fork seam tools/self_repo_guard_vars.py, the upstream file keeps one import, two added lines in _find_mutation and the expand_target calls at the cd / -C / --work-tree sites. Retires with the deferred PR",
-      "owner_ruling": "2026-10-24 \u00b7 Harness_Brain/20 \u2014 Active Initiatives/runtime-queue.md RT-SELF-REPO-GUARD-VAR-AND-GITDIR-TARGETS (owner: \"defer prs but make sure the code needed is on our main\")"
+      "reason": "Prepared idle branch up/self-repo-guard-windows-paths (owner 2026-10-21: upstream takes no PRs; fix fork-first). RT-SELF-REPO-GUARD-WINDOWS-PATHS (lane w1022d-guard): _shell_words_at hands a word through tools/path_identity.py::shell_path_operand first, so a backslash or Git-Bash /x/… cd / -C / --work-tree target keeps the path the shell hands git. RT-SELF-REPO-GUARD-VAR-AND-GITDIR-TARGETS (lane w1024t-hermes2, PR deferred: FH-DEFER-PR-SELF-REPO-GUARD-VARS): $VAR / ${VAR} in a cd / -C / --work-tree target expands from earlier statements' assignments then os.environ (never the same statement's prefix) or is refused as UNRESOLVED naming the word; the expansion, scoped shell variables and the refusal live in the fork seam tools/self_repo_guard_vars.py, the upstream file keeps one import, two added lines in _find_mutation and the expand_target calls at the cd / -C / --work-tree sites. Retires with the deferred PR",
+      "owner_ruling": "2026-10-24 · Harness_Brain/20 — Active Initiatives/runtime-queue.md RT-SELF-REPO-GUARD-VAR-AND-GITDIR-TARGETS (owner: \"defer prs but make sure the code needed is on our main\")"
     },
     {
       "change": "RT-NEXT-PROMPT-CONTRACT / RT-NEXT-PROMPT-LIFECYCLE",
@@ -1194,7 +1194,7 @@
         "heavy": 1
       },
       "reason": "Console next-prompt shares the canonical plugin config transaction for settings and auxiliary routing; no parallel writer.; Read-only native root lease probe fences optional suggestions without claiming a lease or starting a persona.",
-      "owner_ruling": "2026-10-26 \u00b7 owner authorized implementation in both repos preserving routing/personas with no parallel authority; docs/agent-runtime-harness/archive/console-next-prompt-2026-10-26.md"
+      "owner_ruling": "2026-10-26 · owner authorized implementation in both repos preserving routing/personas with no parallel authority; docs/agent-runtime-harness/archive/console-next-prompt-2026-10-26.md"
     },
     {
       "change": "RT-NEXT-PROMPT-CONTEXT",
@@ -1224,7 +1224,7 @@
         "heavy": 1
       },
       "reason": "renders agent_runtime/serve_methods/gateway/rendered_contracts.py's catalog (as the package itself declares it) (one additive import line), so a lane's declare_contracts() in the rendering process never reaches upstream's TS/OpenRPC",
-      "owner_ruling": "2026-10-27 \u00b7 Harness_Brain/20 \u2014 Active Initiatives/fork-hygiene-queue.md RULED record (go with recommendations on all 19 owner decisions)"
+      "owner_ruling": "2026-10-27 · Harness_Brain/20 — Active Initiatives/fork-hygiene-queue.md RULED record (go with recommendations on all 19 owner decisions)"
     },
     {
       "change": "FH-CONTEXT-MANIFEST-TEST-STALE (lane w1029a-h-fork)",
@@ -1239,7 +1239,7 @@
         "heavy": 1
       },
       "reason": "Test half of the agent/context_file_sources.py carry (RT-CONTEXT-MANIFEST-SHADOWED): upstream's parity test expected CLAUDE.md, .cursorrules, .cursor/rules/a.mdc and both AGENTS files shadowed; under the fork's load-every-kind builder they are loaded, so the expected statuses follow (3 lines respelled, one fork: comment). Retires with the context_files.load_all PR, alongside the source carry.",
-      "owner_ruling": "2026-10-29 \u00b7 Harness_Brain/20 \u2014 Active Initiatives/fork-hygiene-queue.md FH-CONTEXT-MANIFEST-TEST-STALE, owner-filed: update the expected statuses to the fork's real loading"
+      "owner_ruling": "2026-10-29 · Harness_Brain/20 — Active Initiatives/fork-hygiene-queue.md FH-CONTEXT-MANIFEST-TEST-STALE, owner-filed: update the expected statuses to the fork's real loading"
     },
     {
       "change": "RT-PROJECT-CHAT-RECALL-ACROSS-STORES (lane w1029b-h-proj)",
@@ -1254,7 +1254,7 @@
         "heavy": 1
       },
       "reason": "Append-only seam: three lines after upstream's registry.register hand the registered session_search handler to agent_runtime/workspace_chat_recall.py::route_registered_handler, so the agent's tool call also recalls the shared store of every Project its instance enabled (recall_shared_projects + the Project's chats share); direct callers of session_search keep upstream's single-store behaviour. NO DOOR YET: no hook may wrap a built-in tool's handler. PR candidate: a wrap_dispatch plugin hook around ToolRegistry.dispatch (the tools/registry.py row's candidate).",
-      "owner_ruling": "2026-10-29 \u00b7 Harness_Brain/20 \u2014 Active Initiatives/runtime-queue.md RT-PROJECT-CHAT-RECALL-ACROSS-STORES RULED: owner \"sounds good yea we need that\" \u2014 allow the append-only seam in tools/session_search_tool.py"
+      "owner_ruling": "2026-10-29 · Harness_Brain/20 — Active Initiatives/runtime-queue.md RT-PROJECT-CHAT-RECALL-ACROSS-STORES RULED: owner \"sounds good yea we need that\" — allow the append-only seam in tools/session_search_tool.py"
     },
     {
       "change": "RT-LOCAL-RECOVERY-FROZEN-SAFE-TOOLS (lane w1029e-h): two additive seam lines in hermes_cli/tools_config.py",
@@ -1269,7 +1269,7 @@
         "heavy": 1
       },
       "reason": "eternia-harness registers skill_search into the BUILT-IN skills toolset, so _get_plugin_toolset_keys named skills and _enabled_plugin_toolsets re-enabled it for an explicit platform_toolsets.cli: [] (safe mode stripped the whole toolset). One additive line in _get_platform_tools drops built-in keys from the plugin key set (upstream PR candidate: upstream's own _get_effective_configurable_toolsets already skips a plugin key that is built-in). A second additive line adds the fork's opt-in schedule toolset to _DEFAULT_OFF_TOOLSETS (carry: the name is fork-only). Control: tests/hermes_cli/test_plugin_toolset_defaults_downstream.py.",
-      "owner_ruling": "2026-10-29 \u00b7 Harness_Brain/20 \u2014 Active Initiatives/runtime-queue.md RT-LOCAL-RECOVERY-FROZEN-SAFE-TOOLS RULED segment (owner: rest of recommendations are good)"
+      "owner_ruling": "2026-10-29 · Harness_Brain/20 — Active Initiatives/runtime-queue.md RT-LOCAL-RECOVERY-FROZEN-SAFE-TOOLS RULED segment (owner: rest of recommendations are good)"
     },
     {
       "change": "RT-SESSIONS-EXPORT-HOME-WRITES (lane w1031a-h)",
@@ -1284,7 +1284,7 @@
         "heavy": 1
       },
       "reason": "RT-SESSIONS-EXPORT-HOME-WRITES: an additive 2-line # fork seam guard reads hermes_read_only_invocation.is_read_only_invocation() and skips this boot writer for `hermes sessions export`, so the launcher's owner-chat import leaves a writable home untouched. Upstream PR candidate: the predicate and the four guards (with hermes_cli/config.py::ensure_hermes_home). Control: tests/hermes_cli/test_sessions_export_home_writes_downstream.py",
-      "owner_ruling": "2026-10-30 \u00b7 Harness_Brain/20 \u2014 Active Initiatives/runtime-queue.md RT-SESSIONS-EXPORT-HOME-WRITES RULED (owner: \"just do the upstream edits if its safer\")"
+      "owner_ruling": "2026-10-30 · Harness_Brain/20 — Active Initiatives/runtime-queue.md RT-SESSIONS-EXPORT-HOME-WRITES RULED (owner: \"just do the upstream edits if its safer\")"
     },
     {
       "change": "RT-SESSIONS-EXPORT-HOME-WRITES (lane w1031a-h)",
@@ -1299,7 +1299,7 @@
         "heavy": 1
       },
       "reason": "RT-SESSIONS-EXPORT-HOME-WRITES: an additive 2-line # fork seam guard reads hermes_read_only_invocation.is_read_only_invocation() and skips this boot writer for `hermes sessions export`, so the launcher's owner-chat import leaves a writable home untouched. Upstream PR candidate: the predicate and the four guards (with hermes_cli/config.py::ensure_hermes_home). Control: tests/hermes_cli/test_sessions_export_home_writes_downstream.py",
-      "owner_ruling": "2026-10-30 \u00b7 Harness_Brain/20 \u2014 Active Initiatives/runtime-queue.md RT-SESSIONS-EXPORT-HOME-WRITES RULED (owner: \"just do the upstream edits if its safer\")"
+      "owner_ruling": "2026-10-30 · Harness_Brain/20 — Active Initiatives/runtime-queue.md RT-SESSIONS-EXPORT-HOME-WRITES RULED (owner: \"just do the upstream edits if its safer\")"
     },
     {
       "change": "RT-SESSIONS-EXPORT-HOME-WRITES (lane w1031a-h)",
@@ -1314,7 +1314,7 @@
         "heavy": 1
       },
       "reason": "RT-SESSIONS-EXPORT-HOME-WRITES: an additive 2-line # fork seam guard reads hermes_read_only_invocation.is_read_only_invocation() and skips this boot writer for `hermes sessions export`, so the launcher's owner-chat import leaves a writable home untouched. Upstream PR candidate: the predicate and the four guards (with hermes_cli/config.py::ensure_hermes_home). Control: tests/hermes_cli/test_sessions_export_home_writes_downstream.py",
-      "owner_ruling": "2026-10-30 \u00b7 Harness_Brain/20 \u2014 Active Initiatives/runtime-queue.md RT-SESSIONS-EXPORT-HOME-WRITES RULED (owner: \"just do the upstream edits if its safer\")"
+      "owner_ruling": "2026-10-30 · Harness_Brain/20 — Active Initiatives/runtime-queue.md RT-SESSIONS-EXPORT-HOME-WRITES RULED (owner: \"just do the upstream edits if its safer\")"
     },
     {
       "change": "RT-MC-TURN-READS-UNATTENDED (lane w1103a-h1)",
@@ -1329,7 +1329,7 @@
         "heavy": 1
       },
       "reason": "RT-MC-TURN-READS-UNATTENDED: an additive 3-line # fork seam in is_attended reads agent_runtime.chat_turn.engine.turn_attendance.attended_override() (after the subagent and finite-turn checks), so a Mission Control chat turn a person asked for reads as attended and free_tier_cooldown_ends_turn fires on the watched console. Upstream PR candidate: an attendance hook beside ATTENDED_SOURCES. Control: tests/agent_runtime/test_turn_attendance.py",
-      "owner_ruling": "2026-11-02 \u00b7 Harness_Brain/20 \u2014 Active Initiatives/runtime-queue.md RT-MC-TURN-READS-UNATTENDED RULED (owner: approved raising the upstream footprint 244 -> 245 for the 3-line attendance hook)"
+      "owner_ruling": "2026-11-02 · Harness_Brain/20 — Active Initiatives/runtime-queue.md RT-MC-TURN-READS-UNATTENDED RULED (owner: approved raising the upstream footprint 244 -> 245 for the 3-line attendance hook)"
     },
     {
       "change": "FH-WINDOWS-UPDATE-RESTART-RECEIPT-FALSE-SUCCESS",
@@ -1344,7 +1344,7 @@
         "heavy": 1
       },
       "reason": "NO DOOR YET: a post-restart settle hook before the owed-restart follow-up. One guarded call hands the restart outcome to hermes_cli/update_restart_truth.py::settle_owed_restart: the restart stage never stays success while a gateway restart is owed (the update stays a success, C3). PR candidate: record the restart stage after verification, upstream.",
-      "owner_ruling": "2026-11-08 \u00b7 fork-hygiene-queue FH-WINDOWS-UPDATE-RESTART-RECEIPT-FALSE-SUCCESS (RULED)"
+      "owner_ruling": "2026-11-08 · fork-hygiene-queue FH-WINDOWS-UPDATE-RESTART-RECEIPT-FALSE-SUCCESS (RULED)"
     },
     {
       "change": "RT-FLAKE-NATIVE-DISCUSSION-ROOM-DB-LOCKED (lane w1109a-hm-2, bfabe63fb5): additive synchronous= keyword in hermes_cli/sqlite_util.open_db and gateway/hosted_rooms_common.connect (default NORMAL); policy checkpoint passes NORMAL",
@@ -1359,7 +1359,7 @@
         "heavy": 1
       },
       "reason": "The room and run stores commit at synchronous=NORMAL so a WAL fsync no longer holds state.db's write lock past the 10 s busy timeout under a disk storm; attempt receipts pass FULL. The stores live in upstream gateway modules, so the level is set where they connect; no upstream call site changed. 9f1b9a5e26's upstream test edit was moved out to the fork's tests/gateway/test_plugin_origin_settled.py (upstream node skip-listed), so it adds nothing here.",
-      "owner_ruling": "2026-11-09 \u00b7 Harness_Brain/20 \u2014 Active Initiatives/runtime-queue.md RT-FLAKE-NATIVE-DISCUSSION-ROOM-DB-LOCKED RULED (owner: synchronous=NORMAL for the room and run stores, FULL kept for attempt receipts)"
+      "owner_ruling": "2026-11-09 · Harness_Brain/20 — Active Initiatives/runtime-queue.md RT-FLAKE-NATIVE-DISCUSSION-ROOM-DB-LOCKED RULED (owner: synchronous=NORMAL for the room and run stores, FULL kept for attempt receipts)"
     },
     {
       "change": "RT-HARNESS-SERVE-SKIP-UPSTREAM-PARSERS (lane w1112b-hm-queue): in hermes_cli/main.py main(), `parser, subparsers = _build_cli_parser()` becomes `declared_command_parser(_BUILTIN_SUBCOMMANDS) or _build_cli_parser()` under a one-line import of the fork-owned hermes_cli/main_declared_parser.py (+2 / -1)",
@@ -1374,7 +1374,7 @@
         "heavy": 1
       },
       "reason": "`hermes harness serve` is spawned on every Mission Control start and main() built every upstream subcommand parser before parsing it. An argv naming a top-level manifest-declared plugin command now gets the top-level parser with only that command attached; main()'s tail (container routing, parse, startup discovery, dispatch) is untouched. The call has to stand where the build stands, so the one upstream line is edited in place rather than copied: the additive alternatives are a fork copy of main()'s tail or an early return inside _build_cli_parser.",
-      "owner_ruling": "2026-11-12 \u00b7 Harness_Brain/20 \u2014 Active Initiatives/runtime-queue.md RT-HARNESS-SERVE-SKIP-UPSTREAM-PARSERS RULED (owner: \"Yes, allow it\" \u2014 the one-import, one-call seam in upstream hermes_cli/main.py, with its boundary-ledger row; nothing wider)"
+      "owner_ruling": "2026-11-12 · Harness_Brain/20 — Active Initiatives/runtime-queue.md RT-HARNESS-SERVE-SKIP-UPSTREAM-PARSERS RULED (owner: \"Yes, allow it\" — the one-import, one-call seam in upstream hermes_cli/main.py, with its boundary-ledger row; nothing wider)"
     },
     {
       "change": "RT-WINDOWS-SOURCE-UPDATE-NODE-NOT-FOUND",
@@ -1389,7 +1389,7 @@
         "heavy": 1
       },
       "reason": "HELD PR: source activation must move managed tool prefixes to the front once; repeated handoffs overflow the Windows cmd environment limit and pnpm cannot find installed Node. Central compose_env owns precedence; no parallel environment writer. Retires when upstream composes idempotently.",
-      "owner_ruling": "2026-11-13 \u00b7 RT-WINDOWS-SOURCE-UPDATE-NODE-NOT-FOUND: owner requested proper shared-runtime repair and completion of live verification; canonical install recovery is required to deliver it"
+      "owner_ruling": "2026-11-13 · RT-WINDOWS-SOURCE-UPDATE-NODE-NOT-FOUND: owner requested proper shared-runtime repair and completion of live verification; canonical install recovery is required to deliver it"
     },
     {
       "change": "RT-WINDOWS-SOURCE-UPDATE-NODE-NOT-FOUND-ACTIVATION",
@@ -1404,7 +1404,7 @@
         "heavy": 1
       },
       "reason": "HELD PR: activate_dependencies routes its checkout and venv PATH prefix through compose_env so repeated boots share the same idempotent managed-path composition; otherwise nested pnpm postinstall crosses the Windows cmd environment limit after the root preinstall succeeds. Same required canonical update recovery as pm/package.py.",
-      "owner_ruling": "2026-11-13 \u00b7 RT-WINDOWS-SOURCE-UPDATE-NODE-NOT-FOUND: owner requested proper shared-runtime repair and completed live verification; canonical install recovery is required to deliver it"
+      "owner_ruling": "2026-11-13 · RT-WINDOWS-SOURCE-UPDATE-NODE-NOT-FOUND: owner requested proper shared-runtime repair and completed live verification; canonical install recovery is required to deliver it"
     },
     {
       "change": "RT-LENS-RULES-CHECK-BEFORE-INVESTIGATE",
@@ -1419,7 +1419,7 @@
         "heavy": 1
       },
       "reason": "fork seam: guardian_verdict(system_prompt, user_prompt, usage=) is the guardian's one auxiliary-model call split out of _smart_approve (byte-identical call, empty-answer and failure handling; the shell prompt build keeps its escalate-on-failure try), so Lens's rules check before every investigate turn (agent_runtime/lens/rules_check.py) reuses the guardian with its own prompt instead of a second classifier. Retires with an upstream public guardian entry point taking a caller's prompt.",
-      "owner_ruling": "2026-11-14 \u00b7 docs/agent-runtime-harness/lens.md#the-monitors-rules-and-the-rules-check (owner RULED: the check reuses the tools/approval_smart.py guardian, no second classifier); row RT-LENS-RULES-CHECK-BEFORE-INVESTIGATE"
+      "owner_ruling": "2026-11-14 · docs/agent-runtime-harness/lens.md#the-monitors-rules-and-the-rules-check (owner RULED: the check reuses the tools/approval_smart.py guardian, no second classifier); row RT-LENS-RULES-CHECK-BEFORE-INVESTIGATE"
     },
     {
       "change": "RT-UPDATE-FLEET-ROSTER-DROPPED",
@@ -1434,7 +1434,7 @@
         "heavy": 1
       },
       "reason": "the update receipt reduces both published roster shapes (names and {profile_id, home} objects) to names through the fork-owned update_fleet_roster.roster_names before its own check; no fork seam on the identify-to-fleet-row path",
-      "owner_ruling": "2026-11-15 \u00b7 RT-UPDATE-FLEET-ROSTER-DROPPED RULED: owner \u2014 \"go as reccomended\" (yes, edit upstream)"
+      "owner_ruling": "2026-11-15 · RT-UPDATE-FLEET-ROSTER-DROPPED RULED: owner — \"go as reccomended\" (yes, edit upstream)"
     },
     {
       "change": "RT-EXPLICIT-PROFILE-ARGS-SEAM (lane w1115e-fh6): hermes_cli/gateway_windows.py one additive seam line",
@@ -1449,7 +1449,7 @@
         "heavy": 1
       },
       "reason": "HELD (fork policy: `resolve_managed_python` is the recorded parallel of pm `selected_venv`; the pinned-wrapper refusal is fork policy, lane h12-upfix 2026-09-30). PR candidate: launcher interpreter via `resolve_managed_python`, refuse a single-pinned named-profile wrapper (G11) Lane FOOTPRINT-DROP 2026-09-27: the G11 block is `hermes_cli/gateway_windows_launcher.py`, re-exported by one line; left: two `resolve_managed_python` lines and one call. The console-less task status warning DELETED (lane h13-del 2026-09-29): upstream's Scheduled Task drift reconcile (`2097cc6b88`, #113670, the `launcher arguments` leaf) is the one authority. RT-EXPLICIT-PROFILE-ARGS-SEAM (lane w1115e-fh6, owner 2026-11-16): ONE added line in `_current_profile_cli_args` (the elevated install/uninstall handoff) names the default profile through fork `gateway_downstream.explicit_profile_arg`, so the child no longer follows the sticky `active_profile`; additive, no deleted line. Retires with an upstream PR making `_profile_arg` name the default.",
-      "owner_ruling": "2026-11-16 \u00b7 Harness_Brain/20 \u2014 Active Initiatives/runtime-queue.md, RT-EXPLICIT-PROFILE-ARGS-SEAM RULED 2026-11-16: owner \u2014 \"Fixing it properly needs one line of upstream edit at each of four launch sites do that instead\""
+      "owner_ruling": "2026-11-16 · Harness_Brain/20 — Active Initiatives/runtime-queue.md, RT-EXPLICIT-PROFILE-ARGS-SEAM RULED 2026-11-16: owner — \"Fixing it properly needs one line of upstream edit at each of four launch sites do that instead\""
     },
     {
       "change": "RT-EXPLICIT-PROFILE-ARGS-SEAM (lane w1115e-fh6): hermes_cli/gateway.py one additive seam line",
@@ -1464,7 +1464,7 @@
         "heavy": 1
       },
       "reason": "PR #119069 (open) = the `pwd` guard; the two `getuid` guards DROPPED (upstream marks both sites POSIX-only, `windows-footgun: ok`); the home-resolution receipt HELD (lane up-offer 2026-09-30: fork observability that reads the fork-only `HERMES_PROFILE_RESOLUTION` rung the fork's `main.py` writes and the fork `gateway-service/*.cmd` wrapper layout; fix-triage 2026-09-26 verdict CARRY). PR candidate: POSIX-only `getuid`/`pwd` guards, the gateway home-resolution receipt (`hermes_cli/gateway_home_receipt.py`) (class G11); `_command_matches_profile` RETIRED at the 2026-09-29 merge (`ee5f49b943`): upstream's pid-aware `_scan_gateway_pids._matches_current_profile` taken byte-for-byte. RECORDED PARALLEL since the 2026-09-25 merge (`067fa1a257`): `resolve_managed_python` / `ManagedPythonUnavailable` + the carried `_detect_venv_dir` (deleted upstream; its replacement `_pm_runtime_venv_dir` went too in v0.23.1, `5a583fb333`, as callerless, so the parallel has no upstream twin left) - pm's committed environment does not find the launcher's out-of-checkout venv and `hermes update` was not exercised on the merged tree (Q4); retire when the launcher's install moves onto pm bundles Lane FOOTPRINT-DROP 2026-09-27: the appended block (the `_detect_venv_dir` parallel, `resolve_managed_python`, `ManagedPythonUnavailable`, `_posix_uid_or_zero`, `_emit_gateway_home_receipt`) is `hermes_cli/gateway_downstream.py`, re-exported by one line; the dead top-level `import re` dropped. RT-EXPLICIT-PROFILE-ARGS-SEAM (lane w1115e-fh6, owner 2026-11-16): ONE added line in `_gateway_run_args_for_profile` (the post-update relaunch watcher of a manual gateway) names the default profile through fork `gateway_downstream.explicit_profile_arg`, so the child no longer follows the sticky `active_profile`; additive, no deleted line. Retires with an upstream PR making `_profile_arg` name the default.",
-      "owner_ruling": "2026-11-16 \u00b7 Harness_Brain/20 \u2014 Active Initiatives/runtime-queue.md, RT-EXPLICIT-PROFILE-ARGS-SEAM RULED 2026-11-16: owner \u2014 \"Fixing it properly needs one line of upstream edit at each of four launch sites do that instead\""
+      "owner_ruling": "2026-11-16 · Harness_Brain/20 — Active Initiatives/runtime-queue.md, RT-EXPLICIT-PROFILE-ARGS-SEAM RULED 2026-11-16: owner — \"Fixing it properly needs one line of upstream edit at each of four launch sites do that instead\""
     },
     {
       "change": "RT-EXPLICIT-PROFILE-ARGS-SEAM (lane w1115e-fh6): hermes_cli/update_cmd_windows.py one additive seam line",
@@ -1479,7 +1479,7 @@
         "heavy": 1
       },
       "reason": "HELD (G11 `ManagedPythonUnavailable`: fork managed-python parallel, see `hermes_cli/gateway_windows.py`). PR candidate: launcher refresh tolerates `ManagedPythonUnavailable` (G11). The venv-holder clearing family left at the 2026-09-25 merge (`067fa1a257`) (upstream `5e4a2a3d24`) Lane FOOTPRINT-DROP 2026-09-27: the ManagedPythonUnavailable guard is `hermes_cli/gateway_windows_launcher.py` (`write_task_script_or_warn`); `warn_legacy_console_task` DELETED (lane h13-del 2026-09-29, upstream's drift reconcile #113670 covers it). RT-EXPLICIT-PROFILE-ARGS-SEAM (lane w1115e-fh6, owner 2026-11-16): ONE added line in `_serve_relaunch_commands` (the post-update relaunch of a stopped serve) names the default profile through fork `gateway_downstream.explicit_profile_arg`, so the child no longer follows the sticky `active_profile`; additive, no deleted line. Retires with an upstream PR making `_profile_arg` name the default.",
-      "owner_ruling": "2026-11-16 \u00b7 Harness_Brain/20 \u2014 Active Initiatives/runtime-queue.md, RT-EXPLICIT-PROFILE-ARGS-SEAM RULED 2026-11-16: owner \u2014 \"Fixing it properly needs one line of upstream edit at each of four launch sites do that instead\""
+      "owner_ruling": "2026-11-16 · Harness_Brain/20 — Active Initiatives/runtime-queue.md, RT-EXPLICIT-PROFILE-ARGS-SEAM RULED 2026-11-16: owner — \"Fixing it properly needs one line of upstream edit at each of four launch sites do that instead\""
     },
     {
       "change": "RT-BUNDLED-LINUX-INTERPRETER-STRIPPED-AND-PRUNED (lane w1118a-hbundle): Linux desktop bundles pin python-build-standalone's stripped build",
@@ -1494,7 +1494,7 @@
         "heavy": 1
       },
       "reason": "pm/packages.py: two additive tail lines hand the Python package to pm/_fork_python_flavor.py, which makes fetch_url name the per-target build flavor (install_only_stripped on linux-x64/linux-arm64); 0 deletions. fetch_url is the one place PM builds the interpreter URL, so pm update's re-pin keeps the flavor. No fork door exists inside pm/packages.py; upstream candidate: a per-target flavor on Python.",
-      "owner_ruling": "2026-11-19 \u00b7 owner standing call for this session ('when there is a decision for this session, do an analysis on it and go with reccomended', lane w1118a-hbundle brief); the analysis is RT-BUNDLED-LINUX-INTERPRETER-STRIPPED-AND-PRUNED's decision segment (runtime-queue.md)"
+      "owner_ruling": "2026-11-19 · owner standing call for this session ('when there is a decision for this session, do an analysis on it and go with reccomended', lane w1118a-hbundle brief); the analysis is RT-BUNDLED-LINUX-INTERPRETER-STRIPPED-AND-PRUNED's decision segment (runtime-queue.md)"
     },
     {
       "change": "RT-BUNDLED-LINUX-INTERPRETER-STRIPPED-AND-PRUNED (lane w1118a-hbundle): PM's python pin re-pinned through the flavor",
@@ -1509,7 +1509,7 @@
         "heavy": 1
       },
       "reason": "pm/lock.json packages.python: the linux-x64 and linux-arm64 rows name python-build-standalone's install_only_stripped asset and its sha256 (read off GitHub's release digest and matched by hashing the download), written through Python.fetch_url so pm update keeps them. Data only; agent_runtime/bundle_profiles/interpreters.lock.json copies it.",
-      "owner_ruling": "2026-11-19 \u00b7 owner standing call for this session ('when there is a decision for this session, do an analysis on it and go with reccomended', lane w1118a-hbundle brief); the analysis is RT-BUNDLED-LINUX-INTERPRETER-STRIPPED-AND-PRUNED's decision segment (runtime-queue.md)"
+      "owner_ruling": "2026-11-19 · owner standing call for this session ('when there is a decision for this session, do an analysis on it and go with reccomended', lane w1118a-hbundle brief); the analysis is RT-BUNDLED-LINUX-INTERPRETER-STRIPPED-AND-PRUNED's decision segment (runtime-queue.md)"
     },
     {
       "change": "RT-BUNDLED-LINUX-INTERPRETER-STRIPPED-AND-PRUNED (lane w1118a-hbundle): the release-identity test reads the per-target flavor",
@@ -1524,7 +1524,7 @@
         "heavy": 1
       },
       "reason": "tests/pm/test_python_release_identity.py: the linux-x64 case's download-name assertion compares against the flavor pm/_fork_python_flavor.py pins for the target (one import line added, one assertion line changed: 1 deletion). Goes with the pm/packages.py seam; upstream candidate with it.",
-      "owner_ruling": "2026-11-19 \u00b7 owner standing call for this session ('when there is a decision for this session, do an analysis on it and go with reccomended', lane w1118a-hbundle brief); the analysis is RT-BUNDLED-LINUX-INTERPRETER-STRIPPED-AND-PRUNED's decision segment (runtime-queue.md)"
+      "owner_ruling": "2026-11-19 · owner standing call for this session ('when there is a decision for this session, do an analysis on it and go with reccomended', lane w1118a-hbundle brief); the analysis is RT-BUNDLED-LINUX-INTERPRETER-STRIPPED-AND-PRUNED's decision segment (runtime-queue.md)"
     },
     {
       "change": "RT-FU-THE-FORK-PLUGINS-REACH-HERMES-CORE-ONLY-THROUGH-ITS-PUBLIC-DOORS (lane w1118a-sw69-doors): the fork plugins' doors are published; the openai-codex hunk leaves upstream's plugin",
@@ -1539,7 +1539,7 @@
         "heavy": 1
       },
       "reason": "A swap, no raise: plugins/model-providers/openai-codex/__init__.py is back at upstream bytes (-1 file, -1 deleted line; its catalog read moved into fork-owned agent_runtime/reasoning_capabilities.py, which both callers already reach), and hermes_cli/plugin_validate_private_imports.py gains an additive seam (+1 file, 0 deleted) reading the fork-owned hermes_cli/data/plugin_api_fork.json, so upstream's boundary lint sees agent_runtime/plugin_doors/ as published. What was tried first is summed up in docs/agent-runtime-harness/reference/fork-extraction-runbook.md (The fork plugins' doors).",
-      "owner_ruling": "2026-11-19 \u00b7 owner standing call for this session ('when there is a decision for this session, do an analysis on it and go with reccomended', LANE_RULES_W1118A); the analysis is the plan's 'The publication seam' section; the row's own RULED 2026-11-21 segment (runtime-queue.md)"
+      "owner_ruling": "2026-11-19 · owner standing call for this session ('when there is a decision for this session, do an analysis on it and go with reccomended', LANE_RULES_W1118A); the analysis is the plan's 'The publication seam' section; the row's own RULED 2026-11-21 segment (runtime-queue.md)"
     },
     {
       "change": "Operator refresh and shared gateway session release",
@@ -1614,7 +1614,7 @@
         "heavy": 2
       },
       "reason": "Two additive observations at the actual generic and Codex app-server execution boundaries, both feeding one existing turn ledger. The request may be rewritten or vetoed by middleware and the native Codex path bypasses that loop.",
-      "owner_ruling": "2026-11-27 \u00b7 Eternia task chat, implement the first-class fix with existing Hermes execution data and test Codex, fallback, and the finished row after reload"
+      "owner_ruling": "2026-11-27 · Eternia task chat, implement the first-class fix with existing Hermes execution data and test Codex, fallback, and the finished row after reload"
     },
     {
       "change": "Live Android Finished model uses the accepted response without plugin hooks",
@@ -1629,7 +1629,7 @@
         "heavy": 2
       },
       "reason": "Bind the accepted model to the existing dispatch evidence on the shared response path. A bundled Android runtime can accept and commit a reply without the optional lifecycle observers.",
-      "owner_ruling": "2026-11-27 \u00b7 Eternia task chat: reuse the existing Hermes execution data, push it through Running Now with no extra polling, and test Codex, fallback, and the finished row after reload."
+      "owner_ruling": "2026-11-27 · Eternia task chat: reuse the existing Hermes execution data, push it through Running Now with no extra polling, and test Codex, fallback, and the finished row after reload."
     },
     {
       "change": "v0.23.6 release merge (b2e1bdd115, lane w1127m-hmrelease): manifest re-based on the tag; fork edits re-seated where upstream moved the code",
@@ -1644,7 +1644,7 @@
         "heavy": 2
       },
       "reason": "Upstream split several fork-edited files into new homes (gateway/hosted_rooms.py into persistence/gateway, persistence/sqlite/gateway and session_rules; tools/process_registry.py into terminal_backends/process_registry.py + process_registry_wait.py; gateway/hosted_room_driver.py into persistence/sqlite/gateway + session_rules/hosted_tasks.py), so the same fork lines now sit in more files; deleted lines fell 1017 -> 995 (credential pool on upstream's selection hooks, base.py taken, vanished-sidecar line dropped). The FH-FOOT drop slices on this branch lower it next.",
-      "owner_ruling": "2026-12-03 \u00b7 TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES / TASK-UPSTREAM-FOOTPRINT-LEDGER: run the v0.23.6 release merge first, take persistence_assembly as the state door; drop slices land on the merge branch once green (row TASK-UPSTREAM-FOOTPRINT-LEDGER, RULED 2026-12-03)"
+      "owner_ruling": "2026-12-03 · TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES / TASK-UPSTREAM-FOOTPRINT-LEDGER: run the v0.23.6 release merge first, take persistence_assembly as the state door; drop slices land on the merge branch once green (row TASK-UPSTREAM-FOOTPRINT-LEDGER, RULED 2026-12-03)"
     },
     {
       "change": "FH-FOOT-MEDIA-DELIVERY-HARDENING-IS-UPSTREAMS (lane w1127m-hmrelease): gateway/platforms/base.py is upstream's (#155424) plus a one-alternative quoted-path residual",
@@ -1659,7 +1659,7 @@
         "heavy": 2
       },
       "reason": "Upstream ships the fork's media hardening; only a closing quote ending a quoted Windows path before a glued escaped newline was missing (red: test_quoted_windows_path_ends_at_its_closing_quote and test_media_tag_supports_quoted_windows_drive_paths_with_spaces on upstream's regex).",
-      "owner_ruling": "2026-12-03 \u00b7 TASK-UPSTREAM-FOOTPRINT-LEDGER: drop slices land on the v0.23.6 merge branch once green (row TASK-UPSTREAM-FOOTPRINT-LEDGER, RULED 2026-12-03)"
+      "owner_ruling": "2026-12-03 · TASK-UPSTREAM-FOOTPRINT-LEDGER: drop slices land on the v0.23.6 merge branch once green (row TASK-UPSTREAM-FOOTPRINT-LEDGER, RULED 2026-12-03)"
     },
     {
       "change": "FH-FOOT-SMALL-ROWS-UPSTREAM-FIXED (lane w1127m-hmrelease): pm/plugins_state.py, cron/worker_bootstrap.py, providers/__init__.py and terminal_backends/workspace_paths.py back to upstream bytes",
@@ -1674,7 +1674,7 @@
         "heavy": 2
       },
       "reason": "Upstream ships the content-keyed read_home_selection memo (0db846d3fe), skips a foreign-Python generation in pm.environments (owner ruling 2026-12-03 takes its skip-and-warn over the fork's refusal), imports hermes_cli.plugins at providers' module top (6f1f08ef38, so the fork's deferral deferred nothing), and the posix-match-forms helper's only user is a test that now reads tools/path_identity directly.",
-      "owner_ruling": "2026-12-03 \u00b7 TASK-UPSTREAM-FOOTPRINT-LEDGER: drop slices land on the v0.23.6 merge branch once green (row TASK-UPSTREAM-FOOTPRINT-LEDGER, RULED 2026-12-03)"
+      "owner_ruling": "2026-12-03 · TASK-UPSTREAM-FOOTPRINT-LEDGER: drop slices land on the v0.23.6 merge branch once green (row TASK-UPSTREAM-FOOTPRINT-LEDGER, RULED 2026-12-03)"
     },
     {
       "change": "v0.23.6 merge re-seats after the red-fix lanes (lane w1127m-hmrelease): the discussion store's NORMAL sync and one test stub's signature",
@@ -1689,7 +1689,7 @@
         "heavy": 2
       },
       "reason": "The NORMAL-sync line moved with the hosted-room tables into persistence/sqlite/gateway/_hosted_store.py (was gateway/hosted_rooms_common.py, whose row left at the merge); the reattach-refusal stub accepts the keyword the fork's caller now passes.",
-      "owner_ruling": "2026-12-03 \u00b7 TASK-UPSTREAM-FOOTPRINT-LEDGER: drop slices land on the v0.23.6 merge branch once green (row TASK-UPSTREAM-FOOTPRINT-LEDGER, RULED 2026-12-03)"
+      "owner_ruling": "2026-12-03 · TASK-UPSTREAM-FOOTPRINT-LEDGER: drop slices land on the v0.23.6 merge branch once green (row TASK-UPSTREAM-FOOTPRINT-LEDGER, RULED 2026-12-03)"
     },
     {
       "change": "RT-FU-AN-AGENTS-SESSION-SEARCH-READS-THE-WORKSPACE-SHARED-CHATS",
@@ -1704,7 +1704,7 @@
         "heavy": 2
       },
       "reason": "Route the inline session search to the fork's workspace recall door after Hermes resolves the agent's local store and authorizes the call. Retire when upstream inline session search dispatches through the registered handler with persistence and lineage intact.",
-      "owner_ruling": "2026-12-09 \u00b7 RT-FU-AN-AGENTS-SESSION-SEARCH-READS-THE-WORKSPACE-SHARED-CHATS, reviewed 2026-12-04 and authorized for this wave"
+      "owner_ruling": "2026-12-09 · RT-FU-AN-AGENTS-SESSION-SEARCH-READS-THE-WORKSPACE-SHARED-CHATS, reviewed 2026-12-04 and authorized for this wave"
     },
     {
       "change": "RT-PKG-UPSTREAM-FILES-KEEP-A-FORK-EDIT-ONLY-WHERE-NO-UPSTREAM-HOOK-SERVES slice 1 (lane w1127m-hmfoot1): three upstream files back to upstream bytes",
@@ -1719,7 +1719,7 @@
         "heavy": 2
       },
       "reason": "hermes_cli/plugins_state.py: update_plugin_configuration moves to its one caller, agent_runtime/console/drafts/settings.py, through the door agent_runtime._upstream_doors.plugin_config_write_lock (same locks, same order). hermes_cli/worktree_ops.py: a docstring-only edit dropped (PR #121640 still offers it upstream). tests/gateway/test_media_path_hardening.py: the fork-added case is already tests/gateway/test_platform_base_downstream.py::TestExtractMedia.",
-      "owner_ruling": "2026-12-11 \u00b7 runtime-queue RT-PKG-UPSTREAM-FILES-KEEP-A-FORK-EDIT-ONLY-WHERE-NO-UPSTREAM-HOOK-SERVES (owner to the coordinator: remove our modifications to upstream unless there is no other way)"
+      "owner_ruling": "2026-12-11 · runtime-queue RT-PKG-UPSTREAM-FILES-KEEP-A-FORK-EDIT-ONLY-WHERE-NO-UPSTREAM-HOOK-SERVES (owner to the coordinator: remove our modifications to upstream unless there is no other way)"
     },
     {
       "change": "RT-PKG-MODEL-PROVIDERS-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR (lane w1127m-hmdoors-providers-3): the provider-access port deleted",
@@ -1734,7 +1734,7 @@
         "heavy": 2
       },
       "reason": "agent/provider_access.py (a fork port with a plugin registrar kind) is gone: upstream's fork lines import provider_secret, provider_credential_file, provider_configuration and authentication_owner_stamps from the providers door, so hermes_cli/plugins_registrars.py is back to upstream bytes and hermes_cli/plugins_context.py loses register_provider_access.",
-      "owner_ruling": "2026-12-11 \u00b7 runtime-queue RT-PKG-MODEL-PROVIDERS-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR (owner \"Yes, start them\", the fork extraction runbook)"
+      "owner_ruling": "2026-12-11 · runtime-queue RT-PKG-MODEL-PROVIDERS-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR (owner \"Yes, start them\", the fork extraction runbook)"
     },
     {
       "change": "RT-PKG-A-CHAT-MADE-FROM-THE-COMMAND-LINE-REACHES-ETERNIAS-CHAT-LIST-PUSH / w1127m-hmchatlist2",
@@ -1749,7 +1749,7 @@
         "heavy": 2
       },
       "reason": "Bucket c (lane w1127m-hmchatlist2 2026-12-12): `hermes sessions rename` and `delete` announce an agent chat's move to the chats list push: five additive # fork seam lines call the chats door (`announce_stored_chat_renamed` after the title write; `stored_chat_delete_notice` read before the delete, called with the removed ids after), row RT-PKG-A-CHAT-MADE-FROM-THE-COMMAND-LINE-REACHES-ETERNIAS-CHAT-LIST-PUSH. Fork routes tried first and why each failed: persistence set_title has no hook; upstream's on_session_delete fires after the row is gone, so the chat's owner cannot be read and an owner-less notice would reach every account; built-in CLI commands skip plugin discovery, so a plugin cannot wrap `sessions rename/delete`; no fork store keeps a chat's owner past its row; polling the session table from the serve's follower would be a second announce path beside the write. Retires with an upstream title-changed hook and an on_session_delete that carries the deleted row before it goes.",
-      "owner_ruling": "2026-12-12 \u00b7 owner in chat: \"make sure if you can put it in fork owned logic to do so otherwise yes edit upstream\", recorded on row RT-PKG-A-CHAT-MADE-FROM-THE-COMMAND-LINE-REACHES-ETERNIAS-CHAT-LIST-PUSH"
+      "owner_ruling": "2026-12-12 · owner in chat: \"make sure if you can put it in fork owned logic to do so otherwise yes edit upstream\", recorded on row RT-PKG-A-CHAT-MADE-FROM-THE-COMMAND-LINE-REACHES-ETERNIAS-CHAT-LIST-PUSH"
     },
     {
       "change": "v1.0.7 release merge (6bd5cd1cb0, lane w1219ap-hmv1): manifest re-based on the tag; fork edits re-seated where upstream moved the code (MCP hooks onto tools/mcp/{connection,models,auth/storage}.py, the .env phone seam onto hermes_cli/profile_env.py, credential_pool onto its package)",
@@ -1764,7 +1764,7 @@
         "heavy": 2
       },
       "reason": "A shrink: upstream v1.0.7 deleted or rewrote files the fork edited, and several fork hunks dropped where upstream now does the job (host_supervisor pid check, the sqlite_util synchronous keyword, the BM25 tie rebind). Net 236 -> 236 files: two upstream test files gain a one-line `# Fork:` copy line for scripts/_fork_runner.py (as test_run_tests_parallel.py has), equal to fork main's count, no raise.",
-      "owner_ruling": "2026-12-19 \u00b7 owner asked for the fork on upstream's latest release so no old forked code is kept beside upstream's (row FH-UP-THE-FORK-TAKES-UPSTREAM-V1-0-7)"
+      "owner_ruling": "2026-12-19 · owner asked for the fork on upstream's latest release so no old forked code is kept beside upstream's (row FH-UP-THE-FORK-TAKES-UPSTREAM-V1-0-7)"
     },
     {
       "change": "RT-PKG-FORK-JOBS-UPSTREAM-V1-NOW-DOES-ARE-BUILT-ON-UPSTREAMS (lane w1219aq-hmjobs): the next-prompt licence entry leaves pyproject.toml's license-files",
@@ -1779,7 +1779,7 @@
         "heavy": 2
       },
       "reason": "A shrink: the Console draft is upstream's next-prompt prediction now, so the fork's next-prompt copy and its THIRD_PARTY_LICENSES/next-prompt.txt notice are deleted and license-files is upstream's again.",
-      "owner_ruling": "2026-12-19 \u00b7 owner \"1 a\" on the Console drafts question, row RT-PKG-FORK-JOBS-UPSTREAM-V1-NOW-DOES-ARE-BUILT-ON-UPSTREAMS"
+      "owner_ruling": "2026-12-19 · owner \"1 a\" on the Console drafts question, row RT-PKG-FORK-JOBS-UPSTREAM-V1-NOW-DOES-ARE-BUILT-ON-UPSTREAMS"
     },
     {
       "change": "FH-FOOTPRINT-UPSTREAM-TEST-FILES-GO-BACK-TO-UPSTREAM-BYTES (lane w1220r-hmfootprint): upstream's unused _dir_file_count is back in agent/checkpoints/manager.py and tests/agent/checkpoints/test_checkpoint_manager.py reads upstream's bytes",
@@ -1794,7 +1794,7 @@
         "heavy": 2
       },
       "reason": "A shrink: the fork counts checkpoint candidates through the staging index, so it had deleted upstream's file-walk _dir_file_count (and its fnmatch import); upstream's own test imports that helper, which held the fork's checkpoint tests inside upstream's test file. The helper returns at upstream's bytes (unreached in production, kept so upstream edits to it merge cleanly), and the fork's seven checkpoint tests move to tests/agent/checkpoints/test_checkpoint_manager_downstream.py unchanged. Measured on rebase over e4e0857975, which edited upstream's tests/gateway/test_resume_omit_messages.py (+3/-1) without a fixture move (main read 237/935 against a 236/934 fixture): the numbers here are the tree's, 236/888, and that file is the next slice of this row.",
-      "owner_ruling": "2026-12-20 \u00b7 owner go in the coordinator session for lane w1220r-hmfootprint (brief _w1217k/briefs/hm_footprint.md): take fork code back out of upstream files so they return to upstream bytes; every slice lowers the ledger and none raises it"
+      "owner_ruling": "2026-12-20 · owner go in the coordinator session for lane w1220r-hmfootprint (brief _w1217k/briefs/hm_footprint.md): take fork code back out of upstream files so they return to upstream bytes; every slice lowers the ledger and none raises it"
     },
     {
       "change": "FH-FOOTPRINT-UPSTREAM-TEST-FILES-GO-BACK-TO-UPSTREAM-BYTES (lane w1220r-hmfootprint): thirteen upstream test files back at upstream's bytes",
@@ -1809,7 +1809,7 @@
         "heavy": 2
       },
       "reason": "A shrink: the fork's tests in upstream test files move to *_downstream.py siblings; an upstream test the fork's code makes false takes a strict _fork_replaces row, a POSIX-shaped one a Windows-only skip naming its fork copy, and the runner tests' fork line (copying scripts/_fork_runner.py) becomes a fork_files_travel companion of scripts/run_tests_parallel.py. The resume test e4e0857975 edited takes the host_disk_room mark. Left in tests/: conftest.py, _fixtures/env_filter.py, _fixtures/live_system_guard.py and fixtures/resolution_allowlist.json (no fork seam; ledger reasons unchanged).",
-      "owner_ruling": "2026-12-20 \u00b7 owner go in the coordinator session for lane w1220r-hmfootprint (brief _w1217k/briefs/hm_footprint.md): take fork code back out of upstream files so they return to upstream bytes; every slice lowers the ledger and none raises it"
+      "owner_ruling": "2026-12-20 · owner go in the coordinator session for lane w1220r-hmfootprint (brief _w1217k/briefs/hm_footprint.md): take fork code back out of upstream files so they return to upstream bytes; every slice lowers the ledger and none raises it"
     },
     {
       "change": "RT-END-A-PERSONA-TURN-ON-THE-SESSION-AUTHORITY-RUNS-UNDER-THE-FORK-POLICY-AND-FAILS-CLOSED",
@@ -1824,7 +1824,7 @@
         "heavy": 1
       },
       "reason": "the persona's turn policy on a session-authority turn: two lines enter the fork's authority_turn door after bind_turn_workspace; leave with the cut-over's seam removals",
-      "owner_ruling": "2026-12-21 \u00b7 front door (FRONT_DOOR_RULINGS.md, Route D accepted; design section 3 seam)"
+      "owner_ruling": "2026-12-21 · front door (FRONT_DOOR_RULINGS.md, Route D accepted; design section 3 seam)"
     },
     {
       "change": "RT-END-WORK-SCHEDULES-AND-LENS-SEND-THEIR-TURNS-THROUGH-THE-SESSION-AUTHORITY / w1222q-hmsenders",
@@ -1839,7 +1839,7 @@
         "heavy": 1
       },
       "reason": "a message is words for the model, never a gateway command, unless a person typed it in hermes, whoever started the owner: two lines hand each admitted row and its event to the fork's take_as_words door",
-      "owner_ruling": "2026-12-21 \u00b7 front door (Route D accepted; the seam itself decided by the coordinator, 2026-12-21)"
+      "owner_ruling": "2026-12-21 · front door (Route D accepted; the seam itself decided by the coordinator, 2026-12-21)"
     },
     {
       "change": "RT-PKG-A-PHONE-RUNS-ITS-CHATS-SESSION-OWNER-INSIDE-THE-APP / w1222r-hmphoneauth",
@@ -1854,7 +1854,7 @@
         "heavy": 1
       },
       "reason": "an agent's profile names no model (every shipped agent's): the session's one resolver takes the model and the provider entries the profile leaves out from the install's, two lines below the pick check so that a chat's own model still holds; a profile no agent record names is unchanged",
-      "owner_ruling": "2026-12-21 \u00b7 front door (Route D accepted; the seam itself decided by the coordinator, 2026-12-21)"
+      "owner_ruling": "2026-12-21 · front door (Route D accepted; the seam itself decided by the coordinator, 2026-12-21)"
     },
     {
       "change": "RT-PKG-A-PHONE-RUNS-ITS-CHATS-SESSION-OWNER-INSIDE-THE-APP",
@@ -1975,6 +1975,246 @@
       },
       "reason": "**Bucket c**: one import in `_generate_gemini_tts`, of the fork's `_post_json` for this one call. A voice provider's key stays on the host it was set for, by `requests`' own rule for `Authorization`. No upstream hook sees a voice request's redirect. Guarded by `tests/agent_runtime/test_provider_voice_redirects.py`. Goes when upstream has the rule itself",
       "owner_ruling": "2026-12-25, coordinator: 'yes in principle (...), but purely ADDED lines, 0 deleted'; the owner's 2026-12-12 'if you can put it in fork owned logic to do so otherwise yes edit upstream' and 2026-12-21 'come up with good reccomended decisions go with reccomended'"
+    },
+    {
+      "change": "lane/r54-footprint: agent/agent_init_fallback.py",
+      "before": {
+        "files": 224,
+        "deleted_lines": 780,
+        "heavy": 1
+      },
+      "after": {
+        "files": 225,
+        "deleted_lines": 780,
+        "heavy": 1
+      },
+      "reason": "one check in the loop over the fallback models: after an account of the agent's own no shared one is spent. It judges each entry in turn, where upstream has no hook. Test: `tests/agent_runtime/test_own_accounts.py`",
+      "owner_ruling": "2026-12-11 · Harness_Brain/80 — Archive/Queues/runtime-queue-2026-12.md, RT-PKG-UPSTREAM-FILES-KEEP-A-FORK-EDIT-ONLY-WHERE-NO-UPSTREAM-HOOK-SERVES (owner, for all upstream files: \"our modifications to upstream ideally should be removed unless there is no other way and we need to make their interface cleaner or add a feature\"); no ruling on this file alone"
+    },
+    {
+      "change": "lane/r54-footprint: agent/turn_recovery_autorecover.py",
+      "before": {
+        "files": 225,
+        "deleted_lines": 780,
+        "heavy": 1
+      },
+      "after": {
+        "files": 226,
+        "deleted_lines": 780,
+        "heavy": 1
+      },
+      "reason": "the wait after the retries ran out is told to the chat's viewers, as a retry's wait is. The words need this function's own count and seconds, and upstream has no event there. Test: `tests/agent_runtime/test_provider_retry_wait.py`",
+      "owner_ruling": "2026-12-11 · Harness_Brain/80 — Archive/Queues/runtime-queue-2026-12.md, RT-PKG-UPSTREAM-FILES-KEEP-A-FORK-EDIT-ONLY-WHERE-NO-UPSTREAM-HOOK-SERVES (owner, for all upstream files: \"our modifications to upstream ideally should be removed unless there is no other way and we need to make their interface cleaner or add a feature\"); no ruling on this file alone"
+    },
+    {
+      "change": "lane/r54-footprint: approval/gate.py",
+      "before": {
+        "files": 226,
+        "deleted_lines": 780,
+        "heavy": 1
+      },
+      "after": {
+        "files": 227,
+        "deleted_lines": 781,
+        "heavy": 1
+      },
+      "reason": "a script that opens a saved key asks the person each time. It stands between the gate's own early answers and its question, and stays in the gate because it is an approval check. Test: `tests/agent_runtime/test_saved_keys_ask.py`",
+      "owner_ruling": "2026-12-11 · Harness_Brain/80 — Archive/Queues/runtime-queue-2026-12.md, RT-PKG-UPSTREAM-FILES-KEEP-A-FORK-EDIT-ONLY-WHERE-NO-UPSTREAM-HOOK-SERVES (owner, for all upstream files: \"our modifications to upstream ideally should be removed unless there is no other way and we need to make their interface cleaner or add a feature\"); no ruling on this file alone"
+    },
+    {
+      "change": "lane/r54-footprint: gateway/platforms/webhook.py",
+      "before": {
+        "files": 227,
+        "deleted_lines": 781,
+        "heavy": 1
+      },
+      "after": {
+        "files": 228,
+        "deleted_lines": 782,
+        "heavy": 1
+      },
+      "reason": "a key file may be kept in the computer's own store, so this reader goes through the fork's `secret_files.view`. The path is made and read inside one method, with nothing to put a wrapper around. Goes with the credential-store port (`upstream-prs/credential-store-port-body.md`)",
+      "owner_ruling": "2026-12-11 · Harness_Brain/80 — Archive/Queues/runtime-queue-2026-12.md, RT-PKG-UPSTREAM-FILES-KEEP-A-FORK-EDIT-ONLY-WHERE-NO-UPSTREAM-HOOK-SERVES (owner, for all upstream files: \"our modifications to upstream ideally should be removed unless there is no other way and we need to make their interface cleaner or add a feature\"); no ruling on this file alone"
+    },
+    {
+      "change": "lane/r54-footprint: hermes_cli/auth_oauth_grants.py",
+      "before": {
+        "files": 228,
+        "deleted_lines": 782,
+        "heavy": 1
+      },
+      "after": {
+        "files": 229,
+        "deleted_lines": 783,
+        "heavy": 1
+      },
+      "reason": "a key file may be kept in the computer's own store, so this reader goes through the fork's `secret_files.view`. One of the two readers is a function inside a function, out of a wrapper's reach. Goes with the credential-store port",
+      "owner_ruling": "2026-12-11 · Harness_Brain/80 — Archive/Queues/runtime-queue-2026-12.md, RT-PKG-UPSTREAM-FILES-KEEP-A-FORK-EDIT-ONLY-WHERE-NO-UPSTREAM-HOOK-SERVES (owner, for all upstream files: \"our modifications to upstream ideally should be removed unless there is no other way and we need to make their interface cleaner or add a feature\"); no ruling on this file alone"
+    },
+    {
+      "change": "lane/r54-footprint: hermes_cli/profile_channels.py",
+      "before": {
+        "files": 229,
+        "deleted_lines": 783,
+        "heavy": 1
+      },
+      "after": {
+        "files": 230,
+        "deleted_lines": 784,
+        "heavy": 1
+      },
+      "reason": "a key file may be kept in the computer's own store, so this reader goes through the fork's `secret_files.view`. `channel_platforms_configured` makes the path itself, so no wrapper reaches it. Goes with the credential-store port",
+      "owner_ruling": "2026-12-11 · Harness_Brain/80 — Archive/Queues/runtime-queue-2026-12.md, RT-PKG-UPSTREAM-FILES-KEEP-A-FORK-EDIT-ONLY-WHERE-NO-UPSTREAM-HOOK-SERVES (owner, for all upstream files: \"our modifications to upstream ideally should be removed unless there is no other way and we need to make their interface cleaner or add a feature\"); no ruling on this file alone"
+    },
+    {
+      "change": "lane/r54-footprint: plugins/platforms/photon/auth.py",
+      "before": {
+        "files": 230,
+        "deleted_lines": 784,
+        "heavy": 1
+      },
+      "after": {
+        "files": 231,
+        "deleted_lines": 787,
+        "heavy": 1
+      },
+      "reason": "a key file may be kept in the computer's own store, so this reader goes through the fork's `secret_files.view`, and its writer through `write_json`. A plugin's module is loaded under another name for each agent, so the fork's wrappers do not meet it. Goes with the credential-store port",
+      "owner_ruling": "2026-12-11 · Harness_Brain/80 — Archive/Queues/runtime-queue-2026-12.md, RT-PKG-UPSTREAM-FILES-KEEP-A-FORK-EDIT-ONLY-WHERE-NO-UPSTREAM-HOOK-SERVES (owner, for all upstream files: \"our modifications to upstream ideally should be removed unless there is no other way and we need to make their interface cleaner or add a feature\"); no ruling on this file alone"
+    },
+    {
+      "change": "lane/r54-footprint: plugins/web/openai_native/provider.py",
+      "before": {
+        "files": 231,
+        "deleted_lines": 787,
+        "heavy": 1
+      },
+      "after": {
+        "files": 232,
+        "deleted_lines": 788,
+        "heavy": 1
+      },
+      "reason": "a key file may be kept in the computer's own store, so this reader goes through the fork's `secret_files.view`. A plugin's module is loaded under another name for each agent, so the fork's wrappers do not meet it. Goes with the credential-store port",
+      "owner_ruling": "2026-12-11 · Harness_Brain/80 — Archive/Queues/runtime-queue-2026-12.md, RT-PKG-UPSTREAM-FILES-KEEP-A-FORK-EDIT-ONLY-WHERE-NO-UPSTREAM-HOOK-SERVES (owner, for all upstream files: \"our modifications to upstream ideally should be removed unless there is no other way and we need to make their interface cleaner or add a feature\"); no ruling on this file alone"
+    },
+    {
+      "change": "lane/r54-footprint: seven files that had a row already",
+      "before": {
+        "files": 232,
+        "deleted_lines": 788,
+        "heavy": 1
+      },
+      "after": {
+        "files": 232,
+        "deleted_lines": 795,
+        "heavy": 1
+      },
+      "reason": "one more changed line in each of `agent/auxiliary_client.py`, `agent/credential_sources.py`, `approval/detection/patterns.py`, `hermes_cli/auth_xai.py`, `hermes_cli/runtime_provider.py`, `tools/mcp/auth/storage.py`, `tui_gateway/agent_factory.py`: the same two features (key files in the computer's own store, an account of the agent's own first) inside functions no wrapper reaches",
+      "owner_ruling": "2026-12-11 · Harness_Brain/80 — Archive/Queues/runtime-queue-2026-12.md, RT-PKG-UPSTREAM-FILES-KEEP-A-FORK-EDIT-ONLY-WHERE-NO-UPSTREAM-HOOK-SERVES (owner, for all upstream files: \"our modifications to upstream ideally should be removed unless there is no other way and we need to make their interface cleaner or add a feature\"); no ruling on this file alone"
+    },
+    {
+      "change": "lane/r54-footprint: agent/error_surface.py",
+      "before": {
+        "files": 232,
+        "deleted_lines": 795,
+        "heavy": 1
+      },
+      "after": {
+        "files": 233,
+        "deleted_lines": 796,
+        "heavy": 1
+      },
+      "reason": "a refused sign-in that is the agent's own names that account in the message. In place because an error can be put into words before the process has loaded the fork's wrappers. Test: `tests/agent_runtime/test_own_accounts.py`",
+      "owner_ruling": "2026-12-11 · Harness_Brain/80 — Archive/Queues/runtime-queue-2026-12.md, RT-PKG-UPSTREAM-FILES-KEEP-A-FORK-EDIT-ONLY-WHERE-NO-UPSTREAM-HOOK-SERVES (owner, for all upstream files: \"our modifications to upstream ideally should be removed unless there is no other way and we need to make their interface cleaner or add a feature\"); no ruling on this file alone"
+    },
+    {
+      "change": "lane/r54-footprint: hermes_cli/backup_restore.py",
+      "before": {
+        "files": 233,
+        "deleted_lines": 796,
+        "heavy": 1
+      },
+      "after": {
+        "files": 234,
+        "deleted_lines": 797,
+        "heavy": 1
+      },
+      "reason": "a key file may be kept in the computer's own store, so this reader goes through the fork's `secret_files.view`. `hermes_cli.backup` imports the function by name as it loads, so a wrapper is not certain to be met. Goes with the credential-store port (`upstream-prs/credential-store-port-body.md`)",
+      "owner_ruling": "2026-12-11 · Harness_Brain/80 — Archive/Queues/runtime-queue-2026-12.md, RT-PKG-UPSTREAM-FILES-KEEP-A-FORK-EDIT-ONLY-WHERE-NO-UPSTREAM-HOOK-SERVES (owner, for all upstream files: \"our modifications to upstream ideally should be removed unless there is no other way and we need to make their interface cleaner or add a feature\"); no ruling on this file alone"
+    },
+    {
+      "change": "lane/r54-footprint: hermes_cli/left_core_migration/homes.py",
+      "before": {
+        "files": 234,
+        "deleted_lines": 797,
+        "heavy": 1
+      },
+      "after": {
+        "files": 235,
+        "deleted_lines": 799,
+        "heavy": 1
+      },
+      "reason": "a key file may be kept in the computer's own store, so this reader goes through the fork's `secret_files.view`. Three modules import the function by name as they load, so a wrapper is not certain to be met. Goes with the credential-store port (`upstream-prs/credential-store-port-body.md`)",
+      "owner_ruling": "2026-12-11 · Harness_Brain/80 — Archive/Queues/runtime-queue-2026-12.md, RT-PKG-UPSTREAM-FILES-KEEP-A-FORK-EDIT-ONLY-WHERE-NO-UPSTREAM-HOOK-SERVES (owner, for all upstream files: \"our modifications to upstream ideally should be removed unless there is no other way and we need to make their interface cleaner or add a feature\"); no ruling on this file alone"
+    },
+    {
+      "change": "lane/r54-footprint: two files that had a row already",
+      "before": {
+        "files": 235,
+        "deleted_lines": 799,
+        "heavy": 1
+      },
+      "after": {
+        "files": 235,
+        "deleted_lines": 801,
+        "heavy": 1
+      },
+      "reason": "one more changed line in each of `agent/credential_sources.py` (upstream keeps the function in its table of removal steps) and `hermes_cli/config.py` (`hermes_cli.setup` imports the function by name as it loads): the version a removal replaces goes at once",
+      "owner_ruling": "2026-12-11 · Harness_Brain/80 — Archive/Queues/runtime-queue-2026-12.md, RT-PKG-UPSTREAM-FILES-KEEP-A-FORK-EDIT-ONLY-WHERE-NO-UPSTREAM-HOOK-SERVES (owner, for all upstream files: \"our modifications to upstream ideally should be removed unless there is no other way and we need to make their interface cleaner or add a feature\"); no ruling on this file alone"
+    },
+    {
+      "change": "lane/r54-footprint: agent/credential_pool_selection.py",
+      "before": {
+        "files": 235,
+        "deleted_lines": 801,
+        "heavy": 1
+      },
+      "after": {
+        "files": 236,
+        "deleted_lines": 801,
+        "heavy": 1
+      },
+      "reason": "an agent's own sign-in is renewed in the agent's own `auth.json`. The function is also asked while sign-ins are resolved in a start that has not put the fork's wrappers on, so a wrapper is not certain to be met",
+      "owner_ruling": "2026-12-11 · Harness_Brain/80 — Archive/Queues/runtime-queue-2026-12.md, RT-PKG-UPSTREAM-FILES-KEEP-A-FORK-EDIT-ONLY-WHERE-NO-UPSTREAM-HOOK-SERVES (owner, for all upstream files: \"our modifications to upstream ideally should be removed unless there is no other way and we need to make their interface cleaner or add a feature\"); no ruling on this file alone"
+    },
+    {
+      "change": "lane w1231-slim-hermes: the connections tool loads without the MCP library",
+      "before": {
+        "files": 236,
+        "deleted_lines": 801,
+        "heavy": 1
+      },
+      "after": {
+        "files": 237,
+        "deleted_lines": 802,
+        "heavy": 1
+      },
+      "reason": "The MCP sign-in is imported where a sign-in runs, so a chat owner that has no MCP server does not load the MCP library (about 27 MB). Upstream keeps that library lazy everywhere else; belongs in a pull request",
+      "owner_ruling": "2026-12-31 · coordinator session: \"first we slim them down\""
+    },
+    {
+      "change": "lane w1231-no-idle-loops: nemo-relay is no requirement of Hermes any more (pyproject.toml, uv.lock, agent/relay_runtime.py)",
+      "before": {
+        "files": 237,
+        "deleted_lines": 802,
+        "heavy": 1
+      },
+      "after": {
+        "files": 237,
+        "deleted_lines": 834,
+        "heavy": 1
+      },
+      "reason": "Nothing Eternia uses needs the tracing package, and a chat owner no longer loads it. A requirement is dropped only by taking its lines out of upstream's own project file and lock; the code that asks for it stays upstream's and runs without it",
+      "owner_ruling": "2027-01-01 · coordinator session: \"sounds good lets take the idea and remove the package as long as it doesn't break anything we need\""
     }
   ]
 }

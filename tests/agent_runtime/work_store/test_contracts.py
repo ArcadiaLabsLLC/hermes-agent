@@ -16,7 +16,7 @@ from agent_runtime.work_schedules.scheduler import Trigger, TriggerKind
     lambda: Trigger.every(0),
     lambda: Trigger.at_utc(datetime(2026, 10, 18, 12)),  # naive
     lambda: Trigger.when_idle(""),
-    lambda: Trigger(TriggerKind.WHEN_IDLE, root="r", settle_ticks=0),
+    lambda: Trigger(TriggerKind.WHEN_IDLE, root="r", settle_seconds=0),
 ])
 def test_malformed_trigger_is_schedule_invalid(build):
     with pytest.raises(WorkRefused) as refused:

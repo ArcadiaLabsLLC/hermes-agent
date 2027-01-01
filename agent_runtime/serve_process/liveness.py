@@ -12,22 +12,27 @@ from __future__ import annotations
 
 from typing import Any
 
-from agent_runtime.serve import OwnerHold, busy_frame, idle_hold, pump_sends, quiet_request_frames, read_owner_hold
+from agent_runtime.store import RING_LOG, ring, wake_on
+from agent_runtime.serve import busy_frame, chats_hold, idle_hold, pump_sends, quiet_request_frames
 
 __layer__ = "lanes"
 
 __all__ = ["LivenessPump"]
 
+#: With nothing going on the pump sleeps until the event log has another line, here or at the owner, or a request
+#: comes; and no longer than this, for a line nobody told of.
+_REST_SECONDS = 30.0
+
 
 class LivenessPump:
     """The liveness half of :class:`~agent_runtime.serve_process.session.ServeSession`."""
 
-    #: What the session owner said last. The pump asks it; ``ping`` answers from here and never waits for it.
-    owner_hold = OwnerHold()
+    #: What the chats said last. The pump asks them; ``ping`` answers from here.
+    chats_hold: Any = None
 
     def _busy_frame(self) -> dict[str, Any]:
         with self.inflight_lock:
-            hold = idle_hold(self, self.owner_hold)
+            hold = idle_hold(self, self.chats_hold)
         return busy_frame(self.inflight, self.inflight_lock, self.discussion_owner, hold)
 
     def _report_quiet_requests(self, pending: list[Any]) -> None:
@@ -42,17 +47,34 @@ class LivenessPump:
                 # never take down the loop it describes.
                 pass
 
+    def _stop_the_clocks(self) -> None:
+        """End the background workers: those that sleep until something rings wake, and see it."""
+        self.liveness_stop.set()
+        ring(RING_LOG)
+
     def _liveness_pump(self) -> None:
-        while not self.liveness_stop.wait(self.liveness_pump_interval_seconds):
+        wake_on(RING_LOG, self.pump_bell)
+        quiet = 0
+        while True:
+            # Twice: a turn is logged as begun a moment before the owner names it.
+            if quiet >= 2:
+                # MUTATION: never rest and test_the_resting_pump_wakes_for_a_request_and_for_the_log counts the looks.
+                self.pump_bell.wait(_REST_SECONDS)
+                quiet = 0
+            self.pump_bell.clear()
+            if self.liveness_stop.wait(self.liveness_pump_interval_seconds):
+                return
             if getattr(self, "_suggestions", None) is not None:
                 self._suggestions.settings_read()
             with self.inflight_lock:
                 pending = list(self.inflight.values())
             announced = getattr(self, "_busy_announced", False)
-            self.owner_hold = read_owner_hold(self.owner_hold)
-            # MUTATION: drop owner_hold and test_a_reply_on_the_session_owner_keeps_the_busy_light_on reddens.
-            if not pending and not announced and not self.owner_hold.holds:
+            self.chats_hold = chats_hold()
+            # MUTATION: drop chats_hold and test_a_reply_on_the_session_owner_keeps_the_busy_light_on reddens.
+            if not pending and not announced and self.chats_hold is None:
+                quiet += 1
                 continue
+            quiet = 0
             frame = self._busy_frame()
             # Standing subscriptions are not work: the pump's silence rule is
             # `pump_sends` (busy frames, then one idle-edge frame); `ping` still gets every count.

@@ -68,6 +68,7 @@ from scripts.bundles.closure_declarations import (  # re-exported: callers impor
     TARGET_ENV, _lock, _norm, _parsed_lock, _req, _wheel_size, declared,
     declared_anywhere, requested_extras, stale_against_lock,
 )
+from scripts.bundles.closure_doors import asked_of_doors
 from scripts.bundles.closure_platform import dead_for_target
 from scripts.bundles.closure_probes import boot_tops, stand_in_answered
 from scripts.bundles.closure_report import _mib, render_markdown
@@ -123,8 +124,8 @@ def facade_exports() -> dict[str, dict[str, str]]:
     resolves through ``pm.__getattr__`` to ``pm.extras``, so the walk must follow the facade's
     own table. Read from each table at run time (:data:`FACADE_TABLES`, :func:`lazy_door_tables`), never copied.
 
-    A value naming another facade (the harness plugin door's ``WORK_SUBMIT_TOOLS`` ->
-    ``agent_runtime.chat_turn``, since f4194ed505 sent the door through each feature's door) is followed
+    A value naming another facade (the harness plugin door's ``render_tool_guidance`` ->
+    ``agent_runtime.turn_context``, since f4194ed505 sent the door through each feature's door) is followed
     through that facade's table to the module that defines the name: the walk sees no import in a
     facade's name table, so stopping at the inner door would leave the defining module unshipped.
     """
@@ -191,7 +192,7 @@ IMPORT_ALIASES = {
     "azure": "azure-identity", "win32con": "pywin32", "win32file": "pywin32", "win32api": "pywin32",
     "ntsecuritycon": "pywin32", "win32event": "pywin32", "win32process": "pywin32", "pywintypes": "pywin32",
     "winpty": "pywinpty", "jwt": "pyjwt", "dotenv": "python-dotenv", "yaml": "pyyaml",
-    "telegram": "python-telegram-bot", "discord": "discord-py", "google": "google-auth",
+    "telegram": "python-telegram-bot", "discord": "discord-py", "nacl": "pynacl", "google": "google-auth",
 }
 
 _GUARD_NAMES = {"ImportError", "ModuleNotFoundError", "Exception", "BaseException"}
@@ -382,6 +383,8 @@ def _import_rows(source: str, module: str, is_pkg: bool, switched_off: tuple[str
             yield dynamic, False, safe, line
             for name in _literal_fromlist(node):
                 yield f"{dynamic}.{name}", False, safe, line
+    for asked, node in asked_of_doors(tree, dead):
+        yield asked, id(node) in top_level, id(node) in guarded, node.lineno
 
 
 def _owner(dotted: str, index: dict[str, Path]) -> str | None:

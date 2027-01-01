@@ -9,7 +9,7 @@ from __future__ import annotations
 import json
 from typing import Any
 
-from tools.tool_search_catalog import BRIDGE_TOOL_NAMES
+from tools.tool_labels import BRIDGE_TOOL_NAMES
 
 __layer__ = "models"
 

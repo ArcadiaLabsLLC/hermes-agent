@@ -14,7 +14,7 @@ from agent_runtime.install_roots import read_install_identity
 from agent_runtime.running_work import collect_pending_approvals
 from agent_runtime.agents import effective_workspace_id
 from agent_runtime.chat_verbs.operator_session_inspection import inspect_operator_settings, inspection_persona
-from agent_runtime.chat_verbs.operator_session_models import _require_idle
+from agent_runtime.chat_verbs.operator_session_models import require_idle
 from agent_runtime.chats import PersonaChatBusyError, persona_chat_root_lease
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.agent_readiness import persona_profile_context
@@ -55,11 +55,11 @@ def set_operator_control(params: dict) -> dict:
     if key not in ("approval_mode", "service_tier") or (value is not None and not isinstance(value, str)):
         raise OperatorConversationRefused("invalid_setting")
     # Validate the full owner before creating a lease or touching a settings path.
-    with operator_session_read(params):
+    with operator_session_read(params, change=key == "approval_mode"):  # half of the chat's level
         pass
     try:
         with persona_chat_root_lease(params["session_id"], observer_kind="session_settings"):
-            _require_idle(params["session_id"])
+            require_idle(params["session_id"])
             facts = operator_control_facts(params)
             controls = facts["controls"]
             if (params.get("expected_provider"), params.get("expected_model")) != (controls["provider"], controls["model"]):
@@ -92,7 +92,8 @@ def _chats_waiting_on_the_owner() -> list[OwnerChat]:
 
 def _owner_approvals(root: str) -> list[dict]:
     """The approvals the session owner holds for the chat ``root``. It names no deadline: ``expires_at`` is None."""
-    return [approval_row(prompt["prompt_id"], prompt["command"], prompt["description"], None)
+    return [approval_row(prompt["prompt_id"], prompt["command"], prompt["description"], None,
+                         in_this_chat="session" in (prompt.get("choices") or ()))
             for chat in _chats_waiting_on_the_owner() if chat.session_id == root
             for prompt in AuthorityClient().prompts(chat.home, root) if prompt["kind"] == "approval"]
 
@@ -156,8 +157,13 @@ def respond_operator_approval(params: dict) -> dict:
     request_id, choice = params.get("approval_id"), params.get("choice")
     if not isinstance(request_id, str) or not request_id or choice not in APPROVAL_CHOICES:
         raise OperatorConversationRefused("invalid_approval_response")
-    with operator_session_read(params) as (_, session):
+    with operator_session_read(params) as (instance, session):
         root = params["session_id"]
+        # MUTATION: drop it and test_an_answer_for_the_chat_covers_the_kind_there_only's schedule takes it as once.
+        if choice == "session" and not any(
+                row["id"] == request_id and any(offered["id"] == choice for offered in row["choices"])
+                for row in _approval_rows(instance, root)):
+            raise OperatorConversationRefused("invalid_approval_response")
         # A turn of this process waits in its own queue, a turn of the session owner in the owner's.
         if resolve_gateway_approval(root, choice, request_id=request_id) != 1 and not any(
                 AuthorityClient().answer_approval(chat.home, root, request_id, choice)

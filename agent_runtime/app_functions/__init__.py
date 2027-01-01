@@ -19,6 +19,8 @@ __layer__ = "models"
 # name -> module owning it: the single source of truth for __all__ and __getattr__.
 _LAZY_EXPORTS: dict[str, str] = {
     "always_loaded_app_function_tools": "agent_runtime.app_functions.launcher_app_functions",
+    "app_functions_of_chat": "agent_runtime.app_functions.authority_answerers",
+    "chat_answerers": "agent_runtime.app_functions.authority_answerers",
     "answers_launcher_requests": "agent_runtime.app_functions.launcher_app_functions",
     "app_function_guidance_lines": "agent_runtime.app_functions.launcher_app_functions",
     "app_function_tool_scope": "agent_runtime.app_functions.launcher_app_functions",
@@ -39,11 +41,13 @@ _LAZY_EXPORTS: dict[str, str] = {
     "launcher_invocation": "agent_runtime.app_functions.invocation",
     "LauncherLink": "agent_runtime.app_functions.launcher_app_functions",
     "METHOD_PREFIX": "agent_runtime.app_functions.launcher_app_functions",
-    "mutating_app_function_tools": "agent_runtime.app_functions.launcher_app_functions",
     "offered_to_bound_link": "agent_runtime.app_functions.launcher_app_functions",
     "ORIGIN_LOCAL": "agent_runtime.app_functions.launcher_app_functions",
     "ORIGIN_PAIRED_DEVICE": "agent_runtime.app_functions.launcher_app_functions",
-    "refresh_app_function_tools": "agent_runtime.app_functions.launcher_app_functions",
+    "reading_app_function_tools": "agent_runtime.app_functions.launcher_app_functions",
+    "app_function_entries": "agent_runtime.app_functions.launcher_app_functions",
+    "LIST_METHOD": "agent_runtime.app_functions.launcher_app_functions",
+    "hold_app_functions": "agent_runtime.app_functions.launcher_app_functions",
     "reset_launcher_link": "agent_runtime.app_functions.launcher_app_functions",
 }
 

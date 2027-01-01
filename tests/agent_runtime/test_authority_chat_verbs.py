@@ -69,7 +69,7 @@ def test_a_new_chat_answers_its_account_and_refuses_every_other(persona_turns, c
     from tests.agent_runtime.persona_instance_mint import mint_instance
 
     session = {"session_id": chat["session_id"]}
-    verbs = [(CONVERSATION + "controls", chat), (CONVERSATION + "permissions", chat),
+    verbs = [(CONVERSATION + "controls", chat), (CONVERSATION + "level", chat),
              (CONVERSATION + "approvals", chat), (CONVERSATION + "history.pending", chat),
              (CONVERSATION + "redo.available", chat), (CONVERSATION + "subagents.settings", chat),
              ("runtime.persona.chat.rule.set", {**session, "text": "Answer in French.", "expected_revision": 0}),
@@ -261,6 +261,7 @@ def test_an_approval_the_session_owner_holds_is_its_accounts_to_see_and_answer(
     assert "result" in _call("runtime.chat.goal.clear", **session)
     [waiting] = _call(read, **chat, client_scope=MINE)["result"]["approvals"]
     assert "victim" in waiting["command"] and [choice["id"] for choice in waiting["choices"]] == ["once", "deny"]
+    assert waiting["summary"] == f"Deletes {victim} for good, with everything in it."
     [listed] = _call(read, **install, client_scope=MINE)["result"]["approvals"]
     assert (listed["id"], listed["session_id"]) == (waiting["id"], chat["session_id"])
 
@@ -276,6 +277,50 @@ def test_an_approval_the_session_owner_holds_is_its_accounts_to_see_and_answer(
     assert _call(respond, **{**answer, "choice": "deny"}, client_scope=MINE)["result"]["accepted"]
     turn.join(60)
     assert victim.is_dir() and _call(read, **chat, client_scope=MINE)["result"]["approvals"] == []
+
+
+@pytest.mark.timeout(90)  # a real gateway start and two turns
+@pytest.mark.parametrize("persona_turns", ["approvals:\n  mode: manual\n  timeout: 60\n"], indirect=True)
+def test_an_answer_for_the_chat_covers_the_kind_there_only(persona_turns, chat, monkeypatch, tmp_path):  # noqa: F811
+    from agent_runtime.chat_verbs import operator_session_controls
+
+    from tests.agent_runtime.test_authority_turn_requester import _owner
+
+    authority, model, _persona = persona_turns
+    authority.identity = _owner()  # a person's own chat
+    client = operator_session_controls.AuthorityClient(authority.held["runner"], authority.loop)  # no socket to dial here
+    monkeypatch.setattr(operator_session_controls, "AuthorityClient", lambda: client)
+    folders = [tmp_path / name for name in ("one", "two", "three")]
+    for folder in folders:
+        folder.mkdir()
+    one, two, three = ({"tool": "terminal", "args": {"command": f"rm -rf {folder}"}} for folder in folders)
+
+    def answered(session_id, choice):
+        """A turn there, its one question answered."""
+        turn = threading.Thread(target=authority.turn, kwargs={"session_id": session_id})
+        turn.start()
+        rows = []
+        wait_for(lambda: rows.extend(authority.run(waiting(session_id))) or rows, 60)
+        if choice == "session":
+            [row] = _call(CONVERSATION + "approvals", **chat, client_scope=MINE)["result"]["approvals"]
+            assert [offered["id"] for offered in row["choices"]] == ["once", "session", "deny"]
+            assert _call(CONVERSATION + "approval.respond", **chat, client_scope=MINE, approval_id=rows[0]["prompt_id"],
+                         choice=choice)["result"]["accepted"]
+        else:
+            assert client.answer_approval(authority.home, session_id, rows[0]["prompt_id"], choice)
+        turn.join(60)
+
+    async def waiting(session_id):
+        rpc, _ = await authority.client()
+        return (await rpc("session.resume", session_id=session_id))["prompts"]
+
+    model.script = [one, two, {"text": "done"}]
+    answered(chat["session_id"], "session")  # the second step of the kind asks nobody
+    assert [folder.exists() for folder in folders] == [False, False, True]
+    elsewhere = authority.turn("hello").session_id
+    model.script = [three, {"text": "done"}]
+    answered(elsewhere, "deny")  # asked again there
+    assert folders[2].exists()
 
 
 @pytest.mark.timeout(90)  # a real gateway start and five turns
@@ -308,9 +353,6 @@ def test_a_new_chats_model_and_speed_are_the_ones_its_turns_run(
     ran = model.requests[-1]
     assert (shown["effective_model"], shown["effective_reasoning_effort"]) == (ran["model"], ran["reasoning_effort"]) \
         == ("gpt-6.1-sol", "low")
-    # The old engine's picker would save a choice no turn of this chat reads.
-    assert _reason(_call(CONVERSATION + "model.select", **chat, client_scope=MINE, scope="conversation",
-                         use_agent_default=True)) == "model_kept_by_the_session"
 
     # Its agent's other chats and tools find it: the default thread is this chat, and what it runs is read there.
     from agent_runtime.agents import PersonaInstanceStore, resolve_default_chat_session_id_for_instance

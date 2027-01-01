@@ -5,21 +5,23 @@ from disk says it runs. The owner's own ``active-work`` control verb does, in a 
 stored here and nothing watches. No owner runs nothing. An owner that holds its lock but gives no answer (starting,
 stopping, stuck) reads ``answered=False``, and a guard takes that as busy.
 
-A phone's app is the owner itself, in this very process and with no control socket: its serve names it here
-(:func:`owner_runs_here`), and what would ask or dial an owner asks that object (:func:`owner_in_this_process`).
+The serve Eternia talks to, and a phone's app, is the owner itself: it names it here (:func:`owner_runs_here`), and
+what would ask or dial an owner asks that object (:func:`owner_in_this_process`). The control socket is for the others: a
+command in a terminal, and another data root.
 """
 
 from __future__ import annotations
 
 import logging
+import os
 from pathlib import Path
 from typing import Any, Callable, Iterable, NamedTuple, Protocol
 
-from agent_runtime.vocabulary import register_process_state, safe_assignment_token
+from agent_runtime.vocabulary import read_once, register_process_state, safe_assignment_token
 
 __layer__ = "models"
-__all__ = ["OwnerChat", "OwnerHere", "OwnerWork", "chat_of_session_key", "owner_homes", "owner_in_this_process",
-           "owner_profile_home", "owner_runs_chat", "owner_runs_here", "owner_speaks_again", "owner_work", "shown_work",
+__all__ = ["OwnerChat", "OwnerHere", "OwnerWork", "chat_of_session_key", "chats_run_here", "owner_homes", "owner_in_this_process",
+           "running_chat_store", "owner_profile_home", "owner_runs_chat", "owner_runs_here", "owner_work", "shown_work",
            "turn_name"]
 
 logger = logging.getLogger(__name__)
@@ -35,7 +37,7 @@ _BACKGROUND_IDS = {"delegation": "delegation_id", "process": "process_id"}
 
 
 class OwnerHere(Protocol):
-    """The session owner a phone's app runs in its own process: ``(gateway, its event loop)``."""
+    """The session owner this process runs itself: ``(gateway, its event loop)``."""
 
     #: Answers the signed-in account's scope, None while it changes; None where the app names no account.
     phone_account_scope: Callable[[], str | None] | None
@@ -53,7 +55,7 @@ _here: OwnerHere | None = None
 
 
 def owner_runs_here(owner: OwnerHere | None) -> None:
-    """This process runs its chats itself, in ``owner``; None: no longer. Start-up wiring of a phone's serve."""
+    """This process runs its chats itself, in ``owner``; None: no longer. Start-up wiring of a serve."""
 
     global _here
     _here = owner
@@ -63,16 +65,26 @@ def owner_in_this_process() -> OwnerHere | None:
     return _here
 
 
-_silent = False  # somebody was shown "not known" because the owner did not answer, and was not told better yet
+def chats_run_here(home: Path) -> bool:
+    """Whether the gateway in this process serves ``home``: told from memory, at no look on the disk."""
+
+    running = None if _here is None else _here.running()
+    return running is not None and running[0].session_authorities.for_home(home) is not None
+
+
+def running_chat_store(home: Path) -> Any | None:
+    """The store the gateway in this process holds open for ``home``'s chats; None where it does not run them."""
+
+    running = None if _here is None else _here.running()
+    authority = None if running is None else running[0].session_authorities.for_home(home)
+    return None if authority is None else authority.persistence
 
 
 def _forget() -> None:
-    global _silent
     owner_runs_here(None)
-    _silent = False
 
 
-register_process_state(__name__, _forget, holds=("_here", "_silent"))
+register_process_state(__name__, _forget, holds=("_here",))
 
 
 class OwnerChat(NamedTuple):
@@ -104,40 +116,40 @@ class OwnerWork(NamedTuple):
 
 
 def shown_work() -> OwnerWork:
-    """:func:`owner_work` for a list or a light a person looks at: it does not wait for a silent owner, and what it
-    showed as not known is told again once the owner answers (:func:`owner_speaks_again`)."""
+    """:func:`owner_work` for a list or a light a person looks at: another Hermes that is silent is not waited for, and
+    reads "not known"."""
 
-    global _silent
-    work = owner_work(within=_SHOWN_WITHIN_S)
-    _silent = _silent or not work.answered
-    return work
-
-
-def owner_speaks_again() -> bool:
-    """Whether the owner answers now, asked only after :func:`shown_work` found it silent; true once."""
-
-    global _silent
-    if not _silent or not owner_work(within=_SHOWN_WITHIN_S).answered:
-        return False
-    _silent = False
-    return True
+    return owner_work(within=_SHOWN_WITHIN_S)
 
 
 def owner_work(root: Path | None = None, *, within: float = _ANSWER_WITHIN_S) -> OwnerWork:
     """What the owner of ``root`` (this process's own runtime root unless named) runs now. Never raises: a read that
-    fails, or takes longer than ``within`` seconds, is no answer."""
+    fails, or takes longer than ``within`` seconds, is no answer. Inside one question the owner is asked once: a list
+    says of every agent whether it could be deleted now."""
 
+    from hermes_constants import get_hermes_home
+
+    # MUTATION: ask each time and test_a_list_asks_the_owner_once_whatever_it_shows counts one per agent.
+    return read_once(("the owner's work", root, str(get_hermes_home())), lambda: _owner_work(root, within))
+
+
+def _owner_work(root: Path | None, within: float) -> OwnerWork:
     try:
         from gateway.control_socket import query_gateway_control_checked
-        from gateway.run_active_work_verb import active_work_verb
         from hermes_cli.gateway_runtime import discover_gateway_endpoint
         from hermes_constants import get_default_hermes_root, get_hermes_home
 
+        ours = root is None
         root = root or get_default_hermes_root(home=get_hermes_home())
-        if _here is not None:
+        if ours and _here is not None:
             # MUTATION: ask the control socket and a phone's list, approvals and idle read an owner that never answers.
-            running = _here.running()
-            return OwnerWork() if running is None else _read(root, active_work_verb(*running)({})["active_work"])
+            from gateway.run_active_work_verb import active_work_verb  # the engine: only where its chats run here
+
+            if (running := _here.running()) is not None:
+                return _read(root, active_work_verb(*running)({})["active_work"])
+            # MUTATION: answer "nothing" and test_agents_are_asked_where_another_hermes_runs_the_chats reads a busy agent idle.
+            if not _another_runs_them(root):
+                return OwnerWork()
         if not (root / "gateway.lock").exists():  # no owner ever started here
             return OwnerWork()
         answer, reached = query_gateway_control_checked(root, "active-work", timeout=within)
@@ -148,6 +160,13 @@ def owner_work(root: Path | None = None, *, within: float = _ANSWER_WITHIN_S) ->
     except Exception:
         logger.warning("the session owner's work could not be read; counted as busy", exc_info=True)
     return OwnerWork(answered=False)
+
+
+def _another_runs_them(root: Path) -> bool:
+    """Whether another Hermes keeps the chats of ``root`` (``serve``'s ``other_hermes``), while this process runs none."""
+    from gateway.runtime_ownership import live_runtime_owner
+
+    return (root / "gateway.lock").exists() and live_runtime_owner(root) not in (None, os.getpid())
 
 
 def turn_name(messages: Iterable[tuple[str, str]]) -> tuple[str, str]:

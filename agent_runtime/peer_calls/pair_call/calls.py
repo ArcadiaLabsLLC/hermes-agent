@@ -51,6 +51,7 @@ from .changes import calls_changed
 from .envelope import FOREIGN_CREDENTIALS, ID_PATTERN, MISMATCH_INSTALL, Endpoint, mint_id
 from .introduction import Introduction, Introductions, issue_grant
 from .registry import CallRegistry
+from agent_runtime.vocabulary import start_serve_thread
 
 __layer__ = "lanes"
 
@@ -462,7 +463,7 @@ class PairCalls:
             finally:
                 _close_quietly(far)
 
-        threading.Thread(target=serve, name="pair-call-admit", daemon=True).start()
+        start_serve_thread(serve, name="pair-call-admit")
 
     # ── both ────────────────────────────────────────────────────────────────
 

@@ -36,7 +36,7 @@ def _forge(client: AuthorityClient, *, manifest: dict[str, Any], episode: Any, m
            client_message_id: str | None = None) -> tuple[bool, dict[str, Any]]:
     """``(ok, {session_id, reply, error_kind})``."""
 
-    from agent_runtime.chat_tools import ChatToolPermissionStore
+    from agent_runtime.chat_tools import PERMISSION_SOURCE_LENS, ChatToolPermissionStore
     from agent_runtime.chat_turn import armed_budget
     from agent_runtime.lens import armed_act, lens_client_message_id
     from agent_runtime.vocabulary import PERMISSION_MODE_READ_ONLY
@@ -50,7 +50,7 @@ def _forge(client: AuthorityClient, *, manifest: dict[str, Any], episode: Any, m
         return False, {"error_kind": refused}
     # MUTATION: skip this and test_an_episode_runs_once's turn is offered the writing tools.
     ChatToolPermissionStore().set(persona_id=manifest["persona_id"], session_id=session_id, mode=mode,
-                                  reason=f"unattended Lens turn ({episode.id})", source="lens")
+                                  reason=f"unattended Lens turn ({episode.id})", source=PERMISSION_SOURCE_LENS)
     lent = {"monitor_id": episode.monitor_id, "budget": budget.lend(), "act": None if act is None else act.lend()}
     receipt, spent = _run(client, home, session_id, message, f"lens:{turn_id}", episode, lent)
     if spent is not None:
@@ -108,7 +108,7 @@ def _episode_chat(client: AuthorityClient, persona_id: str, episode: Any, turn_i
     own or none: its permission is never set on another."""
 
     from agent_runtime.agents import AgentStore
-    from agent_runtime.chat_start import reuse_or_place
+    from agent_runtime.agent_lifecycle import reuse_or_place
     from agent_runtime.chat_history import episode_chat_matches
     from agent_runtime.old_chats import adopt_chat
     from agent_runtime.install_roots import resolve_persona_profile

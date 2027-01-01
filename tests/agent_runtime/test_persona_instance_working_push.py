@@ -92,7 +92,7 @@ def test_the_list_says_which_agent_is_mid_turn(two_agents):
 
 
 def test_a_subscriber_hears_each_turn_start_and_end_once_and_another_workspace_hears_none(two_agents):
-    """MUTATION: drop ``_light(agent)`` after ``turn_started`` in ``owner_activity.hear`` -> no start frame, red."""
+    """MUTATION: drop ``_light(agent)`` after ``tell_chat_activity`` in ``owner_activity.hear_turns`` -> no start frame, red."""
     owner, chat, talker, idler = two_agents
 
     with running_serve() as handle, client(handle, name="watcher") as (watcher, _), \

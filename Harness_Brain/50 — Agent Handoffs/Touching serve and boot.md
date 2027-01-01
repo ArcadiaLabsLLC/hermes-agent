@@ -47,9 +47,12 @@ session owner that runs the chats.
 
 - **A serve that lost the lock starts no owner and no background work.** Two runtimes on one store is the defect, never a
   fallback.
-- **The session owner outlives the serve.** `serve/lifecycle/gateway_attach.py::attach_session_owner` joins a start under
-  way; `owner_change.py::current_owner` replaces an outdated owner only when it is idle; `owner_whole.py` says whether it
-  carries Eternia's part. What makes its start short is in `owner_start.py` and `owner_tool_servers.py`.
+- **The session owner runs on a thread of the serve** (`serve_process/embedded_authority.py`) and ends with it. Its lock and
+  control socket lie in the root, never in the agent's home the process started in; that home stays the process's own, or
+  its keys would count as the root's own agent's. `owner_whole.py` says whether it carries Eternia's part. What makes its start short is in `owner_start.py` and `owner_tool_servers.py`.
+- **Nothing stands or loops without a reason.** `owner_loops.py` holds back the gateway's loops that Eternia has no use for
+  until a Hermes window comes or a `/loop` is saved. A new thread or endless loop fails
+  `tests/tooling/test_loaded_code.py` or `test_owner_loops.py` until its line says why it cannot wait or end.
 - **Drain refuses new work and lets running work end** (`serve_process/drain.py`, `drain_ops.py`): 30 s by default, and over
   the socket never less. Every path sends one last frame before it exits. Exit 3: work was still running at the
   deadline. 75: a request refused while draining, ask the next runtime.
@@ -67,4 +70,5 @@ The `booting` and `ready` frames (`ready` carries `boot_timeline`), the boot tim
 ## Tests
 
 `tests/agent_runtime/test_harness_serve.py`, `test_serve_*.py`; for the owner `test_owner_start.py`,
-`test_owner_change.py`, `test_owner_whole.py`.
+`test_owner_change.py`, `test_owner_whole.py`; the whole of it, as Eternia starts it, `test_one_program.py` and
+`test_closing_eternia.py`.

@@ -47,7 +47,8 @@ class Authority:
     principal: str
     actor: str
     board_kind: str
-    stale: bool = False
+    #: The boards nothing is offered on, by slot: their rows may have moved.
+    stale: frozenset = frozenset()
     bindings: dict = field(default_factory=dict)
     parked: frozenset = frozenset()
 
@@ -60,7 +61,7 @@ class Authority:
             return None
         if row.outcome:
             return Reason.ROW_ARCHIVED
-        if self.stale:
+        if row.ref.slot in self.stale:
             return Reason.BOARD_STALE
         if row.defects or row.status is None:
             return Reason.GRAMMAR_INVALID
@@ -144,7 +145,7 @@ class Authority:
             holder = {"ref": ref_wire(scope, held.ref), "who": held.taken.who, "date": held.taken.date,
                       "stale": age > 2}
         return {"kind": "task" if row.task else "subtask" if row.group else "row", "ref": ref_wire(scope, row.ref),
-                "guard": None if row.outcome or self.stale else self.guard(row, here),
+                "guard": None if row.outcome or row.ref.slot in self.stale else self.guard(row, here),
                 "column": column, "off_board": off, "progress": progress, "holder": holder,
                 "hosts": list(row.requires), "question": question, "offers": decisions,
                 "drops": [item for item, _ in drops], "runs": runs, "runs_complete": verified}

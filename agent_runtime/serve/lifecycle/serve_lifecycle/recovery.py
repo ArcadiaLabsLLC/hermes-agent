@@ -19,6 +19,7 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
+from agent_runtime.chat_turn import environ_of_no_chat
 from agent_runtime.vocabulary import process_alive
 from agent_runtime.serve.registry.serve_auth import read_token
 from agent_runtime.serve.registry.serve_liveness import CLASSIFICATION_STALE_DEAD_PID, pid_alive
@@ -31,6 +32,9 @@ __all__ = ["RECOVERY_MODES", "recover_serve"]
 
 #: The recovery verb's modes.
 RECOVERY_MODES = ("status", "restart", "stop")
+#: How long a serve may take to greet and say which one it is. One that is halted or hangs never does, and a busy one
+#: answers that from a thread of its own; only what it is asked afterwards may take as long as a running answer.
+GREETS_WITHIN_S = 10.0
 
 
 def recover_serve(
@@ -96,8 +100,7 @@ def _recover(
             return _result("unavailable", "update_needed", previous_boot_id=expected)
         if mode == "restart" and bound and (parent_pid is None or not process_alive(parent_pid)):
             return _result("refused", "owner_unverified", previous_boot_id=expected)
-        told: dict[str, Any] = {}
-        verdict = _request_drain(connection, expected, deadline, told, if_idle=if_idle)
+        verdict = _request_drain(connection, expected, deadline, if_idle=if_idle)
         if verdict is not None:
             return verdict
     finally:
@@ -110,12 +113,12 @@ def _recover(
         return _result("exit_unconfirmed", "old_serve_exit_unconfirmed", previous_boot_id=expected)
     if mode == "stop":
         # MUTATION: fall through to the spawn and test_an_idle_serve_stops_and_nothing_replaces_it reddens.
-        return _result("stopped", previous_boot_id=expected, **told)
+        return _result("stopped", previous_boot_id=expected)
 
     # The new serve competes for the same socket lock as every regular boot.
     # A concurrent winner is verified by the same handshake as our own child.
     _spawn_replacement_serve(replacement_prefix, parent_pid=parent_pid if bound else None)
-    return {**_await_replacement(root, expected, bound, deadline), **told}
+    return _await_replacement(root, expected, bound, deadline)
 
 
 def _await_replacement(root: Path, expected: str | None, bound: bool, deadline: float) -> dict[str, Any]:
@@ -151,7 +154,7 @@ def _result(status: str, reason: str | None = None, **facts: Any) -> dict[str, A
 
 def _connect_recovery_owner(root: Path, target: SocketTarget, deadline: float) -> ServeSocketClient | None:
     token = read_token(root)
-    remaining = deadline - time.monotonic()
+    remaining = min(deadline - time.monotonic(), GREETS_WITHIN_S)
     if not token or not target.boot_id or remaining <= 0:
         return None
     client = ServeSocketClient(target.host, target.port, timeout_seconds=remaining)
@@ -180,13 +183,13 @@ def _verify_recovery_boot(connection: ServeSocketClient, target: SocketTarget) -
 
 
 def _request_drain(
-    connection: ServeSocketClient, expected: str, deadline: float, told: dict[str, Any], *, if_idle: bool,
+    connection: ServeSocketClient, expected: str, deadline: float, *, if_idle: bool,
 ) -> dict[str, Any] | None:
     """Drain the verified boot: ``drain_if_idle`` (refused while anything holds the serve) or
-    ``drain_for_restart`` (refused only by a chat turn or a long run). ``None`` once the drain completed. ``told`` gets
-    ``reply_may_be_cut_off`` when the restart ends a session owner that stopped answering."""
+    ``drain_for_restart`` (refused only by a chat turn or a long run). ``None`` once the drain completed."""
     # MUTATION: always send drain_for_restart and test_a_busy_serve_refuses_if_idle_naming_its_hold reddens.
     op = "drain_if_idle" if if_idle else "drain_for_restart"
+    connection.wait_up_to(max(0.1, deadline - time.monotonic()))
     connection.send({"op": op, "force": True, "boot_id": expected, "id": "recover-drain"})
     while time.monotonic() < deadline:
         frame = connection.read_frame()
@@ -194,8 +197,6 @@ def _request_drain(
             break
         event = frame.get("event")
         match event:
-            case "draining" if frame.get("reply_may_be_cut_off"):
-                told["reply_may_be_cut_off"] = True
             case "drain_complete":
                 return None
             case "drain_deferred":
@@ -212,4 +213,5 @@ def _spawn_replacement_serve(prefix: Sequence[str], *, parent_pid: int | None) -
     if parent_pid is not None:
         argv.extend(("--parent-pid", str(parent_pid)))
     detach = {"creationflags": subprocess.DETACHED_PROCESS} if os.name == "nt" else {"start_new_session": True}
-    subprocess.Popen(argv, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, **detach)
+    subprocess.Popen(argv, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                     env=environ_of_no_chat(os.environ), **detach)

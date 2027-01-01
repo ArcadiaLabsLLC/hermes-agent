@@ -11,7 +11,7 @@ from pathlib import Path
 import threading
 import uuid
 
-from agent_runtime.vocabulary import iso_stamp
+from agent_runtime.vocabulary import iso_stamp, start_serve_thread
 
 from agent_runtime.local_llm.llama_words import MODEL_ALIAS_PREFIX, SCHEMA, model_alias
 from agent_runtime.local_llm.config import (
@@ -123,8 +123,7 @@ class LocalLlamaManager:
         return row
 
     def capabilities(self):
-        return {"supported": True, "reason": None, "router_load_unload": True,
-                "parameter_schema_version": 1, "supported_values": supported_values()}
+        return {"supported": True, "reason": None, "supported_values": supported_values()}
 
     def busy(self):
         return self.setup.active is not None or (self.operation is not None and self.operation["state"] in _ACTIVE)
@@ -249,9 +248,7 @@ class LocalLlamaManager:
                   "model_id": normalized.get("model_id"), "progress": None, "error": None,
                   "started_at": None, "finished_at": None}
             self.operation = op
-            self._worker = threading.Thread(target=self._execute, args=(kind, deepcopy(normalized), op), daemon=True,
-                                            name="local-llama-operation")
-            self._worker.start()
+            self._worker = start_serve_thread(self._execute, args=(kind, deepcopy(normalized), op), name="local-llama-operation")
         return self._reply(op)
 
     def _require_open(self):

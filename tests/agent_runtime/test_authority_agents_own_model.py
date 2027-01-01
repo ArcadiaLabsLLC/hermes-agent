@@ -118,3 +118,28 @@ def test_an_agents_own_provider_is_asked_with_its_own_key(persona_turns, agents)
     make_default(own, model="lost", provider="custom")  # an endpoint without its name is none, never another's
     (authority.home / "config.yaml").write_text("model: {default: theirs, provider: openrouter}\n", encoding="utf-8")
     assert runs_on() == {"default": "theirs", "provider": "openrouter"}
+
+
+def test_a_turn_resolves_its_config_once(monkeypatch):
+    """A dozen questions as a turn begins, one answer; another chat's equal policy, and the next turn, have their own."""
+    from types import SimpleNamespace
+
+    from agent_runtime.chat_settings import agents_own_model as own
+    from gateway.session_policy import _TURN_PROFILE
+
+    asked = []
+    monkeypatch.setattr(own, "_resolved", lambda _authority, policy, live: asked.append(policy.chat) or {**live, "chat": policy.chat})
+    authority, live = object(), {"model": "the profile's"}
+
+    class _Policy(SimpleNamespace):
+        def __eq__(self, _other):
+            return True
+
+    mine, beside = _Policy(chat="mine"), _Policy(chat="beside")
+    for _turn in range(2):
+        token = _TURN_PROFILE.set((mine, live))
+        assert [own.chat_profile_config(authority, mine, live)["chat"] for _ in range(6)] == ["mine"] * 6
+        assert own.chat_profile_config(authority, beside, live)["chat"] == "beside"
+        assert own.chat_profile_config(authority, mine, dict(live))["chat"] == "mine"  # a read that is not the turn's
+        _TURN_PROFILE.reset(token)
+    assert own.chat_profile_config(authority, mine, live) and asked == ["mine", "beside", "mine"] * 2 + ["mine"]

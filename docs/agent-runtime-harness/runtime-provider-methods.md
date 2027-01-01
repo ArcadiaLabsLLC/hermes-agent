@@ -137,8 +137,7 @@ pool, whose `label` is the row's. White space around the key is trimmed; a hidde
 else `api_key`. On a phone the key goes to the host's secure store, and with none bound the call is refused.
 
 **pack.activate** — `{contract, pack, site_packages, activated}`; `activated: false` when it was on the import path already.
-After `true` the session owner, the process chats run in, is looked at: an idle one is replaced by one that has the pack,
-a busy one once its work is done. Copies of a pack:
+The chats run in this process and have the pack at once. Copies of a pack:
 [04 — boot and lifecycle](04-boot-and-lifecycle.md#before-stage-1--the-bundled-desktop-build-what-the-interpreter-is-given).
 
 **models** — `{contract, catalog: {<id>: <models.dev's own entry>}}`, only the asked ids. An id models.dev lacks is absent;

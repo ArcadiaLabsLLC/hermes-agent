@@ -20,8 +20,7 @@ from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.agent_readiness import effective_model_payload
 from agent_runtime.vocabulary import safe_assignment_text
 from agent_runtime.chat_settings.chat_model_override import safe_chat_model_override_value
-from agent_runtime.chats import recorded_client_scope
-from agent_runtime.chats import stored_model_config, stored_session_row
+from agent_runtime.chats import stored_model_config
 
 __layer__ = "stores"
 __all__ = [
@@ -79,30 +78,6 @@ def effective_chat_config(session_id, config):
 
 def chat_session_model_config(session_db, session_id: str | None) -> dict[str, object]:
     return effective_chat_config(session_id, stored_model_config(session_db, session_id))
-
-
-def persist_chat_model_override(
-    *,
-    session_db,
-    session_id: str | None,
-    override: dict[str, object] | None,
-) -> dict[str, object]:
-    if session_db is None or not session_id:
-        return apply_chat_model_override({}, override)
-    from agent_runtime.store import chat_root_config_lock
-    from persistence.conversation.sessions import ReplaceSessionConfig
-
-    # Read and replace under the root's config lock: a standing rule (or any key) written between the
-    # read and the replace would otherwise be overwritten by this stale copy.
-    # MUTATION: drop this lock and test_a_model_select_racing_a_rule_set_keeps_both reddens.
-    with chat_root_config_lock(session_id):
-        # MUTATION: skip this and test_a_chat_that_does_not_read_stays_nobodys's pick writes the row anew.
-        recorded_client_scope(stored_session_row(session_db, session_id))  # one that does not read is not written anew
-        current = apply_chat_model_override(chat_session_model_config(session_db, session_id), override)
-        session_db.sessions.replace_session_config(
-            session_id, ReplaceSessionConfig(model_config=current, model=(override or {}).get("model") or None)
-        )
-    return current
 
 
 def apply_chat_model_override(current: dict[str, object], override: dict[str, object] | None) -> dict[str, object]:

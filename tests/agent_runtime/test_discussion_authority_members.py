@@ -187,6 +187,49 @@ def test_a_members_model_is_its_chats_own(table):
     assert set(usage) == {"context_used", "context_max"} and 0 < usage["context_used"] < usage["context_max"]
 
 
+def test_a_room_says_which_step_of_a_member_was_stopped(table, tmp_path):
+    from agent_runtime.chat_tools import ChatToolPermissionStore
+    from agent_runtime.install_roots import ensure_install_identity, roots
+    from agent_runtime.serve_methods import RpcContext, serve_rpc
+    from agent_runtime.vocabulary import LOCAL_CONSOLE
+
+    table.open("")
+    member = table.members[0]
+    ChatToolPermissionStore().set(persona_id="neko", session_id=member["session_id"], mode="read_only", reason="test")
+    write = {"tool": "write_file", "args": {"path": str(tmp_path / "x"), "content": "x"}}
+    # A step stopped twice for one reason is told once; what a tool says of itself is no reason.
+    table.model.script = [write, write, {"tool": "read_file", "args": {"path": "[refused: level]"}}, {"text": "I cannot"}, {"text": "ok"}]
+    table.tell("send", message="write it")
+    table.finished()
+
+    def told():
+        return {task["member_id"]: task.get("stopped") for task in table.view["tasks"]}
+
+    # MUTATION: leave ``tool.extra`` out of ``_follow`` and the room shows a finished turn and nothing else.
+    [step] = told()[member["member_id"]]
+    assert (step["tool"], step["code"], step["level"], step["group"]) == ("write_file", "level", "look", "file")
+    assert set(step) == {"tool", "code", "text", "level", "group"} and "Look only" in step["text"]
+    assert told()[table.members[1]["member_id"]] is None and not (tmp_path / "x").exists()
+
+    # No message of a room is a person's own to the member, so a right for the next reply is never used there.
+    def level(**change):
+        return serve_rpc.handle_request({"jsonrpc": "2.0", "id": "1", "method": "runtime.operator.conversation.level.set",
+            "params": {**change, "install_id": ensure_install_identity(roots.store_root()).install_id, "workspace_id": "ws",
+                       "persona_id": "neko", "persona_instance_id": member["instance_id"], "client_scope": OWNER,
+                       "session_id": member["session_id"]}},
+            RpcContext(caller=LOCAL_CONSOLE, discussions=lambda: table.service))
+
+    # MUTATION: answer False in ``RunStore.has_member_chat`` and the right is given and stays for good.
+    assert level(allow_next_reply=True)["error"]["data"]["reason"] == "discussion_has_no_next_reply"
+    assert level(level="every")["result"]["level"] == "every"
+
+    # The member's next turn is what the room shows from then on.
+    table.model.script = [{"text": "fine"}, {"text": "ok"}]
+    table.tell("send", message="go on")
+    table.finished()
+    assert set(told().values()) == {None}
+
+
 def test_a_room_approves_one_command_and_only_an_account_that_may_run_takes_turns(table, tmp_path, monkeypatch):
     from agent_runtime.workspace_access import Intent
 
@@ -196,6 +239,8 @@ def test_a_room_approves_one_command_and_only_an_account_that_may_run_takes_turn
     table.open("wipe")
     task = table.asked()
     assert task["question"]["request"]["params"]["choices"] == ["once", "deny"]
+    # MUTATION: leave it out of ``approval_question`` and the room reads the rule's own name.
+    assert task["question"]["request"]["params"]["summary"] == f"Deletes {kept} for good, with everything in it."
     request = task["question"]["request"]["id"]
     with pytest.raises(DiscussionError):
         table.reply("respond", task, request_id=request, result={"choice": "always"})

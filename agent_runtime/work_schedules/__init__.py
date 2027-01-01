@@ -10,6 +10,7 @@ one another, never this door. Its modules:
 - ``schedule_store.py``: armed schedules on disk, ``store/schedules/<key>.json``.
 - ``monitor_look.py``: whether a fire may carry a Lens monitor's readings, and the message with them.
 - ``schedule_ops.py``: the ``arm | disarm | list | pause | resume`` verbs ``runtime.schedule.*`` and the tool share.
+- ``schedule_verbs.py``: the verbs' names, for what registers them without loading the scheduler.
 - ``schedule_tool.py``: ``schedule_manage``, the opt-in ``schedule`` toolset's one tool.
 """
 
@@ -20,12 +21,13 @@ __layer__ = "lanes"
 _LAZY_EXPORTS: dict[str, str] = {
     "execute": "agent_runtime.work_schedules.schedule_ops",
     "handle_schedule_manage": "agent_runtime.work_schedules.schedule_tool",
-    "OPS": "agent_runtime.work_schedules.schedule_ops",
     "SCHEDULE_MANAGE_SCHEMA": "agent_runtime.work_schedules.schedule_tool",
     "schedule_ops": "agent_runtime.work_schedules.schedule_ops",
+    "SCHEDULE_VERBS": "agent_runtime.work_schedules.schedule_verbs",
     "SCHEDULE_TOOLSET": "agent_runtime.work_schedules.schedule_tool",
     "ServeTickScheduler": "agent_runtime.work_schedules.serve_scheduler",
     "start_schedule_ticker": "agent_runtime.work_schedules.serve_scheduler",
+    "wake_schedule_ticker": "agent_runtime.work_schedules.serve_scheduler",
 }
 
 __all__ = sorted(_LAZY_EXPORTS)

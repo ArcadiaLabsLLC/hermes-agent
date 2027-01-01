@@ -4,6 +4,7 @@ The door of the fork feature ``agent-views``: upstream code, the serve's RPC met
 import only the names in ``__all__``; the modules here import one another, never this door. It only reads: who an
 agent is and what may be done with it come through the door of ``agents``. Its modules:
 
+- ``asked_once``: the original's own answers about folders and the running gateway, each worked out once per question.
 - ``instance_catalog``: the client-neutral projection of the persona-instance directory.
 - ``roster``: the agent roster as Eternia reads it: every offered instance as its wire row, and an instance's
   steering.
@@ -29,6 +30,7 @@ __layer__ = "stores"
 
 # name -> module owning it. A name equal to its module's last segment exports the module itself.
 _LAZY_EXPORTS: dict[str, str] = {
+    "ask_once_per_question": "agent_runtime.agent_views.asked_once",
     "_agent_summary": "agent_runtime.agent_views.template_rows",
     "active_persona_instance_agent_summaries": "agent_runtime.agent_views.summary",
     "offered_persona_instances": "agent_runtime.agent_views.roster",
@@ -44,6 +46,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "agent_tree": "agent_runtime.agent_views.agent_tree",
     "agent_written_files": "agent_runtime.agent_views.agent_file_handles",
     "instance_change": "agent_runtime.agent_views.instance_working",
+    "ChatUnavailable": "agent_runtime.agent_views.detail",
     "persona_instance_detail_for_id": "agent_runtime.agent_views.detail",
     "prepare_instance_catalog": "agent_runtime.agent_views.instance_catalog",
     "resolve_agent_targets": "agent_runtime.agent_views.target_replies",

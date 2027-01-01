@@ -45,6 +45,7 @@ _LIFE = textwrap.dedent('''
     from agent_runtime.install_roots import installed_profile
     installed_profile.PHONE_PLATFORMS |= {sys.platform}
     from agent_runtime.serve_process.in_memory import prepare_embedded_process
+    from agent_runtime.serve_process.in_memory import fit_the_phone
     from agent_runtime.serve_process.embedded_authority import EmbeddedAuthority
 
     prepare_embedded_process()
@@ -67,7 +68,7 @@ _LIFE = textwrap.dedent('''
                 assert time.monotonic() < end, frames[-4:]
                 arrived.wait(1)
 
-    app = EmbeddedAuthority(write)
+    app = EmbeddedAuthority(write, fit_the_phone)
 
     def call(method, **params):
         key = uuid.uuid4().hex
@@ -438,7 +439,8 @@ def test_a_chat_runs_on_the_pipe_and_a_kill_settles_only_what_no_person_sent(fir
     env, model, first = first_life
     code, second = _life(env, "second", first["automated"], first["typed"], first["far"]["base"])
     assert second["automated"] == {}  # the lost automated message is over, so the one behind it ran
-    assert "after the kill" in str(model.requests[-1]["messages"][-1]["content"])
+    # Not by its place: an agent's afterwork asks the model too.
+    assert any("after the kill" in str(asked["messages"][-1]["content"]) for asked in model.requests)
     assert second["typed"] == {"u-slow": "unknown", "after-" + first["typed"]: "queued"}  # a person is asked first
     # MUTATION: take an app that names no account for one that lends, and the computer's waiting message starts.
     assert second["lent"]

@@ -24,7 +24,7 @@ from agent_runtime.work.boards.work_store.reasons import Reason, WorkRefused
 from agent_runtime.work.boards.assignee import _assignee_token, _instance_exists, _writer_who, resolve_assignee
 from agent_runtime.work.boards.row_mutations import _refuse_a_start, _turns, drop, intent, reviewed, start_claimed
 from agent_runtime.work.boards.listing import _group_slug, archived_ending, lane_branch_of, parent_task
-from agent_runtime.work.boards.sync import _create_target, _view_board, observed, record_activity, synced, worktree_brain, writer_for
+from agent_runtime.work.boards.sync import _create_target, _view_board, observed, record_activity, synced_to_write, worktree_brain, writer_for
 from agent_runtime.work.boards.wire import BODY_LIMIT, _now, _task, board_wire, project
 
 __layer__ = "stores"
@@ -110,9 +110,8 @@ def start(scope, params, actor, *, context=None):
         def prepare():
             verify(board, ref.note)
             return [op]
-        receipt = writer.apply(replace(op, review=prepare))
-    else:
-        receipt = writer.apply(op)
+        op = replace(op, review=prepare)
+    receipt = writer.apply(op, later=True)
     return {"task": _task(writer, receipt.ref, context), "disposition": "accepted", "receipt": receipt.wire()}
 
 
@@ -122,9 +121,8 @@ def _target(board, params):
 
 
 def _row_write(scope, params, op: Op, who: str, payload: Mapping[str, Any], *, context, request: str | None = None,
-               gate: Callable[[Row], None] | None = None):
-    view = synced(scope.workspace_id)
-    board = _view_board(view, params.get("slot"))
+               gate: Callable[[Row], None] | None = None, found=None):
+    view, board = found or synced_to_write(scope.workspace_id, params.get("slot"))
     writer = view.writers[board.key]
     row = _target(board, params)
     if row is None and op is Op.CLOSE and "guard" in params:
@@ -135,7 +133,7 @@ def _row_write(scope, params, op: Op, who: str, payload: Mapping[str, Any], *, c
 
         action = Op.CLOSE if payload.get("outcome") == OutcomeKind.CLOSED else "done"
         replay = RowOp(ref, op, who, text(params.get("request_id")), payload, gone, intent(params, action))
-        receipt = writer.apply(replay)
+        receipt = writer.apply(replay, later=True)
         from agent_runtime.work.boards.row_policy import ref_wire
         params["_affected"] = [ref_wire(scope, item) for item in receipt.affected]
         return writer, receipt
@@ -168,7 +166,9 @@ def _row_write(scope, params, op: Op, who: str, payload: Mapping[str, Any], *, c
             return [RowOp(row.ref, Op.SET_STATUS, who, key, payload), RowOp(row.ref, op, who, key)]
         return [RowOp(row.ref, op, who, key, payload)]
 
-    receipt = writer.apply(RowOp(row.ref, op, who, key, payload, review=prepare, intent=intent(params, action)))
+    # A claim is pushed before it is answered: of two claimers that push lets one through (``writer`` module docstring).
+    receipt = writer.apply(RowOp(row.ref, op, who, key, payload, review=prepare, intent=intent(params, action)),
+                           later=op is not Op.CLAIM)
     if "guard" in params:
         from agent_runtime.work.boards.row_policy import ref_wire
         params["_affected"] = [ref_wire(scope, item) for item in receipt.affected]
@@ -217,14 +217,13 @@ def lend_skills(scope, params, actor, *, context=None, check=lambda row, skills:
     if mode not in LEND_MODES or not isinstance(asked, list) or not asked:
         raise WorkRefused(Reason.INVALID, "skills is a non-empty list and mode is lend | revoke")
     asked = list(dict.fromkeys(text(skill, maximum=128) for skill in asked))
-    view = synced(scope.workspace_id)
-    board = _view_board(view, params.get("slot"))
-    row = _target(board, params)
+    found = synced_to_write(scope.workspace_id, params.get("slot"))
+    row = _target(found[1], params)
     if mode == "lend":
         check(row, asked)
     held = list(row.skills) if row is not None else []
     writer, receipt = _row_write(scope, params, Op.SET_SKILLS, _writer_who(params, actor),
-                                 {"skills": LEND_MODES[mode](held, asked)}, context=context)
+                                 {"skills": LEND_MODES[mode](held, asked)}, context=context, found=found)
     return {"task": _task(writer, receipt.ref, context), "receipt": receipt.wire()}
 
 
@@ -250,10 +249,11 @@ def claim(scope, params, actor, *, context=None):
         parent.update(parent_task(scope.workspace_id, row) or {})
         _refuse_a_start(turns, scope.workspace_id, instance)
 
-    target = _target(_view_board(synced(scope.workspace_id), params.get("slot")), params)
+    found = synced_to_write(scope.workspace_id, params.get("slot"), claims=True)
+    target = _target(found[1], params)
     branch = lane_branch_of(scope.workspace_id, target) if target is not None else None
     writer, receipt = _row_write(scope, params, Op.CLAIM, turns.claimant(instance, branch), {}, context=context,
-                                 gate=gate)
+                                 gate=gate, found=found)
     start_claimed(turns, scope.workspace_id, writer, [receipt.ref], persona=instance, goal_mode=goal_mode,
                   claim_request=text(params.get("request_id")) or receipt.commit or "")
     return {"task": _task(writer, receipt.ref, context), "receipt": receipt.wire(), "parent_task": parent or None,
@@ -312,8 +312,7 @@ def move(scope, params, actor, *, context=None):
     """
 
     if "drop_id" in params:
-        view = synced(scope.workspace_id)
-        board = _view_board(view, params.get("slot"))
+        view, board = synced_to_write(scope.workspace_id, params.get("slot"), claims="persona_instance_id" in params)
         return drop(scope, params, actor, view, board, context=context)
     to = params.get("to")
     if to not in MOVE_COLUMNS:
@@ -328,8 +327,7 @@ def move(scope, params, actor, *, context=None):
             raise WorkRefused(Reason.GRAMMAR_INVALID, "a BLOCKED drop names a reason: owner decision | backend | …")
     if not reason and Status(to) in BODY_REQUIRED:
         raise WorkRefused(Reason.GRAMMAR_INVALID, f"a {to} drop names {BODY_REQUIRED[Status(to)]}")
-    view = synced(scope.workspace_id)
-    board = _view_board(view, params.get("slot"))
+    view, board = synced_to_write(scope.workspace_id, params.get("slot"))
     writer = view.writers[board.key]
     row = _target(board, params)
     if row is None:
@@ -353,7 +351,8 @@ def move(scope, params, actor, *, context=None):
             steps.append(RowOp(row.ref, Op.RELEASE, who, request))
         return steps
 
-    receipt = writer.apply(RowOp(row.ref, Op.SET_STATUS, who, request, payload, prepare, intent(params, "move")))
+    receipt = writer.apply(RowOp(row.ref, Op.SET_STATUS, who, request, payload, prepare, intent(params, "move")),
+                           later=True)
     return {"task": _task(writer, receipt.ref, context), "receipt": receipt.wire(), "unchanged": False}
 
 
@@ -406,6 +405,28 @@ def close(scope, params, actor, *, context=None):
     if params.get("intent") == "complete_children":
         return {"task": _task(writer, receipt.ref, context), "ending": ending, "receipt": receipt.wire()}
     return {"ending": ending, "receipt": receipt.wire()}
+
+
+def _board_writer(scope, params) -> Writer:
+    slot = text(params.get("board"))
+    view = observed(scope.workspace_id, slot=slot)
+    return view.writers[_view_board(view, slot).key]
+
+
+def retry_unsent(scope, params, actor, *, context=None):
+    """``runtime.work.unsent.retry``: push what waits now, a push refused for good too."""
+
+    writer = _board_writer(scope, params)
+    writer.send_soon(again=True)
+    return {"unsent": writer.unsent()}
+
+
+def dismiss_unsent(scope, params, actor, *, context=None):
+    """``runtime.work.unsent.dismiss``: the person has seen the edit ``id`` names; it is let go."""
+
+    writer = _board_writer(scope, params)
+    writer.dismiss(text(params.get("id")))
+    return {"unsent": writer.unsent()}
 
 
 def pull(scope, params, actor, *, context=None):

@@ -21,9 +21,11 @@ from pathlib import Path
 from typing import Any, NamedTuple
 
 from agent_runtime.install_roots import AUTH_HOME_ENV, get_hermes_auth_home, get_hermes_head_home, launcher_spawned
+from agent_runtime.observability import FOLDERS, work_summed
 from agent_runtime.providers.own_accounts import OwnAccounts, own_accounts
 from agent_runtime.providers.provider_entries import (
     ADDRESS as _ADDRESS, VARIABLES as _VARIABLES, listed_name, provider_entries as _provider_entries, provider_name as _provider_name)
+from agent_runtime.vocabulary import read_once, real_path
 
 __layer__ = "stores"
 
@@ -88,8 +90,8 @@ def connections_home(root: Path) -> Path | None:
     """The profile of ``root`` where the Eternia that started this process saves; None when there is none."""
     if os.environ.get(AUTH_HOME_ENV, "").strip() or not launcher_spawned(os.environ):
         return None
-    head = get_hermes_head_home().expanduser().resolve()
-    return head if head.parent == root.resolve() / "profiles" else None
+    head = Path(real_path(get_hermes_head_home().expanduser()))
+    return head if head.parent == Path(real_path(root)) / "profiles" else None
 
 
 def shared_homes(own: Path | None = None) -> _Shared | None:
@@ -102,8 +104,12 @@ def shared_homes(own: Path | None = None) -> _Shared | None:
     held, asked = _HELD.get(), ("asked", own, root, get_hermes_home(), get_hermes_auth_home(), get_hermes_head_home())
     if held is not None and asked in held:
         return held[asked]
-    shared = _shared_homes_now(own, root.resolve(), get_hermes_home())
-    if held is not None and shared is not None:
+    if held is None:  # no run is on hand: a list of tools or a chat's opening asks as often, for one answer
+        with work_summed(FOLDERS):
+            return read_once(asked, lambda: _shared_homes_now(own, Path(real_path(root)), get_hermes_home()))
+    with work_summed(FOLDERS):
+        shared = _shared_homes_now(own, Path(real_path(root)), get_hermes_home())
+    if shared is not None:
         held[asked] = shared
     return shared
 
@@ -111,7 +117,7 @@ def shared_homes(own: Path | None = None) -> _Shared | None:
 def _shared_homes_now(own: Path | None, root: Path, bound_own: Path) -> _Shared | None:
     if (connections := connections_home(root)) is None or (own is None and bound_home() not in (connections, root)):
         return None
-    own, held = (own or bound_own).resolve(), _HELD.get()
+    own, held = Path(real_path(own or bound_own)), _HELD.get()
     if held is not None and (own, root) in held:
         return held[own, root]
     shared = _shared_between(_home(connections, root), _home(root), own)

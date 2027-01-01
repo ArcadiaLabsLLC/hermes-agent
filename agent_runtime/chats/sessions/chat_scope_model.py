@@ -8,6 +8,7 @@ opens the store one names.
 
 from __future__ import annotations
 
+from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
 from enum import Enum
 from pathlib import Path
@@ -242,7 +243,14 @@ class ChatSessionScope:
 
 
 def same_path(left: Path, right: Path) -> bool:
-    return _normalized(left) == _normalized(right)
+    return left == right or _normalized(left) == _normalized(right)
+
+
+def without_path(paths: Iterable[Path], left_out: Path) -> Iterator[Path]:
+    """*paths* but the one that is *left_out*, which is looked up once for all of them."""
+
+    left = _normalized(left_out)
+    return (path for path in paths if _normalized(path) != left)
 
 
 def _normalized(path: Path) -> str:

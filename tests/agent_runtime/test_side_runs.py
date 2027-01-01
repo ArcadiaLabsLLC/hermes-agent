@@ -44,7 +44,7 @@ def test_a_run_beside_an_agents_chat_is_refused_in_words_and_a_plain_profiles_ru
     chat = authority.turn("hello").session_id
     asked = len(model.requests)
     ran = authority.home / "ran.txt"
-    shell = {"tool": "terminal", "args": {"command": f"touch {ran}"}}
+    shell = {"tool": "terminal", "args": {"command": f"touch {ran.as_posix()}"}}
     for verb, params in (("prompt.background", {"text": "look"}), ("preview.restart", {"url": "http://127.0.0.1:9/"})):
         model.script = [shell, {"text": "ok"}]
         assert _beside(authority, chat, verb, **params) == side_runs.SIDE_RUN_REFUSED
@@ -104,7 +104,7 @@ def test_a_run_ends_with_its_account(persona_turns, monkeypatch, tmp_path):  # n
             ("", False, False, None, us, False)]:
         environ["HERMES_LAUNCHER_SPAWNED"] = mark
         monkeypatch.setattr("gateway.session_cron.owner_for_home", lambda _home, chats=chats: chats or None)
-        monkeypatch.setattr(account_left, "eternia_is_open", lambda opened=opened: opened)
+        monkeypatch.setattr("agent_runtime.serve.lifecycle.eternia_open.eternia_is_open", lambda opened=opened: opened)
         for file, text in ((account, says), (outside, names)):
             file.unlink(missing_ok=True)
             if text:

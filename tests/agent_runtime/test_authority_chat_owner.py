@@ -108,6 +108,8 @@ def test_a_new_chat_is_stamped_once_and_only_its_account_may_read_it(persona_tur
 def test_a_connection_that_names_its_account_changes_no_other_accounts_chat(persona_turns, seat):  # noqa: F811
     """This computer's Eternia, signed in as one account, on a chat of another; one that names none is the operator."""
     authority, _model, _persona = persona_turns
+    from tools import registry
+
     acts = "plugin.eternia-harness.chat_owner.acting"
 
     async def made():
@@ -140,6 +142,10 @@ def test_a_connection_that_names_its_account_changes_no_other_accounts_chat(pers
                 ("clarify.respond", {"prompt_id": "p", "answer": "x", "execution_generation": 1})):
             error = await rpc(verb, refused=True, session_id=theirs, **params)
             assert error["data"]["reason"] == "conversation_owner_changed", verb
+        # The profile a call names says where its chat is looked for first, never whose it is.
+        for profile in ("neko", "default", "nobody"):
+            error = await rpc("session.resume", refused=True, session_id=theirs, profile=profile)
+            assert error["data"]["reason"] == "conversation_owner_changed", profile
         # A chat is named by its id alone, an account is this connection's, and what Eternia does not send is refused.
         for verb, params, reason in (
                 ("session.resume", {"session_id": "gone"}, "not_found"),
@@ -164,16 +170,78 @@ def test_a_connection_that_names_its_account_changes_no_other_accounts_chat(pers
         assert (await rpc("delegation.status", session_id=own))["active"] == []
         assert (await rpc("session.resume", session_id=own, omit_messages=True))["message_count"] == 0
         assert (await rpc(PAGE, session_id=own))["messages"] == []
-        just_made = (await rpc("session.create", request_id=uuid.uuid4().hex, source="gui"))["session_id"]
-        await rpc("session.resume", session_id=just_made)
+        registry.invalidate_check_fn_cache()
+        created = await rpc("session.create", request_id=uuid.uuid4().hex, source="gui")
+        just_made = created["session_id"]
+        # Eternia waits for no terminal banner, and still reads the model from the answer.
+        for answered in (created, await rpc("session.resume", session_id=just_made)):
+            assert "tools" not in answered["info"] and answered["info"]["model"]
+        # Which tools answer is asked meanwhile, for the first turn. MUTATION: do not ask, and none was.
+        wait_for(lambda: registry._check_fn_cache)
         await rpc(STAMP, session_id=just_made, persona_instance_id=seat, client_scope=OTHER)
         for account in ({"client_scope": None}, None):
             operator, _ = await authority.client()
             if account is not None:
                 await operator(acts, **account)
-            await operator("session.resume", session_id=theirs)
+            opened = await operator("session.resume", session_id=theirs)
+            assert ("tools" in opened["info"]) is (account is None)  # a terminal keeps its banner
 
     authority.run(after())
+
+
+@pytest.mark.timeout(90)
+def test_a_press_is_checked_on_the_open_store_each_time(persona_turns, seat, monkeypatch):  # noqa: F811
+    """The open store answers a yes at once; whatever it does not say yes to gets the full check's answer."""
+    from agent_runtime.chat_binding import whose_chat
+    from agent_runtime.observability import record_work
+
+    authority, _model, _persona = persona_turns
+    in_full, full_check = [], whose_chat._in_full
+    monkeypatch.setattr(whose_chat, "_in_full", lambda chat, *a, **kw: (in_full.append(chat), full_check(chat, *a, **kw))[1])
+
+    async def pressed():
+        operator, _ = await authority.client()
+        own, theirs = [(await operator("session.create", request_id=uuid.uuid4().hex, source="gui"))["session_id"]
+                       for _ in range(2)]
+        for chat, account in ((own, OTHER), (theirs, MINE)):
+            await operator(STAMP, session_id=chat, persona_instance_id=seat, client_scope=account)
+        rpc, _ = await authority.client()
+        await rpc("plugin.eternia-harness.chat_owner.acting", client_scope=OTHER)
+
+        async def reason(verb, chat, **params):
+            return (await rpc(verb, refused=True, session_id=chat, execution_generation=1, **params))["data"]["reason"]
+
+        async def refused(chat):
+            assert await reason("session.interrupt", chat) == "conversation_owner_changed"
+            for choice in ("once", "deny"):
+                assert await reason("approval.respond", chat, prompt_id="p", choice=choice) == "conversation_owner_changed"
+
+        record_work("start", "a-press")
+        await rpc("session.resume", session_id=own, omit_messages=True)
+        # MUTATION: leave the step out and a recording does not say what the question cost.
+        assert record_work("stop", "a-press")["names"].count(whose_chat.STEP) == 1
+        for _again in range(2):
+            await rpc("session.resume", session_id=own, omit_messages=True)
+            # MUTATION: answer False from the open store and the full check is asked for the person's own chat.
+            assert own not in in_full
+            # MUTATION: answer True for any chat it holds and the other account's turn is stopped.
+            await refused(theirs)
+        assert await reason("session.interrupt", "gone") == "not_found"
+
+        # Its own new chat is open to it until another account takes it.
+        new = (await rpc("session.create", request_id=uuid.uuid4().hex, source="gui"))["session_id"]
+        await rpc("session.resume", session_id=new, omit_messages=True)
+        await operator(STAMP, session_id=new, persona_instance_id=seat, client_scope=MINE)
+        # MUTATION: remember the yes and this chat still opens.
+        await refused(new)
+
+        # MUTATION: leave the question of the file out and the full check is not asked.
+        monkeypatch.setattr("agent_runtime.upstream_doors.sessions.session_store_replaced", lambda _store: True)
+        await rpc("session.resume", session_id=own, omit_messages=True)
+        assert own in in_full
+        await refused(theirs)
+
+    authority.run(pressed())
 
 
 @pytest.mark.timeout(90)
@@ -349,3 +417,21 @@ def _helpers_of(home, chat):
         rows = db.execute("SELECT id, model_config FROM sessions WHERE source='subagent'").fetchall()
     return [(sid, made["_subagent_id"]) for sid, config in rows
             if (made := json.loads(config or "{}")).get("_delegate_from") == chat]
+
+
+def test_an_agents_own_chat_opens_without_the_banner():
+    """A chat in an agent's own profile goes on over upstream's second connection: it is still Eternia's question."""
+    import asyncio
+    import types
+
+    from agent_runtime.chat_binding import acting_account
+
+    async def dispatch(connection, request):
+        if connection.next is not None:
+            return await acting_account._dispatched(dispatch, connection.next, request)
+        return acting_account._FOR_ETERNIA.get()
+
+    named, plain = (types.SimpleNamespace(next=types.SimpleNamespace(next=None)) for _ in range(2))
+    setattr(named, acting_account._ACCOUNT, MINE)
+    asked = [asyncio.run(acting_account._dispatched(dispatch, each, {"method": "session.resume"})) for each in (named, plain)]
+    assert asked == ["session.resume", None]

@@ -341,6 +341,19 @@ How it ends and what it writes is [04](04-boot-and-lifecycle.md)'s.
 | gone, not supervised, or closed for a game nobody watches | drains, `parent_exited` | records it |
 | only the connection dropped | nothing | nothing |
 
+**Eternia closed while agents answer** (`serve/lifecycle/last_answers.py`). A runtime started with `--parent-pid` does not
+drain at once then, neither for these rows nor for the `drain` Eternia sends as it quits (answered `drain_deferred`,
+`answers_end_first`). The turns that run are finished first, and nothing new starts: a message that waits, a schedule and
+another agent's request wait at their chat's gate and run at the next start. Helpers and commands left in the background
+are not waited for. There is no limit of its own; a hung turn is ended by upstream's watchdog.
+
+A turn that waits for the person is told that they left and ends. Its question stays in the chat as one of a turn nobody
+watches does ([05](05-chat-turn-lane.md)), with its choices, and counts as waiting. An approval is withdrawn, so nothing
+runs on it, and stays as such a question too; once the person says yes, the agent asks for the approval again.
+
+An Eternia that beats meanwhile joins this runtime, the gates open and nothing ends. A `drain` while Eternia is open (an
+update, a restart) and a `--service` without a parent are as before.
+
 - **Relaunch** starts the last beat's `executable` with `--harness-relaunch=<crashed|hung|game_ended>`,
   hidden if it was hidden, outside this process tree, with the environment of the Eternia it replaces minus
   every `HERMES_*` variable. If that could not be read, the runtime uses its own only when that Eternia
@@ -372,7 +385,9 @@ How it ends and what it writes is [04](04-boot-and-lifecycle.md)'s.
   until Eternia was started; only a failed start is retried, on the crash budget. A returned Eternia is not
   waited for, since a person may quit it at once.
 - **Quit is final** for that process, named by its pid and start time and kept in the same file: no later or
-  late beat of it counts, whatever its `seq`, which starts again inside one process.
+  late beat of it counts, whatever its `seq`, which starts again inside one process. The first beat of each Eternia
+  is saved too: the agents' bots read from this file whether Eternia is open (`eternia_open.eternia_is_open`). It is not once it quit
+  or its process is gone, unless it is owed a return, as after a game.
 - **A Quit no link could carry** is a file: Eternia writes `launcher_supervision/quit.json`
   (`{version, pid, executable, at}`) in the store when a person quits it and its `quitting` beat gets no answer.
   Hermes reads it before it decides to bring Eternia back, and at its start. It counts for the last beat's process, and

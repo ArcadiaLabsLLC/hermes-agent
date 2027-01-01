@@ -21,7 +21,6 @@ __layer__ = "stores"
 
 _LAZY_EXPORTS: dict[str, str] = {
     "CREDENTIAL_ENV_VAR": "agent_runtime.realm_membership.realm_membership",
-    "CREDENTIAL_SCHEMA_VERSION": "agent_runtime.realm_membership.realm_membership",
     "CredentialSubject": "agent_runtime.realm_membership.realm_membership",
     "RealmSyncCredential": "agent_runtime.realm_membership.realm_membership",
     "_authorize": "agent_runtime.realm_membership.git_authorization",

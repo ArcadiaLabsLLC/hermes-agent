@@ -5,10 +5,11 @@
 # run covers both repos. It is a COMMAND, not a hook, and never pushes anything.
 #
 # Steps, in order, each its own log (`<out>/<step>.log`, ending `EXIT=<code>`) and timeout:
-#   suite     the whole fork suite, every file once: `scripts/run_tests.sh`, minus the upstream skip
-#             list (`tests/fixtures/upstream_skip_list.txt`: P0 freeze files, proven reds, ADR 0015
-#             unused features), which no scope runs unnamed — `scripts/daily_suite_files.py` writes
-#             `<out>/suite.files` (`--files-from`) and a `--deselect` per node row
+#   suite     the whole fork suite, every file once, up to 20 files in one process:
+#             `scripts/run_tests_bundled.sh --scope features`, minus the upstream skip list
+#             (`tests/fixtures/upstream_skip_list.txt`: P0 freeze files, proven reds, ADR 0015 unused
+#             features). A file red in its group runs again alone; green there, the summary names it
+#             for `scripts/test_bundles_unbundled.txt`.
 #   gates     the prepush queue and text gates, in full (`scripts/prepush.sh --list-gates`)
 #   doc-cite  `scripts/doc_cite_adjacency.py --exclude archive --exclude planned`
 #   tooling   every whole-tree gate: `scripts/run_tests.sh tests/tooling`
@@ -28,10 +29,10 @@
 #
 # Environment:
 #   DAILY_<STEP>_TIMEOUT  whole seconds (STEP = SUITE, GATES, DOC_CITE, TOOLING).
-#   DAILY_JOBS            the runner's worker cap (default 24, the box's measured best).
-#   DAILY_RUNNER / DAILY_PYTHON   the test runner (default scripts/run_tests.sh) and the
-#                         doc-cite, suite-list and timings interpreter; both exist so the script's own test can drive it
-#                         without running the suite; HERMES_TEST_PM_PYTHON (scripts/_managed_node_path.sh), the managed
+#   DAILY_JOBS            the runner's workers (default: what is free when the run starts, _free_jobs).
+#   DAILY_RUNNER / DAILY_PYTHON   the test runner of every step (default scripts/run_tests_bundled.sh for the suite,
+#                         scripts/run_tests.sh for the others) and the doc-cite and timings interpreter;
+#                         HERMES_TEST_PM_PYTHON (scripts/_managed_node_path.sh), the managed
 #                         node/pnpm resolver's.
 
 set -uo pipefail
@@ -50,7 +51,32 @@ _timeout_of() {
     tooling) echo "${DAILY_TOOLING_TIMEOUT:-2400}" ;;
   esac
 }
-JOBS="${DAILY_JOBS:-24}"
+# A stale activation would restart each step under run-in-hermes-env, which writes into the real
+# Hermes home; run_tests.sh takes this for that second pass and refuses instead.
+export __HERMES_TESTS_REEXEC=1
+
+# One worker per idle processor and GB of free memory, read once: 4 processors and 8 GB stay free, and a
+# memory cap on this run counts too. At least 4. Where the system does not say (macOS, Git Bash): 12,
+# or the processors when fewer.
+_free_jobs() {
+  local cores idle="" gb cap dir
+  cores="$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 4)"
+  gb="$(awk '/^MemAvailable:/ { print int($2 / 1048576) - 8 }' /proc/meminfo 2>/dev/null)"
+  [ -z "$gb" ] || idle="$({ head -n 1 /proc/stat; sleep 2; head -n 1 /proc/stat; } 2>/dev/null | awk -v n="$cores" '
+    { all = 0; for (i = 2; i <= 9; i++) all += $i; idle = $5 - idle; total = all - total }
+    END { if (total > 0) print int(n * idle / total) - 4 }')"
+  if [ -z "$idle" ]; then echo $((cores < 12 ? cores : 12)); return; fi
+  dir="/sys/fs/cgroup$(sed -n 's/^0:://p' /proc/self/cgroup 2>/dev/null)"
+  while [ "$dir" != /sys/fs/cgroup ] && [ "${dir#/sys/fs/cgroup/}" != "$dir" ]; do
+    cap="$(cat "$dir/memory.max" 2>/dev/null)"
+    case "$cap" in ''|*[!0-9]*) ;; *) cap=$((cap / 1073741824)); [ "$cap" -ge "$gb" ] || gb="$cap" ;; esac
+    dir="${dir%/*}"
+  done
+  [ "$idle" -le "$gb" ] || idle="$gb"
+  [ "$idle" -ge 4 ] || idle=4
+  echo $((idle < cores ? idle : cores))
+}
+JOBS="${DAILY_JOBS:-$(_free_jobs)}"
 OUT=""
 DRY=0
 ONLY=""
@@ -59,7 +85,7 @@ for arg in "$@"; do
     --out=*) OUT="${arg#--out=}" ;;
     --dry-run) DRY=1 ;;
     --only=*) ONLY="${arg#--only=}" ;;
-    -h|--help) sed -n '2,34p' "${BASH_SOURCE[0]}"; exit 0 ;;
+    -h|--help) sed -n '2,35p' "${BASH_SOURCE[0]}"; exit 0 ;;
     *) echo "daily_full_run: unknown argument $arg (use --out=<dir>, --dry-run, --only=<steps>)" >&2; exit 2 ;;
   esac
 done
@@ -83,6 +109,7 @@ if [ -n "$ONLY" ]; then
 fi
 
 RUNNER="${DAILY_RUNNER:-$SCRIPT_DIR/run_tests.sh}"
+SUITE_RUNNER="${DAILY_RUNNER:-$SCRIPT_DIR/run_tests_bundled.sh}"
 _default_python() {
   local venv="${HERMES_TEST_VENV:-$HOME/.venvs/hermes-test}" candidate
   for candidate in "$venv/Scripts/python.exe" "$venv/bin/python"; do
@@ -118,7 +145,7 @@ SHARED_TIMINGS="$(bash "$SCRIPT_DIR/prepush.sh" --shared-timings-path 2>/dev/nul
 _command() {
   local timing=(-- -p scripts.daily_test_timings "--daily-test-timings=$(_native "$OUT/$1.timings.d")")
   case "$1" in
-    suite) CMD=(bash "$RUNNER" -j "$JOBS" --files-from="$OUT/suite.files" ${SUITE_DESELECTS[@]+"${SUITE_DESELECTS[@]}"} "${timing[@]}") ;;
+    suite) CMD=(bash "$SUITE_RUNNER" -j "$JOBS" --scope features --no-cache tests "${timing[@]}") ;;
     gates) CMD=(bash "$RUNNER" -j "$JOBS" "${GATES[@]}" "${timing[@]}") ;;
     doc-cite) CMD=("$PY" "$SCRIPT_DIR/doc_cite_adjacency.py" --exclude archive --exclude planned) ;;
     tooling) CMD=(bash "$RUNNER" -j "$JOBS" tests/tooling "${timing[@]}") ;;
@@ -145,8 +172,6 @@ _fold_timings() {
   rm -rf "$dir"
 }
 
-SUITE_DESELECTS=()
-SUITE_PLAN_RC=0
 echo "daily_full_run — HEAD $(git rev-parse --short HEAD 2>/dev/null), logs in $OUT"
 for step in "${SELECTED[@]}"; do
   _command "$step"
@@ -172,26 +197,10 @@ fi
 
 REDS=()
 SUMMARY=()
-case " ${SELECTED[*]} " in
-  *" suite "*)
-    # The suite list honours the skip list; a list that cannot be built reds the suite step
-    # instead of falling back to every file (the P0 freeze files among them).
-    plan_out="$("$PY" "$SCRIPT_DIR/daily_suite_files.py" "$OUT/suite.files")" || SUITE_PLAN_RC=$?
-    while IFS= read -r arg; do [ -n "$arg" ] && SUITE_DESELECTS+=("$arg"); done <<<"$plan_out"
-    [ -s "$OUT/suite.files" ] || [ "$SUITE_PLAN_RC" -ne 0 ] || SUITE_PLAN_RC=2
-    ;;
-esac
+GROUPED=()
 for step in "${SELECTED[@]}"; do
   _command "$step"
   log="$OUT/$step.log"
-  if [ "$step" = suite ] && [ "$SUITE_PLAN_RC" -ne 0 ]; then
-    echo "daily_full_run: scripts/daily_suite_files.py could not build the suite list (exit $SUITE_PLAN_RC); the suite did not run" >"$log"
-    echo "EXIT=$SUITE_PLAN_RC" >>"$log"
-    REDS+=("$step")
-    SUMMARY+=("✘ suite red (no suite list, exit $SUITE_PLAN_RC) — log $log — owes a row filed today in its domain queue (fork-hygiene for a gate or the runner)")
-    echo "✘ suite: no suite list"
-    continue
-  fi
   started=$SECONDS
   echo "▶ $step (timeout $(_timeout_of "$step")s) → $log"
   {
@@ -205,6 +214,10 @@ for step in "${SELECTED[@]}"; do
   rc=$?
   echo "EXIT=$rc" >>"$log"
   wall=$((SECONDS - started))
+  # What a group did to a file that passes alone: a candidate for scripts/test_bundles_unbundled.txt.
+  while IFS= read -r file; do
+    [ -n "$file" ] && GROUPED+=("    in a group: $file")
+  done < <(grep -oE '^  tests/[^ ]+\.py  # observed: .*' "$log" | sed 's/^  //')
   if [ "$rc" -eq 0 ]; then
     SUMMARY+=("✔ $step ${wall}s")
     echo "✔ $step ${wall}s"
@@ -228,7 +241,7 @@ done
 
 {
   echo "daily_full_run summary — HEAD $(git rev-parse --short HEAD 2>/dev/null) — $(date -u +%Y-%m-%dT%H:%M:%SZ)"
-  for line in "${SUMMARY[@]}"; do echo "$line"; done
+  for line in "${SUMMARY[@]}" ${GROUPED[@]+"${GROUPED[@]}"}; do echo "$line"; done
   if [ "${#REDS[@]}" -eq 0 ]; then
     echo "✔ daily_full_run: green (${#SELECTED[@]} step(s))"
   else

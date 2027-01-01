@@ -105,20 +105,18 @@ class GatewayRelay:
             self.connection.close(reason)
 
     def _ask(self) -> None:
-        from agent_runtime.serve import SessionOwnerUnavailable, dial_session_owner
         from agent_runtime.serve_methods import caller_for_connection
         from agent_runtime.store import owner_in_this_process
         from hermes_cli.gateway_client import GatewayUnavailableError
-        from hermes_constants import get_hermes_home
 
         try:
             gate = DeviceGate(caller_for_connection(self.connection), grant=self.connection.computer_binding)
-            here = owner_in_this_process()
-            self._owner = (dial_session_owner(get_hermes_home(), subject=gate.subject) if here is None
-                           else here.dial(gate.subject))
+            if (here := owner_in_this_process()) is None:
+                raise GatewayUnavailableError("this serve runs no chats", "absent", "not_ready")
+            self._owner = here.dial(gate.subject)
         except GateClosed as closed:
             return self.end(closed.reason)
-        except (SessionOwnerUnavailable, GatewayUnavailableError, OSError) as exc:
+        except (GatewayUnavailableError, OSError) as exc:
             logger.warning("a paired device's chat link found no session owner: %s", type(exc).__name__)
             return self.end("gateway_unavailable")
         if self._ended.is_set():
@@ -130,6 +128,10 @@ class GatewayRelay:
         # Before the device's first frame, so each of its messages names it.
         self._owner.send(json.dumps({"jsonrpc": "2.0", "id": "device", "method": "client.capabilities",
                                      "params": {"client": gate.label}}))
+        # Naming nobody changes no reach, which is the gate's and the subject's. It leaves out of an opened chat what
+        # ``gateway_view`` would take out again: upstream's list of every tool and skill, a second's work.
+        self._owner.send(json.dumps({"jsonrpc": "2.0", "id": "device", "params": {"client_scope": None},
+                                     "method": "plugin.eternia-harness.chat_owner.acting"}))
         self._pass_on(gate)
 
     def _pass_on(self, gate: DeviceGate) -> None:

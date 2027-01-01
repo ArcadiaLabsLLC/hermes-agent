@@ -24,7 +24,7 @@ import threading
 import time
 import uuid
 
-from agent_runtime.vocabulary import iso_stamp
+from agent_runtime.vocabulary import iso_stamp, start_serve_thread
 from agent_runtime.secret_files import read_json_object
 from utils import atomic_json_write
 
@@ -175,9 +175,8 @@ class SetupManager:
 
     def capabilities(self):
         automatic = bool(_pinned_backends())
-        return self.envelope(features={"detect": True, "path_validate": True, "hardware": True,
-            "releases": automatic, "install": automatic, "cancel": automatic, "activate": True,
-            "offline_import": False, "host_browser": False}, automatic_platforms=[_host_label()] if automatic else [],
+        return self.envelope(features={"detect": True, "hardware": True,
+            "releases": automatic, "install": automatic, "cancel": automatic, "activate": True}, automatic_platforms=[_host_label()] if automatic else [],
             unsupported_reason=None if automatic else "No prebuilt llama.cpp runtime exists for this host; use an existing executable.")
 
     def status(self):
@@ -289,8 +288,7 @@ class SetupManager:
                          "accepted_at": iso_stamp(None), "finished_at": None, "error": None, "result": None}
             self.active = operation
             self.cancel_event.clear()
-            self.worker = threading.Thread(target=self._execute, args=(operation, payload), daemon=True, name="local-llama-setup")
-            self.worker.start()
+            self.worker = start_serve_thread(self._execute, args=(operation, payload), name="local-llama-setup")
             return self.envelope(operation=operation)
 
     def _payload(self, kind, params):

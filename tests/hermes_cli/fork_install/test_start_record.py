@@ -1,0 +1,53 @@
+"""What a process says of its own start to Eternia's Insights."""
+
+from __future__ import annotations
+
+import subprocess
+import sys
+
+import pytest
+
+from agent_runtime.observability import start_record as record
+
+
+@pytest.fixture(autouse=True)
+def no_steps(monkeypatch):
+    monkeypatch.setattr(record, "_start", record._Start())
+
+
+def test_steps_are_told_by_when_they_began_beside_the_import_marks():
+    record.import_marks_from(lambda: {"MAIN_IMPORT_STARTED": 10.5, "MAIN_IMPORT_COMPLETED": 11.0, "MAIN_ENTERED": 11.0})
+    record.start_was("stores", 12.0, 12.25)
+    record.start_was("plugins", 11.5, None)
+    # MUTATION: call all of it python and the imports are hidden in it.
+    assert record.what_it_did_at_the_start(10.0) == {"created": 10_000_000, "steps": [
+        ["python", 10_000_000, 500_000], ["imports", 10_500_000, 500_000],
+        ["plugins", 11_500_000, None], ["stores", 12_000_000, 250_000]]}
+    record.command_began(11.25)
+    assert [step[0] for step in record.what_it_did_at_the_start(None)["steps"]] == [
+        "imports", "command line", "plugins", "stores"]
+
+
+def test_a_step_that_keeps_coming_back_is_kept_a_few_times():
+    for _ in range(20):
+        with record.start_step("plugins"):
+            pass
+    record.start_reached("ready")
+    assert [step[0] for step in record.what_it_did_at_the_start(None)["steps"]] == (
+        ["plugins"] * record.KEPT_OF_A_NAME + ["ready"])
+
+
+def test_upstream_still_has_what_is_timed_and_its_import_is_a_step():
+    """In a process of its own: the modules must not be imported yet. MUTATION: misspell one and it is named here."""
+    told = subprocess.run([sys.executable, "-c", """
+import importlib, sys
+from agent_runtime.observability import what_it_did_at_the_start
+from hermes_cli.fork_install.start_watch import IMPORTS, WATCHED, watch_the_start
+from agent_runtime.vocabulary import function_in
+watch_the_start()
+for module, name, _around in WATCHED:
+    assert hasattr(function_in(importlib.import_module(module), name)[2], "__wrapped__"), name
+steps = {name: ran for name, _began, ran in what_it_did_at_the_start(None)["steps"]}
+assert steps["chat code"] > 0, steps
+"""], capture_output=True, text=True, timeout=60, check=False)
+    assert told.returncode == 0 and "lacks a step" not in told.stderr, told.stderr[-2000:]

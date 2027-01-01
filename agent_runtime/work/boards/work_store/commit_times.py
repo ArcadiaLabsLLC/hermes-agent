@@ -1,38 +1,46 @@
-"""A note's last commit time per worktree and tip: remembered, advanced from the new commits, read cold past a limit."""
+"""A note's last commit time, known per worktree and commit. A read answers what is known now and never waits; the rest
+is worked out in the background and kept on disk.
+
+Reading them cold walks the whole history (16 s over 78,000 commits), so a new commit's are carried over from an earlier
+one's (``note_history.advanced_note_times``). The file, ``<work>/<workspace>/commit_times/<worktree>.json``, holds the last
+:data:`COMMITS_KEPT` commits' and may be deleted at any time.
+"""
 
 from __future__ import annotations
 
+import contextvars
+import logging
 import os
 import threading
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from functools import partial
 from pathlib import Path, PurePosixPath
 
-from agent_runtime.vocabulary import register_process_state
-from agent_runtime.work.boards.work_store.note_history import batch_note_times
+from agent_runtime.vocabulary import VERIFY_HEAD, read_json_dict, register_process_state, write_json_atomic
+from agent_runtime.work.boards.work_store.note_history import advanced_note_times, batch_note_times
 from agent_runtime.work.boards.work_store.worktrees import _REPO_CONFIG
+from agent_runtime.work.locations import work_workspace_dir
 
 __layer__ = "stores"
-__all__ = ["ADVANCE_LIMIT", "NoteCommitTimes"]
+__all__ = ["COMMITS_KEPT", "NoteCommitTimes"]
 
-#: A note's last commit time at a tip never changes, so it is remembered per worktree: ``worktree -> (tip sha,
-#: {note: commit time})``. A list at an unmoved tip asks git one ``rev-parse``; a tip that moved fast-forward by
-#: plain commits is advanced from one ``log`` of the new commits (RT-WORK-LIST-SYNC-SERIAL-BOARDS: the per-note
-#: ``git log`` was ~half of a 960-row, four-board list).
-_COMMITTED_AT: dict[str, tuple[str, dict[str, int | None]]] = {}
+logger = logging.getLogger(__name__)
 
-_COMMITTED_AT_LOCK = threading.Lock()
-
-
-def _reset_committed_at() -> None:
-    with _COMMITTED_AT_LOCK:
-        _COMMITTED_AT.clear()
+COMMITS_KEPT = 3
+Times = dict[str, int | None]
+#: ``worktree -> {commit: {note: time}}``, the newest commit last. A note's time at a commit never changes.
+_KNOWN: dict[str, dict[str, Times]] = {}
+#: ``worktree -> the reads asked for`` while its one background thread runs.
+_ASKED: dict[str, list[tuple[str, set[str], Callable[[], None]]]] = {}
+_LOCK = threading.Lock()
 
 
-register_process_state(__name__, _reset_committed_at, holds=("_COMMITTED_AT",))
+def _reset() -> None:
+    with _LOCK:
+        _KNOWN.clear()
 
-#: Past this many new commits the remembered times are dropped and read cold.
-ADVANCE_LIMIT = 400
+
+register_process_state(__name__, _reset, holds=("_KNOWN",))
 
 
 def _literal_history_path(note: str) -> bool:
@@ -43,92 +51,97 @@ def _literal_history_path(note: str) -> bool:
 
 
 class NoteCommitTimes:
-    """Path-limited commit times of a board's notes, remembered per worktree and pinned tip (RT-WORK-LIST-SYNC-SERIAL-BOARDS)."""
+    """The commit times of a board's notes at its worktree's ``HEAD`` (RT-WORK-LIST-SYNC-SERIAL-BOARDS)."""
 
     def note_committed_at(self, note: str) -> int | None:
-        """The last commit time at the tip for a single note or folder."""
+        """The last commit time of one note or folder, None while it is not known."""
 
-        return self.note_commit_times([note])[note]
+        return self.note_commit_times([note]).get(note)
 
-    def note_commit_times(self, notes: Iterable[str]) -> dict[str, int | None]:
-        """Path-limited commit times, remembered per worktree and pinned tip."""
+    def note_commit_times(self, notes: Iterable[str]) -> Times:
+        """The times known now of ``notes``; one not worked out yet is left out. No history is read."""
 
-        requested = set(notes)
-        if not requested:
-            return {}
-        tip = self._tip_commit()
-        if tip is None:
-            return {note: self._log_committed_at(note) for note in requested}
-        key = str(self.worktree)
-        with _COMMITTED_AT_LOCK:
-            seen_tip, times = _COMMITTED_AT.get(key, (tip, {}))
-            if seen_tip == tip and requested <= times.keys():
-                return {note: times[note] for note in requested}
-            times = dict(times)
-        if seen_tip != tip:
-            times = self._advanced(seen_tip, tip, times) or {}
-        missing = requested - times.keys()
-        directory = Path(self.board.brain_dir).as_posix() if self.board.brain_dir else None
-        # The single-path door accepts Git pathspecs. Preserve its semantics for unusual filenames
-        # containing wildcards, escape characters or leading pathspec magic.
-        batch = {note for note in missing if _literal_history_path(note) and directory and
-                 (directory == "." or note == directory or note.startswith(directory + "/"))}
-        if len(batch) > 1:
-            git = partial(self._run, repo=self.worktree, config=_REPO_CONFIG, text=False, timeout=120)
-            times.update(batch_note_times(git, tip, directory, batch) or {})
-        for note in missing - times.keys():
-            times[note] = self._log_committed_at(note, tip)
-        with _COMMITTED_AT_LOCK:
-            current_tip, current = _COMMITTED_AT.get(key, (tip, {}))
-            if current_tip == tip:
-                current.update(times)
-                _COMMITTED_AT[key] = (tip, current)
-            elif current_tip == seen_tip:
-                _COMMITTED_AT[key] = (tip, times)
-        return {note: times[note] for note in requested}
+        known = self._known().get(self._head() or "", {})
+        return {note: known[note] for note in notes if note in known}
 
-    def _tip_commit(self) -> str | None:
+    def work_out_times(self, notes: Iterable[str], then: Callable[[], None]) -> None:
+        """Work out the times of ``notes`` in the background, one read at a time per worktree, and call ``then``."""
+
+        key, head = str(self.worktree), self._head()
+        if head is None:
+            return
+        with _LOCK:
+            running = key in _ASKED
+            _ASKED.setdefault(key, []).append((head, set(notes), then))
+        if not running:
+            run = partial(contextvars.copy_context().run, self._work_out, key)
+            threading.Thread(target=run, name="work-note-times", daemon=True).start()
+
+    def _work_out(self, key: str) -> None:
+        while True:
+            with _LOCK:
+                if not _ASKED[key]:
+                    del _ASKED[key]
+                    return
+                head, notes, then = _ASKED[key].pop(0)
+            try:
+                if missing := notes - self._known().get(head, {}).keys():
+                    self._keep(head, self._read_times(head, missing))
+                    then()
+                    self.tell("times")
+            except Exception:
+                logger.warning("commit times of %s were not read", key, exc_info=True)
+
+    def _head(self) -> str | None:
         if self._read_tip is None:
-            done = self._git(["rev-parse", "-q", "--verify", f"{self.tip}^{{commit}}"], repo=self.worktree)
+            done = self._git(list(VERIFY_HEAD), repo=self.worktree)
             self._read_tip = str(done.stdout or "").strip() if done.returncode == 0 else ""
         return self._read_tip or None
 
-    def _log_committed_at(self, note: str, tip: str | None = None) -> int | None:
-        done = self._git(["log", "-n", "1", "--format=%ct", tip or self.tip, "--", note], repo=self.worktree)
-        value = str(done.stdout or "").strip() if done.returncode == 0 else ""
-        return int(value) if value.isdigit() else None
+    @property
+    def _times_file(self) -> Path:
+        return work_workspace_dir(self.board.workspace_id) / "commit_times" / f"{self.worktree.name}.json"
 
-    def _advanced(self, old: str, new: str, times: dict[str, int | None]) -> dict[str, int | None] | None:
-        """``times`` (read at ``old``) as they read at ``new``, or None when that cannot be said exactly.
+    def _known(self) -> dict[str, Times]:
+        key = str(self.worktree)
+        with _LOCK:
+            if key not in _KNOWN:
+                held = read_json_dict(self._times_file) or {}
+                _KNOWN[key] = {commit: times for commit, times in held.items() if isinstance(times, dict)}
+            return dict(_KNOWN[key])
 
-        Exact only when ``new`` descends from ``old`` through at most :data:`ADVANCE_LIMIT` commits none of
-        which is a merge: then ``git log -n 1 new -- P`` is the newest of those commits that touched P, or
-        else the answer at ``old``. Renames are listed as a delete and an add (``--no-renames``), as the
-        path-limited log sees them; a quoted path (a name git will not print plain) gives up."""
+    def _keep(self, commit: str, times: Times) -> None:
+        self._known()
+        with _LOCK:
+            commits = _KNOWN[str(self.worktree)]
+            kept = {**commits, commit: {**commits.pop(commit, {}), **times}}
+            _KNOWN[str(self.worktree)] = kept = dict(list(kept.items())[-COMMITS_KEPT:])
+            self._times_file.parent.mkdir(parents=True, exist_ok=True)
+            write_json_atomic(self._times_file, kept)
 
-        if self._git(["merge-base", "--is-ancestor", old, new], repo=self.worktree).returncode != 0:
-            return None
-        done = self._git(["log", "--no-renames", "--name-only", "--format=%x00%P%x00%ct", "-n",
-                          str(ADVANCE_LIMIT + 1), f"{old}..{new}"], repo=self.worktree, config=("core.quotePath=false",))
-        if done.returncode != 0:
-            return None
-        out = {note: stamp for note, stamp in times.items() if _literal_history_path(note)}
-        left = set(out)
-        commits = 0
-        ct: int | None = None
-        for line in str(done.stdout or "").split("\n"):
-            if line.startswith("\0"):
-                _, parents, stamp = line.split("\0")
-                commits += 1
-                if commits > ADVANCE_LIMIT or len(parents.split()) > 1 or not stamp.isdigit():
-                    return None
-                ct = int(stamp)
-                continue
-            if not line:
-                continue
-            if line.startswith('"'):
-                return None
-            for note in [n for n in left if n == "." or line == n or line.startswith(n.rstrip("/") + "/")]:
-                out[note] = ct
-                left.discard(note)
-        return out
+    def _keep_own(self, parent: str, commit: str, at: int, changed: Iterable[str]) -> None:
+        """This writer's own commit over ``parent``: the files it changed and their folders have its time, the rest what
+        they had, so a write leaves no time unknown."""
+
+        if held := self._known().get(parent):
+            moved = {str(up) for path in changed for up in (PurePosixPath(path), *PurePosixPath(path).parents)}
+            self._keep(commit, {**{note: at if note in moved else was for note, was in held.items()},
+                                **{path: at for path in changed}})
+
+    def _read_times(self, head: str, notes: set[str]) -> Times:
+        directory = Path(self.board.brain_dir).as_posix() if self.board.brain_dir else None
+        # The single-path door accepts Git pathspecs. Preserve its semantics for unusual filenames
+        # containing wildcards, escape characters or leading pathspec magic.
+        batch = {note for note in notes if _literal_history_path(note) and directory and
+                 (directory == "." or note == directory or note.startswith(directory + "/"))}
+        times: Times = {}
+        if batch:
+            git = partial(self._run, repo=self.worktree, config=_REPO_CONFIG, text=False, timeout=120)
+            if earlier := [item for item in self._known().items() if item[0] != head]:
+                times = advanced_note_times(git, *earlier[-1], head, directory, batch) or {}
+            times = times or batch_note_times(git, head, directory, batch) or {}
+        for note in notes - times.keys():
+            done = self._git(["log", "-n", "1", "--format=%ct", head, "--", note], repo=self.worktree)
+            value = str(done.stdout or "").strip() if done.returncode == 0 else ""
+            times[note] = int(value) if value.isdigit() else None
+        return times

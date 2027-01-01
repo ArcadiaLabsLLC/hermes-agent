@@ -85,6 +85,7 @@ def _serve_start(monkeypatch) -> list[str]:
             started.append(name)
         return run
 
+    monkeypatch.setattr(work_engine, "_send_unsent", lambda home: None)
     for name in ("start_serve_scheduler", "start_realmless_fold_ticker"):
         monkeypatch.setattr(work_engine, name, step(name))
     work_engine.start_serve_work_engine(SimpleNamespace(serve_request_home=None, drain_state=None,

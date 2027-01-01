@@ -23,11 +23,6 @@ sorts:
     why: "New 2026-12-23 (TASK-HERMES-EVERY-FEATURE-DOES-ONE-JOB-BEHIND-ONE-DOOR): the door of which agents exist, a lazy table and no behaviour."
     by: lane hmagents2
   - paths:
-      - agent_runtime/chat_start/__init__.py
-    kind: good
-    why: "New 2026-12-23 (TASK-HERMES-EVERY-FEATURE-DOES-ONE-JOB-BEHIND-ONE-DOOR): the door of starting a chat, a lazy table and no behaviour."
-    by: lane w1237-hmreaches
-  - paths:
       - agent_runtime/chat_settings/__init__.py
     kind: good
     why: "New 2026-12-22 (TASK-HERMES-EVERY-FEATURE-DOES-ONE-JOB-BEHIND-ONE-DOOR): the door of a chat's own settings, a lazy table and no behaviour."
@@ -342,6 +337,7 @@ sorts:
   - paths:
       - agent_runtime/upstream_doors/__init__.py
       - agent_runtime/upstream_doors/sessions.py
+      - agent_runtime/upstream_doors/plain_reader.py
       - agent_runtime/upstream_doors/checkpoints.py
       - agent_runtime/upstream_doors/mcp_client.py
       - agent_runtime/upstream_doors/tool_guards.py
@@ -685,6 +681,7 @@ sorts:
     by: w1127m-skillptr2
   - paths:
       - agent_runtime/vocabulary/message_markers.py
+      - agent_runtime/vocabulary/refused_call.py
     kind: good
     why: "New 2026-12-20 (RT-PKG-AN-OLD-LENS-EPISODE-CHAT-FAILS-CLOSED-WITHOUT-A-BOOT-MIGRATION): the Lens Episode marker prefix moved down from running-work's relay_policy so chats' owner check reads it without an against-order import; one constant, standard library only."
     by: w1220l-hmreds
@@ -927,7 +924,7 @@ sorts:
       - agent_runtime/agents/create/agent_create/outcome.py
       - agent_runtime/agent_lifecycle/phases.py
       - agent_runtime/agent_lifecycle/seat.py
-      - agent_runtime/chat_start/staff.py
+      - agent_runtime/agent_lifecycle/staff.py
       - agent_runtime/agent_lifecycle/agent_create_phases.py
       - agent_runtime/agent_lifecycle/agent_create_reservations.py
       - agent_runtime/agent_lifecycle/agent_duplicate.py
@@ -1058,9 +1055,11 @@ sorts:
   - paths:
       - agent_runtime/chat_binding/chat_heads.py
       - agent_runtime/chats/sessions/chat_session_writer.py
+      - agent_runtime/chat_verbs/chat_level.py
       - agent_runtime/chat_verbs/operator_session_controls.py
       - agent_runtime/chat_verbs/operator_session_inspection.py
       - agent_runtime/chat_settings/session_control_store.py
+      - agent_runtime/chat_settings/approval_summary.py
       - agent_runtime/workspace_checkpoints/__init__.py
       - agent_runtime/workspace_checkpoints/checkpoint_config.py
       - agent_runtime/chat_undo/history_cancellation.py
@@ -1097,6 +1096,7 @@ sorts:
       - agent_runtime/chats/sessions/stored_chat_row.py
       - agent_runtime/chat_history/compaction_marks.py
       - agent_runtime/chat_history/agent_chat_list.py
+      - agent_runtime/chat_history/agent_reach.py
       - agent_runtime/chat_history/agent_recall.py
       - agent_runtime/old_chats/__init__.py
       - agent_runtime/old_chats/legacy_adoption.py
@@ -1183,7 +1183,6 @@ sorts:
       - agent_runtime/chat_media/operator_message.py
       - agent_runtime/chat_media/patch_diff_artifacts.py
       - agent_runtime/turn_run/persona_turn_binding.py
-      - agent_runtime/chat_tools/plugin_uses.json
       - agent_runtime/chat_tools/plugin_uses.py
       - agent_runtime/turn_run/profile_runner/__init__.py
       - agent_runtime/turn_run/profile_runner/budget.py
@@ -1246,13 +1245,16 @@ sorts:
     by: rebuild (w1127m-hmdoors-chat-tools-3)
   - paths:
       - agent_runtime/chat_tools/tool_blocks.py
+      - agent_runtime/chat_tools/refused_calls.py
+      - agent_runtime/chat_tools/tool_needs.py
+      - agent_runtime/chat_tools/browser_to_open.py
     kind: good
     why: "Rebuilt: every run's blocked-tool set lives in one owned ToolBlockStore (its lock, session map and context variable), declared with its reset."
     by: rebuild (w1127m-hmdoors-chat-tools-2)
   - paths:
       - agent_runtime/chat_tools/permission_operations.py
     kind: good
-    why: "New: the operator's permission verbs (the tool-diff preview, a profile conversation's preview, setting a chat's mode) behind the door, moved out of the harness CLI so the CLI prints and the runtime.persona.permission.* methods only check, resolve the persona and call it."
+    why: "New: the operator's permission verbs (the tool-diff preview, a profile conversation's preview, setting a chat's mode) behind the door, moved out of the harness CLI so the CLI only prints."
     by: rebuild (w1127m-hmdoors-chat-tools-4)
   - paths:
       - agent_runtime/chat_tools/never_defer.py
@@ -1307,6 +1309,13 @@ sorts:
     kind: good
     why: "Used, no copy, no design fault found: policy tables, the terminal envelope package and the fork seams each do one job (the dead check found agent_runtime/chat_tools/toolset_scan.py and toolset_manifest.json reached by scripts/dump_toolset_manifest.py and agent_runtime/chat_tools/toolset_manifest.py, so they stay)."
     by: sort sweep (w1127m-hmsort1)
+  # reply-stream
+  - paths:
+      - agent_runtime/reply_stream/__init__.py
+      - agent_runtime/reply_stream/one_writer.py
+    kind: good
+    why: "One job: every chat's events reach their readers by one writer on the sockets' loop, in place of a thread a word. Upstream's queues, order and limits stay."
+    by: lane w0101-less-per-word
   # long-tool-calls
   - paths:
       - agent_runtime/long_tool_calls/__init__.py
@@ -1421,7 +1430,6 @@ sorts:
       - agent_runtime/providers/failure.py
       - agent_runtime/provider_connections/anthropic_keepalive.py
       - agent_runtime/providers/api_key_check.py
-      - agent_runtime/providers/cache_policy.py
       - agent_runtime/provider_connections/cache_routing.py
       - agent_runtime/providers/pool_snapshot.py
       - agent_runtime/local_inference/__init__.py
@@ -2184,7 +2192,6 @@ sorts:
       - hermes_cli/harness_parts/persona/instance_commands.py
       - hermes_cli/harness_parts/persona/lifecycle_commands.py
       - hermes_cli/harness_parts/persona/model_and_skills_commands.py
-      - hermes_cli/harness_parts/persona/slots_commands.py
       - hermes_cli/harness_parts/prompt_context_commands.py
       - hermes_cli/harness_parts/providers_commands.py
       - hermes_cli/harness_parts/query_commands.py

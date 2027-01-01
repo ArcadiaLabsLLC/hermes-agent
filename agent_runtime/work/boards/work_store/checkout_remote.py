@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import logging
 import os
+import re
 import subprocess
 import threading
 import time
@@ -25,6 +26,7 @@ from pathlib import Path
 from typing import Any
 
 from agent_runtime.work.boards.work_store.brain_paths import held_counts, write_brain_paths
+from agent_runtime.work.boards.work_store.worktrees import NO_PROMPT, apart
 
 __layer__ = "stores"
 __all__ = ["FETCH_FRESH_S", "FETCH_TIMEOUT_S", "check_brain", "checkout_remote_state", "checkout_repo_name",
@@ -40,15 +42,15 @@ FETCH_TIMEOUT_S = 30
 PUSH_TIMEOUT_S = 3600
 #: The brains hermes owns and may fast-forward; a ``slot`` brain is the user's repo and only counted.
 FAST_FORWARD_KINDS = frozenset({"personal", "workspace"})
+_SHA = re.compile(r"[0-9a-f]{40,64}")
 _CONFIG = ("core.longpaths=true", "credential.interactive=never")
-_ENV = {"GIT_TERMINAL_PROMPT": "0", "GCM_INTERACTIVE": "never", "GIT_ASKPASS": "", "SSH_ASKPASS": ""}
 
 
 def _remote_git(args: list[str], repo: Path, *, timeout: float = FETCH_TIMEOUT_S) -> subprocess.CompletedProcess[str] | None:
     from agent_runtime.vocabulary import run_git
 
     try:
-        return run_git(args, repo=repo, config=_CONFIG, timeout=timeout, env={**os.environ, **_ENV})
+        return run_git(args, repo=repo, config=_CONFIG, timeout=timeout, env={**os.environ, **NO_PROMPT})
     except (OSError, subprocess.TimeoutExpired):
         return None
 
@@ -68,8 +70,9 @@ def _clean(repo: Path) -> bool:
     return done is not None and done.returncode == 0 and not str(done.stdout).strip()
 
 
-def check_brain(path: str, kind: str) -> int | None:
-    """Fetch one brain's upstream and answer how far behind it is (after a fast-forward, for hermes's own)."""
+def check_brain(path: str, kind: str, *, fetched: str | None = None) -> int | None:
+    """Fetch one brain's upstream and answer how far behind it is (after a fast-forward, for hermes's own).
+    ``fetched`` is the upstream the board's own sync just asked for in this repository: it is not fetched again."""
 
     repo = Path(path)
     if not (repo / ".git").exists():
@@ -77,7 +80,8 @@ def check_brain(path: str, kind: str) -> int | None:
     upstream = _remote_git(["rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{u}"], repo)
     if upstream is None or upstream.returncode != 0:
         return None
-    _remote_git(["fetch", "-q", "--no-tags"], repo)  # a failed fetch still counts against what is known
+    if str(upstream.stdout).strip() != fetched:
+        _remote_git(["fetch", "-q", "--no-tags"], repo)  # a failed fetch still counts against what is known
     behind = _count(repo)
     if kind in FAST_FORWARD_KINDS and behind and _clean(repo):
         merged = _remote_git(["merge", "--ff-only", "-q", "@{u}"], repo)
@@ -91,7 +95,7 @@ _fetching: set[str] = set()
 _fetch_lock = threading.Lock()
 
 
-def fetch_if_stale(path: str | Path, kind: str) -> None:
+def fetch_if_stale(path: str | Path, kind: str, *, fetched: str | None = None) -> None:
     """The Work view's read asks for a fresh upstream count: :func:`check_brain` once per :data:`FETCH_FRESH_S` per
     checkout, synchronously, never in the background. A failed fetch still records the attempt (a down remote costs one
     wait a minute, not one per read); a read that meets a fetch already running does not wait for it. A device whose
@@ -107,7 +111,7 @@ def fetch_if_stale(path: str | Path, kind: str) -> None:
             return
         _fetching.add(key)
     try:
-        check_brain(key, kind)
+        check_brain(key, kind, fetched=fetched)
     except Exception:
         logger.warning("brain remote check failed", exc_info=True)
     finally:
@@ -132,12 +136,12 @@ def checkout_evidence(repo: Path) -> dict[str, Any]:
         return str(result.stdout).strip() if result is not None and result.returncode == 0 else None
 
     status = read("status", "--porcelain")
-    counts = (read("rev-list", "--left-right", "--count", "HEAD...@{u}") or "").split()
-    return {"checkout_head": read("rev-parse", "--verify", "HEAD"),
-            "upstream_head": read("rev-parse", "--verify", "@{u}"),
-            "dirty": None if status is None else bool(status),
-            "ahead": int(counts[0]) if len(counts) == 2 else None,
-            "behind": int(counts[1]) if len(counts) == 2 else None}
+    # Both in one call. With no upstream git still names HEAD before it fails, and with neither it repeats the word.
+    asked = _remote_git(["rev-parse", "HEAD", "@{u}"], repo)
+    head, upstream = [*(line for line in str(asked.stdout if asked else "").split() if _SHA.fullmatch(line)), None, None][:2]
+    counts = apart(lambda args: _remote_git(args, repo), head, upstream) if head and upstream else None
+    return {"checkout_head": head, "upstream_head": upstream, "dirty": None if status is None else bool(status),
+            "ahead": counts and counts[0], "behind": counts and counts[1]}
 
 
 def pull_checkout(path: Path, *, reviewed=None) -> dict[str, Any]:
@@ -239,8 +243,6 @@ def _fast_forward_past_local_edits(repo: Path) -> None:
 
 def checkout_repo_name(path: Path) -> str:
     """The private repository a remote-less checkout would get: its folder's name, lower-case ``[a-z0-9._-]``."""
-
-    import re
 
     token = re.sub(r"[^a-z0-9._-]+", "-", Path(path).name.lower()).strip("-.")
     return (token or "project")[:100]

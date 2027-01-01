@@ -1,10 +1,10 @@
 """The schedule verbs — ``arm | disarm | list | pause | resume`` — shared by ``runtime.schedule.*`` and the ``schedule_manage`` tool.
 
 Dispatcher plan §2.3, §4 (B4). Each verb builds a :class:`ServeTickScheduler` view over the files
-(``schedule_store``) and answers a JSON-able dict; the serve's ticker reads the same files on its next
-tick, so a verb needs no handle on the running ticker. Refusals raise ``WorkRefused``.
+(``schedule_store``) and answers a JSON-able dict; the serve's ticker reads the same files at its next
+look, so a verb needs no handle on the running ticker. Refusals raise ``WorkRefused``.
 
-``arm`` params: ``key``; ``trigger`` (the wire: ``{kind, at, minutes, expr, tz, root, settle_ticks}``); ``action``
+``arm`` params: ``key``; ``trigger`` (the wire: ``{kind, at, minutes, expr, tz, root, settle_seconds}``); ``action``
 (``{type: persona_prompt | run_assignment | run_task, …}``); ``replace: true`` overwrites the
 record already under the key (an edit) where a plain second arm joins it. A run_task may supply its
 queue note; otherwise the scheduler binds it from the board when creating the record.
@@ -28,11 +28,12 @@ from typing import Any
 
 from agent_runtime.work import Reason, WorkRefused
 from agent_runtime.work_schedules import schedule_store
+from agent_runtime.work_schedules.schedule_verbs import SCHEDULE_VERBS
 from agent_runtime.work_schedules.scheduler import Trigger
 from agent_runtime.work_schedules.serve_scheduler import ServeTickScheduler
 
 __layer__ = "lanes"
-__all__ = ["OPS", "SUPPORTS", "execute"]
+__all__ = ["SUPPORTS", "execute"]
 
 #: What this scheduler serves, as ``runtime.schedule.list`` says it: ``run_task`` (the action), ``replace``
 #: (``arm``'s overwrite), ``pause`` (the pause and resume verbs), ``ends`` and ``skip_while_running`` (``arm``'s
@@ -92,20 +93,15 @@ def _list(scheduler: ServeTickScheduler, _params: Mapping[str, Any], _armed_by: 
             "supports": list(SUPPORTS)}
 
 
-OPS: dict[str, Callable[[ServeTickScheduler, Mapping[str, Any], str], dict[str, Any]]] = {
-    "arm": _arm,
-    "disarm": _disarm,
-    "list": _list,
-    "pause": _pause,
-    "resume": _resume,
-}
+_OPS: dict[str, Callable[[ServeTickScheduler, Mapping[str, Any], str], dict[str, Any]]] = dict(
+    zip(SCHEDULE_VERBS, (_arm, _disarm, _list, _pause, _resume), strict=True))
 
 
 def execute(op: str, params: Mapping[str, Any] | None, *, armed_by: str,
             scheduler: ServeTickScheduler | None = None, device: Mapping[str, str] | None = None) -> dict[str, Any]:
     """``device`` (``devices.device_note``): the paired device that asks, whose the schedule it arms or resumes is."""
 
-    verb = OPS.get(op)
+    verb = _OPS.get(op)
     if verb is None:
         raise WorkRefused(Reason.INVALID, f"unknown schedule verb {op!r}")
     scheduler = scheduler or ServeTickScheduler()

@@ -45,7 +45,7 @@ __layer__ = "models"
 PERMISSION_MODE_PROFILE_DEFAULT = "profile_default"
 #: Explicit operator restriction to the bounded tier (§3.5 option (a)).
 PERMISSION_MODE_BOUNDED = "bounded"
-#: Bounded tier plus the mutating-tool block set (``READ_ONLY_BLOCKS``) and the
+#: What the chat has without it, less every tool that may change something (``chat_tools.may_change``), and the
 #: reviewer-shaped MCP narrowing.
 PERMISSION_MODE_READ_ONLY = "read_only"
 #: Full tool access. The shipped runtime default per the 2026-08-09 ruling.
@@ -116,6 +116,19 @@ def permission_mode_is_restriction(mode: str | None) -> bool:
 
 
 
+#: How much a chat's agent may do, as the one choice a person makes: a permission mode and an approval policy.
+LEVEL_LOOK, LEVEL_CUSTOM = "look", "custom"
+#: Each level's approval policy; ``look`` leaves the chat's as it is.
+LEVEL_APPROVALS = {LEVEL_LOOK: None, "every": "manual", "unsure": "smart", "never": "off"}
+
+
+def level_name(mode: str | None, approvals: str) -> str:
+    if effective_permission_mode(mode) == PERMISSION_MODE_READ_ONLY:
+        return LEVEL_LOOK
+    named = {asks: level for level, asks in LEVEL_APPROVALS.items() if asks}
+    return named.get(approvals, LEVEL_CUSTOM) if permission_mode_is_unbounded(mode) else LEVEL_CUSTOM
+
+
 PROFILE_SUBJECT_PREFIX = "profile:"
 
 
@@ -130,6 +143,9 @@ def profile_subject_name(subject: str) -> str:
 
 __all__ = [
     "FALLBACK_DEFAULT_PERMISSION_MODE",
+    "LEVEL_APPROVALS",
+    "LEVEL_CUSTOM",
+    "LEVEL_LOOK",
     "PERMISSION_MODE_BOUNDED",
     "PERMISSION_MODE_PROFILE_DEFAULT",
     "PERMISSION_MODE_READ_ONLY",
@@ -140,6 +156,7 @@ __all__ = [
     "SUPPORTED_PERMISSION_MODES",
     "effective_permission_mode",
     "is_profile_subject",
+    "level_name",
     "normalize_permission_mode",
     "permission_mode_is_restriction",
     "permission_mode_is_unbounded",

@@ -70,7 +70,8 @@ RELAUNCH_RECEIPT = "launcher_supervision event=%s reason=%s pid=%s new_pid=%s de
 class SupervisionEffects(Protocol):
     def note_end(self, word: str) -> None: ...
 
-    def drain(self, word: str, pid: int | None) -> None: ...
+    def drain(self, word: str, pid: int | None) -> bool | None:
+        """True: not yet, and not at all if a launcher beats before (agents still answer)."""
 
     def may_relaunch(self) -> bool:
         """``False`` once anything is ending this runtime (a drain, a stop, the OS logging off)."""
@@ -108,8 +109,10 @@ def _load_state(parent_pid: int | None, *, service: bool, signin: Callable[[], s
 
 
 def _facts(state: SupervisionState) -> tuple[Any, ...]:
-    """What must be on disk before a beat is answered: who quit, and who is owed which return."""
-    return state.quit, state.owed, state.owed and (state.last_beat.pid, state.created)
+    """What must be on disk before a beat is answered: who quit, which process beats now, and what return it is owed."""
+    beat = state.last_beat
+    # MUTATION: leave the process out and test_a_bot_that_stopped_with_eternia_answers_again reddens.
+    return state.quit, state.owed, beat and (beat.pid, state.created)
 
 
 class LauncherWatchdog:
@@ -373,5 +376,6 @@ class LauncherWatchdog:
             if decision.note_end is not None:
                 self._effects.note_end(decision.note_end)
             if decision.drain is not None:
-                self.stop()
-                self._effects.drain(decision.drain, beat.pid if beat else None)
+                # MUTATION: stop all the same and in test_eternia_closes_while_agents_answer nobody watches the second Eternia.
+                if not self._effects.drain(decision.drain, beat.pid if beat else None):
+                    self.stop()

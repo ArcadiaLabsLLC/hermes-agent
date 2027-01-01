@@ -84,14 +84,14 @@ def test_no_asset_answers_not_found(home: Path):
 
 
 def test_an_empty_or_oversized_avatar_answers_unavailable(home: Path, monkeypatch):
-    from agent_runtime.rpc_methods import profiles
+    from agent_runtime.agents.profiles import profile_avatar
 
     path = _plant(home, "avatar.png", b"")
     assert rpc({"profile": "alice"})["result"]["reason"] == "unavailable"
     path.write_bytes(PNG)
-    monkeypatch.setattr(profiles, "AVATAR_MAX_BYTES", len(PNG) - 1)
+    monkeypatch.setattr(profile_avatar, "AVATAR_MAX_BYTES", len(PNG) - 1)
     assert rpc({"profile": "alice"})["result"]["reason"] == "unavailable"
-    monkeypatch.setattr(profiles, "AVATAR_MAX_BYTES", len(PNG))  # positive control: at the ceiling
+    monkeypatch.setattr(profile_avatar, "AVATAR_MAX_BYTES", len(PNG))  # positive control: at the ceiling
     assert rpc({"profile": "alice"})["result"]["ok"] is True
 
 

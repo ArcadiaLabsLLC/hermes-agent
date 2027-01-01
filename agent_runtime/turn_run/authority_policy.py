@@ -36,7 +36,8 @@ _MODEL_UNSET = {"code": "model_unset", "title": _NO_MODEL, "text": _NO_MODEL}
 
 @contextmanager
 def authority_turn(turn_runner):
-    """The persona's policy for the turn ``turn_runner`` (a gateway ``TurnRunner``) is about to run."""
+    """The persona's policy for the turn ``turn_runner`` (a gateway ``TurnRunner``) is about to run. One that only makes
+    a new chat's agent ready (``ready_agent``) names whose message it stands in for; it answers no submission, so it leaves no facts."""
 
     from agent_runtime.chats import owner_turn_refused
     from agent_runtime.turn_run.authority_turn_facts import record_turn_facts
@@ -45,6 +46,7 @@ def authority_turn(turn_runner):
     from agent_runtime.turn_run.submission_lends import LendUnread
 
     ctx, seen, record = turn_runner._ctx, {}, None
+    ahead_for = getattr(turn_runner, "made_ready_for", None)
     try:
         _fill_an_unstored_chats_model(ctx)
         _withhold_toolsets(ctx)
@@ -53,9 +55,10 @@ def authority_turn(turn_runner):
         plain = seen["plain"] = _plain_profile(record, seen)
         # MUTATION: read a plain turn's owner and test_a_plain_profiles_turn_needs_no_session_owner fails on it.
         with (_stream_closed_on_failure(ctx), _author_scopes(turn_runner),
-              _attendance(None if plain else turn_runner._approval_owner, submission_id, run),
+              _attendance(None if plain else turn_runner._approval_owner, submission_id, run) if ahead_for is None
+              else _as_for_a_persons_message(),
               _lends(turn_runner) as lent, contextlib.ExitStack() as held,
-              contextlib.nullcontext() if plain else _policy(turn_runner, run, record, lent, seen, held)):
+              contextlib.nullcontext() if plain else _in_step("agent's rules", _policy(turn_runner, run, record, lent, seen, held))):
             yield
     except LendUnread as exc:
         seen["notice"] = exc.notice  # the reply's own text names no reason
@@ -139,6 +142,12 @@ def _attendance(owner, submission_id, run):
                              watched=watched)
 
 
+def _as_for_a_persons_message():
+    from agent_runtime.chat_turn import started_by_itself
+
+    return started_by_itself("ahead", by_a_person=True, watched=True)
+
+
 def _fill_an_unstored_chats_model(ctx):
     """A messaging app's own chat has no stored policy, whose read fills an agent's profile from the install's model and
     providers (``agents.agent_profile_config``): its config is filled here."""
@@ -195,7 +204,12 @@ def _claimed(seen, ctx, store):
     from hermes_constants import get_hermes_home
 
     chat, home = chats.chat_in(store, ctx.session_id), get_hermes_home()
-    if (chat is not None and chat.instance_id is not None) or (stamp := whose_outside(home, ctx.source)) is None:
+    held = chat is not None and chat.instance_id is not None
+    if held:  # one begun with /new reads as the copy's whose chat was before it, until it is claimed for itself
+        own = store.sessions.get(ctx.session_id).model_config or {}
+        # MUTATION: leave it out and test_a_chat_begun_with_new's chat stays the old copy's, in no list.
+        held = not own.get("_reset_from") or bool(own.get("persona_instance_id") or chat.root.get("message_count"))
+    if held or (stamp := whose_outside(home, ctx.source)) is None:
         return chat
     if (agent := profile_agent(home, stamp["persona_instance_id"])) is None:
         _refuse(seen, "retired_persona_instance", "The agent of this bot was removed, so nothing was sent.")
@@ -268,10 +282,12 @@ def _offer_its_tools(turn, turn_runner, guest):
     from agent_runtime.chat_tools import AllToolsBut
     from agent_runtime.turn_run.guest_turn import TOOLS
     from agent_runtime.turn_run.operator_turn_runtime import _blocked_tool_names_for_run, _enabled_toolsets_for_run
+    from agent_runtime.turn_run.ready_agent import built_from
 
     ctx, request = turn_runner._ctx, turn.request
     # MUTATION: block by name and test_a_guest_only_talks's guest gets no turn at all.
     blocked = AllToolsBut(TOOLS) if guest else _blocked_tool_names_for_run(request)
+    turn_runner.built_from = built_from(ctx, request)
     _leave_an_agent_built_with_other_tools(turn_runner, blocked)
     turn.toolsets = _enabled_toolsets_for_run(request, turn.admitted_servers)
     if turn.toolsets is not None and not guest and "bot_room" in (ctx.enabled_toolsets or ()):
@@ -283,11 +299,22 @@ def _offer_its_tools(turn, turn_runner, guest):
 
 
 @contextmanager
+def _in_step(name, held):
+    """*held* entered as one named step of a recording; the turn it is held for is not."""
+    from agent_runtime.observability import work_step
+
+    with contextlib.ExitStack() as stack:
+        with work_step(name):
+            given = stack.enter_context(held)
+        yield given
+
+
+@contextmanager
 def _policy(turn_runner, run, record, lent, seen, held):
     """The persona's policy around the turn, composed with this chat's app functions already bound (the lane
     offers their toolset only while the registry holds them)."""
 
-    from agent_runtime import chat_binding, chat_start, chats
+    from agent_runtime import agent_lifecycle, chat_binding, chats
     from agent_runtime.chat_settings import unstored_chat_config
     from agent_runtime.chat_turn import live_turns
     from agent_runtime.turn_run import operator_turn_scopes
@@ -295,6 +322,7 @@ def _policy(turn_runner, run, record, lent, seen, held):
     from agent_runtime.turn_run.authority_turn_facts import own_message, skipped_question_note
     from agent_runtime.chat_turn import chat_folder_path_for, chosen_folder
     from agent_runtime.turn_run.owner_suggestions import suggestion_after
+    from agent_runtime.turn_run.ready_agent import begin_ready_agent
     from agent_runtime.chat_tools import bound_tool_block
     from agent_runtime.turn_run.guest_turn import as_a_guest, keep_reply
     from agent_runtime.turn_run.operator_turn_policy import OperatorTurn
@@ -306,6 +334,7 @@ def _policy(turn_runner, run, record, lent, seen, held):
     from gateway.session_authorities import active_authority
     from gateway.session_persistence import authority_persistence
     from gateway.session_policy import active_policy
+    from hermes_cli.runtime_provider import frozen_runtime_config
     from hermes_constants import get_hermes_home
 
     ctx = turn_runner._ctx
@@ -319,11 +348,16 @@ def _policy(turn_runner, run, record, lent, seen, held):
     # agent's bare name is put on a copy here, whose folder this message works in.
     # MUTATION: drop either test and test_only_the_persons_turn's schedule, agent, room or goal round moves the chat.
     if own_message(ctx) is not None and sent_by_a_person() and chat_binding.make_current(
-            chat, place=chat_start.reuse_or_place):
+            chat, place=agent_lifecycle.reuse_or_place):
         chat = chats.chat_in(store, ctx.session_id)
     thinking = None
     if active_policy() is None:  # once the chat is its agent's; what a stored policy resolves to has it already
-        ctx.user_config, thinking = unstored_chat_config(ctx.user_config or {}, store, ctx.session_id)
+        profiles = ctx.user_config or {}
+        ctx.user_config, thinking = unstored_chat_config(profiles, store, ctx.session_id)
+        if ctx.user_config.get("model") != profiles.get("model"):
+            # Upstream takes the model from here and its provider from the profile's file.
+            # MUTATION: leave it out and test_an_agents_own_provider_answers_in_a_messaging_app asks the profile's.
+            held.enter_context(frozen_runtime_config(ctx.user_config))
     root = str(chat.root["id"]) if chat is not None else ctx.session_id
     agents: list = []
     given, folder_is_chosen = TurnGiven(), (
@@ -371,6 +405,7 @@ def _policy(turn_runner, run, record, lent, seen, held):
         def with_policy(agent, *args):
             # MUTATION: leave it out and test_an_agents_own_model_answers_in_a_messaging_app thinks as its profile.
             agent.reasoning_config = thinking or agent.reasoning_config
+            begin_ready_agent(agent)
             with (_keeping_unread_steers(agent, seen), _door(turn, agent, ctx), _run_folder(
                     agent, ctx.session_key, request.workdir, chat_folder_path_for(request.persona_instance_id, root),
                     lent=bool(run.get("workdir"))),
@@ -432,11 +467,13 @@ def _waiting_words(servers):
 
 def _leave_an_agent_built_with_other_tools(turn_runner, blocked):
     """A chat's kept agent was built without the tools blocked then, which upstream's cache key does not name: when the
-    chat's permission has changed since, the turn builds another."""
+    chat's permission has changed since, the turn builds another. So it does for one made ready under other settings."""
+    from agent_runtime.turn_run.ready_agent import settings_changed
 
-    kept = getattr(_kept_agent(turn_runner), "_eternia_blocked", None)
+    agent = _kept_agent(turn_runner)
+    kept = getattr(agent, "_eternia_blocked", None)
     # MUTATION: drop this and test_a_narrower_choice_holds_every_turn's chat stays without its tools.
-    if kept is not None and kept != frozenset(blocked):
+    if kept is not None and kept != frozenset(blocked) or settings_changed(agent, turn_runner.built_from):
         turn_runner._runner._evict_cached_agent(turn_runner._ctx.session_key)
 
 
@@ -506,7 +543,7 @@ def _author_scopes(turn_runner):
     from agent_runtime.vocabulary import CALLER_UNKNOWN, LOCAL_CONSOLE
 
     owner = turn_runner._approval_owner
-    requester = _turn_requester(owner)
+    requester = getattr(turn_runner, "made_ready_for", None) or _turn_requester(owner)
     sent = str((turn_runner._ctx.persist_user_display_metadata or {}).get("submission_id") or "")
     answerers = _answerers()
     if answerers is None:
@@ -525,9 +562,9 @@ def _author_scopes(turn_runner):
 
 def _answerers():
     """The eternia-harness plugin's ``AuthorityAnswerers``; None with the plugin off."""
-    from hermes_cli.plugin_rpc import plugin_rpc_handler
+    from agent_runtime.app_functions import chat_answerers
 
-    return getattr(plugin_rpc_handler("plugin.eternia-harness.app_functions.declare"), "__self__", None)
+    return chat_answerers()
 
 
 @contextmanager
@@ -770,6 +807,8 @@ def _slot_worktrees(ctx, workspace_id, request):
 def _policy_agent(turn, blocked, seen, guest=False, **kwargs):
     """The gateway's own agent arguments under the operator lane's construction policy."""
     from agent.auxiliary_unavailable import ProviderNotConfiguredError
+    from agent_runtime.chat_tools import (
+        OWN_TOOLS_REFUSED, AllToolsBut, brings_tools_of_its_own, hold_programs_with_own_tools)
     from agent_runtime.providers import unsent_reason
     from agent_runtime.turn_run.guest_turn import hold_to_a_guest
     from agent_runtime.turn_run.operator_agent_build import build_agent
@@ -783,7 +822,7 @@ def _policy_agent(turn, blocked, seen, guest=False, **kwargs):
     kwargs.update(skip_context_files=request.skip_context_files, skip_memory=request.skip_memory,
                   load_soul_identity=False, blocked_tool_names=blocked, max_iterations=request.max_iterations,
                   cache_scope_id=request.cache_scope_id)
-    if guest:  # the look back after a turn writes memory and skills
+    if isinstance(blocked, AllToolsBut):  # a guest's or a read-only turn: the look back after it writes memory and skills
         kwargs["skip_background_review"] = True
     if turn.toolsets is not None:  # nothing between the seam and here may widen the scope
         kwargs["enabled_toolsets"] = [t for t in kwargs.get("enabled_toolsets") or () if t in turn.toolsets]
@@ -797,6 +836,11 @@ def _policy_agent(turn, blocked, seen, guest=False, **kwargs):
             _refuse(seen, *unsent)
         raise
     refuse_an_unshipped_transport(agent)
+    # MUTATION: leave it out and test_a_read_only_chat_is_not_answered_by_a_program_with_its_own_tools says less.
+    if isinstance(blocked, AllToolsBut):
+        if brings_tools_of_its_own(agent):
+            _refuse(seen, "model_has_own_tools", OWN_TOOLS_REFUSED)
+        hold_programs_with_own_tools()  # a fallback model's, a side task's
     if guest:
         hold_to_a_guest(agent, request, ProfileRunnerError)
     agent._eternia_blocked = frozenset(blocked)

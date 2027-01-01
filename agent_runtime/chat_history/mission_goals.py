@@ -1,7 +1,6 @@
 """Root goals from the same heads as saved chats. No catalog creation or active workspace fallback."""
 from __future__ import annotations
 
-from collections import defaultdict
 from dataclasses import dataclass
 import json
 from typing import Any
@@ -10,7 +9,7 @@ from agent_runtime.agents import ExactInstances, PersonaInstanceStore, install_i
 from agent_runtime.chat_binding import chat_heads
 from agent_runtime.chats import agent_chat_sql, chat_holder, open_chat_stores
 from agent_runtime.chats import readable_chat_ids
-from agent_runtime.chats import owner_admits, session_client_scope
+from agent_runtime.chats import owner_admits, refused_for_its_agent, session_client_scope
 from agent_runtime.chats import mark_lens_episodes
 from agent_runtime.chats import PERSONA_CHAT_SESSION_SOURCE
 from agent_runtime.chats import persona_chat_native_tip
@@ -22,8 +21,6 @@ __layer__ = "lanes"
 
 
 class MissionRefused(Refusal, ValueError):
-    data = {"complete": False, "fresh": False}
-
     def __init__(self, reason="mission_unavailable", code=4090):
         super().__init__(reason)
         self.reason = reason
@@ -35,9 +32,7 @@ class Root:
     session: str
     owner: str | None
     workspace: str
-    persona: str
     holder: str
-    members: tuple[str, ...]
     raw: str
     goal: Any
     archived: bool
@@ -63,20 +58,15 @@ def _mission_rows(db, session):
 
 
 class _Roster:
-    """One exact roster and one membership index for every chat store."""
+    """One exact roster for every chat store."""
 
     def __init__(self):
         scan = PersonaInstanceStore().scan_all()
         self.exact = ExactInstances(scan=scan)
         if scan.unreadable or self.exact.unavailable:
             raise MissionRefused()
-        self.instances = scan.instances
         self.retired = chat_heads.RetiredHolders()
         self.workspaces = {}
-        self.members = defaultdict(list)
-        for instance in self.instances:
-            if instance.goal_id:
-                self.members[instance.goal_id].append(instance.id)
 
     def live(self, key):
         canonical, agent = self.exact.resolve(key)
@@ -84,7 +74,7 @@ class _Roster:
             raise MissionRefused()
         return agent
 
-    def mission(self, db, row, owner, workspace):
+    def mission(self, db, row, owner):
         from agent_runtime.chat_settings import chat_goal
 
         sid = row["id"]
@@ -106,8 +96,6 @@ class _Roster:
         if not seat or seat.id != holder or config.get("persona_id") != seat.persona_id:
             raise MissionRefused()
         wid = seat.workspace_id
-        if workspace is not None and wid != workspace:
-            return None
         if not wid:
             raise MissionRefused()
         if wid not in self.workspaces:
@@ -115,11 +103,8 @@ class _Roster:
         place = self.workspaces[wid]
         if place.id != wid:
             raise MissionRefused()
-        assigned = tuple(sorted(self.members[sid]))
-        for member in assigned:
-            self.live(member)
         archived = retired or place.archived or bool(row["archived"] and not row["auto_archived"])
-        return Root(sid, owner, wid, seat.persona_id, holder, assigned, row["value"], goal, archived,
+        return Root(sid, owner, wid, holder, row["value"], goal, archived,
                     _failed_turn(db, sid, goal.created_at))
 
 
@@ -146,7 +131,7 @@ def _failed_turn(db, session_id, since):
     return bool(last) and last[0]["content"] == AUTOMATION_INTERRUPTED_NOTICE
 
 
-def roots(scope, *, workspace=None, session=None):
+def roots(scope, *, session=None):
     """Return only readable roots. A refused, ambiguous or damaged source cannot certify absence."""
     roster = _Roster()
     found = {}
@@ -154,19 +139,22 @@ def roots(scope, *, workspace=None, session=None):
         for _, db in stores:
             if db is None:
                 raise MissionRefused()
-            _collect_roots(found, db, roster, scope, workspace, session)
+            _collect_roots(found, db, roster, scope, session)
     return found
 
 
-def _collect_roots(found, db, roster, scope, workspace, session):
+def _collect_roots(found, db, roster, scope, session):
     """Add *db*'s admitted roots to *found*; a root seen in two stores is refused."""
 
     for row in _mission_rows(db, session):
         owner = session_client_scope(row)
         if not owner_admits(owner, scope):
             continue
-        root = roster.mission(db, row, owner, workspace)
+        root = roster.mission(db, row, owner)
         if root is None:
+            continue
+        # MUTATION: skip it and test_its_mission_is_told_as_the_chat_is tells every account the goal.
+        if scope is not None and refused_for_its_agent(owner, root.holder):
             continue
         if root.session in found:
             raise MissionRefused()

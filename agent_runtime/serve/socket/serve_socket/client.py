@@ -72,6 +72,12 @@ class ServeSocketClient:
         # The SERVE's frames, not a client's lines: see MAX_SERVE_FRAME_BYTES.
         self._reader = _LineReader(sock, max_line_bytes=MAX_SERVE_FRAME_BYTES)
 
+    def wait_up_to(self, seconds: float) -> None:
+        """How long each read and write from now on may take."""
+        self._timeout = float(seconds)
+        if self._sock is not None:
+            self._sock.settimeout(self._timeout)
+
     def _wrap_tls(self, sock: socket.socket) -> Any:
         """Negotiate TLS and PIN the certificate. The reference pinning path.
 

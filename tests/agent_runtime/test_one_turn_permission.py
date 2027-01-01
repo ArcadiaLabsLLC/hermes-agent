@@ -173,7 +173,7 @@ def test_a_grant_with_an_end_holds_until_then_and_one_whose_end_cannot_be_read_i
 
 def test_a_helper_loses_the_wider_right_when_its_turn_ends(grants, monkeypatch):
     """What a tool call sees in the context a helper copies from its turn, while that turn runs and after it."""
-    from agent_runtime.chat_tools import blocked_call_message
+    from agent_runtime.chat_tools import ChatToolPermissionStore, blocked_call_message
     from agent_runtime.tool_guards.terminal_envelope import envelope_decision
     from tools.registry import registry
 
@@ -194,6 +194,14 @@ def test_a_helper_loses_the_wider_right_when_its_turn_ends(grants, monkeypatch):
     authority.turn("now", session_id=chat)
     assert during == [(True, "granted")]
     assert copied[0].run(may) == (False, "refuse")
+    # Of a chat on read only: held as the chat is, a tool made after the turn too.
+    ChatToolPermissionStore().set(persona_id="neko", session_id=chat, mode="read_only", reason="test")
+    allow(chat)
+    model.script = [{"tool": "read_file", "args": {"path": "x"}}, {"text": "done"}]
+    authority.turn("now", session_id=chat)
+    assert during[1:] == [(True, "granted")]
+    held = [copied[1].run(blocked_call_message, name, session_id="helper") is None for name in ("skill_view", "made_later")]
+    assert held == [True, False]
 
 
 def test_a_compressed_chat_keeps_what_was_left_and_the_persons_other_choices(grants, monkeypatch):

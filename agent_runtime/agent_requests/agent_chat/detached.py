@@ -36,8 +36,6 @@ def _dispatch_detached(
     spec,
     persona_id,
     sender_session,
-    message,
-    title,
     notify_operator,
     chain,
     wall_budget,

@@ -52,4 +52,7 @@ ROWS: dict[str, tuple[pytest.MarkDecorator, ...]] = {
         "tests/gateway/test_profile_create_through_gateway.py::test_cli_creates_through_a_live_gateway_local_and_by_url",
         "tests/gateway/test_profile_create_through_gateway.py::test_a_terminal_on_a_served_profile_creates_from_that_profile",
     )},
+    # Our sites stand in the fork half, with why; upstream's baseline file stays as it is. Not run: two walks of the tree.
+    "tests/scripts/test_boundary_lint.py::test_boundary_violations_do_not_rise_above_the_baseline": (pytest.mark.xfail(
+        run=False, reason="the fork half holds it: tests/scripts/test_boundary_lint_downstream.py"),),
 }

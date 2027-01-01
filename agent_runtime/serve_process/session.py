@@ -55,6 +55,7 @@ from agent_runtime.serve_process.constants import (
 from agent_runtime.serve_process.drain import DrainLane, _DrainState
 from agent_runtime.serve_process.end_reason import EndReason
 from agent_runtime.serve_process.frames import (
+    _KeepsTheServesOutput,
     _FrameWriter,
     _LineFrameProxy,
     _SafeSink,
@@ -169,6 +170,7 @@ class ServeSession(
         self.scope = ServeScope("serve", around=self.shell.around)
         self.dispatch = dispatch if dispatch is not None else self.argv_lane.dispatch
         self.liveness_pump_interval_seconds = liveness_pump_interval_seconds
+        self.pump_bell = threading.Event()  # a request came, or the event log has another line
         self.boot_timeline = boot_timeline
         self.skill_install = skill_install
         self.drain_deadline_seconds = drain_deadline_seconds
@@ -262,6 +264,7 @@ class ServeSession(
         finally:
             if self.launcher_watchdog is not None:
                 self.launcher_watchdog.stop()
+            sys.__class__ = self.original_sys
             sys.stdout, sys.stderr = self.original_stdout, self.original_stderr
             try:
                 if self.discussion_owner is not None:
@@ -329,6 +332,7 @@ class ServeSession(
         if stamps is not None:
             frame["boot_timeline"] = stamps
         self.frames.emit(frame)
+        self.timeline.ready()
         # RL-16's test seam, inert without ``HERMES_SERVE_BOOT_FAULT``: after ``ready`` because every
         # arm needs a booted runtime with its recorder armed and its row on disk.
         _maybe_inject_boot_fault()
@@ -448,6 +452,7 @@ class ServeSession(
         self.gateway_relays = GatewayRelays()
         self.owed_pass_thread = None
         sys.stdout, sys.stderr = self.stdout_proxy, self.stderr_proxy
+        self.original_sys, sys.__class__ = sys.__class__, _KeepsTheServesOutput
 
     def _bind_subscription_lanes(self) -> None:
         """The per-connection sinks; inert on a stdio-only serve, where no connection ever exists."""

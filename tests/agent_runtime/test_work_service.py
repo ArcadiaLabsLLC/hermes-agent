@@ -53,6 +53,15 @@ def start(work, request_id="request-1", **overrides):
     return call(work, "start", **{"request_id": request_id, "title": "Review", "body": "Review the change.", **overrides})
 
 
+def test_the_unsent_answers_name_whose_they_are(work):
+    """The app takes an answer without these three for a failed call. MUTATION: answer ``unsent`` alone -> red."""
+    for operation, params in (("unsent.retry", {}), ("unsent.dismiss", {"id": "gone"})):
+        reply = rpc._work_reply("r", operation, {**work.scope, "board": "brain", **params},
+                                minted(f"runtime.work.{operation}", caller=STDIO_OWNER))
+        assert {"version": 2, "install_id": work.scope["install_id"], "owner": work.scope["owner"]}.items() <= reply["result"].items()
+        assert reply["result"]["unsent"]["count"] == 0
+
+
 def test_capabilities_lists_one_owner_per_workspace_before_explicit_setup(work):
     caps = work.caps
     assert caps["version"] == 2 and caps["chat_scopes"] is True
@@ -60,7 +69,8 @@ def test_capabilities_lists_one_owner_per_workspace_before_explicit_setup(work):
     assert owner == {"owner": WorkScope(caps["install_id"], work.ws).owner, "workspace_id": work.ws,
                      "kind": "workspace", "label": "Desk",
                      "operations": ["inspect", "start", "edit", "assign", "claim", "release", "set_status", "move", "answer", "pull",
-                                    "done", "close", "create_brain", "lend_skills", "board_links", "link_board", "unlink_board", "copy_spec"]}
+                                    "done", "close", "create_brain", "lend_skills",
+                               "unsent.retry", "unsent.dismiss", "board_links", "link_board", "unlink_board", "copy_spec"]}
     assert len({row["owner"] for row in caps["owners"]}) == len(caps["owners"])
     assert caps["default_brain"][work.ws] == {"state": "missing"}
     assert (default_brain_dir(work.ws) / ".git").is_dir()
@@ -440,7 +450,6 @@ def test_the_personal_board_is_one_more_owner_with_its_own_machine_local_brain(w
     """RT-GENERAL-TODO-G1. Mutation: drop the personal scope from ``service.scopes`` -> no ``personal``
     owner in ``capabilities`` and a personal-owner call refuses ``work_owner_changed``."""
     caps = work.caps
-    assert caps["board_kinds"] == ["workspace", "personal", "agent"]
     personal = _personal(work)
     assert personal.owner["workspace_id"] == "personal" and personal.owner["label"] == "Personal"
     assert personal.owner["owner"] not in {row["owner"] for row in caps["owners"] if row["kind"] == "workspace"}
@@ -548,8 +557,10 @@ def test_list_reads_a_notes_commit_time_once_not_once_per_row(work, monkeypatch)
     # RT-WORK-LIST-OWNER-SIZE-5S: a `git log` per ROW was ~5 s on a 622-row board; every row of a
     # note shares the note's commit time, so the list asks once per note (plus the board's own).
     from agent_runtime.work import Writer
+    from tests.agent_runtime.work_store.work_store_support import list_with_times
 
     ids = [start(work, f"q{n}", title=f"Row {n}")["task"]["id"] for n in range(4)]
+    list_with_times(lambda: call(work, "list"))
     asked = []
     real = Writer.note_commit_times
     def counted(self, notes):

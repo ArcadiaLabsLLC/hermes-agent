@@ -186,11 +186,11 @@ def _end_chats(end_replies: bool) -> None:
         raise _Refusal(
             "replies_running",
             f"Agents are still working (your chats: {stopped.chats}, other accounts on this computer: "
-            f"{stopped.other_accounts}). Update when they are done, or update anyway and end their replies.",
+            f"{stopped.other_accounts}). Update when they are done, or update anyway: their replies may then be cut off or fail.",
             replies={"this_account": stopped.chats, "other_accounts": stopped.other_accounts})
     if stopped.reason == "owner_silent":
         raise _Refusal("owner_silent", "The part of Hermes that runs your chats is not answering. A reply may still be "
-                                       "running. Try again, or update anyway and end it.")
+                                       "running. Try again, or update anyway: it may then be cut off or fail.")
     if stopped.reason == "owner_did_not_leave":
         raise _Refusal("owner_did_not_leave", "The part of Hermes that runs your chats did not stop. Nothing was changed.")
 

@@ -68,10 +68,20 @@ def reasoning_caps_disk_ttl() -> float:
     return models_reasoning_caps._REASONING_CAPS_DISK_TTL_SECONDS
 
 
-def codex_ranked_models(entries: object) -> list[str]:
-    """``hermes_cli.codex_models._add_context_variants(_ranked_slugs(entries), _catalog_windows(entries))``: the
-    picker's Codex model ids from a live catalog, ranked and with the context variants the catalog's own windows
-    allow, as ``hermes model`` lists them."""
+def codex_ranked_models(entries: object) -> dict[str, int | None]:
+    """The picker's Codex models from a live catalog, in ``hermes model``'s order: each id
+    (``hermes_cli.codex_models._add_context_variants(_ranked_slugs(entries), _catalog_windows(entries))``)
+    and the context size a session on it gets, None where the catalog names none."""
+    from agent.model_metadata import codex_extended_window, strip_codex_context_variant_suffix
     from hermes_cli import codex_models
 
-    return codex_models._add_context_variants(codex_models._ranked_slugs(entries), codex_models._catalog_windows(entries))
+    windows = codex_models._catalog_windows(entries)
+
+    def size(model_id: str) -> int | None:
+        base = strip_codex_context_variant_suffix(model_id)
+        standard, largest = windows.get(base, (None, None))
+        found = standard if base == model_id else codex_extended_window(base, standard, largest)
+        return found if type(found) is int and found > 0 else None
+
+    return {model_id: size(model_id)
+            for model_id in codex_models._add_context_variants(codex_models._ranked_slugs(entries), windows)}

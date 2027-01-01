@@ -1,10 +1,10 @@
 """A chat's live activity, told to whoever listens in this process: a turn starting or ending, a question
 asked or answered.
 
-The session owner's events say when a turn starts and ends. The chat permission store
-(``chat_tools.tool_permissions``) says ``permission_changed`` when an operator sets a chat's permission mode. The serve's ``chats`` list notice registers here (``serve.socket.list_changes``),
-so the stores call DOWN into a listener list and never import the serve. Turns run in the serve, so that
-is where these are heard; a question asked by a command-line turn is not.
+The session owner's events say when a turn starts and ends. The serve's ``chats`` list notice registers here
+(``serve.socket.list_changes``), so the stores call DOWN into a listener list and never import the serve. Only the
+serve's own process hears these: a change another process may make goes on the event log
+(``chat_binding.chat_list_moves``), as a chat's permission does.
 """
 
 from __future__ import annotations
@@ -29,9 +29,7 @@ class ChatActivity(StrEnum):
     TURN_ENDED = "turn_ended"
     ASKED = "asked"
     ANSWERED = "answered"
-    PERMISSION_CHANGED = "permission_changed"
     CONTEXT_CHANGED = "context_changed"
-    MODEL_CHANGED = "model_changed"
     APPROVALS_CHANGED = "approvals_changed"
 
 

@@ -69,7 +69,7 @@ Lens provenance (``lens/provenance.py``) and the Episode's idempotency key.
 
 **Tool admission is read-only** (owner RULED 2026-10-22, ``RT-LENS-FORGED-TURN-TOOL-ADMISSION``):
 nobody attends a forged turn, so its chat is held at ``read_only`` before the turn runs on it; the turn's
-tool surface then blocks every mutating tool (``READ_ONLY_BLOCKS``) and keeps the read-only ones, the lens tools
+tool surface then keeps the tools that say they only read, the lens tools
 among them. The receipt says so (``tool_admission: read_only``); a receipt that ran no turn says
 ``none``. An ``act`` turn (RT-LENS-ACT-LEVEL) is held at ``bounded`` instead (``tool_admission: bounded``),
 with its mutating calls gated one by one (``act.py``).
@@ -95,8 +95,10 @@ from .provenance import lens_client_message_id
 from .rules_check import RulesCheck, RulesVerdict, check_investigate, fired_values
 from .rules import Severity, is_source_broken, manifest_rule, rule_feed_ids
 from .store import LensStore
+from .store_schema import kept_open
 from .store_values import FORGE_FAILED_PREFIX, MonitorState, ReceiptOutcome, from_ms, to_ms
 from .tool import digest_opening_block, episode_title, opening_block
+from agent_runtime.vocabulary import start_serve_thread
 
 __layer__ = "lanes"
 
@@ -278,7 +280,8 @@ class LensForge:
         """ONE turn in the Episode's chat with the approved call pre-admitted; the rest of the
         turn is judged like any act turn. Its spend adds to the Episode's."""
 
-        from .act import ActTurn, armed_act_turn
+        from .act import ActTurn
+        from .act_gate import armed_act_turn
         from .budget import add_spend, episode_limits
         from .guidance import effective_guidance
 
@@ -504,7 +507,8 @@ class LensForge:
 
         if not acts:
             return nullcontext()
-        from .act import ActTurn, armed_act_turn
+        from .act import ActTurn
+        from .act_gate import armed_act_turn
         from .guidance import effective_guidance
 
         leader = windows[0][0]
@@ -564,12 +568,20 @@ class LensForge:
         return outcome if store.save_receipts(pairs, also=close) else None
 
     def run(self, stop_event: threading.Event) -> None:
+        from .poller import lens_writes, wait_for_work
+
+        written = lens_writes()
         while not stop_event.is_set():
+            written.clear()
+            rests = False
             try:
-                self.tick()
+                with kept_open():
+                    self.tick()
+                    store = self.store_factory()
+                    rests = not store.exists() or not store.monitors()
             except Exception:
                 logger.warning("lens forge pass failed", exc_info=True)
-            stop_event.wait(TICK_SECONDS)
+            wait_for_work(stop_event, written, rests)
 
 
 def start_lens_forge(*, stop_event: threading.Event, forge: Forge, left: Left | None = None) -> threading.Thread | None:
@@ -579,7 +591,4 @@ def start_lens_forge(*, stop_event: threading.Event, forge: Forge, left: Left | 
 
     if not lens_shipped():
         return None
-    thread = threading.Thread(target=LensForge(forge=forge, left=left).run, args=(stop_event,), name="harness-serve-lens-forge",
-                              daemon=True)
-    thread.start()
-    return thread
+    return start_serve_thread(LensForge(forge=forge, left=left).run, args=(stop_event,), name="harness-serve-lens-forge")

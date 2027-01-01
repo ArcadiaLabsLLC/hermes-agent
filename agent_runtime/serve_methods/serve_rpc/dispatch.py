@@ -199,9 +199,11 @@ def handle_request(req: Any, context: RpcContext | None = None) -> dict:
 def _authenticated_request(context: RpcContext, name: str, params: dict) -> tuple[RpcContext, dict]:
     """Resolve authority once, including for strict verbs. Wire scopes can only narrow a request."""
     from agent_runtime.chats import ChatPrincipal, ConversationOwnerError, checked_client_scope
+    from agent_runtime.chat_history import AgentReach
     from agent_runtime.devices import on_own_account
     from agent_runtime.serve_methods.serve_rpc import caller_scope
     from agent_runtime.serve_methods.serve_rpc.caller_scope import caller_client_scope
+    from agent_runtime.workspace_access import AccessReader
 
     caller = context.caller
     kind = getattr(caller, "kind", None)
@@ -243,6 +245,8 @@ def _authenticated_request(context: RpcContext, name: str, params: dict) -> tupl
         context = _delivered_while(context, paired)
         principal = ChatPrincipal(client_scope=scope, row_current=paired, account_current=signed_in,
                                   proves_own=partial(on_own_account, caller, scope))
+    # MUTATION: leave it out and test_chat_calls_follow_the_agents_workspace's calls are let in for everybody.
+    principal = replace(principal, agent_reach=AgentReach(lambda: AccessReader(scope, False, principal.own)))
     # Existing verbs which declare client_scope receive the checked projection too.
     if scope is not None and _hears_client_scope(name):
         params = {**params, "client_scope": scope}

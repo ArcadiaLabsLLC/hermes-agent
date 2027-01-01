@@ -227,7 +227,8 @@ class RoomState:
                 "generation": task["execution_generation"], "status": task["status"],
                 "attempt_stage": row["stage"] if row else None, "native_id": row["native_id"] if row else None,
                 "question": question,
-                "error": (row["receipt"] or {}).get("error") if row else None}
+                "error": (row["receipt"] or {}).get("error") if row else None,
+                **({"stopped": row["stopped"]} if row and row["stopped"] else {})}
             shown["display"] = task_display(shown, run["phase"])
             tasks.append(shown)
         return tasks

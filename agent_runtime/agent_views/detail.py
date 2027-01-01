@@ -27,9 +27,14 @@ from agent_runtime.chat_tools import preview_tool_surface, resolve_tool_visibili
 __layer__ = "lanes"
 
 __all__ = [
+    "ChatUnavailable",
     "agent_tool_detail",
     "persona_instance_detail_for_id",
 ]
+
+
+class ChatUnavailable(LookupError):
+    """The chat asked for is not there, not this agent's or not the reader's to read; nobody is told which."""
 
 
 def agent_tool_detail(agent: Any) -> dict[str, Any]:
@@ -52,24 +57,40 @@ def agent_tool_detail(agent: Any) -> dict[str, Any]:
     }
 
 
-def _with_its_account(persona: Any, summary: Any) -> dict[str, Any]:
-    """The row with ``provider_account``, whose account pays a turn; for the detail only, as it reads the agent's files."""
-    row = to_jsonable(summary)
-    return {**row, "provider_account": _provider_account(persona, row.get("effective_provider"))}
-
-
-def _provider_account(persona: Any, provider: str | None) -> str | None:
+def _with_its_settings(persona: Any, summary: Any) -> dict[str, Any]:
+    """The row with ``provider_account``, whose account pays a turn, and ``default_level``, how much the agent may do in a
+    chat that chose nothing (as ``chat_verbs.chat_level`` names it); for the detail only, as it reads the agent's files."""
     from agent_runtime.agent_readiness import persona_profile_context
-    from agent_runtime.install_roots import resolve_persona_profile
+    from agent_runtime.chat_tools import approval_policy_mode, default_permission_mode
+    from agent_runtime.install_roots import resolve_persona_profile, roots
     from agent_runtime.providers import answering_account
+    from agent_runtime.vocabulary import level_name
 
-    if persona is None or not provider or (binding := resolve_persona_profile(persona)).readiness != "ready":
-        return None
-    with persona_profile_context(binding):
-        return answering_account(provider)
+    row = {**to_jsonable(summary), "provider_account": None, "default_level": None}
+    if persona is None or (binding := resolve_persona_profile(persona)).readiness != "ready":
+        return row
+    with persona_profile_context(binding, runtime_root=roots.store_root()):
+        if provider := row.get("effective_provider"):
+            row["provider_account"] = answering_account(provider)
+        return {**row, "default_level": level_name(default_permission_mode(), approval_policy_mode())}
 
 
-def persona_instance_detail_for_id(entity_id: str, *,
+def _root_of_its_chat(session_id: str, instance_id: str, instances: Any, reader: Any) -> str:
+    """The first session of the chat ``session_id``, which what was set for the chat is kept under."""
+    from agent_runtime.chats import ChatNotFound, chat_agent, open_chat
+
+    try:
+        # MUTATION: skip either check and test_two_chats_of_one_agent_each_show_their_own_tools reads another's chat.
+        holder = instance_for_id(chat_agent(session_id) or "", instances) if reader.admits(session_id) else None
+        if holder is None or holder[0] != instance_id:
+            raise ChatUnavailable(session_id)
+        with open_chat(session_id) as (chat, _reader):
+            return str(chat.root["id"])
+    except ChatNotFound as exc:
+        raise ChatUnavailable(session_id) from exc
+
+
+def persona_instance_detail_for_id(entity_id: str, *, session_id: str | None = None, reader: Any = None,
                                    client_scope: str | None = None, authority=None, skill_resolver=None) -> dict[str, Any] | None:
     """One agent's detail, rebuilt read-only.
 
@@ -80,6 +101,9 @@ def persona_instance_detail_for_id(entity_id: str, *,
     for a stored instance the roster does not offer). Read-only (lists stores, mutates
     nothing). Returns ``None`` on a genuine miss (an honest ``not_found`` the launcher
     surfaces as 'unavailable', never a fabricated empty payload).
+
+    ``session_id``: the tool fields are of that chat of the agent, and name it as it was asked for, where they are
+    else of its default chat; ``reader`` may read it, or :class:`ChatUnavailable` is raised.
 
     A persona-backed answer carries ``settings``, the agent's safe settings
     (``agent_settings_summary``): never its ``config.yaml``, which no verb serves."""
@@ -106,14 +130,22 @@ def persona_instance_detail_for_id(entity_id: str, *,
         if root and root not in readable_chat_ids([root], client_scope=client_scope):
             instance = replace(instance, default_chat_session_id=None, current_chat_goal=None, goal_id=None)
         persona = personas_by_id.get(str(getattr(instance, "persona_id", "") or ""))
-        detail = persona_instance_tool_detail(instance, persona, surface_of=preview_tool_surface,
+        opened = instance
+        if session_id:
+            root = _root_of_its_chat(session_id, instance_id, scan.instances, reader)
+            opened = replace(instance, default_chat_session_id=root,
+                             goal_id=instance.goal_id if root == instance.default_chat_session_id else None)
+        detail = persona_instance_tool_detail(opened, persona, surface_of=preview_tool_surface,
                                               roster=ensure_persisted_personas, instance_id=instance_id)
         if detail is None:
             return None
+        if session_id:
+            for field in ("tool_resolution", "turn_tool_context", "permission_state"):
+                detail[field]["session_id"] = session_id
         settings = {} if persona is None else {"settings": agent_settings_summary(persona, instance)}
         summary = None
         if unreachable_reason(instance, persona_profiles()) is None:
-            summary = _with_its_account(persona, persona_instance_summary(
+            summary = _with_its_settings(persona, persona_instance_summary(
                 instance, persona, roster=ensure_persisted_personas, instance_id=instance_id))
         result = {**detail, **directory_fields(persona, (instance,)), **settings, "persona_instance": summary,
                   **instance_activity(instance, agents_in_turn((instance,)), instance_id=instance_id)}
@@ -121,6 +153,8 @@ def persona_instance_detail_for_id(entity_id: str, *,
         persona = personas_by_id.get(token)
         if persona is None:
             return None
+        if session_id:  # an agent's template has no chat
+            raise ChatUnavailable(session_id)
         instance = None
         result = {**agent_tool_detail(persona), **directory_fields(persona, scan.instances),
                   "settings": agent_settings_summary(persona)}

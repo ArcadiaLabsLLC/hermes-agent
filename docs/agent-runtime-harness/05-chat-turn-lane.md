@@ -1,6 +1,6 @@
 # 05 — The chat turn lane: one turn, end to end
 
-Every chat's turn runs on upstream's session owner (`gateway/`): one process per runtime root, serving every profile in
+Every chat's turn runs on upstream's session owner (`gateway/`): one per runtime root, serving every profile in
 it (`agent_runtime/serve/lifecycle/gateway_attach.py`). Hermes adds its own rules at one seam: `gateway/run_turn_runner.py::TurnRunner.run_sync` enters
 `agent_runtime/turn_run/authority_policy.py::authority_turn`, which binds the agent's tools, MCP servers, approvals,
 prompt, folder and limits, or refuses the turn before a model call. No rule is skipped with a warning.
@@ -191,8 +191,8 @@ A program an agent's turn starts gets the bound home as `HERMES_HOME`, with `HER
 (`terminal_backends/local.py::_apply_profile_home`), so a child `hermes` keeps that home instead of following the sticky
 `active_profile` (`hermes_cli/main.py::_apply_profile_override`).
 
-`runtime.operator.conversation.permissions` reports a chat's mode, blocked tools, expiry and remaining turns. It neither
-activates the chat nor spends a bounded grant.
+`runtime.operator.conversation.level` reports a chat's level and the replies lifted from it. It neither activates the
+chat nor spends a bounded grant.
 
 A group chat (`agent_runtime/discussions/`) runs in rooms of its own. Each member's turn is a turn of that agent's
 profile on its owner (`authority_members.py`), apart from the agent's own chats.
@@ -243,15 +243,21 @@ What the lane then ships (`agent_runtime/chat_tools/chat_lane_scope.py`):
   declaration. MCP toolsets the turn was not admitted are taken out last.
 - **Blocked tools** (`chat_tools/personas.py::persona_blocked_tools`) apply to a bounded chat only, `clarify` excepted.
   The registry-hygiene names in it (kanban, feishu) are kept off every lane when the agent is built.
-- **`read_only`** also blocks `READ_ONLY_BLOCKS` and every app function the Launcher marks `read_only: false`; for one
-  without that mark, `requires_confirmation` counts.
+- **`read_only`** keeps what the chat has without it, less every tool that does not say it only reads: the built-in ones
+  say so in `chat_tools/tool_names.py::READING_TOOLS`, an app function by the Launcher's `read_only: true`, an MCP tool
+  by the admission's read-only list. It is cut for cost only where the install's default is bounded. A skill's
+  ``!`command` `` lines are text there, also in a skill loaded in front of the message, and a model that is a program with
+  tools of its own (Codex's app server, ACP, any `external_process` provider) is refused with `model_has_own_tools`
+  (`chat_tools/other_shells.py`).
 - **Deferred tools** (`agent_runtime.personas.<id>.chat_lane_defer_tools`, root config) leave the tool list for the
   `tool_search` listing in every mode and stay callable. Deferring is never a grant.
   `tools.tool_search.never_defer` keeps more names in the list; it cannot take out a built-in one and grants nothing
   (`chat_tools/never_defer.py`): messages to agents, the board, schedules, the plan, `skill_search` and three
   `launcher_qa` verbs, which an agent must see without a search.
-- On the bundled edition the toolsets the install withholds are disabled for every agent until granted
-  (`chat_tools/bundled_toolsets.py`).
+- A toolset a person switched off for the agent is gone from every run of it, on every edition; on the bundled one those
+  the install holds back are off too, until granted (`install_roots/withheld_toolsets.py`, written by
+  `chat_tools/bundled_toolsets.py`). Without the shell, what else runs programs is held as well
+  (`chat_tools/other_shells.py`, `namespace_admin/namespace_config_guard.py`). `clarify` cannot be switched off.
 
 A `tool_call` that names a tool already in the list runs it instead of being refused, and a search names such tools under
 `directly_available` (`chat_tools/bridge_rebinds.py`). Nothing the session did not already offer is reachable that way.

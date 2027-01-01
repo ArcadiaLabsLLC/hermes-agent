@@ -64,7 +64,7 @@ def test_a_turns_approval_reaches_the_running_work_section(isolate_agent_runtime
         try:
             pending = wait_until(lambda: build_running_work()["pending_approvals"], what="the pushed approval")
             assert [(row["session_id"], row["command"]) for row in pending] == [(root, "git reset --hard")]
-            assert {choice["id"] for choice in pending[0]["choices"]} == {"once", "deny"}
+            assert {choice["id"] for choice in pending[0]["choices"]} == {"once", "session", "deny"}
             raised = wait_until(lambda: [event for _at, event in _events_since(start)
                                          if event.type == EVENT_APPROVAL_RAISED], what="the raise notice")
             assert [(event.payload["root_chat_session_id"], event.payload["approval_id"]) for event in raised] == [

@@ -17,7 +17,6 @@ event log and the roster stay, so a test reads the log from where it found it.
 from __future__ import annotations
 
 import json
-from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime
 from functools import partial
 from types import SimpleNamespace
@@ -143,14 +142,10 @@ def _cache_row(install: _Install, peer: _Install) -> dict:
 def _booted():
     """What this file's first test booted; ended after its last."""
 
-    kept = SimpleNamespace(installs=[], model=None, owner=None)
+    kept = SimpleNamespace(installs=[], model=None)
     yield kept
     if kept.installs:
-        kept.owner.result()
-        from tests.agent_runtime.two_computers import _END_OWNER
-
         stop_together(kept.installs)
-        kept.installs[1].python(_END_OWNER)
         kept.model.server.shutdown()
 
 
@@ -159,7 +154,7 @@ def three_installs(_booted, tmp_path_factory):
     """A, B and C, no two of them paired. Chats run on the session owner; only B has an agent, ``dev``. They boot inside
     the first test that asks, whose environment holds no credential of this machine's."""
 
-    from tests.agent_runtime.two_computers import _SEAT, _START_OWNER
+    from tests.agent_runtime.two_computers import _SEAT
     from tests.agent_runtime.test_agent_messages_on_the_session_owner import _Script
     from tests.agent_runtime.session_owner import _Model, _signed_in
 
@@ -176,8 +171,6 @@ def three_installs(_booted, tmp_path_factory):
         assert code == 0, output
         boot_together(installs)
         _booted.installs, _booted.model = installs, model
-        # B's chat owner takes 10 s to start: it does so while the tests without a chat run.
-        _booted.owner = ThreadPoolExecutor(1).submit(installs[1].python, _START_OWNER)
     for install in _booted.installs:
         for name in ("peers", "peers_cache", "pairing", "devices"):
             (install.root / "gateway" / f"{name}.json").unlink(missing_ok=True)

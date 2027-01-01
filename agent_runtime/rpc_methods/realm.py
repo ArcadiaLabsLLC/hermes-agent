@@ -149,6 +149,8 @@ REALM_LANE_ONLY_METHODS: dict[str, Callable[[dict], dict]] = {
     # RT-REALM-PUBLISHING-PUSHES-A-FOLDER: a method only (every new write verb is one; no argv twin).
     "runtime.realm.publishing.push": _publishing_push,
     "runtime.realm.files.looked": _files_looked,
+    # What the next publish would send, file by file, from this computer's copy alone (``realm_sync.changes``).
+    "runtime.realm.sync.changes": partial(_request, "sync.changes"),
 }
 
 
@@ -299,7 +301,9 @@ _CHANGE_THE_REALM = frozenset({
 
 
 #: The ones that tell of the realm they name.
-_TELL_OF_THE_REALM = frozenset({"runtime.realm.sync.history", "runtime.realm.sync.status", "runtime.realm.agents.show"})
+_TELL_OF_THE_REALM = frozenset({
+    "runtime.realm.sync.changes", "runtime.realm.sync.history", "runtime.realm.sync.status", "runtime.realm.agents.show",
+})
 
 
 def _register(name: str, body: Callable[[dict], dict]) -> None:

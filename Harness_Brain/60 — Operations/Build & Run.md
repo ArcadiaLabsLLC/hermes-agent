@@ -49,7 +49,6 @@ python scripts/dump_cli_contract.py --check            # the command line
 python scripts/dump_payload_contract.py --check        # character payload keys
 python scripts/dump_toolset_manifest.py --check        # which tool is in which toolset
 python scripts/emit_harness_tool_inventory.py --check  # the manual's tool list
-python scripts/generate_agent_runtime_response_fixtures.py --launcher-root <Eternia worktree>   # writes both copies
 ```
 
 Heavy commands: [[Running the tests]]. Worktrees: `docs/agent_context/GIT_DISCIPLINE.md`.

@@ -30,7 +30,10 @@ from agent_runtime.agents import (
     PersonaInstanceStore, admit_new_profile_personas, directory_fields, home_agent_persona_id, instances_by_identity,
     not_checked_readiness, offered, persona_profiles, profile_avatar_version, readied_persona_ids)
 from agent_runtime.agent_actions import action_inventory, project_agent_read
-from agent_runtime.vocabulary import AgentPersona, PersonaInstance
+from agent_runtime.install_roots import resolve_persona_profile
+from agent_runtime.store import chats_run_here
+from agent_runtime.vocabulary import AgentPersona, PersonaInstance, one_reading
+from agent_runtime.agent_views.asked_once import ask_once_per_question
 from agent_runtime.agent_views.roster import runtime_personas_by_id
 import agent_runtime.agent_views.template_rows as rows
 
@@ -68,23 +71,17 @@ def persona_readiness(
 ) -> tuple[str | None, dict[str, dict[str, Any]]]:
     """``(home_agent_persona_id, readiness by persona id)``: Home's agent and the readied ones walked.
 
-    The walk loads only the plugins the walked agents use (``plugin_uses``; a no-op outside a
-    process that enabled selective loading). *only_persona_id* walks that one agent at most (when it is
+    The walk loads no plugin for an agent's toolsets: a held one's tools are known by name
+    (``chat_tools.plugin_tools``). *only_persona_id* walks that one agent at most (when it is
     wanted); Home is still decided over every agent.
     """
 
-    from agent_runtime.chat_tools import effective_toolsets
-    from agent_runtime.chat_tools import admit_for_toolsets
     from agent_runtime.agent_readiness import profile_readiness_for_persona, readiness_walk_scope
 
     home = home_agent_persona_id(agents)
     wanted = {home, *readied_persona_ids()}
     if only_persona_id is not None:
         wanted &= {only_persona_id}
-    admit_for_toolsets(
-        name for agent in agents if _persona_id(agent) in wanted for name in effective_toolsets(agent)
-    )
-
     # MUTATION: walk every agent again and test_readiness_demand's
     # "a build walks only Home's agent and the readied ones" reddens.
     with readiness_walk_scope():
@@ -96,18 +93,19 @@ def persona_readiness(
     return home, readiness
 
 
-def _gateway_running(profile: str | None, observed: dict[Path, bool]) -> bool:
+def _gateway_running(owner: AgentPersona, observed: dict[Path, bool]) -> bool:
     """One observation per home per list, including profiles served by a multiplexer."""
     from gateway.status import get_running_pid, resolve_gateway_liveness
-    from hermes_cli.profiles import get_profile_dir, profile_exists
     from hermes_constants import get_hermes_home
 
     # Only an unbound persona inherits the active home. A missing named profile never does.
-    if profile and not profile_exists(profile):
+    binding = resolve_persona_profile(owner)
+    if binding.readiness != "ready":
         return False
-    home = get_profile_dir(profile) if profile else get_hermes_home()
+    home = binding.profile_home or get_hermes_home()
     if home not in observed:
-        observed[home] = resolve_gateway_liveness(
+        # MUTATION: leave it out and test_a_profile_whose_chats_run_here_is_running_without_a_look looks at its files.
+        observed[home] = chats_run_here(home) or resolve_gateway_liveness(
             profile_dir=home, pid_probe=partial(get_running_pid, cleanup_stale=False),
         ).running
     return observed[home]
@@ -158,9 +156,16 @@ def read_persona_list(*, skill_resolver: Any, authority=None, client_scope=None)
     ``placements``, ``gateway_running`` and ``avatar_version``, and the answer ``unlisted_instances`` (:func:`profile_placements`). *skill_resolver*
     is the caller's (the serve passes prompt observability's)."""
 
+    ask_once_per_question()
+    with one_reading():
+        return _persona_list(skill_resolver, authority, client_scope)
+
+
+def _persona_list(skill_resolver: Any, authority: Any, client_scope: str | None) -> dict[str, Any]:
     agents = list(runtime_personas_by_id().values())
     home, readiness = persona_readiness(agents, skill_resolver=skill_resolver)
     observed: dict[Path, bool] = {}
+    owners = {_persona_id(agent): agent for agent in agents}
     templates = rows.available_persona_summary(agents)
     scan = PersonaInstanceStore().scan_all()
     placed, unlisted = profile_placements(
@@ -174,7 +179,7 @@ def read_persona_list(*, skill_resolver: Any, authority=None, client_scope=None)
                 "profile_readiness": readiness[_persona_id(agent)]["readiness"],
                 "home_agent": _persona_id(agent) == home,
                 "placements": placed.get(_persona_id(agent), []),
-                "gateway_running": _gateway_running(agent.hermes_profile, observed),
+                "gateway_running": _gateway_running(agent, observed),
                 "avatar_version": profile_avatar_version(agent.hermes_profile),
                 # The same keys ``persona.get`` carries, from their one owner (``directory_fields``).
                 # MUTATION: drop this spread and test_a_persona_list_row_says_where_the_profile_came_from reddens.
@@ -184,7 +189,7 @@ def read_persona_list(*, skill_resolver: Any, authority=None, client_scope=None)
         ],
         "available_personas": [
             {**_lean(row), "placements": placed.get(row["persona_id"], []),
-             "gateway_running": _gateway_running(row["hermes_profile"], observed),
+             "gateway_running": _gateway_running(owners[row["persona_id"]], observed),
              "avatar_version": profile_avatar_version(row["hermes_profile"])}
             for row in templates
         ],
@@ -199,7 +204,7 @@ def read_persona_list_with_new_profiles(*, skill_resolver: Any, authority=None, 
     :func:`read_persona_list`."""
 
     # MUTATION: drop this call and test_the_persona_list_call_admits_a_new_profile_before_any_frame reddens.
-    admit_new_profile_personas()
+    admit_new_profile_personas()  # it writes, so before the reading
     return read_persona_list(skill_resolver=skill_resolver, authority=authority, client_scope=client_scope)
 
 

@@ -192,8 +192,6 @@ class Send:
             },
             persona_id=self.persona_id,
             sender_session=self.sender_session,
-            message=self.message,
-            title=self.resolved_title,
             notify_operator=self.notify,
             chain=self.chain,
             wall_budget=self.wall_budget,

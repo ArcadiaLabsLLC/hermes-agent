@@ -21,11 +21,10 @@ matched, so nothing is counted twice. Fail-open everywhere.
 
 from __future__ import annotations
 
+import functools
 import json
 import logging
 from typing import Any
-
-import httpx
 
 from agent_runtime.observability import on_client_traced
 
@@ -132,35 +131,43 @@ def _record_summary_usage(agent: Any, raw: bytes) -> None:
         logger.debug("summary call usage not recorded", exc_info=True)
 
 
-class _Tee(httpx.SyncByteStream):
-    """The response's byte stream, unchanged for the SDK, with a copy kept for the usage read."""
+@functools.cache
+def _tee_class() -> type:
+    """Built at the first summary call: the serve registers this module and sends no request, so it loads no httpx."""
 
-    def __init__(self, inner: Any, agent: Any) -> None:
-        self._inner, self._agent = inner, agent
-        self._chunks: list[bytes] = []
-        self._size = 0
-        self._done = False
+    import httpx
 
-    def __iter__(self):
-        for chunk in self._inner:
-            if self._size < _MAXIMUM_BYTES:
-                self._chunks.append(chunk)
-                self._size += len(chunk)
-            yield chunk
-        self._finish()
+    class _Tee(httpx.SyncByteStream):
+        """The response's byte stream, unchanged for the SDK, with a copy kept for the usage read."""
 
-    def close(self) -> None:
-        try:
-            close = getattr(self._inner, "close", None)
-            if callable(close):
-                close()
-        finally:
+        def __init__(self, inner: Any, agent: Any) -> None:
+            self._inner, self._agent = inner, agent
+            self._chunks: list[bytes] = []
+            self._size = 0
+            self._done = False
+
+        def __iter__(self):
+            for chunk in self._inner:
+                if self._size < _MAXIMUM_BYTES:
+                    self._chunks.append(chunk)
+                    self._size += len(chunk)
+                yield chunk
             self._finish()
 
-    def _finish(self) -> None:
-        if not self._done:
-            self._done = True
-            _record_summary_usage(self._agent, b"".join(self._chunks))
+        def close(self) -> None:
+            try:
+                close = getattr(self._inner, "close", None)
+                if callable(close):
+                    close()
+            finally:
+                self._finish()
+
+        def _finish(self) -> None:
+            if not self._done:
+                self._done = True
+                _record_summary_usage(self._agent, b"".join(self._chunks))
+
+    return _Tee
 
 
 def install_summary_usage_hook(http_client: Any, agent_attr: str) -> None:
@@ -177,7 +184,7 @@ def install_summary_usage_hook(http_client: Any, agent_attr: str) -> None:
             stream = response.stream
             if not hasattr(stream, "__iter__"):
                 return  # an async stream: the persona turn's clients are sync
-            response.stream = _Tee(stream, getattr(http_client, agent_attr, None))
+            response.stream = _tee_class()(stream, getattr(http_client, agent_attr, None))
         except Exception:
             logger.debug("summary usage hook skipped", exc_info=True)
 

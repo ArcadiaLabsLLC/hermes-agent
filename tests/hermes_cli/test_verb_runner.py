@@ -1,4 +1,4 @@
-"""D1.08 S3 — the CLI verb runner ``persona slots`` and ``workspace slots`` share."""
+"""The CLI verb runner of the ``workspace slots`` verbs."""
 
 from __future__ import annotations
 
@@ -7,10 +7,8 @@ import json
 
 import pytest
 
-from agent_runtime.agents import SlotAssignmentRefused
 from agent_runtime.workspaces import SlotEnvRefused
 from agent_runtime.workspaces import SlotRefused
-from hermes_cli.harness_parts.persona import slots_commands
 from hermes_cli.harness_parts import workspace_slots_commands
 from hermes_cli.harness_parts.verb_runner import run_refusing_verb
 
@@ -38,7 +36,6 @@ def test_a_payload_prints_its_kind_envelope_and_exits_zero(capsys):
 @pytest.mark.parametrize(
     "runner, exc",
     [
-        (slots_commands._run_slot_verb, SlotAssignmentRefused("slot_unknown", "no slot 'x'")),
         (workspace_slots_commands._emit_workspace_slot_verb, SlotRefused("slot_unknown", "no slot 'x'")),
         (workspace_slots_commands._emit_workspace_slot_verb, SlotEnvRefused("slot_unknown", "no slot 'x'")),
     ],
@@ -65,12 +62,9 @@ def test_an_unlisted_exception_propagates():
 
     with pytest.raises(RuntimeError, match="store down"):
         run_refusing_verb(ARGS, "k", _raise(RuntimeError("store down")), refusals=(SlotRefused,))
-    # A ValueError the persona lane does not list is not its refusal either.
-    with pytest.raises(ValueError, match="bad"):
-        slots_commands._run_slot_verb(ARGS, "k", _raise(ValueError("bad")))
 
 
-def test_a_workspace_slot_envelope_states_its_root_and_a_persona_slot_one_does_not(capsys):
+def test_a_workspace_slot_envelope_states_its_root(capsys):
     """Killing mutation: drop ``stamp=`` from ``_emit_workspace_slot_verb`` -> no
     ``resolution`` on the slot envelope, red (the root-observability scan alone only
     proves a call site is spelled)."""
@@ -79,5 +73,3 @@ def test_a_workspace_slot_envelope_states_its_root_and_a_persona_slot_one_does_n
     envelope = _envelope(capsys)
     assert envelope["kind"] == "workspace_slots" and "resolution" in envelope
     assert "error_kind" not in envelope["resolution"], envelope["resolution"]
-    assert slots_commands._run_slot_verb(ARGS, "persona_slots", lambda: {"slots": []}) == 0
-    assert "resolution" not in _envelope(capsys)

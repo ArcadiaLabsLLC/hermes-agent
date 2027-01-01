@@ -43,6 +43,15 @@ print(reply["result"]["default_chat_session_id"])
 """
 
 
+_OTHER_PROCESS_REPLY = """
+import sys
+from agent_runtime.chat_tools import turn_permission_scope
+from types import SimpleNamespace
+with turn_permission_scope(SimpleNamespace(id=sys.argv[1]), sys.argv[2], by_a_person=True):
+    pass
+"""
+
+
 class _Watcher:
     def __init__(self, key: str, client_scope: str | None) -> None:
         self.frames: list[dict] = []
@@ -229,7 +238,7 @@ _HEARD = ["turn_started", "asked", "answered", "turn_ended"]
 def test_a_running_turn_reads_busy_and_only_its_account_hears_it(placed_agent, recorded_owner):  # noqa: F811
     """Row RT-PKG-THE-CHAT-LIST-SAYS-WHICH-CHATS-ARE-RUNNING-OR-WAITING-ON-A-QUESTION-AND-TELLS-WHEN-THAT-CHANGES.
     KILLING MUTATIONS (each seen red): ``LiveChats.mark_running`` doing nothing -> not busy mid-turn;
-    ``OwnerActivity.settle`` telling nothing -> no ``turn_ended``; ``list_changes._chat_activity`` publishing with no
+    ``owner_activity._TOLD`` without the end -> no ``turn_ended``; ``list_changes._chat_activity`` publishing with no
     owner -> the other account hears it."""
 
     chat = create(placed_agent, "running")
@@ -244,11 +253,12 @@ def test_a_running_turn_reads_busy_and_only_its_account_hears_it(placed_agent, r
 
 
 def test_a_chats_permission_change_tells_its_owner_and_moves_its_row(placed_agent):  # noqa: F811
-    """Row RT-FU-AN-AGENTS-MODEL-SKILLS-OR-A-CHATS-PERMISSION-CHANGE-TELLS-THE-LISTS: ``runtime.persona.permission.set``
+    """Row RT-FU-AN-AGENTS-MODEL-SKILLS-OR-A-CHATS-PERMISSION-CHANGE-TELLS-THE-LISTS: a changed mode
     says one ``permission_changed`` chats notice to the chat's owner (the other account hears nothing), and the
     chat's ``runtime.operator.conversation.list`` row carries the new mode. KILLING MUTATIONS (each seen red):
     ``ChatToolPermissionStore.set`` not telling -> nothing heard; the row's ``permission_mode`` stamped None."""
 
+    from agent_runtime.chat_tools import ChatToolPermissionStore
     from agent_runtime.serve_methods import RpcContext as _Context
     from agent_runtime.vocabulary import LOCAL_CONSOLE
 
@@ -267,11 +277,7 @@ def test_a_chats_permission_change_tells_its_owner_and_moves_its_row(placed_agen
     before = mode()
     watcher, stranger = _Watcher("w", OWNER), _Watcher("s", OTHER)
     try:
-        reply = serve_rpc.handle_request(
-            {"jsonrpc": "2.0", "id": "p", "method": "runtime.persona.permission.set",
-             "params": {"persona_id": PERSONA, "session_id": chat, "mode": "read_only", "reason": "review"}},
-            _Context(caller=LOCAL_CONSOLE))
-        assert reply.get("result", {}).get("ok"), reply
+        ChatToolPermissionStore().set(persona_id=PERSONA, session_id=chat, mode="read_only", reason="review")
         heard, heard_by_stranger = watcher.wait_for(1), stranger.moves()
     finally:
         release_all("w")
@@ -280,6 +286,27 @@ def test_a_chats_permission_change_tells_its_owner_and_moves_its_row(placed_agen
     assert before != "read_only" and mode() == "read_only"
     assert heard == [(chat, "permission_changed")]
     assert heard_by_stranger == []
+
+
+def test_a_level_the_chats_process_changes_is_heard(placed_agent):  # noqa: F811
+    """A right for the next reply is spent by the process that runs the reply: the chat's readers hear it here."""
+    from agent_runtime.chat_tools import ChatToolPermissionStore
+
+    chat, store = create(placed_agent, "next-reply"), ChatToolPermissionStore()
+    store.set(persona_id=PERSONA, session_id=chat, mode="bounded", reason="for the next reply", turns_remaining=1)
+    _quiet_follower()
+    watcher, stranger = _Watcher("w", OWNER), _Watcher("s", OTHER)
+    try:
+        spent = subprocess.run([sys.executable, "-c", _OTHER_PROCESS_REPLY, PERSONA, chat], env=dict(os.environ),
+                               cwd=os.getcwd(), timeout=60, capture_output=True, text=True)
+        assert spent.returncode == 0, spent.stderr[-2000:]
+        assert store.get(persona_id=PERSONA, session_id=chat).turns_remaining == 0
+        heard, heard_by_stranger = watcher.wait_for(1), stranger.moves()
+    finally:
+        release_all("w")
+        release_all("s")
+    # MUTATION: leave "permission_changed" out of CHAT_LIST_MOVES and nobody hears it.
+    assert (heard, heard_by_stranger) == ([(chat, "permission_changed")], [])
 
 
 def test_an_agents_own_store_chat_tells_its_owner(tmp_path, monkeypatch, isolate_agent_runtime_root, recorded_owner):  # noqa: F811

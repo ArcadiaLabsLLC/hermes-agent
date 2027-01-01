@@ -33,13 +33,15 @@ from dataclasses import dataclass, field, replace
 from enum import Enum
 from typing import Any, Iterable, Mapping
 
-from agent_runtime.chat_tools.tool_blocks import tool_definition_name as _def_name
+from agent_runtime.chat_tools.tool_blocks import AllToolsBut, as_block, tool_definition_name as _def_name
 
 __layer__ = "stores"  # its never-defer read reaches the launcher app functions store (never_defer)
 
 #: The agent attribute that carries the surface receipt from construction to the turn's readers.
 AGENT_SURFACE_ATTR = "_hermes_tool_surface_receipt"
 TOOL_SURFACE_SCHEMA_VERSION = 2
+#: How ``size_tokens`` is measured: an estimate (chars/4 of the briefed schema), never a tokenizer's count.
+SIZE_METHOD = "registry_wire_chars_v1"
 
 STATE_EAGER = "eager"
 STATE_DEFERRED = "deferred"
@@ -70,6 +72,9 @@ class DispositionReason(str, Enum):
     SESSION_TOOL_POLICY = "session_tool_policy"
     SESSION_TOOLSET_POLICY = "session_toolset_policy"
     PERMISSION_MODE = "permission_mode"
+    #: A person switched its toolset off for this agent, or this install holds it back until a person allows it.
+    SWITCHED_OFF = "switched_off"
+    HELD_BACK_BY_INSTALL = "held_back_by_install"
     CHAT_LANE_COST_TOOLSET = "chat_lane_cost_toolset"
     CHAT_LANE_COST_TOOL = "chat_lane_cost_tool"
     ADMISSION_NOT_ADMITTED = "admission_not_admitted"
@@ -80,8 +85,8 @@ class DispositionReason(str, Enum):
 #: measured), so there is no key to name.
 _RESTORABLE_VIA: Mapping[DispositionReason, str] = {
     DispositionReason.PERSONA_DEFER: "agent_runtime.personas.<persona>.chat_lane_defer_tools",
-    DispositionReason.CURATED_DEFAULT_DEFER: "tools.deferral.defer",
-    DispositionReason.MCP_DEFER: "tools.deferral.never_defer",
+    DispositionReason.CURATED_DEFAULT_DEFER: "tools.tool_search.defer",
+    DispositionReason.MCP_DEFER: "tools.tool_search.never_defer",
 }
 
 
@@ -92,9 +97,19 @@ def blocked_reason(
     registry_hygiene_denies: Iterable[str] = (),
     role_denies: Iterable[str] = (),
     persona_denies: Iterable[str] = (),
+    level_denies: Iterable[str] = (),
+    switched_off: Iterable[str] = (),
+    held_back: Iterable[str] = (),
 ) -> DispositionReason:
-    """The block's reason ladder — ONE spelling, read by the preview and the surface alike."""
+    """The block's reason ladder — ONE spelling, read by the preview and the surface alike. ``level_denies``: what
+    only the chat's permission mode holds back."""
 
+    if name in set(switched_off):
+        return DispositionReason.SWITCHED_OFF
+    if name in set(held_back):
+        return DispositionReason.HELD_BACK_BY_INSTALL
+    if name in set(level_denies):
+        return DispositionReason.PERMISSION_MODE
     if name in set(requested_denies):
         return DispositionReason.TURN_RUNTIME_BLOCK
     if name in set(registry_hygiene_denies):
@@ -119,10 +134,18 @@ class ToolDisposition:
     name: str
     state: str
     reason: DispositionReason | None = None
+    #: The setting that put it here, where the reason alone does not say.
+    setting: str | None = None
 
     def row(self) -> dict[str, Any]:
         row: dict[str, Any] = {"reason": self.reason.value if self.reason is not None else None}
-        via = _RESTORABLE_VIA.get(self.reason) if self.reason is not None else None
+        via = self.setting or (_RESTORABLE_VIA.get(self.reason) if self.reason is not None else None)
+        if self.reason is DispositionReason.CHECK_FN_UNAVAILABLE:
+            from agent_runtime.chat_tools.tool_needs import tool_needs
+
+            needs = tool_needs(self.name)
+            via = needs.pop("restorable_via", None)
+            row["needs"] = needs
         if via:
             row["restorable_via"] = via
         return row
@@ -140,6 +163,8 @@ class ToolSurface:
     #: The definitions to publish as ``agent.tools`` (assembled, before the block's prune).
     #: Never in the receipt — schema text is not observability material.
     tool_defs: tuple[dict[str, Any], ...] = field(default=(), repr=False, compare=False)
+    #: ``{name: tokens}`` of every definition the assembly held, deferred ones in full.
+    sizes: Mapping[str, int] = field(default_factory=dict, repr=False, compare=False)
 
     def names(self, state: str) -> list[str]:
         return sorted(d.name for d in self.dispositions if d.state == state)
@@ -183,13 +208,25 @@ class ToolSurface:
         return f"toolsurf_{hashlib.sha256(encoded).hexdigest()[:16]}"
 
     def receipt(self) -> dict[str, Any]:
-        """Schema v2 (plan §2c): names, reasons and counts — never a schema body. MCP names
-        are under ``mcp`` (same state keys) and counted as ``mcp_<state>``."""
+        """Schema v2 (plan §2c): names, reasons, sizes and counts — never a schema body. MCP names
+        are under ``mcp`` (same state keys) and counted as ``mcp_<state>``.
 
+        ``size_tokens`` on a row is what the tool costs in a message that carries it. ``sizes`` totals them per
+        state, MCP tools included; ``sent`` is what every message carries: the eager tools and
+        ``search_tools``, the ones Hermes adds itself to reach the deferred."""
+
+        from agent_runtime.chat_tools.tool_names import registered_tool_tokens
+
+        # A tool that cannot run has no definition in the assembly: its registered one is measured.
+        sizes = {**registered_tool_tokens(d.name for d in self.dispositions if d.name not in self.sizes), **self.sizes}
+        totals = {state: sum(sizes[d.name] for d in self.dispositions if d.state == state) for state in STATES}
+        search_tools = {name: {"size_tokens": sizes.get(name, 0)} for name in sorted(self.bridge)}
+        totals["search_tools"] = sum(row["size_tokens"] for row in search_tools.values())
         rows = {state: {} for state in STATES}
         mcp = {state: {} for state in STATES}
         for d in sorted(self.dispositions, key=lambda item: item.name):
-            (mcp if is_mcp_tool_name(d.name) else rows)[d.state][d.name] = d.row()
+            (mcp if is_mcp_tool_name(d.name) else rows)[d.state][d.name] = {
+                **d.row(), "size_tokens": sizes[d.name]}
         counts = {state: len(rows[state]) for state in STATES}
         counts["bridge"] = len(self.bridge)
         counts["callable_by_name"] = counts[STATE_EAGER] + counts[STATE_DEFERRED] + counts[STATE_UNAVAILABLE]
@@ -202,23 +239,36 @@ class ToolSurface:
             **rows,
             "mcp": mcp,
             "bridge": sorted(self.bridge),
+            "search_tools": search_tools,
             "counts": counts,
+            "sizes": {"estimate": True, "method": SIZE_METHOD, **totals,
+                      "sent": totals[STATE_EAGER] + totals["search_tools"]},
             "degraded": list(self.degraded),
         }
 
     def with_block(
         self, blocked_tool_names: Iterable[str] = (), *, admission_stripped_toolsets: Iterable[str] = (),
     ) -> ToolSurface:
-        """This surface with the run's block applied: a blocked name leaves every other state."""
+        """This surface with the run's block applied: a blocked name leaves every other state. A read-only run's
+        (:class:`AllToolsBut`) says of each name whether the chat would have it otherwise: one kept off without it
+        too keeps that reason, and one that cannot run stays among those."""
 
+        from agent_runtime.chat_tools.permission_default import cost_cut_applies
         from agent_runtime.chat_tools.personas import PERSONA_BLOCKED_TOOLS, REGISTRY_HYGIENE_BLOCKED_TOOLS
+        from agent_runtime.vocabulary import PERMISSION_MODE_READ_ONLY
 
-        block = frozenset(str(n) for n in blocked_tool_names or () if n)
+        block = as_block(blocked_tool_names)
+        level: frozenset[str] = frozenset()
+        if isinstance(block, AllToolsBut):
+            off_anyway = REGISTRY_HYGIENE_BLOCKED_TOOLS | (
+                PERSONA_BLOCKED_TOOLS if cost_cut_applies(PERMISSION_MODE_READ_ONLY) else frozenset())
+            level = frozenset(d.name for d in self.dispositions if d.name in block) - off_anyway
         rows = [
             ToolDisposition(d.name, STATE_BLOCKED, blocked_reason(
                 d.name, registry_hygiene_denies=REGISTRY_HYGIENE_BLOCKED_TOOLS,
-                persona_denies=PERSONA_BLOCKED_TOOLS,
-            )) if d.name in block else d
+                persona_denies=PERSONA_BLOCKED_TOOLS, level_denies=level,
+            )) if d.name in block and d.state != STATE_BLOCKED and not (
+                d.name in level and d.state == STATE_UNAVAILABLE) else d
             for d in self.dispositions
         ]
         known = {d.name for d in rows}
@@ -235,8 +285,10 @@ class ToolSurface:
     ) -> ToolSurface:
         """The surface of a list nobody re-assembled (the fault path): what stands, eager, recorded."""
 
-        from tools.tool_search_catalog import BRIDGE_TOOL_NAMES
+        from agent_runtime.chat_tools.downstream_schema import wire_tool_tokens
+        from tools.tool_labels import BRIDGE_TOOL_NAMES
 
+        tool_defs = list(tool_defs)
         names = [_def_name(td) for td in tool_defs]
         return cls(
             enabled_toolsets=tuple(enabled_toolsets or ()),
@@ -246,10 +298,11 @@ class ToolSurface:
             ),
             bridge=tuple(sorted({n for n in names if n in BRIDGE_TOOL_NAMES})),
             degraded=tuple(degraded),
+            sizes=wire_tool_tokens(tool_defs),
         )
 
 
-def _registered_toolset(name: str) -> str | None:
+def registered_toolset(name: str) -> str | None:
     """The toolset a tool REGISTERS into (manifest for builtins, the live registry otherwise)."""
 
     from tools.registry import registry
@@ -325,7 +378,7 @@ def _swap_families(available: set[str], closure: set[str]) -> set[str]:
 
     families: set[str] = set()
     for name in available:
-        toolset = _registered_toolset(name)
+        toolset = registered_toolset(name)
         if toolset and toolset not in closure:
             families.add(_family(toolset))
     families.discard("")
@@ -336,7 +389,7 @@ def _unavailable_reason(name: str, *, swap_families: set[str]) -> DispositionRea
     """``backend_swap`` when a swap target of this name's toolset family is on the surface;
     otherwise its check_fn said no."""
 
-    if _family(_registered_toolset(name)) in swap_families:
+    if _family(registered_toolset(name)) in swap_families:
         return DispositionReason.BACKEND_SWAP
     return DispositionReason.CHECK_FN_UNAVAILABLE
 
@@ -352,7 +405,7 @@ def _deferred_reason(
 
     if is_deferrable_tool_name(name, frozenset(), config=config):
         return (DispositionReason.MCP_DEFER
-                if str(_registered_toolset(name) or "").startswith("mcp-")
+                if str(registered_toolset(name) or "").startswith("mcp-")
                 else DispositionReason.NON_CORE_RULE_DEFER)
     if name in curated and is_deferrable_tool_name(name, curated, config=config):
         return DispositionReason.CURATED_DEFAULT_DEFER
@@ -367,8 +420,10 @@ def _partition(
 ) -> list[ToolDisposition]:
     """Every requested or available name in exactly one state, with the rule that put it there."""
 
+    from agent_runtime.chat_tools.never_defer import always_sent_tool_names
     from tools.deferral import BRIDGE_TOOL_NAMES
 
+    always = always_sent_tool_names()
     swap_families = _swap_families(available, closure)
     dispositions: list[ToolDisposition] = []
     for name in sorted((requested | available) - BRIDGE_TOOL_NAMES):
@@ -376,17 +431,37 @@ def _partition(
             dispositions.append(ToolDisposition(
                 name, STATE_UNAVAILABLE, _unavailable_reason(name, swap_families=swap_families)))
         elif name in wire:
-            reason = None
+            reason = setting = None
             if name in promoted:
                 reason = DispositionReason.PROMOTED_EAGER
+                # MUTATION: leave it out and test_a_tool_the_config_always_sends_names_the_setting has none.
+                setting = None if name in always else "tools.tool_search.never_defer"
             elif off and _deferred_reason(name, curated=curated, persona=persona, config=config):
                 reason = DispositionReason.TOOL_SEARCH_OFF
-            dispositions.append(ToolDisposition(name, STATE_EAGER, reason))
+            dispositions.append(ToolDisposition(name, STATE_EAGER, reason, setting))
         else:
             dispositions.append(ToolDisposition(
                 name, STATE_DEFERRED,
                 _deferred_reason(name, curated=curated, persona=persona, config=config)))
     return dispositions
+
+
+def _kept_off(enabled: list[str] | None, disabled: Iterable[str]) -> list[ToolDisposition]:
+    """The tools of the enabled toolsets that a switch or this install keeps off, each with which of the two."""
+
+    from agent_runtime.install_roots import read_switched_off, withheld_by_the_install
+    from hermes_constants import get_hermes_home
+
+    home, rows = get_hermes_home(), {}
+    for reason, toolsets in (
+        (DispositionReason.SWITCHED_OFF, [str(row["toolset"]) for row in read_switched_off(home)]),
+        (DispositionReason.HELD_BACK_BY_INSTALL, withheld_by_the_install(home)),
+    ):
+        for toolset in toolsets:
+            if toolset in disabled:
+                gone = requested_tool_names(enabled) - requested_tool_names(enabled, [toolset])
+                rows.update({name: reason for name in gone if name not in rows})
+    return [ToolDisposition(name, STATE_BLOCKED, rows[name]) for name in sorted(rows)]
 
 
 def assemble_surface(
@@ -411,6 +486,7 @@ def assemble_surface(
     """
 
     from tools.deferral import BRIDGE_TOOL_NAMES, assemble_tool_defs, load_config
+    from agent_runtime.chat_tools.downstream_schema import wire_tool_tokens
     from agent_runtime.chat_tools.tool_describe import ensure_tool_describe_present
     from agent_runtime.chat_tools.never_defer import never_defer_tool_names
 
@@ -442,6 +518,7 @@ def assemble_surface(
             closure=_toolset_closure(enabled or ()), promoted=never_defer_tool_names(config),
             off=off, curated=curated, persona=persona, config=config,
         )
+        dispositions += _kept_off(enabled, disabled or ())
     except Exception as exc:  # the account never costs the form its cost cut
         # The form stands; the account says it could not be taken (``account:<Exc>``) and
         # reports what it does know, the wire, eager.
@@ -454,6 +531,7 @@ def assemble_surface(
         degraded=degraded,
         tool_search=str(base.enabled),
         tool_defs=tuple(tool_defs),
+        sizes=wire_tool_tokens([*raw, *extra_defs, *tool_defs]),
     )
 
 

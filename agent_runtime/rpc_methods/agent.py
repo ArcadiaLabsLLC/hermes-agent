@@ -35,7 +35,7 @@ def _runtime_agent_directory(rid: Any, params: dict, context: RpcContext | None 
     """Every instance here that the asking account may read: ``{install_id, instance_conversations, agents: [row]}``.
 
     A row names the instance (``instance_id``, ``persona_id``, ``display_name``, ``workspace_id``), its
-    profile and availability, its use facts (``last_used_at``, ``in_running_group_chat``) and its mission
+    profile and availability, its use facts (``last_used_at``, ``in_running_group_chat``), ``for_bot`` and its mission
     (``state``, ``goal_id``, ``current_chat_goal``, the frame summary row's own values)."""
     from agent_runtime.agent_views import prepare_instance_catalog
     from agent_runtime.agent_actions import enrich_agent_read
@@ -77,7 +77,7 @@ def _as_read_by(instances: list, client_scope: str | None) -> list:
 
 def _running_group_chat_seats(install_id: str) -> frozenset[str] | None:
     """Instances seated in a running discussion room (read from the head home's store); ``None`` with no store."""
-    from agent_runtime.chat_start import running_group_chat_seats
+    from agent_runtime.agent_lifecycle import running_group_chat_seats
 
     return running_group_chat_seats(install_id)
 

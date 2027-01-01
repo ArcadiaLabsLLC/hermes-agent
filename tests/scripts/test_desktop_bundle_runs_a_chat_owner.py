@@ -1,8 +1,8 @@
 """The desktop bundle runs a chat on its session owner.
 
 ``app/`` is assembled as the packager does, by the real ``bundled-desktop`` profile over the real tree, and stamped as
-Eternia stamps it; an interpreter that sees only that tree and the third-party libraries starts ``harness serve``, attaches a
-session owner in its own process and completes a turn with tool calls on a scripted model. The libraries themselves are the
+Eternia stamps it; an interpreter that sees only that tree and the third-party libraries starts ``harness serve``, attaches
+to the session owner in it and completes a turn with tool calls on a scripted model. The libraries themselves are the
 closure's to prove (the packager refuses one the kept code imports and the bundle lacks), so they are not narrowed here.
 
 Killing mutations, each tried 2026-12-22: drop ``pm.security_packages`` from the profile's roots -> ``search_files`` answers
@@ -185,7 +185,7 @@ def test_every_absence_of_the_desktop_bundle_is_judged_in_its_profile(bundle):
     assert bundle[2] == []
 
 
-# Starts the assembled bundle's own ``harness serve`` and the session owner it spawns, both on a loopback port with HOME, the
+# Starts the assembled bundle's own ``harness serve`` with the session owner in it, on a loopback port with HOME, the
 # install root and the runtime root under this test's folder; the fixture ends each process that runs from the bundle.
 @pytest.mark.live_system_guard_bypass
 def test_the_bundle_answers_a_chat_on_its_session_owner_with_its_tools_and_no_shell(bundle, installed, tmp_path):
@@ -214,47 +214,83 @@ def test_the_bundle_answers_a_chat_on_its_session_owner_with_its_tools_and_no_sh
     import psutil
 
     owners = [p for p in psutil.process_iter() if _runs_from(p, python.parent.parent) and "gateway" in p.cmdline()]
-    assert len(owners) == 1 and owners[0].pid != serve.process.pid
+    assert owners == []  # the serve runs its chats itself
 
 
-# As above, with a stand-in Telegram on loopback.
-@pytest.mark.live_system_guard_bypass
-def test_a_bot_set_up_in_the_installed_edition_answers_once_eternia_was_closed_and_opened(bundle, installed):
-    """Only Telegram's own folder comes along, and neither tornado nor Markdown, which its library and adapter can use.
-    MUTATION: drop ``plugins.platforms.telegram.adapter`` from the profile's roots -> the bot never connects."""
+#: Points Discord's and Slack's own library at the stand-in: neither takes an address from the settings, as Telegram's does.
+_POINT = {"discord": """import discord.gateway, discord.http, yarl
+discord.http.Route.BASE = "http://127.0.0.1:{port}/api/v10"
+discord.gateway.DiscordWebSocket.DEFAULT_GATEWAY = yarl.URL("ws://127.0.0.1:{port}/")
+""", "slack": """from slack_sdk.web.async_base_client import AsyncBaseClient
+made = AsyncBaseClient.__init__
+def here(client, *args, **kwargs):
+    made(client, *args, **kwargs)
+    client.base_url = "http://127.0.0.1:{port}/api/"
+AsyncBaseClient.__init__ = here
+"""}
+
+
+def _stand_in(name, config, site):
+    """``(app, tokens, push)`` of a stand-in of ``name`` on loopback, which the bundle's bot will talk to."""
     from tests.agent_runtime.fake_bot_api_server import BOT_ID, FakeTelegram
+    from tests.agent_runtime.fake_chat_apps import FakeDiscord, FakeSlack
+
+    if name == "telegram":
+        token = f"{BOT_ID}:stand-in-{'x' * 26}"
+        app = FakeTelegram(token)
+        config.write_text(config.read_text(encoding="utf-8")
+                          + f"platforms:\n  telegram:\n    extra:\n      base_url: {app.base_url}\n", encoding="utf-8")
+        return app, {"TELEGRAM_BOT_TOKEN": token}, lambda: app.push_message("hi", user_id=42)
+    app = {"discord": FakeDiscord, "slack": FakeSlack}[name]()
+    (site / "point_at_the_stand_in.py").write_text(_POINT[name].format(port=app.port), encoding="utf-8")
+    (site / "point.pth").write_text("import point_at_the_stand_in\n", encoding="utf-8")  # after bundle.pth
+    return app, app.tokens, lambda: app.push("hi", "42")
+
+
+# As above, with a stand-in of the chat app on loopback.
+@pytest.mark.live_system_guard_bypass
+@pytest.mark.parametrize("name", ["telegram", "discord", "slack"])
+def test_a_bot_set_up_in_the_installed_edition_answers_once_eternia_was_closed_and_opened(bundle, installed, name):
+    """These three apps' folders come along and no other's, without what their libraries and adapters can use and the
+    bundle leaves out. MUTATION: drop ``plugins.platforms.<name>.adapter`` from the profile's roots -> it never connects."""
     from tests.agent_runtime.telegram_extra import require_telegram_extra
 
     require_telegram_extra()
+    for package in ("discord", "slack_bolt"):
+        if os.environ.get("HERMES_REQUIRE_CHAT_APP_EXTRAS") != "1":
+            pytest.importorskip(package, reason="the `discord` and `slack` extras")
     python, app, _problems = bundle
     adapters = {p.name for p in (app / "plugins" / "platforms").iterdir() if (p / "adapter.py").exists()}
-    # Code outside the messaging part asks the other two for a word; the bundle connects neither.
-    assert adapters == {"telegram", "a2a", "whatsapp_cloud"} and (app / "plugins/platforms/telegram/plugin.yaml").is_file()
+    # Code outside the messaging part asks the last two for a word; the bundle connects neither.
+    assert adapters == {"telegram", "discord", "slack", "a2a", "whatsapp_cloud"}
+    assert (app / f"plugins/platforms/{name}/plugin.yaml").is_file()
     [site] = (python.parent.parent / "lib").glob("python3.*/site-packages")
-    for name in ("tornado", "markdown"):  # found before the libraries, as if it were not there
-        (site / f"{name}.py").write_text("raise ImportError('not in the bundle')\n", encoding="utf-8")
+    for absent in ("tornado", "markdown", "nacl", "davey"):  # found before the libraries, as if it were not there
+        (site / f"{absent}.py").write_text("raise ImportError('not in the bundle')\n", encoding="utf-8")
     serve, model, agent, home = installed
-    token = f"{BOT_ID}:stand-in-{'x' * 26}"
-    telegram = FakeTelegram(token)
-    config = home / "config.yaml"
-    config.write_text(config.read_text(encoding="utf-8")
-                      + f"platforms:\n  telegram:\n    extra:\n      base_url: {telegram.base_url}\n", encoding="utf-8")
-    bot = {"client_scope": None, "persona_instance_id": agent, "platform": "telegram"}
+    chat_app, tokens, push = _stand_in(name, home / "config.yaml", site)
+    bot = {"client_scope": None, "persona_instance_id": agent, "platform": name}
 
     try:
         serve.call("runtime.messaging.bot.add", **bot)
         serve.call("runtime.messaging.switch", client_scope=None, on=True, keep_answering=False)
-        serve.call("runtime.messaging.token.set", **bot, token=token)
+        for key, token in tokens.items():
+            serve.call("runtime.messaging.token.set", **bot, key=key, token=token)
         serve.call("runtime.messaging.person.allow", **bot, user_id="42", name="Max", owner=True)
         serve.quit()  # no chat owner has run yet: one start less to wait for
         again = _Serve(*serve.started)
         try:
             again.call("runtime.gateway.attach")
-            assert again.call("runtime.messaging.bot.list", client_scope=None)["bots"][0]["token"] == "present"
+            listed = lambda: again.call("runtime.messaging.bot.list", client_scope=None)["bots"][0]  # noqa: E731
+            assert listed()["token"] == "present"
             model.script = [{"text": "hello Max"}]
-            telegram.push_message("hi", user_id=42)
-            wait_until(lambda: "hello Max" in str(telegram.sent), timeout=60)
+            if name != "telegram":  # it keeps a message for a bot that is not there yet; these two do not
+                wait_until(lambda: listed()["state"] == "running", timeout=60)
+            push()
+            wait_until(lambda: "hello Max" in str(chat_app.sent), timeout=60)
         finally:
             again.quit()
     finally:
-        telegram.close()
+        chat_app.close()
+        for made in ("point.pth", "point_at_the_stand_in.py"):
+            (site / made).unlink(missing_ok=True)

@@ -1335,7 +1335,7 @@ def current_profile_key() -> str:
     return _PROFILE_KEY_CACHE.get(str(home)) or _PROFILE_KEY_CACHE.setdefault(str(home), str(home.resolve()))
 
 
-class RelayUnavailable(RuntimeError):
+class RelayUnavailable(ModuleNotFoundError):
     """The ``nemo_relay`` binding is not installed (a distribution that omits it): Noop host."""
 
 
@@ -1346,7 +1346,7 @@ def _load_nemo_relay() -> Any:
     except ModuleNotFoundError as exc:
         if exc.name != "nemo_relay":
             raise
-        raise RelayUnavailable("nemo-relay is not installed in this Hermes") from exc
+        raise RelayUnavailable("nemo-relay is not installed in this Hermes", name="nemo_relay") from exc
 
 
 def _configured_plugin_inputs() -> Path | None:

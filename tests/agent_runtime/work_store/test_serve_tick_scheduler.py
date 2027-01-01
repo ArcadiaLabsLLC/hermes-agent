@@ -6,7 +6,7 @@ recorded one, the clock and the machine are pinned.
 Killing mutations (each recorded red in the B4 commit body):
 * ``tick`` ignores ``can_dispatch`` → ``test_tick_fires_nothing_once_the_drain_begins`` red;
 * ``max_parallel`` ignored → ``test_overcap_queues_with_waited_s`` red;
-* ``WHEN_IDLE`` fires on its first idle tick → ``test_when_idle_needs_two_ticks`` red.
+* ``WHEN_IDLE`` fires at its first idle look → ``test_when_idle_needs_a_minute_of_rest`` red.
 """
 
 from __future__ import annotations
@@ -30,7 +30,7 @@ from agent_runtime.work.boards.work_store.persona_turn import PersonaTurnExecuto
 from agent_runtime.work import Reason, WorkRefused
 from agent_runtime.work_schedules.scheduler import PersonaPrompt, RunAssignment, RunTask, Trigger
 from agent_runtime.work_schedules import ServeTickScheduler
-from agent_runtime.work_schedules.serve_scheduler import ABANDON_AFTER, ORIGIN_KEY
+from agent_runtime.work_schedules.serve_scheduler import ABANDON_AFTER, NEXT_DUE_FILE, ORIGIN_KEY
 
 from tests.agent_runtime.chat_seed import agent_with_profile
 from tests.agent_runtime.recorded_owner import recorded_owner  # noqa: F401  (fixture)
@@ -151,20 +151,72 @@ def test_overcap_queues_with_waited_s():
     assert fired["kind"] == "schedule.fire" and fired["waited_s"] == 240
 
 
-def test_when_idle_needs_two_ticks():
+def test_when_idle_needs_a_minute_of_rest():
+    """However often it is looked at meanwhile: other schedules' times and every edit make a look too."""
     idle = {"root": True}
     scheduler, clock = _scheduler(root_idle=lambda root: idle["root"])
     scheduler.arm("after-reply", Trigger.when_idle(ROOT), PROMPT)
-    assert scheduler.tick() == []  # idle once
+    assert scheduler.tick() == [] and scheduler.seconds_to_next_look() == 60
+    clock.now += timedelta(seconds=50)
+    assert scheduler.tick() == [] and scheduler.seconds_to_next_look() == 10
     idle["root"] = False
-    clock.now += timedelta(minutes=1)
-    assert scheduler.tick() == []  # busy resets the count
+    clock.now += timedelta(seconds=10)
+    assert scheduler.tick() == []  # busy: the rest starts over
     idle["root"] = True
-    clock.now += timedelta(minutes=1)
+    clock.now += timedelta(seconds=10)
     assert scheduler.tick() == []
-    clock.now += timedelta(minutes=1)
+    clock.now -= timedelta(minutes=5)  # the clock is set back
+    assert scheduler.tick() == []
+    clock.now += timedelta(seconds=59)
+    assert scheduler.tick() == []
+    clock.now += timedelta(seconds=1)
     assert [r["kind"] for r in scheduler.tick()] == ["schedule.fire"]
     assert schedule_store.load_all() == []
+
+
+def test_the_ticker_sleeps_to_the_next_due_time_and_a_moved_clock_fires_nothing_twice():
+    scheduler, clock = _scheduler()
+    assert scheduler.seconds_to_next_look() == 60  # nothing armed
+    scheduler.arm("job", Trigger.every(5), PROMPT)
+    scheduler.arm("far", Trigger.at_utc(T0 + timedelta(days=1)), PROMPT)
+    assert scheduler.seconds_to_next_look() == 60
+    clock.now = T0 + timedelta(minutes=4, seconds=40)
+    assert scheduler.tick() == [] and scheduler.seconds_to_next_look() == 20
+    clock.now = T0 + timedelta(minutes=27)  # slept over five due times, or the clock was set forward
+    [fire] = scheduler.tick()
+    assert fire["key"] == "job" and schedule_store.load_one("job").missed == 4
+    clock.now = T0 + timedelta(minutes=10)  # set back
+    assert scheduler.tick() == [] and scheduler.seconds_to_next_look() == 60
+    clock.now = T0 + timedelta(minutes=31, seconds=59)
+    assert scheduler.tick() == [] and scheduler.seconds_to_next_look() == 1
+
+
+def test_a_schedule_set_while_the_ticker_sleeps_fires_on_time_and_the_end_wakes_it():
+    """MUTATION: arm without waking the ticker and it fires at the minute's look, long after this test gave up."""
+    import threading
+
+    from agent_runtime.work_schedules import start_schedule_ticker, wake_schedule_ticker
+
+    fired, slept, stop = threading.Event(), threading.Event(), threading.Event()
+
+    def door(*_args, **_kw):
+        fired.set()
+        return SimpleNamespace(run_id="root/run")
+
+    serve = ServeTickScheduler(start_row=door, machine=lambda: "machine-a")
+    look = serve.seconds_to_next_look
+    serve.seconds_to_next_look = lambda: (look(), slept.set())[0]
+    thread = start_schedule_ticker(stop_event=stop, scheduler=serve)
+    try:
+        assert slept.wait(5)
+        due = datetime.now(UTC) + timedelta(seconds=1)
+        ServeTickScheduler(machine=lambda: "machine-a").arm("soon", Trigger.at_utc(due), TASK)
+        assert fired.wait(10)
+    finally:
+        stop.set()
+        wake_schedule_ticker()
+        thread.join(5)
+    assert not thread.is_alive()
 
 
 def test_when_idle_gives_up_after_fifteen_minutes():
@@ -510,6 +562,24 @@ def test_a_paused_stretch_is_never_caught_up_and_counts_no_miss():
     [fire] = scheduler.tick()
     schedule_store.write_result("p", "done", at=clock.now)
     assert fire["kind"] == "schedule.fire" and _last_result(scheduler, "p")["missed"] == 0
+
+
+def test_eternia_is_told_when_the_next_one_is_due():
+    """Eternia starts this service for a due schedule, and reads when from this file while nothing runs here."""
+    scheduler, clock = _scheduler()
+
+    def told():
+        scheduler.note_next_due()
+        return json.loads((schedules_dir().parent / NEXT_DUE_FILE).read_text(encoding="utf-8"))["next_due"]
+
+    assert told() is None
+    for key, minutes in (("later", 90), ("soon", 30)):
+        schedule_ops.execute("arm", {"key": key, "trigger": {"kind": "every", "minutes": minutes},
+                                     "action": {"type": "persona_prompt", "persona_instance_id": "personainst_neko_1",
+                                                "prompt": "hi"}}, armed_by="operator", scheduler=scheduler)
+    assert told() == (clock.now + timedelta(minutes=30)).isoformat()
+    schedule_ops.execute("pause", {"key": "soon"}, armed_by="operator", scheduler=scheduler)
+    assert told() == (clock.now + timedelta(minutes=90)).isoformat()
 
 
 def test_the_serve_boot_path_and_a_clock_schedule_load_no_cron_module(tmp_path):

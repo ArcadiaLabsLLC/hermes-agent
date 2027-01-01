@@ -152,6 +152,19 @@ def test_replay_by_request_id_returns_the_recorded_commit(repo):
     assert git("rev-parse", "main", cwd=repo.origin).strip() == first.commit
 
 
+def test_a_repeated_request_is_looked_for_in_the_newest_commits(repo, monkeypatch):
+    """A repeat inside the bound returns the first receipt; git never reads the history behind it."""
+    from agent_runtime.work.boards.work_store import writer as writer_module
+
+    monkeypatch.setattr(writer_module, "REQUESTS_WITHIN", 2)
+    writer = Writer(repo.board, machine_id="m1")
+    first = writer.apply(op(Op.CLAIM))
+    writer.apply(op(Op.RELEASE, rid="r2"))
+    assert writer.apply(op(Op.CLAIM)).commit == first.commit
+    writer.apply(op(Op.SET_STATUS, rid="r3", status="DEFERRED 2026-10-18: later"))
+    assert writer.apply(op(Op.CLAIM)).replayed is False
+
+
 def test_push_contended_after_eight_replays(repo):
     calls: list[list[str]] = []
     rejected = subprocess.CompletedProcess(["git", "push"], 1, "", " ! [rejected]        main (fetch first)\n")
@@ -241,14 +254,44 @@ def test_commit_identity_is_hermes_via_c_pairs_not_config(repo):
     assert "[user]" not in config and "eternia.local" not in config
 
 
-def test_grammar_invalid_note_is_never_edited(repo):
-    edit_and_push(repo.other, "- **`RT-B` — second** · READY 2026-10-18",
-                  "- **`RT-B` — second** · READY 2026-10-18 · READY 2026-10-19")
-    before = git("rev-parse", "main", cwd=repo.origin).strip()
+BROKEN = (  # lines no reader accepts, each beside good rows; one waits on RT-A and must not be woken on a guess
+    "- **`RT-TWO` — two statuses** · READY 2026-10-18 · READY 2026-10-19\n"
+    "- **`RT-WAIT` — waits in prose** · BLOCKED 2026-10-18: another lane — `RT-A` first · waits: a mac\r\n"
+    "- **no id** · READY 2026-10-18\n"
+    "- **`RT-OPEN` — a lead never closed · READY 2026-10-18\n"
+    "- **`RT-RUN` — runs on** · READY 2026-10-18  \n"
+    "  to a second line\n")
+
+
+def test_a_broken_line_stops_only_its_own_row_and_is_kept_byte_for_byte(repo):
+    """KILLING MUTATIONS: refuse any note holding a defect -> the first claim is refused, red; drop ``row.defects``
+    from ``_sound`` -> RT-TWO is claimed, red; drop it from ``wake_dependents`` -> RT-WAIT is rewritten, red."""
+    edit_and_push(repo.other, ROWS, BROKEN + ROWS + BROKEN.replace("`RT-", "`RT-Z-"))
+    kept = [BROKEN, BROKEN.replace("`RT-", "`RT-Z-")]
+    writer = Writer(repo.board, machine_id="m1")
+    row = "- **`RT-C` — third** · READY 2026-10-18"
+    for at, (kind, row_id, payload) in enumerate((
+            (Op.CLAIM, "RT-A", {}), (Op.RELEASE, "RT-A", {}), (Op.APPEND, "RT-C", {"row": row}),
+            (Op.SET_STATUS, "RT-B", {"status": "DEFERRED 2026-10-18: later"}),
+            (Op.CLOSE, "RT-A", {"outcome": "DONE", "commit": "here"}), (Op.DELETE, "RT-B", {}))):
+        writer.apply(op(kind, row_id, rid=f"good-{at}", **payload))
+        git("pull", "-q", "--ff-only", cwd=repo.seed)
+        text = (repo.seed / NOTE).read_bytes().decode("utf-8")
+        assert [text.count(part) for part in kept] == [1, 1], (kind, text)
+    assert text == HEAD + kept[0] + kept[1] + row + "\n"
+    for row_id in ("RT-TWO", "RT-WAIT", "RT-OPEN", "RT-RUN"):
+        with pytest.raises(WorkRefused) as refused:
+            writer.apply(op(Op.CLAIM, row_id, rid=f"bad-{row_id}"))
+        assert refused.value.reason is Reason.GRAMMAR_INVALID, row_id
+    assert note_text(repo.other) == (repo.seed / NOTE).read_text(encoding="utf-8")
+
+
+def test_a_row_is_never_added_where_no_reader_would_find_it(repo):
+    edit_and_push(repo.other, ROWS, ROWS + "```\nnever closed\n")
+    before = git("rev-parse", "main", cwd=repo.origin)
     with pytest.raises(WorkRefused) as refused:
-        Writer(repo.board, machine_id="m1").apply(op(Op.CLAIM))
-    assert refused.value.reason is Reason.GRAMMAR_INVALID and ":9:" in refused.value.detail
-    assert git("rev-parse", "main", cwd=repo.origin).strip() == before
+        Writer(repo.board, machine_id="m1").apply(op(Op.APPEND, "RT-C", row="- **`RT-C` — x** · READY 2026-10-18"))
+    assert refused.value.reason is Reason.GRAMMAR_INVALID and git("rev-parse", "main", cwd=repo.origin) == before
 
 
 def test_history_names_the_deleting_commit_and_its_result(repo):

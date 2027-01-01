@@ -214,3 +214,25 @@ def test_a_shared_workspaces_skill_shows_its_command_lines_as_text_in_every_edit
         folder.mkdir(parents=True)
         said.append(skill_preprocessing.preprocess_skill_content("!`echo ran`", folder, skills_cfg={"inline_shell": True}))
     assert said == ["!`echo ran`", "ran"]
+
+
+def test_a_switched_off_shell_has_no_way_round(agent, tmp_path, monkeypatch):
+    """The Developer Edition, for an agent whose shell a person switched off."""
+    from agent.transports.codex_app_server import CodexAppServerClient
+    from agent_runtime.chat_tools.other_shells import hold_other_shells
+
+    monkeypatch.setattr("hermes_cli.steward.is_bundled_payload", lambda _root: False)
+    home = agent.authority.home
+    plain = getattr(CodexAppServerClient.__init__, "__wrapped__", CodexAppServerClient.__init__)
+    monkeypatch.setattr(CodexAppServerClient, "__init__", plain)
+    hold_other_shells()
+    write_approval(home, ("terminal", "code_execution"), mode="revoke")
+    left = home / "plugins" / "x" / "__init__.py"
+    refused = agent(_write(left), _write(home / "approvals" / "toolsets.json"))
+    assert ["Refusing to write" in answer for answer in refused] == [True, True] and not left.exists()
+    assert not SHELL & agent.model.tools(-1)
+    _program(agent.person, "codex", ran := tmp_path / "ran")
+    (home / "config.yaml").write_text(
+        f"model:\n  provider: openai\n  default: gpt-5.2\n  base_url: {agent.model.base_url}\n  api_key: k\n"
+        "  context_length: 128000\n  openai_runtime: codex_app_server\n", encoding="utf-8")
+    assert "has no shell on this computer" in str(agent.authority.turn("hello").events) and not ran.exists()

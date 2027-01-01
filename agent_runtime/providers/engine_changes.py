@@ -1,9 +1,8 @@
 """Says, once for each change, that ``runtime.engines.in_use`` answers something else.
 
-An engine is checked at its first use, which may be long after Eternia asked, and works for the first time later still; and
-the chats' process may leave and another start on other copies. That process is another one than the serve that Eternia
-listens to, so each writes the change on the event log and the serve's follower sends it on (``list_changes``, kind
-``engines``). A serve's own start is told only when it leaves an engine out: who subscribes there asks anyway.
+An engine is checked at its first use, which may be long after Eternia asked, and works for the first time later still. The
+change is written on the event log and the serve's follower sends it on (``list_changes``, kind ``engines``). A start is
+told only when it leaves an engine out: who subscribes asks anyway.
 
 It also hears from upstream's provider code when an engine worked (``engine_door.did_work``), with no line of ours in it.
 """
@@ -22,31 +21,22 @@ from agent_runtime.install_roots import engine_door
 from agent_runtime.vocabulary import function_in, when_whole
 
 __layer__ = "stores"
-__all__ = ["ENGINES_CHANGED", "tell_engine_changes", "tell_engines_at_the_start"]
+__all__ = ["ENGINES_CHANGED", "tell_engine_changes"]
 
 logger = logging.getLogger(__name__)
 
 ENGINES_CHANGED = "engines.changed"
 
 
-def tell_engine_changes(*, start_is_told: bool = False) -> None:
+def tell_engine_changes() -> None:
     """Have this process log it each time an engine it was handed is left out, for another reason, or used after all. One
-    that is left out already is told at once, unless ``start_is_told``: :func:`tell_engines_at_the_start` follows."""
+    that is left out already is told at once."""
 
     _hear_the_providers()
     if _log_change not in engine_door.listeners:
         engine_door.listeners.append(_log_change)
-        if engine_door.problems() and not start_is_told:  # found as it started, which nobody could hear
+        if engine_door.problems():  # found as it started, which nobody could hear
             _log_change()
-
-
-def tell_engines_at_the_start() -> None:
-    """For the chats' process, once it can be asked: it took another one's place, so what is in use has changed even when
-    each engine is fit. One that was handed none has nothing to tell."""
-
-    # MUTATION: ask for problems alone and test_a_new_chat_process_tells_once_that_it_can_be_asked hears nothing.
-    if engine_door.folders() or engine_door.problems():
-        _log_change()
 
 
 def _hear_the_providers() -> None:

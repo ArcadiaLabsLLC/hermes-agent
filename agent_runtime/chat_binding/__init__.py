@@ -6,8 +6,8 @@ and whose it is recorded as are ``chats``', below; agents are ``agents``', below
 
 - ``acting_account``: holds a connection of this computer's Eternia to the account it says it acts for: what Eternia
   sends, on that account's chats.
-- ``authority_chat_owner``: stamps a chat made on the session authority with its agent and account, and answers which
-  of a profile's chats an account may read.
+- ``authority_chat_owner``: stamps a chat made on the session authority with its agent and account, and answers the
+  lists' calls.
 - ``chat_bind``: binds an instance to a durable chat (``bind_chat``), opens a titled operator chat, adds a placed
   instance with its chat and persists the chat root they bind.
 - ``chat_heads``: resolves each conversation's and each profile's chat head, binds a head on first use and lists the
@@ -21,6 +21,8 @@ and whose it is recorded as are ``chats``', below; agents are ``agents``', below
 - ``persona_chat_durability``: makes sure a chat root's SessionDB row and ownership exist before its pointer is
   bound, and heals a minted stub prompt.
 - ``persona_chat_move``: moves a saved chat to another instance of its agent, the one rebind owner.
+- ``whose_chat``: whether a chat is an account's, for every press on it, and which of a profile's chats are, for the
+  lists. One named step in an Insights recording.
 """
 
 from agent_runtime.vocabulary import lazy_door
@@ -39,7 +41,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "named_account": "agent_runtime.chat_binding.authority_chat_owner",
     "own_chats_opened_outside": "agent_runtime.chat_binding.opened_outside",
     "readable_chats_rpc": "agent_runtime.chat_binding.authority_chat_owner",
-    "readable_profile_chats": "agent_runtime.chat_binding.authority_chat_owner",
+    "readable_profile_chats": "agent_runtime.chat_binding.whose_chat",
     "stamp_chat_owner": "agent_runtime.chat_binding.authority_chat_owner",
     "tell_chat_moves": "agent_runtime.chat_binding.owner_chat_moves",
     "whose_outside": "agent_runtime.chat_binding.opened_outside",
@@ -47,6 +49,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "acquired_persona_session_db": "agent_runtime.chat_binding.persona_chat_durability",
     "add_instance": "agent_runtime.chat_binding.chat_bind",
     "announce_chat_list_move": "agent_runtime.chat_binding.chat_list_moves",
+    "announce_listed_chat": "agent_runtime.chat_binding.chat_list_moves",
     "announce_stored_chat_renamed": "agent_runtime.chat_binding.chat_list_moves",
     "bind_chat": "agent_runtime.chat_binding.chat_bind",
     "chat_head_for": "agent_runtime.chat_binding.chat_heads",

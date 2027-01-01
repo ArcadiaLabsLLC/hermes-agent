@@ -38,11 +38,35 @@ def start_serve_work_engine(session: Any) -> Any:
     with home_scope(home):
         session.work_executor = PersonaTurnExecutor(draining=lambda: session.drain_state is not None)
         session.start_row = functools.partial(fire_row, session.work_executor, **engine_hooks())
+    if shipped("agent_runtime.work.boards.sync"):
+        start_serve_thread(_send_unsent, name="harness-serve-unsent-edits", args=(home,))
     start_serve_scheduler(session)
+    start_serve_thread(_note_bots, name="harness-serve-bots-on", args=(home,))
     if shipped("agent_runtime.shared_chats.workspace_chat_fold"):
         # A realm-less workspace's shared chats ride no realm pull (RT-PROJECT-CHAT-FOLD-REALMLESS).
         start_realmless_fold_ticker(stop_event=session.liveness_stop, home=home)
     return session.work_executor
+
+
+def _note_bots(home: Any) -> None:
+    """Whether a bot is to answer; a home from before this note has one after its first start."""
+    from agent_runtime.install_roots import runs_here
+
+    # MUTATION: leave the question out and test_no_phone_ships_the_bots_part finds the part in the phone's bundle.
+    if not runs_here("agent_runtime.messaging.platforms"):
+        return
+    from agent_runtime.messaging import note_whether_one_is_on
+    from agent_runtime.work import home_scope
+
+    with home_scope(home):
+        note_whether_one_is_on()
+
+
+def _send_unsent(home: Any) -> None:
+    from agent_runtime.work import home_scope, send_unsent
+
+    with home_scope(home):
+        send_unsent()
 
 
 def start_serve_scheduler(session: Any) -> Any:

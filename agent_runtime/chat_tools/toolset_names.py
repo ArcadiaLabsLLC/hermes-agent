@@ -12,7 +12,7 @@ from typing import Iterable
 from tools.toolsets import TOOLSETS
 from agent_runtime.chat_tools.harness_toolset import ensure_harness_core
 
-__layer__ = "models"
+__layer__ = "stores"  # a plugin's toolsets are read from its record
 
 ensure_harness_core()  # the fork's composite is expanded here without the plugin loaded
 
@@ -73,12 +73,11 @@ def unknown_toolset_names(names: Iterable[str]) -> tuple[str, ...]:
     Known means: a ``toolsets.TOOLSETS`` key, a builtin toolset in the committed
     manifest (``agent_runtime.chat_tools.toolset_manifest`` — ``agent_chat``, ``board`` and
     ``browser-cdp`` are registry-only and live there, not in ``TOOLSETS``), an
-    ``mcp-*`` name (admission's domain), or a toolset a loaded PLUGIN registered.
+    ``mcp-*`` name (admission's domain), or a toolset a PLUGIN of this home registers.
 
     Cheap on the common path: the plugin registry is consulted only for a name
     both static tables miss, so a clean declaration never discovers plugins. When
-    it is consulted it is through ``hermes_cli.plugins.discover_plugins()`` (the
-    same idempotent door ``tool_visibility`` uses), never ``import model_tools`` —
+    it is consulted it is through ``registry_population.plugin_tools``, never ``import model_tools`` —
     the declaration read stays registrar-free (S0a A6a).
     """
 
@@ -96,11 +95,9 @@ def unknown_toolset_names(names: Iterable[str]) -> tuple[str, ...]:
     if not pending:
         return ()
     try:
-        from hermes_cli.plugins import discover_plugins
-        from tools.registry import registry
+        from agent_runtime.chat_tools.registry_population import plugin_tools
 
-        discover_plugins()
-        registered = {str(name) for name in registry.get_registered_toolset_names()}
+        registered = set(plugin_tools().values())
     except Exception:  # pragma: no cover - a plugin fault must not break a declaration read
         registered = set()
     return tuple(name for name in pending if name not in registered)

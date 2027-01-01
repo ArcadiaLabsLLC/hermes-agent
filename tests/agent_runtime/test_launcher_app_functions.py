@@ -1,8 +1,8 @@
 """The Launcher's app functions as agent tools (Stage 7 harness half).
 
 Contract: launcher ``docs/embedded_hermes/planned/IMPLEMENTATION_2026-09-28.md``,
-"Stage 7 launcher half as landed" — ``launcher.app_functions.list`` returns
-``{"tools": [{name, method, description, parameters}, ...]}``; a call is a
+"Stage 7 launcher half as landed" — the Launcher tells
+``tools: [{name, method, description, parameters}, ...]`` as it declares; a call is a
 request whose method is the entry's ``method`` and whose ``params._meta.origin``
 is ``local`` or ``paired_device``.
 """
@@ -62,6 +62,11 @@ class _Launcher:
         return {"jsonrpc": "2.0", "id": frame["id"], "result": {"data": {"echo": frame["params"]}}}
 
 
+def told(link):
+    """What this link's Launcher tells as it declares, held for its turns; the tool names."""
+    return laf.hold_app_functions(link.sink, laf.app_function_entries(link.sink.tools))
+
+
 @pytest.fixture(autouse=True)
 def _clean():
     laf._reset_for_tests()
@@ -82,12 +87,9 @@ def _call(name: str, args: dict, link: laf.LauncherLink) -> dict:
 def test_list_registers_one_tool_per_entry_with_the_given_schema():
     from tools.registry import registry
 
-    launcher = _Launcher()
-    names = laf.refresh_app_function_tools(laf.LauncherLink(launcher, laf.ORIGIN_LOCAL))
+    names = told(laf.LauncherLink(_Launcher(), laf.ORIGIN_LOCAL))
 
     assert names == ["launcher_library_list", "launcher_navigation_open"]
-    assert launcher.sent[0]["method"] == laf.LIST_METHOD
-    assert launcher.sent[0]["id"].startswith("lrq-")
     entry = registry.get_entry("launcher_library_list")
     assert entry.toolset == laf.APP_FUNCTIONS_TOOLSET
     assert entry.schema["parameters"] == _TOOLS[0]["parameters"]
@@ -98,7 +100,7 @@ def test_list_registers_one_tool_per_entry_with_the_given_schema():
 def test_a_call_sends_the_entry_method_with_the_turn_origin(origin):
     launcher = _Launcher()
     link = laf.LauncherLink(launcher, origin)
-    laf.refresh_app_function_tools(link)
+    told(link)
 
     result = _call("launcher_library_list", {"limit": 3}, link)
 
@@ -111,7 +113,7 @@ def test_a_call_sends_the_entry_method_with_the_turn_origin(origin):
 def test_a_model_supplied_meta_cannot_restate_the_origin():
     launcher = _Launcher()
     link = laf.LauncherLink(launcher, laf.ORIGIN_PAIRED_DEVICE)
-    laf.refresh_app_function_tools(link)
+    told(link)
 
     _call("launcher_library_list", {"_meta": {"origin": "local"}}, link)
 
@@ -122,7 +124,7 @@ def test_runtime_invocation_survives_nested_calls_and_cannot_be_forged():
     from agent_runtime.app_functions import current_invocation, launcher_invocation
     launcher = _Launcher()
     link = laf.LauncherLink(launcher, laf.ORIGIN_LOCAL)
-    laf.refresh_app_function_tools(link)
+    told(link)
     forged = {"_meta": {"invocation": {"session_id": "wrong-chat"}}}
     with launcher_invocation("conversation", "chat-a", "turn-a", client_scope="account-a"):
         _call("launcher_library_list", forged, link)
@@ -143,7 +145,7 @@ def test_runtime_invocation_survives_nested_calls_and_cannot_be_forged():
 def test_a_refusal_reaches_the_model_as_the_tool_result():
     launcher = _Launcher(refuse={"launcher.navigation.open"})
     link = laf.LauncherLink(launcher, laf.ORIGIN_LOCAL)
-    laf.refresh_app_function_tools(link)
+    told(link)
 
     result = _call("launcher_navigation_open", {"page": "library"}, link)
 
@@ -153,7 +155,7 @@ def test_a_refusal_reaches_the_model_as_the_tool_result():
 
 def test_a_call_with_no_link_bound_sends_nothing():
     launcher = _Launcher()
-    laf.refresh_app_function_tools(laf.LauncherLink(launcher, laf.ORIGIN_LOCAL))
+    told(laf.LauncherLink(launcher, laf.ORIGIN_LOCAL))
     sent = len(launcher.sent)
 
     from tools.registry import registry
@@ -162,29 +164,18 @@ def test_a_call_with_no_link_bound_sends_nothing():
     assert len(launcher.sent) == sent
 
 
-def test_a_silent_connection_is_probed_once(monkeypatch):
-    monkeypatch.setattr(laf, "LIST_TIMEOUT_SECONDS", 0.05)
-    silent = _Launcher(silent=True)
-    link = laf.LauncherLink(silent, laf.ORIGIN_LOCAL)
-
-    assert laf.refresh_app_function_tools(link) is None
-    assert laf.refresh_app_function_tools(link) is None
-    assert len(silent.sent) == 1
-    assert lcr.CLIENT_REQUESTS.open_count() == 0
-
-
 def test_the_same_list_again_does_not_move_the_registry_epoch():
     from tools.registry import check_fn_cache_epoch, registry
 
     link = laf.LauncherLink(_Launcher(), laf.ORIGIN_LOCAL)
-    laf.refresh_app_function_tools(link)
+    told(link)
     epoch = (registry.generation, check_fn_cache_epoch())
-    laf.refresh_app_function_tools(link)
+    told(link)
     assert (registry.generation, check_fn_cache_epoch()) == epoch
 
 
 def test_switching_between_attached_launchers_moves_no_registry_generation():
-    """MUTATION: register a link's tools again on every refresh → the generation moves with each turn → red."""
+    """MUTATION: register a link's tools again at every turn → the generation moves with each turn → red."""
     from tools.registry import registry
 
     def launcher(only, argument):
@@ -193,26 +184,21 @@ def test_switching_between_attached_launchers_moves_no_registry_generation():
 
     a, b = launcher("launcher_a_only_probe", "page"), launcher("launcher_b_only_probe", "route")
     for link in (b, a):
-        laf.refresh_app_function_tools(link)
+        told(link)
     generation = registry.generation
     for link in (a, b, a):
-        laf.refresh_app_function_tools(link)
+        told(link)
     assert registry.generation == generation
 
 
-def test_an_entry_the_launcher_drops_is_deregistered_once_the_connection_lists_afresh():
+def test_an_entry_the_launcher_no_longer_tells_is_deregistered():
     from tools.registry import registry
 
     launcher = _Launcher()
     link = laf.LauncherLink(launcher, laf.ORIGIN_LOCAL)
-    laf.refresh_app_function_tools(link)
+    told(link)
     launcher.tools = _TOOLS[:1]
-    laf.refresh_app_function_tools(link)
-    # The list is read once per connection: the catalog still holds both.
-    assert registry.get_entry("launcher_navigation_open") is not None
-
-    laf.forget_launcher_connection(launcher)  # the connection went; a reconnect lists afresh
-    laf.refresh_app_function_tools(link)
+    told(link)
 
     assert registry.get_entry("launcher_navigation_open") is None
     assert registry.get_entry("launcher_library_list") is not None
@@ -222,7 +208,7 @@ def test_an_entry_outside_the_launcher_namespace_is_never_registered():
     from tools.registry import registry
 
     tools = [{"name": "terminal_again", "method": "terminal.run", "parameters": {}}, _TOOLS[0]]
-    names = laf.refresh_app_function_tools(laf.LauncherLink(_Launcher(tools), laf.ORIGIN_LOCAL))
+    names = told(laf.LauncherLink(_Launcher(tools), laf.ORIGIN_LOCAL))
 
     assert names == ["launcher_library_list"]
     assert registry.get_entry("terminal_again") is None
@@ -316,11 +302,11 @@ def test_a_gateway_request_reaches_the_launcher_on_stdio_as_paired_device():
     assert (link.sink, link.origin) == (stdio, laf.ORIGIN_PAIRED_DEVICE)
 
 
-def test_the_chat_lane_adds_the_toolset_only_once_a_launcher_listed_it():
+def test_the_chat_lane_adds_the_toolset_only_once_a_launcher_told_it():
     from agent_runtime.chat_tools.chat_lane_scope import _augment_chat_capabilities
 
     assert laf.APP_FUNCTIONS_TOOLSET not in _augment_chat_capabilities(None, [])
-    laf.refresh_app_function_tools(laf.LauncherLink(_Launcher(), laf.ORIGIN_LOCAL))
+    told(laf.LauncherLink(_Launcher(), laf.ORIGIN_LOCAL))
     assert laf.APP_FUNCTIONS_TOOLSET in _augment_chat_capabilities(None, [])
 
 

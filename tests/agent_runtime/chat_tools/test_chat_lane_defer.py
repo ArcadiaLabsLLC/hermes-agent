@@ -188,7 +188,7 @@ def test_a_pre_fold_vault_defer_list_still_defers_the_folded_vault(lane, tmp_pat
     """A persona whose config still names the five pre-v0.22.2 vault verbs defers
     ``browser_vault`` — read literally, the list matches no tool and the vault rides eager.
 
-    The profile carries an explicit ``tools.deferral.defer`` without the vault (an explicit
+    The profile carries an explicit ``tools.tool_search.defer`` without the vault (an explicit
     list replaces the curated default wholesale), so only the persona list can defer it."""
     import tools.deferral as ts
     from agent_runtime.chat_tools.chat_lane_tool_form import apply_chat_lane_defer

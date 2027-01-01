@@ -56,6 +56,8 @@ Credentials and pools:
   ``auth_extensions`` stores.
 - ``pool_snapshot``: within one call, loads each provider's credential pool once and reuses that snapshot.
 - ``provider_refusal_verdict``: a provider's own verdict on a request it declined to run, read off the typed error it left.
+- ``library_doors``: has OpenAI's library load the part a turn uses, by handing out its names when asked.
+- ``vertex_named``: has the model picker ask Google Vertex's adapter only where a key file or a project is named.
 - ``probes``: checks whether a provider is ready to run a turn, choosing credentials in-context without saving the
   choice.
 - ``source_card``: the dashboard's Anthropic account card: which credential source is in effect and which one it
@@ -83,8 +85,8 @@ Missing SDKs:
   provider needs.
 - ``dependency_error``: the typed refusal a turn gets before its first token when a provider SDK or chat model is
   missing.
-- ``engine_changes``: says once for each change that an engine is left out or used again, or that a new chats' process
-  has its own, and hears from a provider's code that its engine worked.
+- ``engine_changes``: says once for each change that an engine is left out or used again, and hears
+  from a provider's code that its engine worked.
 - ``packs``: the provider SDK packs the bundled Eternia Harness downloads instead of shipping, their sizes and
   their activation.
 
@@ -98,7 +100,6 @@ Models and reasoning:
 
 - ``api_mode``: decides which API mode (wire) a provider and model pair runs on, one rule for a saved pick and a
   turn.
-- ``cache_policy``: the one authority for a session's prompt-cache policy at the snapshot boundary.
 - ``default_model``: ``runtime.default_model.set`` and ``.get``: reads and writes the serve profile's default
   model and provider, and seeds it after sign-in; and writes an agent's model into its own profile's block.
 - ``effort``: reads the reasoning effort an assembled provider request carries, as the one word a receipt logs.
@@ -122,18 +123,13 @@ __layer__ = "lanes"
 # name -> module owning it: the single source of truth for __all__ and __getattr__.
 _LAZY_EXPORTS: dict[str, str] = {
     "AMBIGUOUS_400_FAILURE_REASONS": "agent_runtime.providers.provider_refusal_verdict",
-    "provider_refusal_verdict": "agent_runtime.providers.provider_refusal_verdict",
     "provider_refusal_from_block": "agent_runtime.providers.provider_refusal_verdict",
     "PROVIDER_REFUSAL_STATUS_CODES": "agent_runtime.providers.provider_refusal_verdict",
-    "PROVIDER_UNAVAILABLE_REASON": "agent_runtime.providers.provider_refusal_verdict",
     "ProviderRefusal": "agent_runtime.providers.provider_refusal_verdict",
-    "API_KEY_CONTROL_CHARACTER": "agent_runtime.providers.api_key_check",
-    "CHOSEN_CREDENTIAL_UNUSABLE": "agent_runtime.providers.login_expiry",
     "ChatModelUnsetError": "agent_runtime.providers.dependency_error",
     "DefaultModelRefused": "agent_runtime.providers.default_model",
     "LOGIN_EXPIRED_REASON": "agent_runtime.providers.login_expiry",
     "MODEL_ROUTE": "agent_runtime.providers.model_route",
-    "MODEL_UNSET_REASON": "agent_runtime.providers.dependency_error",
     "never_open_a_browser_here": "agent_runtime.providers.browser_login",
     "NonInteractiveAuthError": "agent_runtime.providers.auth_noninteractive",
     "OAUTH_FLOW_OVERRIDES": "agent_runtime.providers.login_catalog",
@@ -170,7 +166,8 @@ _LAZY_EXPORTS: dict[str, str] = {
     "ENGINES_CHANGED": "agent_runtime.providers.engine_changes",
     "engines_here": "agent_runtime.providers.packs",
     "tell_engine_changes": "agent_runtime.providers.engine_changes",
-    "tell_engines_at_the_start": "agent_runtime.providers.engine_changes",
+    "hand_out_openais_names_when_asked": "agent_runtime.providers.library_doors",
+    "ask_vertex_only_where_it_is_named": "agent_runtime.providers.vertex_named",
     "install_provider_dependency": "agent_runtime.providers.dependencies",
     "join_engine_packs": "agent_runtime.providers.packs",
     "memo_auth_reader": "agent_runtime.providers.pool_snapshot",
@@ -230,7 +227,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "refused_key_error": "agent_runtime.providers.login_expiry",
     "request_effort": "agent_runtime.providers.effort",
     "reset_outlasts_retries": "agent_runtime.providers.retry_wait",
-    "resolve_cache_policy": "agent_runtime.providers.cache_policy",
     "resolve_chosen_anthropic_token": "agent_runtime.providers.anthropic_source",
     "runtime_health": "agent_runtime.providers.health",
     "save_control_capabilities": "agent_runtime.providers.reasoning_control_catalog",
@@ -240,7 +236,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "set_runtime_default_model": "agent_runtime.providers.default_model",
     "snapshot_get": "agent_runtime.providers.pool_snapshot",
     "snapshot_put": "agent_runtime.providers.pool_snapshot",
-    "supports_browser_login": "agent_runtime.providers.browser_login",
     "selected_api_mode": "agent_runtime.providers.api_mode",
     "canonical_provider": "agent_runtime.providers.api_mode",
     "turn_api_mode": "agent_runtime.providers.api_mode",

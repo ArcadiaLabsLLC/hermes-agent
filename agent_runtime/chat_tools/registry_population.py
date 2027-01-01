@@ -65,36 +65,26 @@ def ensure_tool_registry_populated():
     return _lookup
 
 
-def ensure_plugin_tools_registered() -> None:
-    """Run plugin discovery EXPLICITLY, because nothing on this path will now.
+def plugin_tools() -> dict[str, str]:
+    """``{tool: its toolset}`` of everything registered here: the half of a NAME question the builtin manifest does not
+    answer. A plugin that has a tool is never held back (``plugin_uses``).
 
-    Plugin tools register into the SAME ``tools.registry`` singleton as the
-    builtins, and until R135.4 they were present in ``get_all_tool_names()``
-    only as a SIDE EFFECT of importing ``tools.schemas``. The manifest is
-    builtin-only, so a reader that stops importing ``tools.schemas`` and does
-    nothing else would silently drop every plugin tool from a persona's visible
-    set — the same class of wrong-and-quiet answer that
-    :func:`ensure_tool_registry_populated` exists to prevent.
-
-    Ruled 2026-09-04: plugin discovery becomes a thing this reader DOES rather
-    than a thing it inherits. Cheap and idempotent by contract —
-    ``discover_plugins()`` without ``force`` re-uses the loaded manager — and it
-    imports ``hermes_cli.plugins`` only, never ``tools.schemas``, so no registrar
-    module under ``tools/`` is imported by coming through here.
+    Plugin discovery runs EXPLICITLY (ruled 2026-09-04, R135.4): a reader that skipped it would silently drop every
+    plugin tool. Idempotent, and it imports no registrar module under ``tools/``.
     """
 
     from hermes_cli.plugins import discover_plugins
 
     discover_plugins()
+    return {entry.name: entry.toolset for entry in registry.get_all_entries()}
 
 
 def get_toolset_for_tool(name: str) -> str | None:
     """The toolset a tool belongs to — a NAME question, answered off the manifest.
 
-    Since R135.4 the answer is ``manifest ∪ (registry after an explicit
-    ``discover_plugins()``)``: the committed artifact answers every BUILTIN
+    Since R135.4 the answer is ``manifest ∪ plugin_tools()``: the committed artifact answers every BUILTIN
     without importing a single registrar module, and only a name the manifest
-    does not carry — a plugin or MCP tool — reaches the live registry.
+    does not carry — a plugin or MCP tool — is looked up there.
 
     It does NOT decide runnability. A manifest hit means "this name is a builtin
     registered into that toolset in this tree", which stays true of a module
@@ -105,5 +95,4 @@ def get_toolset_for_tool(name: str) -> str | None:
     toolset = builtin_toolset_for_tool(name)
     if toolset is not None:
         return toolset
-    ensure_plugin_tools_registered()
-    return registry.get_toolset_for_tool(name)
+    return plugin_tools().get(name)

@@ -229,14 +229,13 @@ def test_a_torn_line_sealed_into_a_slice_does_not_stop_the_pages_past_it(monkeyp
     assert len(page["skipped"]) == 1
 
 
-def test_a_turn_end_the_session_owner_told_says_why_to_a_cursor_reader():
-    """Red when the contract stops declaring what the owner tells (undeclared keys are projected away)."""
+def test_a_turn_end_the_session_owner_told_says_why_in_codes_and_never_in_the_chats_words():
+    """The reason codes reach a cursor reader; the words the chat shows do not, whenever they were logged."""
     start = _call()["next_cursor"]
-    says = {"turn_id": "turn_1", "client_message_id": "cm_1", "state": "provider_refused",
-            "refusal_class": "provider_refused", "fix_hint": "pick another model",
+    says = {"root_chat_session_id": "root_a", "turn_id": "turn_1", "client_message_id": "cm_1",
+            "state": "provider_refused", "refusal_class": "provider_refused",
             "provider_refusal": {"failure_reason": "billing", "model": "test-model"}}
-    _append("persona_chat.turn_ended", root_chat_session_id="root_a", session_owner=True, **says)
+    _append("persona_chat.turn_ended", session_owner=True, fix_hint="private words", summary="private words", **says)
 
     [ended] = _call(cursor=start, types=["persona_chat.turn_ended"])["events"]
-    assert {key: ended["payload"].get(key) for key in says} == says
-    assert "session_owner" not in ended["payload"]
+    assert ended["payload"] == says

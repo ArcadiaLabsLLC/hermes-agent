@@ -20,10 +20,12 @@ import only the names in ``__all__``; the modules here import one another, never
 - ``agent_duplicate``: duplicates an agent under a new name, in one step, memory included.
 - ``profile_promote``: makes an agent out of a raw Hermes profile.
 - ``seat_follow``: a seat's office placement and chats name the agent its instance record names.
+- ``workspace_move``: an agent goes to another workspace as itself, its chats, model and bot with it.
 - ``sort_existing``: stages a shipped agent's profile and places its reference, for a fresh install and for a realm
   pull that meets a seat of one this install never held.
 - ``agent_copy_delete``: deletes an agent copy you made, in one step: it leaves every agent list.
 - ``agent_retire``: the inverse of the placement verb: one call takes an agent off the level.
+- ``staff``: staffs a workspace with N instances of an agent, reusing idle seated instances before placing new ones.
 - ``fresh_install_seed``: the agents a root without agents gets: Neko Mission Lead and Base Agent.
 
 What a create is asked and refused in (``outcome``, ``roster``, ``display_name``, ``placement_id``, ``request``) stays
@@ -65,6 +67,15 @@ _LAZY_EXPORTS: dict[str, str] = {
     "placement_slot_for": "agent_runtime.agent_lifecycle.phases",
     "promote_profile_to_persona": "agent_runtime.agent_lifecycle.profile_promote",
     "seat_follow": "agent_runtime.agent_lifecycle.seat_follow",
+    "coordinator_scope": "agent_runtime.agent_lifecycle.staff",
+    "idle_instances": "agent_runtime.agent_lifecycle.staff",
+    "reuse_or_place": "agent_runtime.agent_lifecycle.staff",
+    "running_group_chat_seats": "agent_runtime.agent_lifecycle.staff",
+    "spawn_refusal": "agent_runtime.agent_lifecycle.staff",
+    "staff_agent_instances": "agent_runtime.agent_lifecycle.staff",
+    "StaffRefused": "agent_runtime.agent_lifecycle.staff",
+    "AgentBusy": "agent_runtime.agent_lifecycle.workspace_move",
+    "move_to_workspace": "agent_runtime.agent_lifecycle.workspace_move",
 }
 
 __all__ = sorted(_LAZY_EXPORTS)

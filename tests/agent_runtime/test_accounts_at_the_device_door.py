@@ -22,6 +22,7 @@ from tests.agent_runtime.test_serve_gateway_lane import (  # noqa: F401 - the fi
 from tests.agent_runtime.placed_agent import PERSONA, placed_agent, qa_persona  # noqa: F401  (fixtures)
 
 LIST = "runtime.operator.conversation.list"
+SET_LEVEL = "runtime.operator.conversation.level.set"
 
 
 def _phone(account, **introduced):
@@ -38,7 +39,7 @@ def test_a_device_reaches_only_its_accounts_chats(placed_agent, gateway_on, monk
     PersonaInstanceStore().patch_fields(seat, default_chat_session_id=chats[OTHER], current_chat_goal="their plan")
     workspace = PersonaInstanceStore().get(seat).workspace_id
     monkeypatch.setattr("agent_runtime.shared_chats.shared_sessions_of", lambda _home: sorted(chats.values()))
-    grant = {"persona_id": PERSONA, "mode": "read_only", "reason": "test"}
+    at = {"install_id": install, "workspace_id": workspace, "persona_id": PERSONA, "persona_instance_id": seat}
     _in_namespace(monkeypatch, ACCOUNT)  # OWNER's: its phone comes through the account, the other's by a code
     proof = {OWNER: {"for_device_id": "acctdev_phone"}, OTHER: {}}
 
@@ -71,18 +72,16 @@ def test_a_device_reaches_only_its_accounts_chats(placed_agent, gateway_on, monk
                 shown = asks(phone, "runtime.workspace.slots.show", workspace_id=workspace)
                 assert shown["shared_chats"] == [chats[account]]
 
-                for verb in ("preview", "set"):
-                    refused = asks(phone, f"runtime.persona.permission.{verb}", session_id=chats[foreign],
-                                   **{**grant, **({} if verb == "set" else {"reason": ""})})
-                    assert refused.get("error_kind") == "conversation_owner_changed", refused
+                # It raises no rights on another account's chat.
+                refused = asks(phone, SET_LEVEL, **at, session_id=chats[foreign], level="look")
+                assert refused["reason"] == "conversation_owner_changed", refused
                 assert ChatToolPermissionStore().get(persona_id=PERSONA, session_id=chats[foreign]) is None \
                     or foreign == OWNER  # which its own phone set above
-                assert asks(phone, "runtime.persona.permission.set", session_id=chats[account], **grant)["ok"]
+                assert asks(phone, SET_LEVEL, **at, session_id=chats[account], level="look")["level"] == "look"
                 idle = asks(phone, "runtime.schedule.arm", key="when-idle", action={
                     "type": "persona_prompt", "persona_instance_id": seat, "prompt": "go"},
                     trigger={"kind": "when_idle", "root": chats[foreign]})
                 assert idle["reason"] == ("conversation_owner_changed" if proof[account] else "other_account"), idle
-        assert asks(console, "runtime.persona.permission.set", session_id=chats[OTHER], **grant)["ok"]
 
 
 def test_only_the_console_lists_every_accounts_chats(placed_agent, monkeypatch):  # noqa: F811

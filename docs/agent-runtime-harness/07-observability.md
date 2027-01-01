@@ -81,15 +81,22 @@ not seen.
 
 ### Serve request lanes: who asked, and every request counted
 
-`serve_process/request_pool.py` times every job on the shared and read lanes.
+`serve_process/request_pool.py` times every job on the shared, read and answer lanes.
 
-- `shared_lane_slow lane= label= queue_ms= run_ms= busy_at_submit= origin=` for one that waited or ran a
+- `shared_lane_slow lane= label= queue_ms= run_ms= cpu_ms= write_ms= busy_at_submit= origin=` for one that waited or ran a
   second or more.
-- `lane_rollup lane= window_s= requests= queue_ms= run_ms= max_queue_ms= methods= origins=`, one line per
+- `lane_rollup lane= window_s= requests= queue_ms= run_ms= cpu_ms= write_ms= max_queue_ms= methods= origins=`, one line per
   lane per 60 seconds of traffic, naming the 8 busiest methods and origins. An idle lane writes nothing.
+
+`run_ms` is the work, `write_ms` the writing of its answer. `cpu_ms` is what the worker's own thread computed;
+the rest of `run_ms` is waiting: for a file, for a lock, or for its turn in the interpreter.
 
 `origin` is the request's optional `{action, caller, trigger}`, beside `params`: ids only, written
 `<action>/<caller>/<trigger>`, `-` when absent (`serve_rpc/request_origin.py`).
+
+Its `trigger` also ranks a request in its lane's queue (`rank_of`): what was read ahead (`launch_read_ahead`) or asked by a
+clock (`timer:`) starts after work of minutes, and that after everything else. A running job is never interrupted. A
+waiting read whose client hung up is dropped and recorded as cancelled.
 
 ### Create, writes, boot
 

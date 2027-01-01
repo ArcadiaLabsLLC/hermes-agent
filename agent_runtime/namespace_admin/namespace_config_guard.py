@@ -55,6 +55,7 @@ __all__ = [
 FORK_PLUGIN_PREFIX = "eternia-"
 _CONFIG = "config.yaml"
 APPROVAL_RECORD = "the record of what the person allowed an agent"
+_RECORD_REFUSED = {"action": "block", "message": f"Refusing to write {APPROVAL_RECORD}; nothing was written."}
 
 logger = logging.getLogger(__name__)
 
@@ -152,17 +153,22 @@ def protected_reason(path: Path | str, roots: Iterable[Path]) -> str | None:
     return None
 
 
+def _has_no_shell() -> bool:
+    from hermes_constants import get_hermes_home
+
+    from agent_runtime.install_roots import toolsets_withheld_from
+
+    return bool({"terminal", "code_execution"} & set(toolsets_withheld_from(get_hermes_home())))
+
+
 def _runs_without_a_shell(path: Path, *, elsewhere: bool = False) -> str | None:
     """Why an agent without the shell may not write *path*: something runs it. None for one that has the shell."""
-
-    from hermes_constants import get_hermes_home
 
     from agent_runtime.install_roots import base_root, namespaces_dir
     from agent_runtime.install_roots import store_root
     from agent_runtime.install_roots import path_runs_by_itself
-    from agent_runtime.install_roots import toolsets_withheld_from
 
-    if not {"terminal", "code_execution"} & set(toolsets_withheld_from(get_hermes_home())):
+    if not _has_no_shell():
         return None
     base = base_root(os.environ)
     try:
@@ -247,15 +253,19 @@ def namespace_config_write_refusal(tool_name: Any, args: Any, task_id: str = "",
                                    roots: Callable[[], list[Path]] | None = None) -> dict | None:
     """``pre_tool_call``: a ``write_file`` / ``patch`` / MCP call on a bundled install that names the namespace
     root's or any profile's ``config.yaml`` (or a fork plugin's directory under a home) is blocked;
-    else None. In the Developer Edition only the approval records are: the bundled one may read the same home."""
+    else None. In the Developer Edition only the record of what a person switched on or off is, unless the agent goes
+    without the shell: it is then held as in the bundled one."""
 
     mcp = str(tool_name or "").startswith("mcp__")
     if not isinstance(args, dict) or not (mcp or tool_name in ("write_file", "patch")):
         return None
     roots = roots or namespace_roots
-    if not (bundled or bundled_install)():
+    # MUTATION: leave the second half out and test_a_switched_off_shell_has_no_way_round leaves a plugin to run.
+    if not (bundled or bundled_install)() and not _has_no_shell():
         # MUTATION: answer None and test_a_developer_install_keeps_only_the_approval_records reddens.
-        return None if mcp else _approval_record_refusal(write_paths(tool_name, args), task_id, roots)
+        if mcp:
+            return _RECORD_REFUSED if any(map(_is_an_approval_record, _names_in(args))) else None
+        return _approval_record_refusal(write_paths(tool_name, args), task_id, roots)
     if mcp:
         return _mcp_refusal(tool_name, args, roots)
     for filepath in write_paths(tool_name, args):
@@ -285,7 +295,7 @@ def _approval_record_refusal(paths: list[str], task_id: str, roots: Callable[[],
     except Exception:  # health: allow BLE001 -- this edition's agent has the shell; a path that does not read is upstream's
         logger.warning("approval record guard: could not check a path", exc_info=True)
         return None
-    return {"action": "block", "message": f"Refusing to write {APPROVAL_RECORD}; nothing was written."} if named else None
+    return _RECORD_REFUSED if named else None
 
 
 def _mcp_refusal(tool_name: str, args: dict, roots: Callable[[], list[Path]]) -> dict | None:

@@ -152,10 +152,12 @@
     "runtime.gateway.reverse.reoffer",
     "runtime.gateway.reverse.revoke",
     "runtime.gateway.reverse.withdraw",
+    "runtime.gateway.stop_other",
     "runtime.gateway.turn_chat",
     "runtime.gateway.turn_token",
     "runtime.harness.skills.sync",
     "runtime.health",
+    "runtime.jobs.record",
     "runtime.lens.actions",
     "runtime.lens.artifact",
     "runtime.lens.budget.get",
@@ -195,6 +197,7 @@
     "runtime.level.get",
     "runtime.level.set",
     "runtime.lists.subscribe",
+    "runtime.loaded_code",
     "runtime.local_llama.catalog.scan",
     "runtime.local_llama.config.get",
     "runtime.local_llama.config.set",
@@ -225,6 +228,7 @@
     "runtime.media.index",
     "runtime.messaging.bot.add",
     "runtime.messaging.bot.list",
+    "runtime.messaging.bot.move",
     "runtime.messaging.bot.remove",
     "runtime.messaging.person.allow",
     "runtime.messaging.person.revoke",
@@ -245,6 +249,7 @@
     "runtime.operator.conversation.checkpoint.restore",
     "runtime.operator.conversation.checkpoint.status",
     "runtime.operator.conversation.checkpoints",
+    "runtime.operator.conversation.chrome.connect",
     "runtime.operator.conversation.control.set",
     "runtime.operator.conversation.controls",
     "runtime.operator.conversation.history.apply",
@@ -253,10 +258,10 @@
     "runtime.operator.conversation.history.pending",
     "runtime.operator.conversation.history.preview",
     "runtime.operator.conversation.history.status",
+    "runtime.operator.conversation.level",
+    "runtime.operator.conversation.level.set",
     "runtime.operator.conversation.list",
-    "runtime.operator.conversation.model.select",
     "runtime.operator.conversation.models",
-    "runtime.operator.conversation.permissions",
     "runtime.operator.conversation.redo.apply",
     "runtime.operator.conversation.redo.available",
     "runtime.operator.conversation.redo.preview",
@@ -284,8 +289,6 @@
     "runtime.persona.instance.subscribe",
     "runtime.persona.instance.update_profile",
     "runtime.persona.list",
-    "runtime.persona.permission.preview",
-    "runtime.persona.permission.set",
     "runtime.persona.set_context",
     "runtime.persona.set_model",
     "runtime.persona.set_skills",
@@ -338,6 +341,7 @@
     "runtime.realm.skills.settle",
     "runtime.realm.skills.share",
     "runtime.realm.skills.sync",
+    "runtime.realm.sync.changes",
     "runtime.realm.sync.history",
     "runtime.realm.sync.publish",
     "runtime.realm.sync.pull",
@@ -391,6 +395,8 @@
     "runtime.work.set_status",
     "runtime.work.start",
     "runtime.work.unlink_board",
+    "runtime.work.unsent.dismiss",
+    "runtime.work.unsent.retry",
     "runtime.workspace.archive",
     "runtime.workspace.artifacts.list",
     "runtime.workspace.category.set",
@@ -856,6 +862,11 @@
       "payload",
       "port"
     ],
+    "runtime.gateway.stop_other": [
+      "force",
+      "pid",
+      "started_at"
+    ],
     "runtime.gateway.turn_chat": [
       "token"
     ],
@@ -864,10 +875,15 @@
       "session_id"
     ],
     "runtime.health": [],
+    "runtime.jobs.record": [
+      "record",
+      "recording"
+    ],
     "runtime.lists.subscribe": [
       "watch",
       "client_scope"
     ],
+    "runtime.loaded_code": [],
     "runtime.local_llama.catalog.scan": [],
     "runtime.local_llama.config.get": [],
     "runtime.local_llama.config.set": [
@@ -939,13 +955,8 @@
     ],
     "runtime.mission.list": [
       "client_scope",
-      "cursor",
-      "expected_item_revision",
       "install_id",
-      "limit",
-      "mission_id",
-      "mode",
-      "workspace_id"
+      "limit"
     ],
     "runtime.operator.conversation.list": [
       "all_accounts",
@@ -1014,6 +1025,7 @@
     ],
     "runtime.persona.instance.detail": [
       "instance_id",
+      "session_id",
       "client_scope"
     ],
     "runtime.persona.instance.list": [
@@ -1079,9 +1091,11 @@
       "mode",
       "persona_id",
       "reason",
-      "toolset"
+      "toolset",
+      "toolsets"
     ],
     "runtime.persona.toolset.list": [
+      "client_scope",
       "persona_id"
     ],
     "runtime.persona.update_profile": [
@@ -1208,6 +1222,14 @@
       "expected_link_revision",
       "install_id",
       "pointer",
+      "realm_id",
+      "workspace_id"
+    ],
+    "runtime.realm.sync.changes": [
+      "credential",
+      "expected_binding",
+      "install_id",
+      "path",
       "realm_id",
       "workspace_id"
     ],
@@ -1541,6 +1563,23 @@
       "revision",
       "workspace_id"
     ],
+    "runtime.work.unsent.dismiss": [
+      "board",
+      "client_scope",
+      "conversation",
+      "id",
+      "install_id",
+      "kind",
+      "owner"
+    ],
+    "runtime.work.unsent.retry": [
+      "board",
+      "client_scope",
+      "conversation",
+      "install_id",
+      "kind",
+      "owner"
+    ],
     "runtime.workspace.artifacts.list": [
       "workspace_id"
     ],
@@ -1791,6 +1830,12 @@
       "expected_binding",
       "install_id",
       "pointer",
+      "realm_id",
+      "workspace_id"
+    ],
+    "runtime.realm.sync.changes": [
+      "expected_binding",
+      "install_id",
       "realm_id",
       "workspace_id"
     ],

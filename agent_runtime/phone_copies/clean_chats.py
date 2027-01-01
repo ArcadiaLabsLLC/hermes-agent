@@ -7,6 +7,7 @@ held a key is never noted.
 
 from __future__ import annotations
 
+import contextlib
 import json
 import pkgutil
 import re
@@ -54,11 +55,9 @@ class CleanChats:
     def __init__(self) -> None:
         from agent_runtime.devices import pack_note
 
-        self._version, self._found = _check_version(), set()
-        try:
-            self._before = set(json.loads(pack_note()))
-        except (ValueError, TypeError):
-            self._before = set()  # none yet, or not readable: every chat is checked
+        self._version, self._found, self._before = _check_version(), set(), frozenset()
+        with contextlib.suppress(ValueError, TypeError):  # none yet, or not readable: every chat is checked
+            self._before = frozenset(json.loads(pack_note()))
 
     def _hash(self, data: bytes) -> str:
         return sha256(self._version + data).hexdigest()

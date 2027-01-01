@@ -194,6 +194,21 @@ def test_lists_answer_only_the_readers_rows(world):
     assert parents(MEMBER) == parents(None) == [world["team"]] and parents(STRANGER) == []
 
 
+def test_a_switch_names_whom_it_holds_for(world):
+    """Every agent on the persona's profile, another persona's too: the ones the asker may not see are only a number."""
+
+    from agent_runtime.agents import PersonaInstanceStore
+
+    other = add_instance(PersonaInstanceStore(), persona_id="qa", placement_id="qa_agent_1", display_name="Other",
+                         workspace_id=WORKSPACE).id
+    here, team = {world["local"], world["loose"], other}, {world["team"], "personainst_teamalias"}
+    for persona_id in ("dev", "qa"):
+        told = {account: result(account, "runtime.persona.toolset.list", persona_id=persona_id)
+                for account in (None, MEMBER, STRANGER)}
+        assert {account: (set(answer["shared_with"]), answer["agents_unseen"]) for account, answer in told.items()} == {
+            None: (here | team, 0), MEMBER: (here | team, 0), STRANGER: (here, 2)}
+
+
 def test_a_workspace_row_names_its_own_agents(world):
     """For Eternia's workspace cards: each row names who is placed in it, nobody else's row does, and an account that may
     not read a workspace gets neither its row nor a name out of it."""
@@ -315,7 +330,8 @@ CONSOLE_READS = {
     **dict.fromkeys(("runtime.level.get", "runtime.workspace.artifacts.list", "runtime.workspace.recipe.script",
                      "runtime.workspace.recipe.show", "runtime.workspace.slots.show"), {"workspace_id": TEAM}),
     "runtime.persona.instance.slots.show": {"persona_instance_id": "team"},
-    **dict.fromkeys(("runtime.realm.agents.show", "runtime.realm.sync.history", "runtime.realm.sync.status"),
+    **dict.fromkeys(("runtime.realm.agents.show", "runtime.realm.sync.changes", "runtime.realm.sync.history",
+                      "runtime.realm.sync.status"),
                     {"realm_id": "realm"}),
 }
 
@@ -388,12 +404,16 @@ def test_a_stranger_hears_no_notice_of_another_accounts_workspace(world):
         publish_list_change(ListKind.WORKSPACES, {"workspace_id": WORKSPACE, "change": "workspace.updated"})
         # An agent placed in no workspace is every paired account's, so every one hears it.
         publish_list_change(ListKind.AGENTS, {"persona_instance_id": world["loose"], "workspace_ids": []})
+        # A task board's news goes where the board is read: the personal one is this computer's account's alone.
+        for workspace_id in (TEAM, "personal"):
+            publish_list_change(ListKind.BOARDS, {"workspace_id": workspace_id, "change": "rows"})
         all_told()
     finally:
         for account in heard:
             call(account, "runtime.lists.subscribe", watch=False)
     kinds = lambda account: [(f["params"]["kind"], f["params"].get("workspace_id")) for f in heard[account]]
-    assert kinds(MEMBER) == [("workspaces", TEAM), ("agents", None), ("workspaces", WORKSPACE), ("agents", None)]
+    assert kinds(MEMBER) == [("workspaces", TEAM), ("agents", None), ("workspaces", WORKSPACE), ("agents", None),
+                             ("boards", TEAM)]
     assert kinds(STRANGER) == [("workspaces", WORKSPACE), ("agents", None)]
 
 

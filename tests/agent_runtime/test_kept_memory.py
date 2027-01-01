@@ -1,0 +1,136 @@
+"""What Insights says of memory: counts, estimates by kind, and what grew over a recording. No name of a home or a person in it."""
+
+from __future__ import annotations
+
+import json
+import os
+import sys
+import threading
+import time
+import types
+from types import SimpleNamespace
+
+import pytest
+
+from agent_runtime.observability import kept_memory, loaded_code
+from agent_runtime.observability.kept_memory import Growth, what_is_kept
+from agent_runtime.observability.work_record import record_work
+
+MB = 1 << 20
+
+
+class _Agent:
+    def __init__(self, home, messages):
+        self._session_db = SimpleNamespace(scope=SimpleNamespace(hermes_home_key=f"/home/somebody/{home}"))
+        self._session_messages = [{"role": "user", "content": f"{home} {number} " + "x" * 50_000} for number in range(messages)]
+        self.tools = [{"name": f"{home} a tool"}]
+        self._cached_system_prompt = f"{home} " + "p" * 30_000
+
+
+@pytest.fixture
+def agents(monkeypatch):
+    runner = SimpleNamespace(_agent_cache={"a": (_Agent("anna", 4), "sig"), "b": (_Agent("bert", 2), "sig"), "c": (_Agent("anna", 1), "sig")})
+    monkeypatch.setitem(sys.modules, "gateway.run", SimpleNamespace(_gateway_runner_ref=lambda: runner))
+    return runner._agent_cache
+
+
+def _module(monkeypatch, name, file, **names):
+    module = types.ModuleType(name)
+    module.__file__ = file
+    vars(module).update(names)
+    monkeypatch.setitem(sys.modules, name, module)
+
+
+def test_each_agent_is_a_number_with_what_is_kept_for_it(agents):
+    said = what_is_kept()
+    first, second = said["agents"]
+    assert (first["agent"], first["built"], first["messages"]) == (1, 2, 5) and (second["agent"], second["built"], second["messages"]) == (2, 1, 2)
+    assert 5 * 50_000 < first["estimated"]["messages"] < 5 * 52_000 and 60_000 < first["estimated"]["prompts"] < 61_000
+    assert said["counts"]["messages"] == 7 and said["counts"]["built"] == 3 and said["counts"]["threads"] > 0
+    assert said["private"] > 10 * MB and said["code"]["python"] > MB and said["code"]["ours"] > 0
+    # MUTATION: give the home instead of its number and a name of somebody is in the answer.
+    assert not [word for word in ("anna", "bert", "somebody", "/", "a tool") if word in json.dumps(said).replace("plugins/", "")]
+
+
+def test_code_loaded_twice_is_counted_and_weighed(monkeypatch):
+    loaded_code._named.clear()
+    lies = loaded_code._ROOT + os.path.join("plugins", "video_gen", "a_private_name", "__init__.py")
+    for number in range(4):
+        _module(monkeypatch, f"hermes_plugins.a_private_name__home_{number}", lies, _ROWS=[f"{number}" + "y" * MB])
+    # It lies under the program's folder and is a person's own all the same.
+    for number in range(2):
+        _module(monkeypatch, f"hermes_plugins.my_notes__home_{number}", loaded_code._ROOT + os.path.join("plugins", "my-notes", "__init__.py"), _MINE=[f"{number}" + "z" * MB])
+    said = what_is_kept()
+    rows = {row["name"]: row for row in said["copies"]}
+    row = rows["plugins/video_gen"]
+    assert (row["files"], row["copies"], row["extra"]) == (1, 4, 3)
+    # MUTATION: weigh the first copy for the others and it is what all of them have in common too.
+    assert 3 * MB < row["estimated"] < 3.1 * MB and rows["other"]["estimated"] > MB
+    text = json.dumps(said)
+    assert "private_name" not in text and "__home_" not in text and "my_notes" not in text and "_MINE" not in text
+
+
+def test_a_list_of_a_module_is_named_and_counted_once(monkeypatch):
+    from agent_runtime.observability import work_looks
+
+    monkeypatch.setattr(work_looks, "_A_LONG_LIST", kept := [str(number) * 100 for number in range(5000)], raising=False)
+    monkeypatch.setattr(work_looks, "_THE_SAME", kept, raising=False)
+    said = [row for row in what_is_kept()["lists"] if row["name"].startswith("agent_runtime.observability.work_looks")]
+    assert [(row["name"].rpartition(".")[2], row["entries"]) for row in said] == [("_A_LONG_LIST", 5000)]
+    assert said[0]["estimated"] > 5000 * 300
+
+
+def test_a_recording_says_what_grew(agents, monkeypatch):
+    from agent_runtime.observability import work_looks
+
+    monkeypatch.setattr(work_looks, "_A_LONG_LIST", kept := ["x" * 1000 + str(number) for number in range(1000)], raising=False)
+    record_work("start", "ab" * 8)
+    agents["a"][0]._session_messages += [{"role": "user", "content": f"{number}" + "n" * 100_000} for number in range(10)]
+    agents["d"] = (_Agent("carl", 0), "sig")
+    kept += ["x" * 1000 + str(number) for number in range(1000, 2000)]
+    _module(monkeypatch, "somebodys_module", "/home/somebody/m.py", TEXT="t" * MB)
+    grown = record_work("stop", "ab" * 8)["grown"]
+    kinds = grown["kinds"]
+    assert kinds["messages"][:2] == [7, 17] and MB * 0.95 < kinds["messages"][2] < MB
+    assert kinds["built"][:2] == [3, 4] and 30_000 < kinds["built"][2] < 40_000
+    assert kinds["modules"][1] - kinds["modules"][0] >= 1 and kinds["modules"][2] > MB
+    (line,) = [line for line in grown["lists"] if line[0].endswith("._A_LONG_LIST")]
+    assert line[1:3] == [1000, 2000] and MB * 0.9 < line[3] < MB * 1.1
+    assert len(grown["private"]) == len(grown["looked_ms"]) == 2 and "somebody" not in json.dumps(grown)
+
+
+def test_what_did_not_grow_weighs_nothing(agents):
+    kinds = Growth().said()["kinds"]
+    assert kinds["messages"] == [7, 7, 0] and kinds["built"] == [3, 3, 0] and kinds["modules"][2] == 0
+
+
+def test_what_the_system_does_not_say_is_null(monkeypatch):
+    monkeypatch.setattr(kept_memory.sys, "platform", "somewhere")
+    monkeypatch.setitem(sys.modules, "psutil", None)
+    assert kept_memory._private() is None and kept_memory._store_files() is None
+
+
+def test_every_object_is_told_from_its_neighbour():
+    things, seen = [[] for _ in range(50_000)], kept_memory._Seen()
+    # MUTATION: drop a bit more of the address and two lists that lie side by side are one.
+    assert all([seen.add(thing) for thing in things]) and not any([seen.add(thing) for thing in things])
+
+
+def test_it_waits_while_somebody_else_works():
+    way = kept_memory._GivesWay(0.2)
+    over = threading.Event()
+
+    def computes():
+        while not over.is_set():
+            sum(range(200))
+
+    thread = threading.Thread(target=computes)
+    thread.start()
+    time.sleep(0.05)
+    began = time.monotonic()
+    for _ in range(50):
+        way()
+    over.set()
+    thread.join(5)
+    # It waited as long as it has patience for, and then no more.
+    assert way._patience <= 0 and time.monotonic() - began >= 0.15

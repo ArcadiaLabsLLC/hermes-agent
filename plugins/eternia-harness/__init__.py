@@ -47,154 +47,6 @@ def _cmd_postinstall(args):
         return cmd_postinstall(args)
 
 
-def _work_clause_gate() -> tuple[str, ...]:
-    from agent_runtime.plugin_doors.harness import WORK_SUBMIT_TOOLS
-
-    return ("delegate_task", "agent_chat_send", *sorted(WORK_SUBMIT_TOOLS))
-
-
-# (gate, guidance attribute, read through the plugin's door from ``agent_runtime.turn_context.prompt_guidance``), in render order. A gate
-# is one tool name or a tuple of them; the line renders when EVERY name is present.
-_TOOL_GUIDANCE = (
-    ("tool_describe", "TOOL_DESCRIBE_GUIDANCE"),
-    ("terminal", "SHELL_TOOL_PREFERENCE_GUIDANCE"),
-    ("clarify", "CLARIFY_CHOICES_GUIDANCE"),
-    ("skill_manage", "SKILL_MANAGE_CONFIRM_GUIDANCE"),
-    (("delegate_task", "agent_chat_send"), "DELEGATION_HANDOFF_GUIDANCE"),
-    (_work_clause_gate(), "DELEGATION_HANDOFF_WORK_CLAUSE"),
-)
-
-# clause attribute -> the line it extends, joined in place of that line's final period.
-_JOINED_CLAUSES = {"DELEGATION_HANDOFF_WORK_CLAUSE": "DELEGATION_HANDOFF_GUIDANCE"}
-
-
-def _gate_open(gate: str | tuple[str, ...], tools: set[str]) -> bool:
-    return all(name in tools for name in ((gate,) if isinstance(gate, str) else gate))
-
-
-def _fixed_guidance_lines(tools: set[str]) -> list[str]:
-    from agent_runtime.plugin_doors import harness as prompt_guidance
-
-    lines: dict[str, str] = {}
-    for gate, attr in _TOOL_GUIDANCE:
-        if not _gate_open(gate, tools):
-            continue
-        target = _JOINED_CLAUSES.get(attr)
-        if target is None:
-            lines[attr] = getattr(prompt_guidance, attr)
-        elif target in lines:
-            lines[target] = lines[target].removesuffix(".") + getattr(prompt_guidance, attr)
-    return list(lines.values())
-
-
-def render_tool_guidance(session_info) -> str:
-    """The harness's tool-conditional guidance: one line per tool present in the session.
-
-    ``session_info["tool_names"]`` is the comma-joined sorted tool set core renders
-    the prompt with. The fixed lines are the T6b policy moved OFF the brief wire
-    descriptions, so they render only in a session that runs that wire — one that
-    carries ``tool_describe`` — and then one line per gate whose every tool is present
-    (``_gate_open``; the hand-off line needs both hand-off tools). The
-    Launcher's app-function ``guidance`` lines render for any session whose list
-    holds the tool. Nothing present gets an empty section, which core skips.
-    """
-    from agent_runtime.plugin_doors.harness import app_function_guidance_lines
-
-    tools = set(str(session_info.get("tool_names") or "").split(","))
-    lines = _fixed_guidance_lines(tools) if "tool_describe" in tools else []
-    # The host's own WHEN rules (the Launcher's app-function ``guidance``), one
-    # line per offered tool present in this session: the rule, the tool brief
-    # and any skill then derive from one text the host owns.
-    lines.extend(app_function_guidance_lines(tools))
-    # RT-SAFETY-BLOCK-CLASS-FIELD: what each block_class asks of the model -- on the T6b wire only,
-    # like the fixed lines, so a session without `tool_describe` keeps upstream's exact prompt bytes.
-    if "terminal" in tools and "tool_describe" in tools:
-        from agent_runtime.plugin_doors.harness import SAFETY_BLOCK_GUIDANCE
-
-        lines.append(SAFETY_BLOCK_GUIDANCE)
-    return "\n".join(lines)
-
-
-def render_windows_tooling(session_info=None) -> str:
-    """The Windows-native tooling hint: a session carrying the ``terminal`` tool, on native
-    Windows (not WSL) with a local terminal backend — the host whose bash terminal can reach
-    ``powershell.exe`` / ``cmd.exe``. The hint is about invoking programs FROM that
-    terminal, so a session without it gets an empty section, which core skips."""
-    import sys
-
-    if "terminal" not in str((session_info or {}).get("tool_names") or "").split(","):
-        return ""
-    if sys.platform != "win32":
-        return ""
-    from hermes_constants import is_wsl
-    from agent_runtime.plugin_doors.harness import terminal_env
-
-    if is_wsl() or (terminal_env("TERMINAL_ENV", "local") or "local").strip().lower() != "local":
-        return ""
-    from agent_runtime.plugin_doors.harness import WINDOWS_NATIVE_TOOLING_HINT
-
-    return WINDOWS_NATIVE_TOOLING_HINT
-
-
-SKILL_SEARCH_SCHEMA = {
-    "name": "skill_search",
-    "description": "Search installed skills + the Hermes Skills Hub by query without loading SKILL.md bodies (compact ids/descriptions). Disambiguator: skill_view loads an installed match; `hermes skills install` fetches an external one.",
-    "parameters": {
-        "type": "object",
-        "properties": {
-            "query": {
-                "type": "string",
-                "description": "Search query, e.g. 'flutter qa', 'github review', or 'kubernetes'.",
-            },
-            "source": {
-                "type": "string",
-                "enum": [
-                    "all",
-                    "installed",
-                    "official",
-                    "hermes-index",
-                    "skills-sh",
-                    "well-known",
-                    "github",
-                    "clawhub",
-                    "claude-marketplace",
-                    "lobehub",
-                    "browse-sh",
-                ],
-                "description": "Optional source filter. Default 'all'. Use 'installed' to avoid remote hub search.",
-            },
-            "limit": {
-                "type": "integer",
-                "description": "Maximum results to return; capped at 50.",
-            },
-            "include_installed": {
-                "type": "boolean",
-                "description": "When true, include installed local/profile skills before hub results. Default true.",
-            },
-        },
-        "required": ["query"],
-    },
-}
-
-
-def _handle_skill_search(args, **kw):
-    from agent_runtime.plugin_doors.harness import skill_search
-
-    return skill_search(
-        query=args.get("query", ""),
-        source=args.get("source", "all"),
-        limit=args.get("limit", 10),
-        include_installed=args.get("include_installed", True),
-        task_id=kw.get("task_id"),
-    )
-
-
-def _check_skill_search() -> bool:
-    from agent_runtime.plugin_doors.harness import check_skills_requirements
-
-    return check_skills_requirements()
-
-
 def brief_tool_descriptions(request=None, **_context):
     """``llm_request`` middleware: the run's blocked tools off the wire, the fork's short tool
     descriptions on it, what Eternia lent the turn after the person's message
@@ -361,10 +213,19 @@ def default_background_notify(tool_name=None, args=None, **_context):
 
 def log_request_effort(request=None, next_call=None, *, api_call_count=None, provider=None, model=None, **_context):
     """``llm_execution`` middleware: one log line with the effort the request carries."""
-    from agent_runtime.plugin_doors.harness import log_call_effort, request_effort as effort_of
+    from agent_runtime.plugin_doors.harness import log_call_effort, request_effort as effort_of, work_step
 
     log_call_effort(api_call_count=api_call_count, provider=provider, model=model, effort=effort_of(request))
-    return next_call()
+    with work_step("model request"):
+        return next_call()
+
+
+def record_tool_step(next_call=None, *, session_id="", tool_call_id="", **_context):
+    """``tool_execution`` middleware: the call is a step of its turn while Insights records, and holds what it starts."""
+    from agent_runtime.plugin_doors.harness import work_step
+
+    with work_step("tool", call=(session_id, tool_call_id)):
+        return next_call()
 
 
 def skill_view_result(**kwargs):
@@ -432,11 +293,14 @@ def record_usage_ledger_row(**kwargs):
 def record_turn_outcome(**kwargs):
     """``post_tool_call`` hook: a terminal call or file write folds into a bound persona turn's outcome,
     and every call's measured ``duration_ms`` into the turn's review timings (``agent_runtime.skill_review.review_prompts``)."""
-    from agent_runtime.plugin_doors.harness import finish_tool_call, fold_review_timing, fold_turn_outcome, note_plan_call
+    from agent_runtime.plugin_doors.harness import (
+        call_ended, finish_tool_call, fold_review_timing, fold_turn_outcome, note_plan_call)
 
     fold_turn_outcome(**kwargs)
     fold_review_timing(**kwargs)
     note_plan_call(**kwargs)
+    call_ended((kwargs.get("session_id") or "", kwargs.get("tool_call_id") or ""),
+               kwargs.get("status"))
     finish_tool_call(kwargs.get("tool_call_id"), kwargs.get("status"))  # a Lens act call's receipt: ran | failed
 
 
@@ -447,13 +311,31 @@ def _session_stream(ctx):
     def after_tool_call(tool_name=None, args=None, result=None, tool_call_id="", session_id="", **context):
         """``post_tool_call`` (one callback): the turn-outcome fold, then what the console shows beyond
         ``tool.complete``, joined to it by ``tool_call_id``."""
-        from agent_runtime.plugin_doors.harness import tool_extra
+        from agent_runtime.plugin_doors.harness import keep_refused_call, show_refused_call, tool_extra
 
         record_turn_outcome(tool_name=tool_name, args=args, result=result, tool_call_id=tool_call_id,
                             session_id=session_id, **context)
-        extra = tool_extra(tool_name, args, result) if session_id and tool_call_id else None
+        if context.get("status") == "blocked":
+            # Only upstream's own word that it ran nothing: no answer of a tool has this status.
+            refused = show_refused_call(tool_name, args, call_id=tool_call_id, session_id=session_id,
+                                        told=context.get("error_message") or "")
+            if refused:
+                # MUTATION: leave it out and test_a_write_under_look_only_says_the_level_stopped_it reads no reason later.
+                keep_refused_call(session_id, tool_call_id, refused)
+            extra = {"refused": refused} if refused else None
+        else:
+            extra = tool_extra(tool_name, args, result) if session_id and tool_call_id else None
         if extra:
             ctx.emit_to_session(session_id, "tool.extra", {"tool_call_id": tool_call_id, **extra})
+
+    def open_prompt(session_id="", params=None, **prompt):
+        """``on_session_prompt``: a chat on the session owner waits for an approval or an answer."""
+        from agent_runtime.plugin_doors.harness import owner_prompt_opened, prompt_extra
+
+        # MUTATION: leave it out and test_an_approval_nobody_answered_leaves_every_screen hears no sentence.
+        if extra := prompt_extra({**(params or {}), **prompt}):
+            ctx.emit_to_session(session_id, "prompt.extra", extra)
+        owner_prompt_opened(session_id=session_id, params=params, **prompt)
 
     def speak(session_id, payload):
         ctx.emit_to_session(session_id, "spoken_sentence", payload)
@@ -477,7 +359,7 @@ def _session_stream(ctx):
         if agent is not None and session_id == agent.session_id:  # a subagent's finish is not the persona's
             finish_spoken_turn(agent, assistant_response, emit=speak)
 
-    return after_tool_call, hear_stream_delta, after_llm_call
+    return after_tool_call, hear_stream_delta, after_llm_call, open_prompt
 
 
 def _loadable_skills(raw):
@@ -541,10 +423,13 @@ def request_suggestion_rpc(params, *, session_id=None, **_context):
 
 
 def chat_page_rpc(params, *, session_id=None, **_context):
-    """``plugin.eternia-harness.chat_page {session_id, limit?, cursor?}``: the chat's last rows, or the ones before."""
-    from agent_runtime.plugin_doors.harness import read_chat_page
+    """``plugin.eternia-harness.chat_page {session_id, limit?, cursor?}``: the chat's last rows, or the ones before;
+    ``prompt_extras``: the ``prompt.extra`` of each approval that waits in it."""
+    from agent_runtime.plugin_doors.harness import read_chat_page, waiting_prompt_extras, with_refused_calls
 
-    return read_chat_page(params, session_id=session_id)
+    page = read_chat_page(params, session_id=session_id)
+    return {**page, "messages": with_refused_calls(page["session_id"], page["messages"]),
+            "prompt_extras": waiting_prompt_extras(page["session_id"])}
 
 
 def stamp_chat_owner_rpc(params, *, session_id=None, **_context):
@@ -603,13 +488,6 @@ def end_turn(**kwargs):
         export_after_owner_turn(*ended)
 
 
-def open_prompt(**kwargs):
-    """``on_session_prompt``: a chat on the session owner waits for an approval or an answer."""
-    from agent_runtime.plugin_doors.harness import owner_prompt_opened
-
-    owner_prompt_opened(**kwargs)
-
-
 def settle_prompt(**kwargs):
     from agent_runtime.plugin_doors.harness import owner_prompt_settled
 
@@ -660,6 +538,21 @@ def background_call_rpc(params, *, session_id=None, **_context):
     return _background(params, session_id)
 
 
+def chrome_connect_rpc(params, *, session_id=None, **_context):
+    """``plugin.eternia-harness.chrome.connect {session_id, persona_id, connect}``: that chat's own Chrome starts or
+    closes. For the serve, which has checked that this computer's own console asks; no paired device reaches it."""
+    from agent_runtime.plugin_doors.harness import chrome_connect_rpc as _connect
+
+    return _connect(params, session_id)
+
+
+def chrome_address_result(**kwargs):
+    """``transform_tool_result`` hook: no tool names the address of the chat's own Chrome."""
+    from agent_runtime.plugin_doors.harness import hide_chrome_address
+
+    return hide_chrome_address(**kwargs)
+
+
 def mark_compaction(session_id="", **_hook):
     """``post_compaction``: the summary the compressor wrote for the model is marked before anyone reads it. In the
     owner only: a worker's store is the owner's, and it may not open it itself (agent chats run in the owner)."""
@@ -704,25 +597,36 @@ def _register_chat_owner_rpcs(ctx) -> None:
         ctx.register_rpc(f"chat_owner.{verb}", handler)
 
 
+def _computer_stands(computer_id: str) -> bool:
+    """Asked only of a message a computer left waiting, so what knows the computers loads only then."""
+    from agent_runtime.plugin_doors.harness import computer_stands
+
+    return computer_stands(computer_id)
+
+
 def _put_eternias_part_on_the_gateway() -> None:
     """Each holds for every chat of the process and takes hold once. Only a session owner has the gateway; it takes no
     chat before all of this is on (``owner_whole``)."""
     from agent_runtime.plugin_doors.harness import (
-        compress_local_chats_on_a_lent_model, computer_stands, fall_back_as_the_install,
+        compress_local_chats_on_a_lent_model, fall_back_as_the_install,
         hold_connections_to_their_account,
         keep_agents_on_the_installs_model, keep_what_a_removed_device_left_waiting, learn_eternias_model_picks,
-        lent_local_model, mask_settled_inputs, pause_goals_of_removed_devices, reach_every_listed_helper,
-        settle_lost_automation, shorten_the_gateways_start, tell_chat_moves)
+        lent_local_model, make_agent_ready, mask_settled_inputs, pause_goals_of_removed_devices, reach_every_listed_helper,
+        settle_lost_automation, shorten_the_gateways_start, start_programs_in_their_agents_place, tell_chat_moves,
+        tell_of_commands_a_crash_hid)
 
-    hold_connections_to_their_account()  # Eternia signed in as one account changes no chat of another's
-    keep_what_a_removed_device_left_waiting(computer_stands)  # its waiting messages start when a person lets them
+    # Eternia signed in as one account changes no chat of another's, and a new chat it opens has its agent built ahead.
+    hold_connections_to_their_account(make_agent_ready)
+    keep_what_a_removed_device_left_waiting(_computer_stands)  # its waiting messages start when a person lets them
     pause_goals_of_removed_devices()  # and a goal it set stops after the round under way
     mask_settled_inputs()  # a message whose turn ended keeps no secret its sender typed
     learn_eternias_model_picks()
     settle_lost_automation()  # a chat owner's start ends the automated messages the last one lost, so their chats go on
+    tell_of_commands_a_crash_hid()  # and a background command that outlived it tells its chat that it ended
     fall_back_as_the_install()  # an agent whose profile names no fallback models has the person's
     keep_agents_on_the_installs_model()  # an agent on its install's model is not built again for every turn
     reach_every_listed_helper()  # a helper that outlives its agent's turn can still be steered and stopped
+    start_programs_in_their_agents_place()  # code, tool servers and a goal's checks get nothing of another's
     tell_chat_moves()  # a chat renamed, archived or deleted here is told to every window
     compress_local_chats_on_a_lent_model(lent_local_model)
     shorten_the_gateways_start()  # what one profile's start costs is paid again for each agent
@@ -731,13 +635,18 @@ def _put_eternias_part_on_the_gateway() -> None:
 def _put_eternias_rules_on_the_agents() -> None:
     """The same in every process that runs an agent."""
     from agent_runtime.plugin_doors.harness import (
-        hold_other_shells, keep_answers_where_they_were_given, leave_remote_writes_to_the_owners_answer,
-        put_on_the_owner, quicken_owner_start, read_every_zone_name, surface_answers_since, surface_gateway_session)
+        helpers_turns_are_steps, hold_other_shells, keep_answers_where_they_were_given,
+        leave_remote_writes_to_the_owners_answer, put_on_the_owner, quicken_owner_start, read_documents_in_a_helper,
+        read_every_zone_name, runs_here, say_why_a_call_is_refused, surface_answers_since, surface_gateway_session)
 
     hold_other_shells()  # an agent without the shell gets none through Codex or a language server
+    say_why_a_call_is_refused()
     leave_remote_writes_to_the_owners_answer()
     keep_answers_where_they_were_given(ours=surface_gateway_session, mode_since=surface_answers_since)
     quicken_owner_start()
+    if runs_here("agent_runtime.chat_tools.document_helper"):
+        read_documents_in_a_helper()
+    helpers_turns_are_steps()
     read_every_zone_name()  # a message's time stands once before it on Windows too
     put_on_the_owner(_put_eternias_part_on_the_gateway)
 
@@ -758,11 +667,14 @@ def register(ctx) -> None:
     # load happens wherever discovery first runs (a chat's close included); the process entry runs those.
     install_harness_globals()
     _put_eternias_rules_on_the_agents()
+    from agent_runtime.plugin_doors.harness import render_tool_guidance, render_windows_tooling
+
     ctx.register_system_prompt_section("eternia-harness.tool-guidance", render_tool_guidance)
     ctx.register_system_prompt_section("eternia-harness.windows-tooling", render_windows_tooling)
     ctx.register_middleware("llm_request", brief_tool_descriptions)
     ctx.register_middleware("tool_request", default_background_notify)
     ctx.register_middleware("llm_execution", log_request_effort)
+    ctx.register_middleware("tool_execution", record_tool_step)
     from agent_runtime.plugin_doors.harness import (
         AuthorityAnswerers, SubmissionLends, lent_local_model, lent_turn_token)
 
@@ -775,13 +687,13 @@ def register(ctx) -> None:
     ctx.register_rpc("submission.lend", SubmissionLends(_loadable_skills, _course_grant, _lens_turn).lend)
     ctx.register_hook("pre_llm_call", begin_turn)
     ctx.register_hook("on_session_end", end_turn)
-    ctx.register_hook("on_session_prompt", open_prompt)
     ctx.register_hook("on_session_prompt_settled", settle_prompt)
     ctx.register_hook("pre_tool_call", refuse_tool_call)
     ctx.register_hook("post_api_request", record_usage_ledger_row)
-    after_tool_call, hear_stream_delta, after_llm_call = _session_stream(ctx)
+    after_tool_call, hear_stream_delta, after_llm_call, open_prompt = _session_stream(ctx)
     ctx.register_hook("post_llm_call", after_llm_call)
     ctx.register_hook("post_tool_call", after_tool_call)
+    ctx.register_hook("on_session_prompt", open_prompt)
     ctx.register_hook("on_session_delete", forget_deleted_chats)
     ctx.register_hook("post_compaction", mark_compaction)
     ctx.register_rpc("turn_facts", turn_facts_rpc)
@@ -790,6 +702,7 @@ def register(ctx) -> None:
     ctx.register_rpc("running.turns", running_turns_rpc)
     ctx.register_rpc("running.stop_call", stop_call_rpc)
     ctx.register_rpc("running.background_call", background_call_rpc)
+    ctx.register_rpc("chrome.connect", chrome_connect_rpc)
     ctx.register_rpc("suggestion.request", request_suggestion_rpc)
     from agent_runtime.plugin_doors.harness import classify_challenge_refusal
 
@@ -800,15 +713,16 @@ def register(ctx) -> None:
     from agent_runtime.plugin_doors.harness import install_stream_observer
 
     install_stream_observer(ctx.register_hook, hear_stream_delta)
-    for transform in (skill_view_result, terminal_block_result, terminal_timeout_result, generated_tree_result, guests_words_result):
+    for transform in (skill_view_result, terminal_block_result, terminal_timeout_result, generated_tree_result, guests_words_result,
+                      chrome_address_result):
         ctx.register_hook("transform_tool_result", transform)
     # Joins the built-in `skills` toolset by registry membership: a platform bundle reaches it through
     # `skills` (hermes_cli.tools_config._get_platform_tools maps a bundle onto its member toolsets), and
     # stays in the direct tool list through the never-defer set in agent_runtime/chat_tools/never_defer.py.
-    ctx.register_tool(
-        "skill_search", toolset="skills", schema=SKILL_SEARCH_SCHEMA, handler=_handle_skill_search,
-        check_fn=_check_skill_search, emoji="🔎",
-    )
+    from agent_runtime.plugin_doors.harness import SKILL_SEARCH_SCHEMA, handle_skill_search, skill_search_works
+
+    ctx.register_tool("skill_search", toolset="skills", schema=SKILL_SEARCH_SCHEMA, handler=handle_skill_search,
+                      check_fn=skill_search_works, emoji="🔎")
     # The agent's row tool (owner ruling 2026-12-20): an agent marks its own claimed board row from its turn. It joins
     # the `board` toolset (in harness_core) by registry membership, so every persona has it where the board runs
     # (a phone's profile switches it off).

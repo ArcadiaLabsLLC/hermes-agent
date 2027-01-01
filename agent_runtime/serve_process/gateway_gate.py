@@ -161,12 +161,16 @@ class DeviceGate:
         return home, seats
 
     def _may_read(self, seat: Any) -> bool:
-        from agent_runtime.devices import on_own_account
-        from agent_runtime.workspace_access import Access, AccessCheck, AccessReader
+        from agent_runtime.workspace_access import Access, AccessCheck
 
-        check = AccessCheck(AccessReader(self.scope, False, on_own_account(
-            self._caller, self.scope, grant_current=self._grant and self._grant.current)))
-        return check.instance(seat) is Access.ALLOWED
+        return AccessCheck(self._reader()).instance(seat) is Access.ALLOWED
+
+    def _reader(self) -> Any:
+        from agent_runtime.devices import on_own_account
+        from agent_runtime.workspace_access import AccessReader
+
+        return AccessReader(self.scope, False, on_own_account(
+            self._caller, self.scope, grant_current=self._grant and self._grant.current))
 
     def _who_sent(self, line: Any) -> Any:
         """A facts line with the agent that sent the message named only when this account may read that agent
@@ -301,12 +305,19 @@ class DeviceGate:
         from agent_runtime.chat_binding import account_reaches_helper
 
         # MUTATION: answer True and test_a_device_reaches_only_its_own_chats_helpers reads the other's helper.
-        return isinstance(helper, str) and account_reaches_helper(home, helper, client_scope=self.scope)
+        return isinstance(helper, str) and account_reaches_helper(
+            home, helper, client_scope=self.scope, reads_agent=self._reads_agent)
 
     def _readable(self, home: Path, chats: list[str]) -> frozenset[str]:
         from agent_runtime.chat_binding import readable_profile_chats
 
-        return readable_profile_chats(home, chats, client_scope=self.scope)
+        # MUTATION: leave ``reads_agent`` out and one agent's workspace opens another's chats in the same profile.
+        return readable_profile_chats(home, chats, client_scope=self.scope, reads_agent=self._reads_agent)
+
+    def _reads_agent(self, instance_id: str) -> bool:
+        from agent_runtime.chat_history import AgentReach
+
+        return AgentReach(self._reader).refuses(instance_id) is None
 
     def _settled(self, verb: str, params: dict[str, Any], seats: list[Any]) -> dict[str, Any]:
         """The parameters as the owner gets them: the account and the uploads are this gate's to say."""
@@ -404,7 +415,9 @@ class DeviceGate:
         if opened != chat and opened not in self._readable(home, [opened]):
             raise _Refused("conversation_owner_changed")
         self._open.add(opened)
-        return result
+        from agent_runtime.turn_run import with_refused_calls
+
+        return {**result, "messages": with_refused_calls(opened, result["messages"], home)} if "messages" in result else result
 
     def _detached(self, _home: Path, chat: str | None, result: Mapping[str, Any]) -> Mapping[str, Any]:
         self._open.discard(str(chat))

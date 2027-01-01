@@ -9,8 +9,7 @@ import logging
 import os
 
 from agent_runtime.agents import account_signed_out
-from agent_runtime.install_roots import NamespaceRefused, launcher_spawned, namespace_stamp, reachable_outside
-from agent_runtime.serve.lifecycle.owner_start import eternia_is_open
+from agent_runtime.install_roots import NamespaceRefused, launcher_spawned, namespace_stamp, reachable_outside, runs_here
 
 __layer__ = "lanes"
 __all__ = ["ACCOUNT_LEFT", "account_left_refusal"]
@@ -40,10 +39,18 @@ def account_left_refusal() -> str | None:
     except NamespaceRefused as refused:
         # The process with every chat may have been started from a terminal and serve an open Eternia since.
         # MUTATION: leave this out and test_a_run_ends_with_its_account reddens.
-        if _has_the_chats() and eternia_is_open():
+        if _has_the_chats() and _eternia_is_open():
             return None
         logger.info("a run outside Eternia ends: %s", refused.reason.value)
         return ACCOUNT_LEFT
+
+
+def _eternia_is_open() -> bool:
+    if not runs_here("agent_runtime.launcher_supervision"):  # a phone has no desktop Eternia beside it
+        return False
+    from agent_runtime.serve.lifecycle.eternia_open import eternia_is_open
+
+    return eternia_is_open()
 
 
 def _has_the_chats() -> bool:

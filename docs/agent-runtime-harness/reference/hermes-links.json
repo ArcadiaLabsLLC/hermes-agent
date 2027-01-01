@@ -151,8 +151,6 @@
     "harness persona instance steer",
     "harness persona list",
     "harness persona show",
-    "harness persona slots set",
-    "harness persona slots show",
     "harness persona tool-diff"
    ],
    "pushes": []
@@ -264,7 +262,6 @@
     "runtime.operator.conversation.history.preview",
     "runtime.operator.conversation.history.status",
     "runtime.operator.conversation.list",
-    "runtime.operator.conversation.model.select",
     "runtime.operator.conversation.models",
     "runtime.operator.conversation.redo.apply",
     "runtime.operator.conversation.redo.available",
@@ -297,14 +294,6 @@
    "pushes": [
     "runtime.chat.queue_skill"
    ]
-  },
-  "chat-start": {
-   "package": "agent_runtime",
-   "module": "agent_runtime.chat_start",
-   "door": "agent_runtime/chat_start/__init__.py",
-   "calls": [],
-   "commands": [],
-   "pushes": []
   },
   "old-chats": {
    "package": "agent_runtime",
@@ -377,8 +366,6 @@
    "module": "agent_runtime.chat_tools",
    "door": "agent_runtime/chat_tools/__init__.py",
    "calls": [
-    "runtime.persona.permission.preview",
-    "runtime.persona.permission.set",
     "runtime.persona.toolset.approve",
     "runtime.persona.toolset.list"
    ],
@@ -399,6 +386,14 @@
    "package": "agent_runtime",
    "module": "agent_runtime.agent_readiness",
    "door": "agent_runtime/agent_readiness/__init__.py",
+   "calls": [],
+   "commands": [],
+   "pushes": []
+  },
+  "reply-stream": {
+   "package": "agent_runtime",
+   "module": "agent_runtime.reply_stream",
+   "door": "agent_runtime/reply_stream/__init__.py",
    "calls": [],
    "commands": [],
    "pushes": []
@@ -727,6 +722,7 @@
     "runtime.realm.get",
     "runtime.realm.publishing.push",
     "runtime.realm.revoked",
+    "runtime.realm.sync.changes",
     "runtime.realm.sync.history",
     "runtime.realm.sync.publish",
     "runtime.realm.sync.pull",
@@ -855,7 +851,9 @@
     "runtime.work.release",
     "runtime.work.set_status",
     "runtime.work.start",
-    "runtime.work.unlink_board"
+    "runtime.work.unlink_board",
+    "runtime.work.unsent.dismiss",
+    "runtime.work.unsent.retry"
    ],
    "commands": [],
    "pushes": []
@@ -948,7 +946,9 @@
    "module": "agent_runtime.chat_verbs",
    "door": "agent_runtime/chat_verbs/__init__.py",
    "calls": [
-    "runtime.operator.conversation.permissions",
+    "runtime.operator.conversation.chrome.connect",
+    "runtime.operator.conversation.level",
+    "runtime.operator.conversation.level.set",
     "runtime.operator.conversation.skills",
     "runtime.operator.conversation.subagents.settings",
     "runtime.operator.conversation.subagents.settings.set"
@@ -1010,6 +1010,7 @@
    "calls": [
     "runtime.messaging.bot.add",
     "runtime.messaging.bot.list",
+    "runtime.messaging.bot.move",
     "runtime.messaging.bot.remove",
     "runtime.messaging.person.allow",
     "runtime.messaging.person.revoke",
@@ -1225,7 +1226,10 @@
     "runtime.gateway.attach",
     "runtime.gateway.listen.set",
     "runtime.gateway.listen.subscribe",
-    "runtime.lists.subscribe"
+    "runtime.gateway.stop_other",
+    "runtime.jobs.record",
+    "runtime.lists.subscribe",
+    "runtime.loaded_code"
    ],
    "commands": [
     "harness serve recover"
@@ -1290,7 +1294,6 @@
    "commands": [
     "harness",
     "harness config show",
-    "harness contracts dump",
     "harness execution-identity",
     "harness health",
     "harness init",

@@ -111,7 +111,7 @@ def _deletion_reason(persona: AgentPersona, inventory: DeleteInventory | None) -
 
 
 class _ActionRead:
-    def __init__(self, *, authority: Any, client_scope: str | None, scan=None):
+    def __init__(self, *, authority: Any, client_scope: str | None, scan=None, offered: bool = False):
         self.installation = install_id()
         cfg = load_agent_runtime_config()
         roster = ensure_persisted_personas(cfg)
@@ -132,6 +132,7 @@ class _ActionRead:
             self.inventory = DeleteInventory(
                 self.roster, {p.id for p in persona_records_from_config(cfg)}, self.scan,
                 RealmStore().list_all(include_archived=True), WorkspaceStore().list_all(include_archived=True),
+                offered,
             )
             self.impact = RealmImpact(self.inventory, disclose=self.disclose)
         except Exception:
@@ -348,7 +349,7 @@ def _addressed_reason(action: str, persona_id: str, instance_id: str | None, *, 
 def action_inventory(authority, client_scope, scan=None):
     """Bind offers and revisions to the roster used for this answer; *authority* is the serve's ``AuthorizedCaller``."""
     try:
-        return _ActionRead(authority=authority, client_scope=client_scope, scan=scan)
+        return _ActionRead(authority=authority, client_scope=client_scope, scan=scan, offered=True)
     except Exception:
         _LOG.warning("Agent inventory unavailable", exc_info=True)
         return None

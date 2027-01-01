@@ -1,0 +1,113 @@
+"""How much a chat's agent may do, as one choice: read for its owner, set whole, lifted for one reply.
+
+A level is a pair of what two stores keep: the chat's permission mode (``chat_tools.ChatToolPermissionStore``) and its
+approval policy (``chat_settings.SessionControlStore``). ``look`` reads and changes nothing, whatever the approvals say;
+``every``, ``unsure`` and ``never`` have all tools and ask before each flagged step, when Hermes is unsure, or not at
+all. A pair that is none of them reads ``custom``, which nobody sets.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from typing import Any
+
+from agent_runtime.agent_readiness import persona_profile_context
+from agent_runtime.chat_history import OperatorConversationRefused, inspection_identity, operator_session_read
+from agent_runtime.chat_settings import SessionControlStore, resolved_session_controls
+from agent_runtime.chat_tools import ChatToolPermissionStore, approval_policy_mode, default_permission_mode
+from agent_runtime.chat_verbs.operator_session_controls import require_idle
+from agent_runtime.chat_verbs.operator_session_inspection import inspection_persona
+from agent_runtime.chats import PersonaChatBusyError, persona_chat_root_lease
+from agent_runtime.install_roots import resolve_persona_profile, roots
+from agent_runtime.runtime_config import load_agent_runtime_config
+from agent_runtime.vocabulary import (
+    LEVEL_APPROVALS, LEVEL_LOOK, PERMISSION_MODE_PROFILE_DEFAULT, PERMISSION_MODE_READ_ONLY, PERMISSION_MODE_UNBOUNDED,
+    level_name)
+
+__layer__ = "lanes"
+__all__ = ["chat_level_facts", "persona_and_binding", "set_chat_level"]
+
+def persona_and_binding(instance: Any) -> tuple[Any, Any]:
+    persona = inspection_persona(instance, load_agent_runtime_config())
+    binding = resolve_persona_profile(persona)
+    if binding.readiness != "ready":
+        raise OperatorConversationRefused("profile_unavailable")
+    return persona, binding
+
+
+def chat_level_facts(params: dict) -> dict:
+    """The chat's level, its agent's default, and which levels this install lets a person set."""
+    with operator_session_read(params) as (instance, session):
+        persona, binding = persona_and_binding(instance)
+        with persona_profile_context(binding, runtime_root=roots.store_root()):
+            approval = resolved_session_controls(params["session_id"], provider=None, model=None)["approval"]
+            default = level_name(default_permission_mode(), approval_policy_mode())
+        record = ChatToolPermissionStore().standing(persona_id=persona.id, session_id=params["session_id"])
+        chosen = record is not None and record.mode != PERMISSION_MODE_PROFILE_DEFAULT
+        managed = approval["source"] == "managed"
+        # An approval policy the install does not offer here, or one a bypass overrules, is no level to pick.
+        offered = {option["id"] for option in approval["options"]} if approval["writable"] else {approval["mode"]}
+        lifted = ChatToolPermissionStore().get(persona_id=persona.id, session_id=params["session_id"])
+        return {
+            **inspection_identity(params, session.owner),
+            "level": level_name(record.mode if chosen else default_permission_mode(), approval["mode"]),
+            "default_level": default,
+            "is_default": not chosen and approval["source"] != "conversation",
+            "writable": not managed,
+            "locked_by": "managed" if managed else None,
+            "levels": [] if managed else [level for level, asks in LEVEL_APPROVALS.items() if asks is None or asks in offered],
+            "lifted_replies": (lifted.turns_remaining or 0) if lifted is not None
+            and lifted.mode == PERMISSION_MODE_UNBOUNDED else 0,
+        }
+
+
+def set_chat_level(params: dict, *, in_a_discussion: Callable[[str], bool]) -> dict:
+    """``level`` sets the chat's level, None back to its agent's default; ``allow_next_reply`` lets the next reply change
+    things and leaves the level. Answers the level as it then is. A chat that is replying takes ``look`` and the one reply,
+    and no other level until it is done. ``in_a_discussion``: whether a chat is a discussion member's, which no message a
+    person writes reaches as theirs: nothing there would use the one reply, so it is refused."""
+    lift, level = params.get("allow_next_reply", False), params.get("level")
+    if type(lift) is not bool or lift == ("level" in params) or not (level is None or level in LEVEL_APPROVALS):
+        raise OperatorConversationRefused("invalid_level")
+    # MUTATION: leave ``change`` out and a member who may only pull sets the level of a chat that records no account.
+    with operator_session_read(params, change=True):
+        pass
+    facts = chat_level_facts(params)
+    if not facts["writable"]:
+        raise OperatorConversationRefused("setting_managed")
+    if lift and in_a_discussion(params["session_id"]):
+        raise OperatorConversationRefused("discussion_has_no_next_reply")
+    if level is not None and level not in facts["levels"]:
+        raise OperatorConversationRefused("setting_unavailable")
+    with operator_session_read(params) as (instance, _session):
+        persona, _binding = persona_and_binding(instance)
+    chat = {"persona_id": persona.id, "session_id": params["session_id"]}
+    if lift:
+        ChatToolPermissionStore().set(**chat, mode=PERMISSION_MODE_UNBOUNDED, reason="the next reply", turns_remaining=1)
+    elif level == LEVEL_LOOK:
+        _save_level(chat, level)
+    else:
+        try:  # a running turn asks by the chat's approvals as they were when it began
+            with persona_chat_root_lease(params["session_id"], observer_kind="session_settings"):
+                require_idle(params["session_id"])
+                _save_level(chat, level)
+        except PersonaChatBusyError as exc:
+            raise OperatorConversationRefused("conversation_busy") from exc
+    return chat_level_facts(params)
+
+
+def _save_level(chat: dict, level: str | None) -> None:
+    """The approvals first: until the mode stands beside them the chat is on its old level, or, between two levels that
+    have all tools, on the new one. The mode's write tells every screen of the chat."""
+    controls, session_id = SessionControlStore(), chat["session_id"]
+    before = controls.read(session_id).get("approval_mode")
+    if level != LEVEL_LOOK:
+        controls.update(session_id, "approval_mode", LEVEL_APPROVALS.get(level))
+    mode = {None: PERMISSION_MODE_PROFILE_DEFAULT, LEVEL_LOOK: PERMISSION_MODE_READ_ONLY}.get(level, PERMISSION_MODE_UNBOUNDED)
+    try:
+        ChatToolPermissionStore().set(**chat, mode=mode, reason="the chat's level")
+    except BaseException:
+        # MUTATION: drop this and test_a_level_is_saved_whole_or_not_at_all's chat asks less than its level says.
+        if level != LEVEL_LOOK:
+            controls.update(session_id, "approval_mode", before)
+        raise

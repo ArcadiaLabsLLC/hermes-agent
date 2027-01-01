@@ -1,7 +1,6 @@
 """An operator's permission verbs: preview what a persona's chat may use under a mode, and set a chat's mode.
 
-The answers the harness CLI prints (``persona tool-diff`` / ``persona permission set``) and the serve's
-``runtime.persona.permission.preview`` / ``.set`` methods send. The caller resolves the persona; a profile
+The answers the harness CLI prints (``persona tool-diff`` / ``persona permission set``). The caller resolves the persona; a profile
 conversation (``profile:<name>``) has no persona and previews only its mode and the names that mode blocks.
 """
 
@@ -13,6 +12,8 @@ from typing import Any
 import agent_runtime.chat_tools.chat_lane_bundle as lane_bundles
 import agent_runtime.chat_tools.tool_surface as tool_surface
 from agent_runtime.chat_tools.terminal_envelope_explain import explain_persona_terminal_envelope
+from agent_runtime.chat_tools.tool_blocks import AllToolsBut
+from agent_runtime.chat_tools.tool_names import reading_tools
 from agent_runtime.chat_tools.tool_permissions import (
     ChatToolPermissionStore,
     default_permission_mode,
@@ -23,6 +24,7 @@ from agent_runtime.chat_tools.tool_permissions import (
 from agent_runtime.chat_tools.tool_visibility import ToolVisibilityOptions, resolve_tool_visibility
 from agent_runtime.chat_tools.toolset_census import undeclared_registered_toolsets
 from agent_runtime.mcp import HARNESS_LANE
+from agent_runtime.vocabulary import PERMISSION_MODE_READ_ONLY
 
 __layer__ = "lanes"  # it reads the terminal envelope's explanation (lanes)
 
@@ -70,6 +72,7 @@ def persona_tool_diff(
             repo_scope=repo_scope,
             workdir=workdir,
             session_id=session_id,
+            blocked_tool_names=extra_blocked_tools_for_permission_mode(mode),
             entry_point_lane=HARNESS_LANE,
             # G5: account for what the CHAT lane takes away under the asked mode (accounting only).
             chat_lane_capability_drops=lane_bundles.chat_lane_capability_drops(
@@ -107,33 +110,48 @@ def preview_tool_surface(persona: Any, session_id: str | None, permission_mode: 
     and the receipt says so (``contract_source``).
     """
 
+    from agent_runtime.agent_readiness import persona_profile_context
+    from agent_runtime.app_functions import app_functions_of_chat
+    from agent_runtime.install_roots import resolve_persona_profile
     from agent_runtime.mcp import admission_strips
+    from agent_runtime.chat_tools.chat_chrome import chrome_facts, shown_chat
 
     try:
-        # Looked up on their modules per call, so a patched bundle or surface is the one this preview reads.
-        bundle = lane_bundles.chat_lane_bundle(persona, session_id=session_id)
-        if bundle.permission_mode == permission_mode:
-            contract, source = bundle.tool_contract(), "chat_lane_bundle"
-        else:
-            contract = {
-                "enabled_toolsets": list(visibility.get("effective_toolsets") or []),
-                "blocked_tool_names": list(visibility.get("blocked_tool_names") or []),
-                "chat_lane_defer_tools": list(bundle.defer_tools),
-            }
-            source = "preview_mode_override"
-        admitted = sorted(getattr(bundle.admission, "server_names", ()) or ())
-        receipt = tool_surface.compute_tool_surface(
-            enabled_toolsets=contract.get("enabled_toolsets"),
-            blocked_tool_names=contract.get("blocked_tool_names") or (),
-            defer_tools=contract.get("chat_lane_defer_tools") or (),
-            admission_stripped_toolsets=admission_strips(
-                contract.get("enabled_toolsets"), admitted_servers=admitted
-            ),
-        ).receipt()
+        # In the agent's own home, as its turn runs: which web, vision or browser tool can run hangs on that
+        # home's sign-ins and settings.
+        with persona_profile_context(resolve_persona_profile(persona)), shown_chat(session_id), app_functions_of_chat(session_id):
+            # Looked up on their modules per call, so a patched bundle or surface is the one this preview reads.
+            bundle = lane_bundles.chat_lane_bundle(persona, session_id=session_id)
+            if bundle.permission_mode == permission_mode:
+                contract, source = bundle.tool_contract(), "chat_lane_bundle"
+            else:
+                contract = {
+                    "enabled_toolsets": list(visibility.get("effective_toolsets") or []),
+                    "blocked_tool_names": list(visibility.get("blocked_tool_names") or []),
+                    "chat_lane_defer_tools": list(bundle.defer_tools),
+                    "disabled_toolsets": list(bundle.disabled_toolsets),
+                }
+                source = "preview_mode_override"
+            blocked = contract.get("blocked_tool_names") or ()
+            if permission_mode == PERMISSION_MODE_READ_ONLY:  # the block its run has
+                blocked = AllToolsBut(reading_tools().difference(blocked))
+            admitted = sorted(getattr(bundle.admission, "server_names", ()) or ())
+            receipt = tool_surface.compute_tool_surface(
+                enabled_toolsets=contract.get("enabled_toolsets"),
+                disabled_toolsets=contract.get("disabled_toolsets") or (),
+                blocked_tool_names=blocked,
+                defer_tools=contract.get("chat_lane_defer_tools") or (),
+                admission_stripped_toolsets=admission_strips(
+                    contract.get("enabled_toolsets"), admitted_servers=admitted
+                ),
+            ).receipt()
+            chrome = chrome_facts(session_id) if session_id else None
     except Exception as exc:  # the preview reports a fault; it never hides the rest of the diff
         reason = type(exc).__name__
         return {**tool_surface.not_computed(reason), "unavailable": reason, "counts": {}}
     receipt["contract_source"] = source
+    if chrome:
+        receipt["chrome"] = chrome
     return receipt
 
 

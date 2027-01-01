@@ -36,7 +36,7 @@ from agent_runtime.serve_process.frames import (
     _request_sink,
 )
 from agent_runtime.serve_process.manifest import _is_gateway
-from agent_runtime.serve_methods import READ_LANE
+from agent_runtime.serve_methods import ANSWER_LANE, READ_LANE
 
 __layer__ = "lanes"
 
@@ -307,7 +307,10 @@ class ArgvLanes:
             if getattr(build, "lane", None) == READ_LANE:
                 # MUTATION: send reads to ``self.pool.submit`` and
                 # test_a_hung_shared_lane_never_starves_the_chat_list reddens.
-                self.pool.submit_read(_emit_deferred_reply, build, sink, label=label, origin=origin)
+                self.pool.submit_read(_emit_deferred_reply, build, sink, label=label, origin=origin,
+                                      wanted=lambda: not getattr(sink, "gone", False))
+            elif getattr(build, "lane", None) == ANSWER_LANE:
+                self.pool.submit_answer(_emit_deferred_reply, build, sink, label=label, origin=origin)
             else:
                 self.pool.submit(_emit_deferred_reply, build, sink, label=label, origin=origin)
         except RuntimeError:
@@ -329,8 +332,9 @@ class ArgvLanes:
             if self.drain_state is not None:
                 return False
             self.inflight[reply.key] = reply
+        self.pump_bell.set()
         try:
-            self.pool.submit(self._run_long_reply, reply, build, sink, label=label, origin=origin)
+            self.pool.submit(self._run_long_reply, reply, build, sink, label=label, origin=origin, long_run=True)
         except RuntimeError:
             with self.inflight_lock:
                 self.inflight.pop(reply.key, None)

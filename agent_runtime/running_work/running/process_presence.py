@@ -19,16 +19,15 @@ failure returns ``False`` while the process proceeds untouched.
 Installed from the plugin's ``register(ctx)`` (owner decision, recommended
 path): every hermes process that hosts a ``ProcessRegistry`` writes the
 checkpoint the projection reads, so every one is a writer of the row. The
-install is idempotent (a module flag) and lazy (``terminal_backends.process_registry`` is
-imported on install, never at module import).
+install is idempotent and waits for ``terminal_backends.process_registry`` to be loaded, so a
+process that starts no program never loads it.
 """
 
 from __future__ import annotations
 
-import threading
 from typing import Any
 
-from agent_runtime.vocabulary import bounded_operator_text
+from agent_runtime.vocabulary import bounded_operator_text, when_whole
 from agent_runtime.running_work.running.rows import _iso, work_id_of
 from agent_runtime.running_work.running.vocabulary import KIND_TERMINAL
 
@@ -53,29 +52,26 @@ _PHASE_EVENTS = {"started": EVENT_PROCESS_STARTED, "finished": EVENT_PROCESS_END
 _COMMAND_LIMIT = 400
 _ID_LIMIT = 200
 
-_INSTALL_LOCK = threading.Lock()
-_installed = False
+#: The registry that calls this module, once it is loaded.
+_heard: Any = None
 
 
-def install_process_presence() -> bool:
-    """Register the listener on the process-wide registry, once. Returns whether
-    THIS call installed it (``False`` when already installed or the registry
-    could not be imported — a CLI without the tool surface is not an error)."""
+def install_process_presence() -> None:
+    """Hear the process-wide registry from the moment it is loaded: a process that starts no program never loads it."""
 
-    global _installed
-    with _INSTALL_LOCK:
-        if _installed:
-            return False
-        try:
-            from terminal_backends.process_registry import process_registry
+    when_whole("terminal_backends.process_registry", "process-presence", _listen)
 
-            # A switched-off registry's stand-in (agent_runtime/chat_tools/loop_tool_lifecycles.py) refuses here.
-            add_listener = process_registry.add_lifecycle_listener
-        except Exception:
-            return False
-        add_listener(_on_lifecycle)
-        _installed = True
-        return True
+
+def _listen(module: Any) -> None:
+    global _heard
+    registry = module.process_registry
+    if registry is _heard:
+        return
+    try:  # a switched-off registry's stand-in (agent_runtime/chat_tools/loop_tool_lifecycles.py) refuses here
+        registry.add_lifecycle_listener(_on_lifecycle)
+    except Exception:
+        return
+    _heard = registry
 
 
 def _on_lifecycle(phase: str, session: Any) -> bool:

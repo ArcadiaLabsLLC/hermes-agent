@@ -88,6 +88,8 @@ def test_each_sender_gets_its_own_turn_once_and_only_the_owners_reach_is_local(p
 @pytest.fixture
 def start_owner(tmp_path, monkeypatch):
     """``start_owner()`` runs :func:`owner_process` for this test; the child is killed at the end."""
+    # A serve beside it runs no chats of its own.
+    monkeypatch.setattr("agent_runtime.serve_process.background_workers.BackgroundWorkers._start_session_owner", lambda _serve: None)
     monkeypatch.setattr(policy, "_Authority", lambda home: types.SimpleNamespace(home=home, close=lambda: None))
     children = []
 
@@ -104,8 +106,6 @@ def start_owner(tmp_path, monkeypatch):
 def test_a_killed_owners_turn_is_never_run_again_and_only_a_persons_is_asked_about(
         start_owner, persona_turns, monkeypatch):  # noqa: F811
     """An owner in a process of its own, stopped in the middle of three replies, then killed, then started again."""
-    from agent_runtime.chats import add_chat_activity_listener
-    from agent_runtime.serve.socket import owner_activity
     from agent_runtime.store import OwnerWork, owner_work, session_owner
     from tests.agent_runtime.persona_instance_mint import mint_instance
 
@@ -127,26 +127,16 @@ def test_a_killed_owners_turn_is_never_run_again_and_only_a_persons_is_asked_abo
     chats = {chat for chat, _admission, _subject in sent.values()}
     wait_for(lambda: len(model.requests) == 3, 60)
 
-    monkeypatch.setattr(owner_activity, "LOOK_SECONDS", 0.0)
-    told, follower = [], owner_activity.OwnerActivity()
-    add_chat_activity_listener(lambda sid, change, about: told.append((sid, str(change), about)))
-    follower.settle()  # it finds the replies running
     owner.send_signal(signal.SIGSTOP)  # alive, and as slow as can be: however long it is asked, it does not answer
     with monkeypatch.context() as asked:
         asked.setattr(session_owner, "_ANSWER_WITHIN_S", 0.3)
         # MUTATION: read an owner that does not answer as one that runs nothing and a reply ends while it goes on.
         assert not owner_work().answered
-        for _ in range(3):
-            follower.settle()
-    assert told == []
     owner.send_signal(signal.SIGCONT)
     assert {at.session_id for at in wait_for(lambda: owner_work().chats, 30)} == chats
     owner.kill()
     owner.wait()
     assert wait_for(lambda: (work := owner_work()).answered and work, 30) == OwnerWork()  # none runs, not "no answer"
-    for _ in range(2):
-        follower.settle()
-    assert sorted(told) == sorted((chat, "turn_ended", agent) for chat in chats)
     start_owner()
 
     ended = _wait(client, home, sent["delivery:1"][0], sent["delivery:1"][1], "unknown", "terminal")
@@ -163,6 +153,76 @@ def test_a_killed_owners_turn_is_never_run_again_and_only_a_persons_is_asked_abo
     time.sleep(1)
     over.set()
     assert len(model.requests) == 4  # each lost turn was asked once, before the kill, whatever was sent again
+
+
+def test_agents_are_asked_where_another_hermes_runs_the_chats(start_owner, persona_turns):  # noqa: F811
+    """A terminal's ``hermes`` had the folder first: Eternia's service runs no chats until the person stops it."""
+    from agent_runtime.store import owner_runs_here, owner_work
+    from hermes_cli.gateway_client import GatewayUnavailableError
+    from tests.agent_runtime.persona_instance_mint import mint_instance
+
+    def refused():
+        raise GatewayUnavailableError("another Hermes runs these chats", "inaccessible", "owner_not_ours")
+
+    held, model, _persona = persona_turns
+    agent, home, answer = mint_instance("neko").id, held.home, threading.Event()
+    model.script = [{"held": answer, "text": "forty-two"}]
+    start_owner()
+    owner_runs_here(types.SimpleNamespace(phone_account_scope=None, running=lambda: None, start=refused))
+    try:
+        client = AuthorityClient()
+        chat = _answered(lambda: client.create_chat(home, agent, title="t", request_id="one", client_scope=None))
+        sent = _answered(lambda: client.submit(home, chat, "How many?", subject=host_owner_subject(), submission_id="test:1",
+                                               turn_author=WORK))
+        wait_for(lambda: model.requests, 60)
+        assert [at.session_id for at in owner_work().chats] == [chat]
+        answer.set()
+        assert _wait(client, home, chat, sent["admission_id"], "terminal")["result"]["final_response"] == "forty-two"
+    finally:
+        owner_runs_here(None)
+
+
+@pytest.mark.parametrize("it_ends", ["before it is reached", "with the message half said"])
+def test_a_message_sent_as_the_other_hermes_ends_is_taken_here_once(persona_turns, monkeypatch, it_ends):  # noqa: F811
+    """The service was told that another Hermes runs the chats, and that one ends before it answers."""
+    from contextlib import asynccontextmanager
+
+    from agent_runtime.store import owner_runs_here
+    from hermes_cli import gateway_client, gateway_runtime
+
+    authority, model, _persona = persona_turns
+    home, chat = authority.home, authority.turn("hello").session_id
+    there, asked = [True], []
+
+    def start():
+        if there.pop() if there else False:
+            raise gateway_client.GatewayUnavailableError("another Hermes runs these chats", "inaccessible", "owner_not_ours")
+        return authority.held["runner"], authority.loop
+
+    @asynccontextmanager
+    async def connected(_endpoint, subject=None):
+        async def rpc(method, **_params):
+            asked.append(method)
+            raise gateway_client.GatewayClientError(gateway_client.DISCONNECTED)
+
+        yield types.SimpleNamespace(rpc=rpc, events=None)
+
+    if it_ends == "with the message half said":
+        monkeypatch.setattr(gateway_runtime, "discover_gateway_endpoint", lambda *_a, **_k: types.SimpleNamespace(endpoint=None))
+        monkeypatch.setattr(gateway_runtime, "attachable", lambda _found: True)
+        monkeypatch.setattr(gateway_client, "connect_gateway", connected)
+    owner_runs_here(types.SimpleNamespace(phone_account_scope=None, running=lambda: None, start=start))
+    try:
+        client = AuthorityClient()
+        sent = client.submit(home, chat, "How many?", subject=host_owner_subject(), submission_id="test:1", turn_author=WORK)
+        assert _wait(client, home, chat, sent["admission_id"], "terminal")["outcome"] == "completed"
+        assert _asked(model) == ["hello", "How many?"] and bool(asked) == (it_ends == "with the message half said")
+        if asked:  # a room's member stays on its turn's line: what it said may not be said twice
+            there.append(True)
+            with pytest.raises(GatewayClientError, match="outcome is unknown"):
+                client.converse(home, lambda rpc, _next: rpc("session.create"))
+    finally:
+        owner_runs_here(None)
 
 
 def test_a_lent_run_gets_its_folder_and_skills_once_and_a_refused_one_leaves_no_record(persona_turns, tmp_path):  # noqa: F811

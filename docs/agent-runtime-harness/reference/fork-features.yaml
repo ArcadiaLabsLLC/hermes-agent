@@ -99,6 +99,7 @@ order:
   - skills
   - skill-review
   - app-functions
+  - reply-stream
   - long-tool-calls
   - local-llm
   - local-inference
@@ -120,7 +121,6 @@ order:
   - agent-views
   - agent-lifecycle
   - agent-edits
-  - chat-start
   - devices
   - device-media
   - console
@@ -244,6 +244,7 @@ features:
           # config and takes the store's lock; its words stay here.
           - agent_runtime/vocabulary/event_*.py
           - agent_runtime/vocabulary/message_markers.py
+          - agent_runtime/vocabulary/refused_call.py
           - agent_runtime/vocabulary/event_model.py
       - id: vocabulary.process
         name: Process helpers
@@ -257,6 +258,8 @@ features:
           - agent_runtime/vocabulary/host_tools.py
           - agent_runtime/vocabulary/process_state.py
           - agent_runtime/vocabulary/serve_scope.py
+          - agent_runtime/vocabulary/question_scope.py
+          - agent_runtime/vocabulary/stand_back.py
           - agent_runtime/vocabulary/lazy_doors.py
           - agent_runtime/vocabulary/process_start.py
           - agent_runtime/vocabulary/process_identity.py
@@ -559,7 +562,7 @@ features:
   - id: agent-lifecycle
     name: Which agents exist
     does: >-
-      Changes which agents exist: makes one, gives one a seat, copies, deletes or retires one.
+      Changes which agents exist: makes one, gives one a seat (an idle one first), copies, deletes or retires one.
     layer: L2
     home: agent_runtime/agent_lifecycle/
     door: agent_runtime/agent_lifecycle/__init__.py
@@ -694,19 +697,6 @@ features:
     extraction: RT-END-CHATS-AND-CHARACTERS-MOVE-TO-THEIR-FINAL-FEATURES
     paths:
       - agent_runtime/chat_settings/
-    rows: [TASK-HERMES-EVERY-FEATURE-DOES-ONE-JOB-BEHIND-ONE-DOOR]
-
-  - id: chat-start
-    name: Starting a chat
-    does: >-
-      Seats the instances of an agent a chat needs, idle ones first, and says why a chat verb was refused.
-    layer: L2
-    home: agent_runtime/chat_start/
-    door: agent_runtime/chat_start/__init__.py
-    truth: hermes
-    extraction: RT-END-CHATS-AND-CHARACTERS-MOVE-TO-THEIR-FINAL-FEATURES
-    paths:
-      - agent_runtime/chat_start/
     rows: [TASK-HERMES-EVERY-FEATURE-DOES-ONE-JOB-BEHIND-ONE-DOOR]
 
   - id: old-chats
@@ -885,13 +875,10 @@ features:
           - agent_runtime/chat_tools/tool_defs_observability.py
           - agent_runtime/chat_tools/registry_probe_accounting.py
           - agent_runtime/chat_tools/plugin_uses.py
-          - agent_runtime/chat_tools/plugin_uses.json
       - id: chat-tools.permissions
         name: Tool permissions and approvals
         does: >-
           What a chat may do without asking and what it must ask, its blocked tools, and a coordinator's budget.
-        calls:
-          - runtime.persona.permission.*
         commands:
           - harness persona permission *
         paths:
@@ -900,8 +887,14 @@ features:
           - agent_runtime/chat_tools/permission_default.py
           - agent_runtime/chat_tools/permission_operations.py
           - agent_runtime/chat_tools/tool_blocks.py
+          - agent_runtime/chat_tools/refused_calls.py
+          - agent_runtime/chat_tools/tool_needs.py
+          - agent_runtime/chat_tools/browser_to_open.py
+          - agent_runtime/chat_tools/chat_chrome.py
           - agent_runtime/chat_tools/approval_surface_policy.py
           - agent_runtime/chat_tools/other_shells.py
+          - agent_runtime/chat_tools/document_helper.py
+          - agent_runtime/chat_tools/program_surroundings.py
           - agent_runtime/chat_tools/approval_read_only_code.py
       - id: chat-tools.terminal
         name: The agent's terminal
@@ -935,6 +928,18 @@ features:
     paths:
       - agent_runtime/agent_readiness/
     rows: [TASK-HERMES-EVERY-FEATURE-DOES-ONE-JOB-BEHIND-ONE-DOOR]
+
+  - id: reply-stream
+    name: A reply's way to its readers
+    does: >-
+      Takes each word of a reply from the turn to everybody who reads the chat, by one writer on the sockets' loop.
+    layer: L2
+    home: agent_runtime/reply_stream/
+    door: agent_runtime/reply_stream/__init__.py
+    truth: upstream
+    rows: [TASK-HERMES-EVERY-FEATURE-DOES-ONE-JOB-BEHIND-ONE-DOOR]
+    paths:
+      - agent_runtime/reply_stream/
 
   - id: long-tool-calls
     name: Tool calls that outlive their turn
@@ -1095,6 +1100,8 @@ features:
           - agent_runtime/providers/signin.py
           - agent_runtime/providers/source_card.py
           - agent_runtime/providers/usage_source.py
+          - agent_runtime/providers/library_doors.py
+          - agent_runtime/providers/vertex_named.py
           - agent_runtime/providers/usage_lanes/
       - id: providers.models
         name: Model choice
@@ -1113,7 +1120,6 @@ features:
           - agent_runtime/providers/reasoning_control_catalog.py
           - agent_runtime/providers/effort.py
           - agent_runtime/providers/default_model.py
-          - agent_runtime/providers/cache_policy.py
           - agent_runtime/providers/picker_policy.py
       # Final feature live-turn (L2): home agent_runtime/live_turn/, door agent_runtime/live_turn/__init__.py with
       # its door classes; slot: chat-turn's slot, above it (TARGET_MAP_REVIEW). Its files have not moved yet.
@@ -1594,7 +1600,9 @@ features:
     extraction: RT-END-THE-OUTER-FEATURES-MOVE-TO-THEIR-FINAL-HOMES
     rows: [TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES, RT-END-THE-OUTER-FEATURES-MOVE-TO-THEIR-FINAL-HOMES]
     calls:
-      - runtime.operator.conversation.permissions
+      - runtime.operator.conversation.chrome.connect
+      - runtime.operator.conversation.level
+      - runtime.operator.conversation.level.set
       - runtime.operator.conversation.skills
       - runtime.operator.conversation.subagents.*
     paths:
@@ -1966,7 +1974,10 @@ features:
           serve on request, and says when the serve is busy or idle.
         calls:
           - runtime.gateway.attach
+          - runtime.gateway.stop_other
           - runtime.engines.in_use
+          - runtime.loaded_code
+          - runtime.jobs.record
           - runtime.gateway.listen.*
         commands:
           - harness serve recover
@@ -2015,6 +2026,7 @@ features:
     paths:
       - agent_runtime/upstream_doors/__init__.py
       - agent_runtime/upstream_doors/sessions.py
+      - agent_runtime/upstream_doors/plain_reader.py
       - agent_runtime/upstream_doors/moved_home.py
       - agent_runtime/upstream_doors/checkpoints.py
       - agent_runtime/upstream_doors/mcp_client.py
@@ -2094,7 +2106,6 @@ features:
       - harness health
       - harness verify
       - harness config *
-      - harness contracts *
       - harness query
       - harness init
       - harness install-harness-skills

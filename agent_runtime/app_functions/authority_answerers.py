@@ -25,15 +25,17 @@ import hmac
 import logging
 import secrets
 import threading
+from collections.abc import Iterator
 from contextlib import contextmanager
 
 from agent_runtime.app_functions.launcher_app_functions import (
-    LIST_METHOD, LauncherLink, bind_launcher_link, forget_launcher_connection, refresh_app_function_tools,
+    LIST_METHOD, LauncherLink, app_function_entries, app_functions_shown, bind_launcher_link, forget_launcher_connection, hold_app_functions,
     reset_launcher_link)
+from agent_runtime.upstream_doors import chat_is_watched
 from agent_runtime.vocabulary import CLIENT_REQUESTS, ClientRequestFailed, is_response_frame
 
 __layer__ = "stores"
-__all__ = ["AuthorityAnswerers", "REQUEST_EVENT", "WITHDRAWN_EVENT"]
+__all__ = ["AuthorityAnswerers", "REQUEST_EVENT", "WITHDRAWN_EVENT", "app_functions_of_chat", "chat_answerers"]
 
 logger = logging.getLogger(__name__)
 
@@ -42,12 +44,15 @@ WITHDRAWN_EVENT = "app_function.withdrawn"
 
 
 class _Answerer:
-    """A session's declared answerer: the sink its requests are emitted on (``ClientRequests`` settles by sink)."""
+    """A session's declared answerer: the sink its requests are emitted on (``ClientRequests`` settles by sink), and the
+    app functions it told as it declared."""
 
-    def __init__(self, ctx, session_id: str) -> None:
+    def __init__(self, ctx, session_id: str, tools=None) -> None:
+        self.entries = app_function_entries(tools)
         self.ctx, self.session_id, self.token = ctx, session_id, secrets.token_urlsafe(32)
         #: The answerer declared after this one, and how many running turns began with this one.
         self.successor, self.turns = None, 0
+        self.offer = object()  # these entries, in what a list that is only read is remembered by
 
     def emit(self, frame: dict) -> None:
         if not self.ctx.emit_to_session(self.session_id, REQUEST_EVENT, frame):
@@ -58,6 +63,27 @@ class _Answerer:
         """Nobody waits for this answer any more: its Eternia takes the approval card away."""
         # MUTATION: say nothing and test_an_app_function_reaches_only_the_eternia_that_declared_it reddens.
         self.ctx.emit_to_session(self.session_id, WITHDRAWN_EVENT, {"id": request_id})
+
+
+def chat_answerers() -> AuthorityAnswerers | None:
+    """The eternia-harness plugin's, of the profile at hand; None with the plugin off."""
+    from hermes_cli.plugin_rpc import plugin_rpc_handler
+
+    return getattr(plugin_rpc_handler("plugin.eternia-harness.app_functions.declare"), "__self__", None)
+
+
+@contextmanager
+def app_functions_of_chat(session_id: str | None) -> Iterator[None]:
+    """The tools listed inside are that chat's: what the Eternia that has it open offers counts as there. What a turn is
+    offered and may call is :meth:`AuthorityAnswerers.turn_link`'s alone."""
+    answerer = None
+    if session_id and chat_is_watched(session_id) and (answerers := chat_answerers()) is not None:
+        answerer = answerers.of(session_id)
+    if answerer is None:
+        yield
+        return
+    with app_functions_shown(answerer.offer, answerer.entries):
+        yield
 
 
 class _AuthorityLink(LauncherLink):
@@ -92,11 +118,15 @@ class AuthorityAnswerers:
         self._ctx, self.lent_turn_token, self.lent_local_model = ctx, lent_turn_token, lent_local_model
         self._lock, self._answerers = threading.Lock(), {}
 
+    def of(self, session_id: str) -> _Answerer | None:
+        with self._lock:
+            return self._answerers.get(session_id)
+
     def declare(self, params, *, session_id=None, **_):
-        """RPC: the calling connection answers this session's app functions from now on; its token."""
+        """RPC: the calling connection answers this session's app functions (``tools``) from now on; its token."""
         if not session_id:
             raise ValueError("app_functions.declare names the session it answers for")
-        answerer = _Answerer(self._ctx, session_id)
+        answerer = _Answerer(self._ctx, session_id, params.get("tools"))
         with self._lock:
             earlier, self._answerers[session_id] = self._answerers.get(session_id), answerer
             if earlier is not None:
@@ -124,8 +154,8 @@ class AuthorityAnswerers:
 
     @contextmanager
     def turn_link(self, session_id: str, origin: str):
-        """This turn's Launcher link: the session's declared answerer with the turn's origin, its catalog listed
-        once; no link (no app function offered) when nobody declared."""
+        """This turn's Launcher link: the session's declared answerer with the turn's origin, offering what it told; no
+        link (no app function offered) when nobody declared."""
         with self._lock:
             answerer = self._answerers.get(session_id)
             if answerer is not None:
@@ -134,7 +164,8 @@ class AuthorityAnswerers:
         token = bind_launcher_link(link)
         try:
             if link is not None:
-                refresh_app_function_tools(link)
+                # MUTATION: ask the connection here and test_ready_agent's silent window costs its person 3 s.
+                hold_app_functions(answerer, answerer.entries)
             yield link
         finally:
             reset_launcher_link(token)

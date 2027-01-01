@@ -36,7 +36,7 @@ from typing import Any
 
 from agent_runtime.launcher_supervision.contract import Handed
 from agent_runtime.launcher_supervision.locations import launcher_supervision_games_dir
-from agent_runtime.vocabulary import safe_id, write_json_atomic
+from agent_runtime.vocabulary import parent_watch, safe_id, write_json_atomic
 from utils.path_containment import is_within
 
 __layer__ = "lanes"
@@ -206,12 +206,7 @@ class ProcessProbe:
     """Reads other processes through ``psutil``; unreadable is "not this game"."""
 
     def create_time(self, pid: int) -> float | None:
-        try:
-            import psutil
-
-            return float(psutil.Process(pid).create_time())
-        except Exception:
-            return None
+        return parent_watch.process_create_time(pid)
 
     def running(self, record: GameRecord) -> bool:
         if record.pid is not None and self._pid_alive(record.pid, record.pid_create_time):

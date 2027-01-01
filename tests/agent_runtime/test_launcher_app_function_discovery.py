@@ -9,7 +9,7 @@ from types import SimpleNamespace
 import pytest
 
 from agent_runtime.app_functions import launcher_app_functions as app
-from tests.agent_runtime.test_launcher_app_functions import _Launcher
+from tests.agent_runtime.test_launcher_app_functions import _Launcher, told
 from agent_runtime.chat_tools.downstream_schema import brief_request_tools
 from tools.deferral import ToolSearchConfig, assemble_tool_defs, dispatch_tool_describe
 
@@ -43,7 +43,7 @@ def clean():
 @contextmanager
 def linked(launcher, origin=app.ORIGIN_LOCAL):
     link = app.LauncherLink(launcher, origin)
-    app.refresh_app_function_tools(link)
+    told(link)
     token = app.bind_launcher_link(link)
     try:
         yield link
@@ -120,7 +120,7 @@ def test_memo_keeps_linked_unlinked_and_other_connection_definitions_separate(mo
     other = _Launcher(_CATALOG)
     with linked(other):
         assert tool_schemas._tool_defs_cache_key([app.APP_FUNCTIONS_TOOLSET], None, False) not in cache
-    assert len(eager.sent) == 1
+    assert eager.sent == []
 
 
 def test_redeclaration_changes_the_memo_scope_even_when_the_registry_is_unchanged(monkeypatch):
@@ -131,13 +131,13 @@ def test_redeclaration_changes_the_memo_scope_even_when_the_registry_is_unchange
     legacy = [{k: v for k, v in tool.items() if k != 'always_loaded'} for tool in _CATALOG]
     # Another link's prewarm may sync its catalog before our constructor runs.
     with linked(first) as link:
-        app.refresh_app_function_tools(app.LauncherLink(_Launcher(legacy), app.ORIGIN_LOCAL))
+        told(app.LauncherLink(_Launcher(legacy), app.ORIGIN_LOCAL))
         eager = tools.schemas.get_tool_definitions([app.APP_FUNCTIONS_TOOLSET], quiet_mode=True)
         assert 'launcher_generated_create' in names(eager)
         old_key = tool_schemas._tool_defs_cache_key([app.APP_FUNCTIONS_TOOLSET], None, False)
         app.forget_launcher_connection(first)
         first.tools = legacy
-        app.refresh_app_function_tools(link)
+        told(link)
         new_key = tool_schemas._tool_defs_cache_key([app.APP_FUNCTIONS_TOOLSET], None, False)
         assert new_key != old_key, 'a retired catalog must not lend its discovery policy to its replacement'
         current = tools.schemas.get_tool_definitions([app.APP_FUNCTIONS_TOOLSET], quiet_mode=True)
@@ -194,23 +194,16 @@ def test_eager_call_still_uses_the_single_dispatcher_and_honors_refusal():
 def test_the_hosts_guidance_line_renders_only_beside_a_present_tool():
     """The WHEN rule is the Launcher's, carried on the entry; the prompt section renders
     it for a session whose tool list holds that tool, and nothing for one that does not."""
-    import importlib.util
-    from pathlib import Path
-
-    spec = importlib.util.spec_from_file_location(
-        "eternia_harness_plugin", Path(__file__).resolve().parents[2] / "plugins" / "eternia-harness" / "__init__.py"
-    )
-    plugin = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(plugin)
+    from agent_runtime.turn_context import render_tool_guidance
 
     with linked(_Launcher(_CATALOG)):
         assert app.app_function_guidance_lines(["launcher_generated_list", "terminal"]) == [
             "Inline output: for comparisons and mockups call list then create in the first response."
         ]
         assert app.app_function_guidance_lines(["launcher_generated_create"]) == []  # carries none
-        present = plugin.render_tool_guidance({"tool_names": "launcher_generated_list,read_file"})
+        present = render_tool_guidance({"tool_names": "launcher_generated_list,read_file"})
         assert present == "Inline output: for comparisons and mockups call list then create in the first response."
-        absent = plugin.render_tool_guidance({"tool_names": "read_file,terminal"})
+        absent = render_tool_guidance({"tool_names": "read_file,terminal"})
         assert "Inline output" not in absent
     # A legacy entry (no key) and a non-string carry nothing.
     assert app.AppFunctionEntry.parse({k: v for k, v in _CATALOG[0].items() if k != "guidance"}).guidance == ""

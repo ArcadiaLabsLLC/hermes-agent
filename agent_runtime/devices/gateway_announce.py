@@ -55,6 +55,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
+from agent_runtime.vocabulary import start_serve_thread
 
 __layer__ = "lanes"
 
@@ -184,15 +185,13 @@ def announce_in_background(
     eventually wait on it.
     """
 
-    import threading
-
     def _run() -> None:
         try:
             announce_to_peers(store_root, payload, **kwargs)
         except Exception:  # courtesy channel, never the work
             pass
 
-    threading.Thread(target=_run, name="gateway-announce", daemon=True).start()
+    start_serve_thread(_run, name="gateway-announce")
 
 
 def announce_roster_changed() -> None:

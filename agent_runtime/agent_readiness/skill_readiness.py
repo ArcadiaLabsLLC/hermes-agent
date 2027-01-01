@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 from typing import Any
 
 from agent_runtime.skills import SKILL_HASH_MISMATCH, harness_skill_hash_states, skill_pointers
@@ -42,21 +43,27 @@ def resolve_skill_names(
 
     A stored bare name is no pointer and is not checked. A caller's resolver shares its per-root
     registry map, one walk per folder."""
-    from agent_runtime.install_roots import CANONICAL_SHARED_SKILL_IDS
+    from agent_runtime.install_roots import CANONICAL_SHARED_SKILL_IDS, get_shared_skills_dir
     from agent_runtime.skills import resolve_skill_pointer
+    from hermes_constants import get_skills_dir
+    from agent_runtime.vocabulary import read_once, real_path
 
     pointers = skill_pointers(skill_names)
     if not pointers:
         return []
     registries = getattr(skill_resolver, "_root_registries", None)
-    rows: list[dict[str, Any]] = []
-    for pointer in pointers:  # each once (skill_pointers)
-        resolution = resolve_skill_pointer(pointer, _root_registries=registries)
-        if resolution is None:
-            continue
+
+    def row(pointer) -> dict[str, Any]:
         canonical = pointer.skill if pointer.realm_id is None and pointer.skill in CANONICAL_SHARED_SKILL_IDS else None
-        rows.append(_skill_resolution_row(str(pointer), resolution, canonical, skill_resolver))
-    return rows
+        return _skill_resolution_row(str(pointer), resolve_skill_pointer(pointer, _root_registries=registries), canonical,
+                                     skill_resolver)
+
+    # A pointer's folder is the install's or a realm's, never the agent's own; only what kind of folder it is asks the
+    # bound profile, whose own skills folder may be a link to it.
+    # MUTATION: leave the kind out and test_a_profile_whose_skills_are_the_shared_ones_says_so reddens.
+    shared = str(get_shared_skills_dir())
+    where = shared, real_path(get_skills_dir()) == real_path(os.path.expanduser(shared))
+    return [dict(read_once(("skill row", pointer, *where), lambda pointer=pointer: row(pointer))) for pointer in pointers]
 
 
 def _package_hash(candidate, skill_resolver) -> str | None:

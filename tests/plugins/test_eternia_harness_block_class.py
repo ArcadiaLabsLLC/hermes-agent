@@ -89,11 +89,12 @@ def test_a_native_windows_foreground_timeout_warns_before_a_retry():
 
 
 def test_the_guidance_line_renders_only_with_the_terminal_on_the_t6b_wire():
-    module = _plugin()
-    assert SAFETY_BLOCK_GUIDANCE in module.render_tool_guidance({"tool_names": "read_file,terminal,tool_describe"})
-    assert SAFETY_BLOCK_GUIDANCE not in module.render_tool_guidance({"tool_names": "read_file,tool_describe"})
+    from agent_runtime.turn_context import render_tool_guidance
+
+    assert SAFETY_BLOCK_GUIDANCE in render_tool_guidance({"tool_names": "read_file,terminal,tool_describe"})
+    assert SAFETY_BLOCK_GUIDANCE not in render_tool_guidance({"tool_names": "read_file,tool_describe"})
     # Off the T6b wire the section stays empty: upstream's exact prompt bytes hold.
-    assert SAFETY_BLOCK_GUIDANCE not in module.render_tool_guidance({"tool_names": "read_file,terminal"})
+    assert SAFETY_BLOCK_GUIDANCE not in render_tool_guidance({"tool_names": "read_file,terminal"})
 
 
 # RT-FU-A-READ-ONLY-CHECK-IN-A-HELPERS-TERMINAL-WAITS-ON-AN-APPROVAL: an approval nobody answered

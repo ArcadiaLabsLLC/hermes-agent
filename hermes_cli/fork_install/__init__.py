@@ -14,6 +14,8 @@ Modules:
 - ``interpreter_abi``: Refuses to activate a dependency generation built for another Python version and names the
   interpreter to re-enter.
 - ``child_interpreter``: the one builder of a child interpreter's leading argv.
+- ``around_upstream``: what Eternia adds around upstream's own functions, most of it for key files in the computer's store.
+- ``manifests_parsed_once``: a plugin's manifest is parsed once a process, not once more for each agent.
 - ``main_declared_parser``: the parser for an argv naming a manifest-declared plugin command.
 - ``main_plugin_cli``: attaching one plugin-provided command, and the argv-named declared command
   first, importing only its own plugin.
@@ -21,6 +23,8 @@ Modules:
   plugin, and their ``parent``-aware command key.
 - ``shipped_plugins``: the bundled edition runs only the plugins and hooks that come with it.
 - ``starts_itself``: the bundled edition starts itself, never a ``hermes`` found on PATH.
+- ``start_without_sweeps``: a chat owner and the Eternia service start without Python's memory sweeps.
+- ``start_watch``: times what a chat owner's start does inside upstream's own functions, for Insights.
 - ``plugins_manifest_cli_commands``: the parser of a plugin manifest's ``cli_commands`` entries.
 - ``plugins_declared_cli_cache``: the fingerprint cache for the declared-command scan.
 - ``read_only_invocation``: whether this process is a read-only CLI invocation that must leave its
@@ -92,6 +96,7 @@ _EXPORTS: dict[str, str] = {
     "relaunch_if_needed": "launch_relaunch",
     "resolve_cli": "namespace_bootstrap",
     "single_winner_sweep": "bytecode_sweep",
+    "watch_the_start": "start_watch",
     "write_declared_cli_cache": "plugins_declared_cli_cache",
     "write_tty_windows": "windows_console",
 }

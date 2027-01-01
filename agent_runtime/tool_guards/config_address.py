@@ -9,8 +9,10 @@ import re
 from collections.abc import Callable, Iterable
 from pathlib import Path
 
-from agent_runtime.tool_guards.execution_scope import terminal_folders
+from agent_runtime.observability import FOLDERS, work_step, work_summed
+from agent_runtime.tool_guards.execution_scope import terminal_folders, where_it_leads
 from agent_runtime.tool_guards.settings_reading import changes_read
+from agent_runtime.vocabulary import reading_of_its_own, real_path
 
 __layer__ = "models"
 
@@ -59,9 +61,11 @@ def fold_shared_settings(command: str, fold: Callable[[str], str]) -> str:
     for the bound home, in every spelling a shell has."""
     from hermes_constants import reset_hermes_home_override, set_hermes_home_override
 
-    # MUTATION: leave this out and test_however_it_is_started goes unasked.
-    read = "".join(f"{change} ;\n" for change in changes_read(command, _shared_homes(), terminal_folders))
-    for home in _shared_homes() if _A_SETTING.search(command) else ():
+    with work_step("what a command may open"):
+        homes = _shared_homes()
+        # MUTATION: leave this out and test_however_it_is_started goes unasked.
+        read = "".join(f"{change} ;\n" for change in changes_read(command, homes, terminal_folders))
+    for home in homes if _A_SETTING.search(command) else ():
         bound = set_hermes_home_override(str(home))
         try:
             # MUTATION: leave this out and an edit in place of a shared home's settings does not ask.
@@ -77,7 +81,8 @@ def fold_shared_settings(command: str, fold: Callable[[str], str]) -> str:
 def is_shared_settings(paths: Iterable[str | Path]) -> bool:
     """Whether one of *paths* is a shared home's ``config.yaml``. The file tools leave the bound agent's own alone, and every
     home's ``.env``, themselves."""
-    return any(path.name.lower() == "config.yaml" and path.parent in _shared_homes() for path in (Path(asked).resolve() for asked in paths))
+    return any(path.name.lower() == "config.yaml" and path.parent in _shared_homes()
+               for path in (Path(where_it_leads(str(asked))) for asked in paths))
 
 
 def _shared_homes() -> set[Path]:
@@ -86,5 +91,7 @@ def _shared_homes() -> set[Path]:
     from hermes_constants import get_default_hermes_root
 
     root, head = get_default_hermes_root(), get_hermes_head_home()
-    homes = [root, *([head, root / "profiles" / head.name] if head.resolve().parent == root.resolve() / "profiles" else [])]
-    return {spelled for home in homes for spelled in (home, home.resolve())}
+    with work_summed(FOLDERS), reading_of_its_own():  # each folder on the way is looked at once
+        in_it = Path(real_path(head)).parent == Path(real_path(root)) / "profiles"
+        homes = [root, *([head, root / "profiles" / head.name] if in_it else [])]
+        return {spelled for home in homes for spelled in (home, Path(real_path(home)))}

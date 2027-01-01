@@ -43,6 +43,9 @@ PETS_METHOD_PARAMS: dict[str, tuple[str, ...]] = {
 #: the method twins of the ``harness gateway`` verbs; each key is the verb's own argparse destination.
 GATEWAY_ACTION_METHOD_PARAMS: dict[str, tuple[str, ...]] = {
     "runtime.gateway.attach": (),
+    "runtime.gateway.stop_other": ("force", "pid", "started_at"),
+    "runtime.loaded_code": (),
+    "runtime.jobs.record": ("record", "recording"),
     "runtime.gateway.turn_chat": ("token",),
     "runtime.gateway.turn_token": ("origin", "session_id"),
     "runtime.gateway.devices.list": (),
@@ -86,10 +89,15 @@ REALM_RIGHTS_METHOD_PARAMS: dict[str, tuple[str, ...]] = {
     "runtime.realm.rights.set": ("client_scope", "rights"),
 }
 
+#: ``runtime.realm.sync.changes`` (``rpc_methods/realm.py``) — method-lane-only, no argv twin.
+REALM_CHANGES_METHOD_PARAMS: dict[str, tuple[str, ...]] = {
+    "runtime.realm.sync.changes": REALM_PARAMS["runtime.realm.sync.changes"],
+}
+
 #: ``runtime.persona.toolset.*`` (``rpc_methods/console_operations.py``) — method-lane-only, no argv twin.
 PERSONA_TOOLSET_METHOD_PARAMS: dict[str, tuple[str, ...]] = {
-    "runtime.persona.toolset.approve": ("mode", "persona_id", "reason", "toolset"),
-    "runtime.persona.toolset.list": ("persona_id",),
+    "runtime.persona.toolset.approve": ("mode", "persona_id", "reason", "toolset", "toolsets"),
+    "runtime.persona.toolset.list": ("client_scope", "persona_id"),
 }
 
 #: Every twin family's rows, merged; the manifest publishes this.
@@ -98,6 +106,7 @@ TWIN_METHOD_PARAMS: dict[str, tuple[str, ...]] = {
     **PETS_METHOD_PARAMS,
     **GATEWAY_ACTION_METHOD_PARAMS,
     **REALM_RIGHTS_METHOD_PARAMS,
+    **REALM_CHANGES_METHOD_PARAMS,
     **PROFILES_METHOD_PARAMS,
     **HEALTH_METHOD_PARAMS,
     **CHAT_VERB_METHOD_PARAMS,

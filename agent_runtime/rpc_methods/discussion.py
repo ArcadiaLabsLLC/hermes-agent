@@ -10,10 +10,6 @@ from __future__ import annotations
 import logging
 import sqlite3
 
-from gateway.hosted_room_discussion import DiscussionPolicyError, DiscussionReconstructionError, DiscussionValidationError
-from gateway.hosted_rooms import HostedRoomError
-from persistence.gateway.hosted_rooms import DriverStateError
-
 from agent_runtime.serve_methods import authorize_call, is_machine_owner
 from agent_runtime.chats import ConversationError
 from agent_runtime.discussions import (
@@ -22,10 +18,6 @@ from agent_runtime.discussions import (
     DISCUSSION_PREFIX,
     DefinitionError,
     DiscussionError,
-    console_actor_id,
-    discussion_subscription,
-    execute_discussion,
-    requesting_launcher,
 )
 from agent_runtime.rpc_methods.account_fence import push_lane
 from agent_runtime.serve import DISCUSSION_SUBSCRIPTIONS, AskedWatch
@@ -53,12 +45,15 @@ def _granted(context, params, operation):
 
 
 def _subscribe_discussion(rid, params, context, granted, ok, err):
+    from agent_runtime.discussions import discussion_subscription
+
     if context.connection_key is None or context.emit is None:
         return err(rid, -32000, "A push channel is required.", {"reason": "no_push_channel"})
     watch = discussion_subscription(_service(context), params, principal=context.principal, granted=granted)
     watched = ACCOUNT_WATCH if watch.workspace_id is None else watch.workspace_id
     asked = AskedWatch(context.connection_key, watched, push_lane({"client_scope": context.principal.client_scope}, context),
-                       watch.reader, hears=watch.hears, ends=watch.workspace_id is not None, wants=watch.wants,
+                       watch.reader, hears=lambda check, push, _facts: watch.hears(check, push),
+                       ends=watch.workspace_id is not None, wants=watch.wants,
                        console=is_machine_owner(context.caller))
     DISCUSSION_SUBSCRIPTIONS.register(context.connection_key, context.emit, watched, asked)
     try:
@@ -78,6 +73,38 @@ def _service(context):
     return service
 
 
+def _room_refusal(operation, exc) -> tuple[str, str] | None:
+    """The room engine's own typed failure as a sentence and its reason; ``None`` for any other. Its classes are
+    imported here, at a failure: the serve's greeting registers these calls and loads no room engine."""
+    from gateway.hosted_room_discussion import (
+        DiscussionPolicyError, DiscussionReconstructionError, DiscussionValidationError)
+    from gateway.hosted_rooms import HostedRoomError
+    from persistence.gateway.hosted_rooms import DriverStateError
+
+    if isinstance(exc, DiscussionPolicyError):
+        # Room policy raises plain ValueError subclasses that reach reads (run.get / run.active / run.list) outside
+        # any command's own refusal handling; told by the BASE, so a future subclass is typed too.
+        if isinstance(exc, DiscussionValidationError):
+            reason = "discussion_invalid"
+        elif isinstance(exc, DiscussionReconstructionError):
+            reason = "discussion_unreconstructable"
+        else:
+            reason = "discussion_policy_refused"
+        sentence = "This discussion's state could not be read; reload it."
+    elif isinstance(exc, DriverStateError):
+        # The hosted-room driver's typed family (lease, task, room-gone conflicts).
+        reason = "room_driver_" + type(exc).__name__.removesuffix("Error").lower()
+        sentence = "This meeting room changed underneath the request; reload it."
+    elif isinstance(exc, HostedRoomError):
+        # The hosted-room store itself: typed subclasses name themselves, the rest are one reason.
+        reason = getattr(exc, "reason", None) or "room_unavailable"
+        sentence = "This meeting room is unavailable; reload it."
+    else:
+        return None
+    logger.warning("Discussion room refused %s: %s", operation, reason)
+    return sentence, reason
+
+
 def register(method, ok, err) -> None:
     for operation, (tier, _required, _optional) in DISCUSSION_METHODS.items():
         def handler(rid, params, context, operation=operation):
@@ -89,6 +116,8 @@ def register(method, ok, err) -> None:
                     raise DiscussionError("scope_denied")
                 if operation == "subscribe":
                     return _subscribe_discussion(rid, params, context, granted, ok, err)
+                from agent_runtime.discussions import console_actor_id, execute_discussion, requesting_launcher
+
                 with requesting_launcher(context.launcher_request):
                     result = execute_discussion(_service(context), operation, params,
                                                 actor_id=console_actor_id(context.caller),
@@ -101,31 +130,14 @@ def register(method, ok, err) -> None:
             except ConversationError as exc:
                 return err(rid, 4090, "The agent's response could not be confirmed. Check the pending request.",
                            {"reason": str(exc.reason)})
-            except DiscussionPolicyError as exc:
-                # Room policy raises plain ValueError subclasses that reach reads (run.get / run.active /
-                # run.list) outside any command's own refusal handling; caught at the BASE, so a future
-                # subclass is typed too.
-                if isinstance(exc, DiscussionValidationError):
-                    reason = "discussion_invalid"
-                elif isinstance(exc, DiscussionReconstructionError):
-                    reason = "discussion_unreconstructable"
-                else:
-                    reason = "discussion_policy_refused"
-                logger.warning("Discussion policy refused %s: %s", operation, reason)
-                return err(rid, 4090, "This discussion's state could not be read; reload it.", {"reason": reason})
-            except DriverStateError as exc:
-                # The hosted-room driver's typed family (lease, task, room-gone conflicts).
-                reason = "room_driver_" + type(exc).__name__.removesuffix("Error").lower()
-                logger.warning("Hosted room driver refused %s: %s", operation, reason)
-                return err(rid, 4090, "This meeting room changed underneath the request; reload it.",
-                           {"reason": reason})
-            except HostedRoomError as exc:
-                # The hosted-room store itself: typed subclasses name themselves, the rest are one reason.
-                reason = getattr(exc, "reason", None) or "room_unavailable"
-                logger.warning("Hosted room refused %s: %s", operation, reason)
-                return err(rid, 4090, "This meeting room is unavailable; reload it.", {"reason": reason})
             except sqlite3.Error:
                 logger.exception("Discussion storage operation failed: %s", operation)
                 return err(rid, -32000, "Discussion storage unavailable; reconcile the original intent before "
                            "retrying.", {"reason": "storage_unavailable"})
+            except Exception as exc:
+                refused = _room_refusal(operation, exc)
+                if refused is None:
+                    raise
+                sentence, reason = refused
+                return err(rid, 4090, sentence, {"reason": reason})
         method(DISCUSSION_PREFIX + operation, tier=tier)(handler)

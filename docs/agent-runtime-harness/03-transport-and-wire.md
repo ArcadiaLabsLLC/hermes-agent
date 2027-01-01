@@ -141,9 +141,9 @@ Each carries `rpc` (the method manifest), `ops`, `install` and `gateway`; `ready
   peer_secret, expires_at}`, the one frame that ever carries a new credential; `access`, on a remote
   connection; `gateway_frames: 1`, when this connection may use the chat link.
 
-**What the greeting says of the chat owner:** nothing but that `gateway_frames`. The chats run in another
-process ([04](04-boot-and-lifecycle.md)), which the serve starts beside itself and which can be missing,
-starting or draining while the serve is up. Ask for it with
+**What the greeting says of the chat owner:** nothing but that `gateway_frames`. The chats run on a
+thread of the serve ([04](04-boot-and-lifecycle.md)), which can still be starting, or have failed to start, while the
+serve is up; or another Hermes on this computer holds them. Ask for it with
 [`runtime.gateway.attach`](#the-engine-door), read a running reply off `ping`'s `held_by: chat_turn`, and
 the loaded engines off `runtime.engines.in_use`.
 
@@ -189,7 +189,7 @@ the log. An `execution_id` naming another process than the one that answers is r
 `execution_identity_mismatch`.
 
 **Deferred answers.** A handler that waits on a disk, git, another process or another machine hands the work
-to a worker (`defer_or_inline`, `defer_or_refuse`, `defer_read`) and the reply comes later under the same
+to a worker (`defer_or_inline`, `defer_or_refuse`, `defer_read`, `defer_answer`) and the reply comes later under the same
 `id`. A client must not read arrival order as anything. `defer_or_refuse` answers `runtime_stopping` during a
 drain.
 
@@ -373,9 +373,9 @@ What a persona may be admitted to is in [05](05-chat-turn-lane.md).
 
 ## The engine door
 
-The chats, their turns and their events live in the **session owner**, a second process
-([04](04-boot-and-lifecycle.md)). A client that shows a chat talks to that process directly. The serve opens
-the door; it does not carry the chat.
+The chats, their turns and their events live in the **session owner**, upstream's gateway on a thread of the serve
+([04](04-boot-and-lifecycle.md)). A client that shows a chat talks to it directly, on a socket of its own. The serve's
+line opens the door; it does not carry the chat.
 
 ### From this machine
 
@@ -389,8 +389,22 @@ the door; it does not carry the chat.
 ```
 
 The client opens the WebSocket itself, with the ticket, within 30 seconds; a new connection needs a new
-ticket. An owner that cannot be reached is 4090 with `{state, reason, detail}`. On that connection it speaks
-upstream's session calls (`session.*`, `prompt.*`, `approval.respond`, `clarify.respond`, `subagent.*`).
+ticket. An owner that cannot be reached is 4090 with `{state, reason, detail}`.
+
+With the reason `owner_not_ours` another Hermes keeps these chats and the answer also holds `owner`: `{kind: service |
+terminal, pid, started_at, chats}`, `chats` being how many of them answer now. `service` is one that a manager would start again
+(`owner_change.py::_a_manager_keeps`), and one of which that cannot be read. Nothing stops it by itself. Once the person
+agreed, `runtime.gateway.stop_other {pid, started_at, force}` (this computer only) ends that one and no other. It answers
+`{state, chats, reason}`:
+
+| `state` | What it means |
+| --- | --- |
+| `gone` | it ended: attach again |
+| `replying` | it answers in `chats` chats and nothing was done; `force` cuts them off |
+| `changed` | another one is there now: attach again and ask the person about that one |
+| `still_here` | it did not leave: `owner_did_not_leave`, or `owner_silent` (it does not say what it does) |
+
+On that connection the client speaks upstream's session calls (`session.*`, `prompt.*`, `approval.respond`, `clarify.respond`, `subagent.*`).
 
 The harness plugin adds these there, all under `plugin.eternia-harness.`:
 
@@ -405,11 +419,41 @@ The harness plugin adds these there, all under `plugin.eternia-harness.`:
 | `submission.lend` | what a submission needs beyond its text: skills, model text, a course credential |
 | `running.turns`, `.stop_call`, `.background_call` | what a running turn is doing, and stopping one tool call of it or leaving it in the background |
 | `suggestion.request` | [a follow-up suggestion](#optional-console-follow-up-suggestions) |
-| `app_functions.declare`, `.answer` | lets this client answer [app functions](#launcher-generated-output-invocation-identity) |
+| `app_functions.declare {tools}`, `.answer` | tells this client's [app functions](#launcher-generated-output-invocation-identity) and lets it answer them; for a connection that named its account, `declare` on a chat nobody has written in also builds its agent ahead of the first message (`turn_run/ready_agent.py`) |
 
 After `acting`, only a closed list of verbs and parameters is let through and every chat named is checked
 against that account (`chat_binding/acting_account.py`): `method_not_allowed`, `invalid_params`,
 `conversation_owner_changed`, `not_found`, `conversation_owner_unreadable`.
+
+`runtime.loaded_code` (this computer only) lists what those same processes hold in code: `{contract, processes: [{process,
+modules, bytes, owners, packages: [{name, owner, modules, bytes}], kept}]}`; `bytes` is the source's size, not memory. `kept` is
+what they keep in memory (`observability/kept_memory.py`): `{private, counts: {agents, built, messages, threads, store_files},
+code: {ours | engine | libraries | python: estimated}, copies: [{name, files, copies, extra, estimated}], lists: [{name, entries, estimated}], agents: [{agent, built, messages,
+estimated: {messages, tools, prompts, rest}}], looked_ms}`. `private` is what the process alone holds, null where the system does
+not say; it and the counts are exact. `estimated` is bytes, each object counted once, so the estimates add up and what `private`
+has beyond them is not named. `copies` is code loaded more than once, `extra` the modules more than needed; `lists` the largest
+lists held by a module; `agents` carries a number for each, in the order they came, never a name or a home.
+
+`runtime.jobs.record {record: start | clock | stop, recording: <8 to 32 hex digits>}` (this computer only) is what
+Hermes works on while Eternia's Insights records. Each answer is `{contract, programs: [{program: serve, life,
+now_ns, since_ns}]}` on `time.monotonic_ns`; `life` is another one in each process, `since_ns` is when it began to keep this
+recording, null where it does not. `recording` is the recording's identity: a start or a clock under the same one loses
+nothing. The stop adds `lost`, `names` and
+`jobs: [[name, rank, asked, waited, ran, parent, cpu, end, kind, thread, stood]]`, times in microseconds
+(`observability/work_record.py`). Each `look_ms` a thread looks what the open steps wait for (`observability/work_looks.py`):
+`stood`, there only where a look found the step open, is microseconds: `[waiting for the interpreter's lock, for something
+outside, for what is not known, running]`. Each look stands for the time since the one before, so what it adds up to is how much of
+`ran` was looked at; the rest nobody saw. How long a step waited is `ran - cpu`; `stood` says only for what. From the same looks come lines beside the steps: `memory.sweep.young|middle|full`, which
+stops every thread of the program; `loop.held`, an event loop that answered nobody for 50 ms or more, with what ran on it as its
+step; `unnamed.<module:function>`, what a thread computed outside any step; the 250 longest of the last two, the others counted
+in `left_out`. `parts: [[module:function, microseconds]]` is where in our code the threads were found computing, `unseen` what
+was over before the look. `look_cpu_us` is what looking cost. `grown`
+is what came into memory: `{private: [then, now], kinds: {modules | built | messages | threads | store_files: [then, now,
+estimated bytes more]}, lists: [[name, then, now, estimated bytes more]], looked_ms: [at the start, at the stop]}`; both looks lie
+outside what is recorded. Also
+at the stop: `start: {created, steps: [[name, began, ran]]}`, the process's own start, kept whether or not
+anybody records (`observability/start_record.py`); and `{program, life, gone: true}` for one that joined and does not
+answer any more, so its jobs are lost. A recording nobody asks about for ten minutes ends by itself.
 
 `runtime.engines.in_use` (this computer only) lists the engine processes: `{contract, processes: [{process:
 serve | chats, this_install, answered, restarts_when_idle, engines, problems, ran}]}`.
@@ -474,6 +518,25 @@ tool results and which call each belongs to, which `session.transcript` leaves o
 2000 rows. `next_cursor` is null once the first row is there. A row with `archived: true` was summed up later: show
 it, but do not offer undo, retry or rewind on it. A paired device may send this call too.
 
+#### A call that did not run
+
+A refused call is on the stream like one that failed: `tool.start`, `tool.complete` with `is_error: true` and the reason in
+`result.error`, then `plugin.eternia-harness.tool.extra {tool_call_id, refused}`. Its row in a chat page has the same
+`refused`. It comes from a record Hermes writes as it refuses the call (`turn_run/refused_call_records.py`), never from the
+row's text: a call that is not in the record is an ordinary failed one, whatever its result says
+(`chat_tools/refused_calls.py` decides the reason):
+
+| Field | Says |
+| --- | --- |
+| `code` | `level` (the chat's level), `switched_off` (a person's switch), `held_back_by_install`, `cannot_run` (the tool needs something here), or `other` (any other guard) |
+| `text` | one sentence, the one the agent was told |
+| `level` | the chat's level at that moment, for `code: level`; else null |
+| `group` | the toolset the tool is in; for a switch, the one that is off |
+
+In the tool list, a tool that cannot run here has `needs {code, text}`: `running_chrome` or `setup`, and what to do about
+it. `restorable_via` is the setting that changes a row. A tool that is always sent has it only when the config's
+`tools.tool_search.never_defer` names it; without it Hermes always sends that tool.
+
 ### Console history: reviewed Redo
 
 `runtime.operator.conversation.history.*`, `.undo.*`, `.redo.*`, `.checkpoint.*` and `.turn.changes`
@@ -500,26 +563,79 @@ refusal, `message_invalid`, is final. The number has one owner, `chat_media/oper
 `model_is_default`, the thinking level and where it comes from, the picture mode, the lane that pays for the
 next turn, token `usage`, and `provider_usage` per provider.
 
-`runtime.operator.conversation.model.select` takes one of these:
-
-| Send | Does |
-| --- | --- |
-| `scope: "conversation", model_id` | this chat only |
-| `scope: "conversation", use_agent_default: true` | clears this chat's choice |
-| `scope: "agent_default", model_id` | saves the agent's default and clears this chat's choice; not on a managed install |
-| `scope: "conversation", reasoning_effort` | this chat's thinking level; an empty one follows the agent |
-
-The chat must be idle (`conversation_busy`), and a chat whose next run is already fixed answers
-`model_kept_by_the_session`. The answer is the new facts. It can be `response_too_large` after the choice was
-saved. Another refusal says why the model cannot be used: `sign_in_required`, `login_expired`,
-`chosen_credential_unusable`, or `model_unavailable` when the cause is not proven.
+The pick itself is the session owner's `session.mutate`.
 
 Compare `read_revision` only within one connection, account and chat, and drop a read older than one you
-have. After a change the chat's readers get `runtime.lists.changed {kind: chats, change: model_changed}`.
+have.
 
-`runtime.operator.conversation.controls` and `.control.set` do the same for `approval_mode` and
+`runtime.operator.conversation.controls` and `.control.set` read and set `approval_mode` and
 `service_tier`. A write names the provider and model it was decided for and is refused `model_changed` when
 they moved; other refusals are `setting_managed` and `setting_unavailable`.
+
+`runtime.operator.conversation.level` answers how much the chat's agent may do, as one choice over its permission mode
+and its approval mode (`chat_verbs/chat_level.py`):
+
+| `level` | The agent |
+| --- | --- |
+| `look` | reads everything and changes nothing |
+| `every` | has all tools and asks before each flagged step |
+| `unsure` | has all tools and asks when Hermes is unsure |
+| `never` | has all tools and does not ask; the hard floor and the deny rules stay |
+| `custom` | has a pair that is none of these; it is read, never set |
+
+Beside it: `default_level` (the agent's own), `is_default`, `levels` (those that can be set here), `writable`,
+`locked_by` (`managed` when the install manages its settings) and `lifted_replies` (how many replies may still go past
+the level). `.level.set` takes `level`, where null goes back to the agent's default, or `allow_next_reply: true`, which
+leaves the level and lets one reply use all tools. Both settings are saved or neither. It answers the level as it then
+is, and the chat's readers get `permission_changed`. Refusals: `invalid_level`, `setting_managed`,
+`setting_unavailable`, `conversation_busy` for a level other than `look` while the chat replies, and
+`discussion_has_no_next_reply` for `allow_next_reply` on the chat of a discussion's member: no message there is a
+person's own to it, so nothing would use it.
+
+### One chat's own Chrome
+
+`runtime.operator.conversation.chrome.connect` (the conversation's identity and `connect`) starts a Chrome for that chat,
+or with `connect: false` closes it (`chat_tools/chat_chrome.py`). It is for the console of the computer the agent runs on;
+anyone else is refused `only_on_this_computer`. It answers the identity and `chrome {state, code, text}`, and an agent's
+detail asked for with a `session_id` has the same at `turn_tool_context.tool_surface.chrome`:
+
+| `state` | `code` |
+| --- | --- |
+| `connected` | null |
+| `can_connect` | null, or `chrome_did_not_start` right after a start that failed |
+| `cannot_connect` | `chrome_not_installed`, `address_set_by_hand`, `chrome_flags_set_by_hand`, `browser_tools_missing`, `chat_in_a_discussion`, `only_on_this_computer` |
+
+Only the chat's own turns reach it, whoever starts them: not another chat, a helper, a review, a side question, a
+discussion or a schedule with a chat of its own. It raises no level and turns no toolset on. Its address stays in the
+memory of the process that runs the chat; page code the agent runs has it, and so has any program of the same user on this
+computer that runs a command or reads a file (the browser's folder and the page tool's own log name it). The Chrome is an installed one on a new folder and a port it picks; a second press starts no other. It is closed
+with `connect: false`, within some seconds of the chat being archived or deleted, and when that process ends; a Chrome
+somebody closes is not started again. Each time the chat's readers get `tools_changed`. Other refusals: `invalid_connect`,
+and `profile_unavailable`.
+
+### An agent's toolsets, on and off
+
+`runtime.persona.toolset.list {persona_id, client_scope?}` answers `toolsets`: one row for every toolset the agent has or could have
+here, on every edition (`chat_tools/bundled_toolsets.py`).
+
+| Row field | Says |
+| --- | --- |
+| `toolset`, `tools` | its name, and the names of its tools |
+| `on` | whether the agent has it |
+| `off_by` | `person` (switched off here), `install` (this edition holds it back until a person allows it), or null when on |
+| `locked` | `toolset_always_on` for the one that asks its person questions, or null |
+
+`runtime.persona.toolset.approve {persona_id, toolset | toolsets: [names], mode: grant | revoke, reason?}` switches one
+on or off, or several together: all of them or none. It answers `toolsets`, the rows after the write. A toolset that
+stands as asked already is no refusal and writes nothing. Refusals, with the `toolset` they are about:
+`toolset_always_on`, `toolset_not_the_agents`, `persona_not_found`, and on the bundled edition `toolset_no_platform` and
+`toolset_not_shipped`. A change is one `runtime.lists.changed {kind: agents, persona_id}` for each persona it holds for.
+
+The switch belongs to the profile the persona is bound to: it holds for every agent on that profile, another persona's
+too, in every chat, from its next turn. Personas bound to no profile share the base profile's. The list names those
+agents: `shared_with`, the `persona_instance_id` of each the asker may read, and `agents_unseen`, the number of the
+others. A paired device may switch only where its account may publish every shared realm that holds one of them; else it
+is answered `persona_not_found`.
 
 ### Operator thinking capability facts
 
@@ -531,13 +647,22 @@ provider's own words this runtime cannot send. Reading them never fetches a cata
 
 ### Waiting approvals
 
-`runtime.operator.conversation.approvals` lists what a chat waits on: `id`, `command`, `description`,
-`choices` (only `once` and `deny`) and `expires_at`, with secrets taken out. With `{scope: "install", install_id, client_scope}` and nothing else it
-lists every waiting chat of the account, each row with its `session_id`, `persona_instance_id`, `persona_id`
-and `workspace_id`. If one queue cannot be read the whole answer is `approval_inventory_unavailable`, never a
-shorter list.
+`runtime.operator.conversation.approvals` lists what a chat waits on: `id`, `command`, `description`, `choices`
+and `expires_at`, with secrets taken out. `choices` has `once` and `deny`, and in a person's own chat also
+`session`: this kind of step in this chat, until its approval mode is set again
+(`chat_turn/engine/standing_answers.py`). `summary` says in plain words what the step does, worked out by rule
+from the command (`chat_settings/approval_summary.py`): one sentence of its own when a rule covers the whole
+command, else what the command was flagged for and that it may do more; it is left out for a flag nobody wrote
+words for. Whoever answers in the chat reads the same sentence there, on this computer and on a paired device:
+upstream's `approval.request` and the `prompts` of `session.resume` have a closed shape, so it comes as
+`plugin.eternia-harness.prompt.extra {prompt_id, summary}` just after the request, and as the `prompt_extras` of a
+`chat_page` for a chat opened later, a list of the same rows. No words, no row. With `{scope: "install",
+install_id, client_scope}` and nothing else it lists every waiting chat of the account, each row with its
+`session_id`, `persona_instance_id`, `persona_id` and `workspace_id`. If one queue cannot be read the whole answer
+is `approval_inventory_unavailable`, never a shorter list.
 
-Answer with `runtime.operator.conversation.approval.respond {approval_id, choice}` on that exact chat.
+Answer with `runtime.operator.conversation.approval.respond {approval_id, choice}` on that exact chat. A choice that was
+not offered is `invalid_approval_response`.
 `approval_expired` does not say who answered it. A raise and a settle both send `runtime.lists.changed {kind:
 chats, change: approvals_changed}`: read again then, and on every reconnect.
 
@@ -558,20 +683,11 @@ the next one. Refusals: `invalid_request`, `no_goal` (4001).
 ### Root chat missions
 
 A mission is a saved chat with a goal. `runtime.mission.list` (console; `chat_history/mission_list.py`) takes
-`install_id`, `client_scope` and optionally `workspace_id`.
-
-| `mode` | Answers |
-| --- | --- |
-| `operational` (default) | every mission you may read |
-| `attention` | those that wait on a person |
-| `exact` | one, by `workspace_id` and `mission_id`; `expected_item_revision` guards it (`stale_item`) |
-
-Lists take `limit` 1–100 (default 5) and a `cursor` (`stale_cursor`: start over). The most urgent come first.
-Each row gives `phase`, `urgency` (0 is first), `needs_attention`, `next_action` and, for `open_console`, the
-exact `target` to open. The phases that want a person are `awaiting_input`, `failed` and `blocked`; then come
-`in_progress`, `unknown` and `ready`. `summary` counts the whole selection, not the page. A read that could
-not finish is an error with no rows, so keep what is shown and try again. Nothing announces that this list
-moved: read it again when it is shown.
+`install_id`, `client_scope` and `limit` (1–100, default 100) and answers every mission you may read, the most
+urgent first. Each row gives `mission_id`, `title`, `workspace_id`, `phase` and, when its chat can be opened, the
+`target`. The phases that want a person are `awaiting_input`, `failed` and `blocked`; then come `in_progress`,
+`unknown` and `ready`. A read that could not finish is an error with no rows, so keep what is shown and try
+again. Nothing announces that this list moved: read it again when it is shown.
 
 ### Optional Console follow-up suggestions
 
@@ -592,9 +708,9 @@ context_id}`.
 ## Launcher generated-output invocation identity
 
 An agent can call functions of the app. The serve or the session owner asks the client over the connection
-the turn came with: `launcher.app_functions.list` once per connection (3 s), then one `launcher.*` request
-per call (300 s). A client that says again what it can do (`runtime.client.capabilities`) is asked for its
-list again. When the connection closes, open calls fail `connection_closed` and are never sent again. With
+the turn came with: one `launcher.*` request per call (300 s), each after a `launcher.app_functions.list` (3 s)
+that only tells whether that client is still there. What a turn offers is what the client told as it declared
+(`app_functions.declare {tools}`, the same shape as that list); a turn asks for nothing and waits for nobody. When the connection closes, open calls fail `connection_closed` and are never sent again. With
 several Eternias attached, each turn sees and calls only what its own connection listed.
 
 Every request carries `params._meta`, written by the runtime after whatever the model put there is removed
@@ -619,7 +735,7 @@ The read calls behind each screen ask the owning feature (`rpc_methods/agent_rea
 | Call | Answers |
 | --- | --- |
 | `runtime.persona.instance.list {workspace_id? \| realm_id?}` | the agents placed there, in roster order; with neither, the five changed last. `working` null with `status: unknown` means the session owner did not answer; `status: not_set_up` that this computer holds no record or no profile of the agent, so a message to it is refused |
-| `runtime.persona.instance.detail {instance_id}` | one agent whole, with `settings` of exactly `model`, `provider` and `toolsets`, and in `persona_instance` the `provider_account` that pays its turns: `own`, `connections`, `account_folder` or null; a miss is `{found: false}` |
+| `runtime.persona.instance.detail {instance_id, session_id?}` | one agent whole, with `settings` of exactly `model`, `provider` and `toolsets`, and in `persona_instance` the `provider_account` that pays its turns: `own`, `connections`, `account_folder` or null, and `default_level`, how much it may do in a chat that chose no level; a miss is `{found: false}`. `tool_resolution`, `turn_tool_context`, `permission_state` and `blocked_tools` are of its default chat, or of the chat `session_id`, which they then name as it was sent. A chat that is not there, not this agent's or not yours to read is `{ok: false, reason: chat_unavailable}` for all three |
 | `runtime.persona.instance.steering {workspace_id}` | who steers whom, and the chart that set each line. `complete: false` with a `reason` means a missing line proves nothing |
 | `runtime.persona.instance.resolve` | canonical ids for old spellings, or an exact [target](#agent-identity-edits) |
 | `runtime.persona.instance.removals {persona_instance_ids}` | who took each of up to 50 agents off the map: `{agent_name, workspace_name, who: {kind, name, yours, account_device_id}}`. An agent the reader could not read there is left out, as an unknown id is |
@@ -643,22 +759,21 @@ The read calls behind each screen ask the owning feature (`rpc_methods/agent_rea
 | `workspaces` | `workspace_id`, `realm_id`, `change` | a workspace, its folders or its last use moved |
 | `realms` | `realm_id`, `change` | a realm moved |
 | `agents` | `persona_instance_id` and `workspace_ids`, or `persona_id`; `change: retired` when the agent was removed | a placement or a profile moved |
-| `chats` | `persona_instance_id`, `session_id`, `change` | created, deleted, archived, unarchived, renamed, titled, moved, `standing_rule_changed`, `turn_started`, `turn_ended`, `asked`, `answered`, `approvals_changed`, `permission_changed`, `model_changed` |
+| `chats` | `persona_instance_id`, `session_id`, `change` | created, deleted, archived, unarchived, renamed, titled, moved, `standing_rule_changed`, `turn_started`, `turn_ended`, `asked`, `answered`, `approvals_changed`, `permission_changed`, `tools_changed` |
 | `calls` | | [a call](#the-call-one-connection-between-two-devices) came or went; operator only |
 | `build` | | this install's own build moved |
+| `boards` | `workspace_id`, `change` | a task board's sync brought `rows`, its commit `times` are known, or what of it is `unsent` moved. Hermes fetches only when a board is read: nothing here runs on a timer |
 
 A saved chart is told on the same subscription as its own notification, `flow_graph.changed {graph_id,
 owner_instance_id, revision}`. The follower reads the event log at least every half second
 (`serve/socket/list_changes.py`), so another process's write is told too. Each connection hears only what its
 account may read. Read again after a reconnect.
 
-Hermes tells the end of an agent's turn; a client never polls for it. The session owner logs
-`persona_chat.turn_ended` whether the turn finished, failed or was interrupted
-(`chats/sessions/owner_events.py`). The serve then sends the `chats` notice with `change: turn_ended` for a
-listed chat, once the owner has let go of the chat or its next turn has begun, so a client that reads on the
-notice does not see the ended turn as still running (`serve/socket/owner_activity.py`). An owner that died logs
-no end; the serve asks every five seconds while a turn runs and tells the end once the turn is missing twice. A
-client that was away reads the logged ends it missed with `runtime.events.after`, from the cursor it kept.
+Hermes tells the end of an agent's turn; a client never polls for it. It logs `persona_chat.turn_ended` whether
+the turn finished, failed or was interrupted, once the chat is let go or its next turn begins
+(`chats/sessions/owner_events.py`), and then sends the `chats` notice with `change: turn_ended` for a listed chat
+(`serve/socket/owner_activity.py`): a client that reads on the notice does not see the ended turn as still running. A
+Hermes that died logs no end, and its own Eternia learns of that by the connection it lost. A client that was away reads the logged ends it missed with `runtime.events.after`, from the cursor it kept.
 
 The other subscriptions are `runtime.persona.instance.subscribe` (`runtime.persona.instance.changed`),
 `runtime.office.subscribe` (`runtime.office.patch`, [06](06-office-and-board.md)), and those named with their
@@ -669,7 +784,10 @@ family below.
 `runtime.events.after {cursor?, types?, limit?}` (read) replays the event log for a reader that was away. The
 kinds are closed: `lens.episode.changed`, `lens.receipt.changed`, `persona_chat.turn_ended`. The answer is
 `{events: [{event_id, type, at, payload}], next_cursor, at_tail}`; `limit` is 1–500, default 200, and a page
-scans at most 4 MiB, so an empty page can still move the cursor. No cursor means "from now".
+scans at most 4 MiB, so an empty page can still move the cursor. No cursor means "from now". A payload holds the
+fields its contract declares (`vocabulary/event_contracts.py`) and no more, because Eternia's webhooks carry it to
+other people's programs: ids, states and codes. A failed turn says why in `refusal_class` and `provider_refusal`;
+the words its chat shows stay in the chat.
 
 A cursor that no longer fits is a result with `refused`, naming the one to go on from: `journal_mismatch` and
 `cursor_ahead_of_journal` give `tail_cursor`; `journal_truncated` gives `floor_cursor` and `lost_bytes`. An
@@ -786,6 +904,12 @@ right is stopped before its next turn.
   live runs of a workspace without it. A member's `display.code` is one of `ready`, `finished`, `queued`,
   `working`, `listening`, `waiting_input`, `uncertain`, `stopping`, `joining`, `removing`, `removed`,
   `failed`, `unknown`; its `label` is the text to show.
+  A task that waits for an approval has `question.request {id, method: "approval", params}`: `command`, `description`,
+  `choices` (`once`, `deny`) and the `summary` [an agent's own chat has](#waiting-approvals), when there is one.
+  A task whose agent could not do a step has `stopped: [{tool, code, text, level, group}]`, at most five, each as
+  [a call that did not run](#a-call-that-did-not-run) is told: on the member's latest turn, while and after it runs,
+  until its next one starts or Hermes does. The member's level is its own in the discussion: read and set it with the
+  `session_id` of the member.
 - **`run.list`** pages an account's runs, newest first (`limit` 1–100, default 50; `after` takes
   `next_cursor`). Runs opened after the first page are not in it.
 - **`roster {workspace_id, purpose}`** offers agents for a `room` or a `table`, each with `available` and
@@ -819,6 +943,11 @@ refused: read again and let the person decide again. Realm calls run one at a ti
   diff, `by_agent`) and stays out of every publish, named in `held_agent_skills`, until one is sent with
   `agent_skills: {skill: content}`, the content the person was shown
   ([why](01-system-architecture.md#a-shared-skill-somebody-changed-waits)).
+- **`.changes {path?}`** lists the files the next publish would send, from this computer's copy alone (it never
+  goes to the network): `revision` (the status's `sync_revision`) and a row per file with `path`, `family`,
+  `change` (`added`, `changed`, `removed`), the counted lines and the `item_key` a revert takes. One file can hold
+  several agents: `item_keys` names every item in it, `item_key` the first. With a listed `path` it answers that
+  file's diff from the team's copy; `body: withheld` is a file that looks like it holds a password or a key.
 - **`.pull`, `.publish`, `.revert`** take `expected_sync_revision` and `dry_run`. Publish, revert and resolve
   act only with `yes: true`. A revert names `all: true` or 1–200 items. A publish says whether it was
   previewed, unchanged, committed here or pushed; only pushed is shared.
@@ -1002,11 +1131,26 @@ its fields. Send the `owner` it gave with `install_id` on every other call. An o
 `work_owner_changed`.
 
 **Reading.** `list` answers one board per slot, each with its queues. A board that cannot be read is listed
-with `readable: false` and `refused`, and does not fail the others. `kind: agent` answers one agent's rows
-over every board. `inspect` answers one task, or how it ended. `observe: true` on `capabilities`, `list` and
-`inspect` reads only what is on disk: no fetch, no write.
+with `readable: false` and `refused`, and does not fail the others. One whose remote did not answer (it is asked
+for 10 s, a fetch gets 60) has `refused: fetch_failed` and still lists the rows it held, with `stale: true` on the
+answer. `kind: agent` answers one agent's rows over every board. `inspect` answers one task, or how it ended.
+`observe: true` on `capabilities`, `list` and `inspect` reads only what is on disk: no fetch, no write.
 
-**Writing.** Each write is one commit.
+A list never waits for the commit times: `updated_at` and `committed_at` are null while they are not known, and
+`times_pending: true` says some are not. Hermes works them out behind the answer and keeps them
+(`work_store/commit_times.py`). A card's `revision` does not depend on them.
+
+**Writing.** Each write is one commit, and the commit is the save: the answer comes then (`receipt.pushed` false), and Hermes
+pushes behind it. A `claim` (and a card dropped on the active column) is pushed before its answer, since that push decides
+between two claimers. No other write asks the remote anything first: it goes on the rows this machine holds. Each board of `list` says what waits:
+`unsent {count, since, state, reason, attention}`.
+
+- `state` is `sending`, `waiting` (it failed and is tried again by itself: soon, then once a minute) or `failed` (a sign-in or
+  a right is missing: tried again at the next edit, or at `runtime.work.unsent.retry {owner, board}`).
+- `attention` holds the edits whose own row a teammate changed, claimed or removed first: `{id, row_id, title, action, reason,
+  at}`. `reason` is `row_changed`, `row_gone`, `already_taken`,
+  `id_exists` or `grammar_invalid`. They are neither forced nor lost; `runtime.work.unsent.dismiss {owner, board, id}` lets one go. Repeating such a
+  request is refused with the same reason. Both calls answer the board's `unsent`; `board` is its slot.
 
 - `request_id` makes it safe to repeat: the same one returns the first receipt with `replayed: true`, and the
   same one with other content is `idempotency_conflict`.
@@ -1077,7 +1221,7 @@ changes it, and a paused one stays paused. `enabled` says otherwise: true turns 
 | Trigger `kind` | Fires |
 | --- | --- |
 | `manual`, `at`, `every`, `cron` | never by itself; once; every `minutes`; by `expr` in `tz` |
-| `when_idle` | when `root` was idle for `settle_ticks` ticks; gives up after 15 minutes |
+| `when_idle` | when `root` was idle for `settle_seconds` (60); gives up after 15 minutes |
 
 | Action `type` | Does |
 | --- | --- |
@@ -1085,7 +1229,8 @@ changes it, and a paused one stays paused. `enabled` says otherwise: true turns 
 | `run_task` | claims a task and works it, built from the task as it reads at that moment |
 | `run_assignment` | the same for a fixed assignment |
 
-- The serve looks once a minute, fires only what its own machine armed, and at most four turns at a time
+- The serve fires a schedule when it is due; one an agent's tool armed for the next minute may start up to a minute
+  late. It fires only what its own machine armed, and at most four turns at a time
   (`agent_runtime.scheduler.max_parallel`). An `every` or `cron` that was due while no serve ran fires once,
   and `last_result.missed` counts the rest.
 - `ends {after_fires, until}` removes a schedule when it is spent; only fires that started a run count.
@@ -1100,23 +1245,41 @@ changes it, and a paused one stays paused. `enabled` says otherwise: true turns 
 
 ## Messaging methods
 
-`runtime.messaging.*` (`rpc_methods/messaging.py`) gives an agent its own bot on a chat app; today that is Telegram. A
+`runtime.messaging.*` (`rpc_methods/messaging.py`) gives an agent its own bot on a chat app: Telegram, Discord or Slack. A
 call names the agent (`persona_instance_id`, any copy of it), the app (`platform`) and the account (`client_scope`). A bot
 is its account's own: another account's call answers `unknown_instance`.
 
-- `bot.list` answers `{platforms, on, keep_answering, bots, earlier_setup}`. Each bot has `people`, `refused` (the last 20
+- `bot.list` answers `{platforms, apps, on, keep_answering, bots, not_set_up, earlier_setup}`. Each bot has `people`, `refused` (the last 20
   who wrote and were not let in, by id and name), `token: present | absent` and `state`. The token is never shown.
   `earlier_setup` is the path of the retired bridge's token file while it is there, else null; Hermes neither reads nor
   deletes it. Only this computer's own console is told; a device always reads null.
+- `platforms` are the apps this Hermes can run a bot on: it came with the app's package, or may fetch it when a bot first
+  needs it. `apps` is `[{platform, label, keys: [{key, label, about, url}]}]`: what each gives for a bot, in upstream's own
+  words from the app's `plugin.yaml`. Slack has two keys, the others one. A bot's `keys_held` names those that are saved;
+  its `token` is `present` with all of them.
+- `not_set_up` is `[{persona_instance_id, platform}]`: the agents made for a bot that have none on this computer. The mark
+  is the agent's `spawned_by` (`bot.telegram`), which goes with its realm; the bot, its token and its people never do.
+  `bot.add` with that very agent sets one up for it, with no copy beside it. `runtime.agent.directory` says `for_bot: true` of a
+  marked agent: Eternia offers it for no new chat, and Hermes reuses it for none.
 - `state` is `running` or says why not: `off`, `token_absent`, `refused_in_settings` (a person wrote
   `gateway.platform_adapters: false` into the agent's own `config.yaml`), `not_serving` (no chat owner runs), `guard_missing`,
-  `app_left_out` (this Hermes came without the app's package; nothing is downloaded for it), `not_connected`.
+  `app_left_out` (this Hermes came without the app's package and may not fetch it), `not_connected`.
+- `why` stands beside `not_connected` alone: `eternia_closed` (`keep_answering` is off and the chat owner takes Eternia for
+  closed, so it does not try), or how its latest attempt stands: `connecting`, `token_rejected` (never
+  tried again until the token is saved anew), `token_in_use` (something else polls with the token), `app_settings`
+  (the app itself has something off that a bot needs: Discord's Message Content Intent, or a permission of a Slack app),
+  `fetching` (the app's package is on its way) or `unreachable` (tried again).
 - `switch {on, keep_answering}` is one switch for all bots of the account. While it is on they answer as long as Eternia
   is open; with `keep_answering` also after Eternia is closed.
-- `bot.add` makes the agent's bot. `bot.remove` takes it away and clears its token.
+- `bot.add` makes the agent's bot and, beside the named copy, a copy of the agent for the bot alone, from the agent's
+  profile: the answer's `persona_instance_id`, whose chats the app's are. With `made_for_it: true` the named copy was
+  created just now for the bot: it is the bot's own itself, named after the app, and no second one is made. `bot.remove` takes the bot away and clears its
+  token; the copy and its chats stay, and the bot added again gets it back.
+- `bot.move {workspace_id}` takes the bot's own agent to another workspace, of any realm: the same agent, with its chats
+  and its model; its token and people stay on this computer. Refused `unknown_workspace`, and `agent_busy` while it answers.
 - `person.allow {user_id, name, owner}` and `person.revoke` say who may write to it, by the app's own id, in a direct
   message only. It counts from the next message on. That list is changed only here, never from the app.
-- `token.set {token}` and `token.clear` write the agent profile's own `.env`. They and `bot.remove` work on this computer
+- `token.set {token, key}` (`key` may be left out where the app has one) and `token.clear`, which clears all of the bot's keys, write the agent profile's own `.env`. They and `bot.remove` work on this computer
   only.
 
 A person marked `owner` has in the chat what they have in Eternia. Anybody else only talks with the agent: text both
@@ -1135,10 +1298,11 @@ asked at every turn.
   agent goes on in it (`chat_binding/chat_bind.py`).
 
 A person marked `owner` gets an approval as a message with buttons, once or deny. Anybody else is told that it waits in
-Eternia. In the chat `/new` starts a new chat and `/stop` ends the running reply; no other command does anything.
+Eternia. In the chat `/new` starts a new chat and `/stop` ends the running reply. `/model` tells the
+owner which model answers and changes nothing; no other command does anything.
 
 Every change has the chat owner look at the bots at once; read `bot.list` for the result. Refusals: `invalid_request`,
-`unknown_platform`, `unknown_instance`, `profile_missing`, `token_invalid`.
+`unknown_platform`, `unknown_instance`, `unknown_workspace`, `agent_busy`, `profile_missing`, `token_invalid`.
 
 ## Lens
 

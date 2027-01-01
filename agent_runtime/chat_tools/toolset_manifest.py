@@ -126,6 +126,12 @@ def builtin_tool_names_for_toolsets(toolsets: Sequence[str]) -> list[str]:
     return sorted(name for name, toolset in _tools().items() if toolset in wanted)
 
 
+def builtin_tool_names() -> list[str]:
+    """Every built-in tool's name, sorted."""
+
+    return sorted(_tools())
+
+
 def builtin_toolset_names() -> list[str]:
     """Every toolset a builtin registers into, sorted."""
 

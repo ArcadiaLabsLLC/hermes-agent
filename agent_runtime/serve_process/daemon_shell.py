@@ -13,7 +13,7 @@ closure never reaches the registry (``psutil``) or the git probe.
 from __future__ import annotations
 
 import os
-from contextlib import nullcontext
+from contextlib import AbstractContextManager
 from pathlib import Path
 from typing import Any, Callable
 
@@ -25,7 +25,13 @@ __all__ = ["DaemonShell"]
 class DaemonShell:
     kind = "daemon"
     pipe_takes_pushes = False
-    around = nullcontext  # its secrets are the process's own
+
+    @staticmethod
+    def around() -> AbstractContextManager[None]:
+        """Its secrets are the process's own, also once the chats of every agent run beside it."""
+        from tui_gateway.launch_profile_policy import launch_body
+
+        return launch_body()
 
     def refuse_levers(self, *, socket_lane: bool, service: bool, record_end_reason: bool,
                       parent_pid: int | None) -> None:

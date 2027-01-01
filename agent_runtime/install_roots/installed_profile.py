@@ -34,7 +34,9 @@ def edition_bundled() -> bool:
     """The build stamp's answer (``namespace.install_stamp``), never a config value."""
     from .namespace import install_stamp
 
-    return install_stamp().get("edition") == "bundled"
+    from agent_runtime.vocabulary import read_once
+
+    return read_once("edition", lambda: install_stamp().get("edition")) == "bundled"
 
 
 def toolsets_withheld(root: Path | None = None) -> bool:

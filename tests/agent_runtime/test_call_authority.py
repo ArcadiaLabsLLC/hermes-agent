@@ -95,7 +95,7 @@ def test_no_feature_defines_or_builds_an_authority():
     allowed = {_REPO / "agent_runtime/serve_methods/authorization/authority.py", _REPO / "agent_runtime/vocabulary/call_authority.py"}
     pattern = re.compile(r"\(\s*AuthorizedCaller\s*\)|_ServeAuthority|\b_MINT\b|AuthorizedCaller\._admitted\s*=")
     offenders = [
-        str(path.relative_to(_REPO))
+        path.relative_to(_REPO).as_posix()
         for root in ("agent_runtime", "hermes_cli", "plugins", "gateway", "tools")
         for path in (_REPO / root).rglob("*.py")
         if path not in allowed and pattern.search(path.read_text(encoding="utf-8", errors="replace"))
@@ -121,12 +121,13 @@ def test_only_runtime_steps_place_a_seat_without_a_call_check():
 
     steps = {
         "agent_runtime/agent_lifecycle/perform.py",  # where the body lives
-        "agent_runtime/chat_start/staff.py",  # staffing, from open_chat and agent_add_instance
+        "agent_runtime/messaging/platforms/verbs.py",  # a bot's own copy, a step of bot.add
+        "agent_runtime/agent_lifecycle/staff.py",  # staffing, from open_chat and agent_add_instance
         "agent_runtime/agent_edits/copy.py",  # an edit's copy places its new seat
         "agent_runtime/workspace_admin/workspace_create.py",  # a workspace copied with its agents places each copy
     }
     callers = {
-        str(path.relative_to(_REPO))
+        path.relative_to(_REPO).as_posix()
         for root in ("agent_runtime", "hermes_cli", "plugins", "gateway", "tools")
         for path in (_REPO / root).rglob("*.py")
         if "place_agent_seat(" in path.read_text(encoding="utf-8", errors="replace")

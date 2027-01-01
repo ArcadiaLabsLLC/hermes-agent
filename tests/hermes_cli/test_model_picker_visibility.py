@@ -26,7 +26,7 @@ def test_visibility_carries_route_policy_and_isolates_discovery_failure(monkeypa
 
     def live_catalog(access_token):
         calls.append(access_token)
-        return list(ids)
+        return dict.fromkeys(ids, 272_000)
 
     monkeypatch.setattr(auth_codex, "_read_codex_tokens", lambda **_: {"tokens": {"access_token": token}})
     monkeypatch.setattr(model_picker_policy, "_fetch_verified_models_from_api", live_catalog)
@@ -46,7 +46,7 @@ def test_visibility_carries_route_policy_and_isolates_discovery_failure(monkeypa
     def broken(access_token):
         raise RuntimeError("fixture-secret-must-not-cross-the-wire")
 
-    monkeypatch.setattr(model_picker_policy, "get_verified_codex_model_ids", broken)
+    monkeypatch.setattr(model_picker_policy, "get_verified_codex_models", broken)
     failed = build_provider_visibility()
     after = {row["id"]: row for row in failed["catalog"]}
     assert after["openai-codex"]["model_picker"]["catalog_mode"] == "unavailable"

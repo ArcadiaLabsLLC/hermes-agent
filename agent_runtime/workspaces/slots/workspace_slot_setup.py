@@ -46,7 +46,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, Callable
 
-from agent_runtime.vocabulary import git_command
+from agent_runtime.vocabulary import git_command, start_serve_thread
 from agent_runtime.workspaces.slots.workspace_slot_recipe import CLONE_STEP_ID, url_carries_credential
 from agent_runtime.workspaces.slots.workspace_slot_runs import LOCK, RUN_ENDED, RUN_FAILED, RUN_KIND_CLONE, RUN_KIND_COMMAND, RUN_LOST, RUN_RUNNING, RUN_STOPPED, RUN_SUCCEEDED, all_runs, latest_runs, record_run, update_run
 from agent_runtime.workspaces.slots.workspace_slot_fills import bound_path
@@ -105,6 +105,16 @@ def spawning_registry() -> Any:
     from terminal_backends.process_registry import process_registry
 
     return process_registry
+
+
+def _spawn(registry: Any, argv: list[str], *, cwd: str, env_vars: dict[str, str]) -> Any:
+    """Start *argv* as background work of the chat whose turn asks for it, and of no chat outside a turn."""
+
+    from gateway.session_context import bound_session_env, scoped_current_session_id, session_context_engaged
+
+    chat = bound_session_env("HERMES_SESSION_ID") if session_context_engaged() else None
+    with scoped_current_session_id(chat):
+        return registry.spawn_local(shlex.join(argv), cwd=cwd, env_vars=env_vars, persist_on_release=True)
 
 
 def redacted_tail(text: Any) -> str:
@@ -246,8 +256,7 @@ def _clone_in_process(workspace_id: str | None, slot: str, declared: dict[str, A
                           "reason": None, "evidence": None, "exit_code": None, "ended_at": None})
         _IN_PROCESS_RUNS.add(run_id)
     if watch:
-        threading.Thread(target=_finish_in_process_clone, args=(run_id, url, dest), daemon=True,
-                         name=f"slot-clone-{run_id}").start()
+        start_serve_thread(_finish_in_process_clone, args=(run_id, url, dest), name=f"slot-clone-{run_id}")
     else:  # the CLI waits in-line, as it does for a spawned clone
         run = _finish_in_process_clone(run_id, url, dest) or run
     return {"slot": slot, "run": run, "argv": argv}
@@ -280,8 +289,7 @@ def clone_slot(workspace_id: str | None, slot: str, dest_path: str, *, issued_at
         _guard_replay(workspace_id, slot, CLONE_STEP_ID, issued_at)
         registry = registry or spawning_registry()
         dest.parent.mkdir(parents=True, exist_ok=True)  # a default clone folder's realm folder may not exist yet
-        session = registry.spawn_local(shlex.join(argv), cwd=str(dest.parent),
-                                       env_vars=dict(CLONE_ENV), persist_on_release=True)
+        session = _spawn(registry, argv, cwd=str(dest.parent), env_vars=dict(CLONE_ENV))
         run = _start({"workspace_id": workspace_id, "slot": slot,
                       "step_id": CLONE_STEP_ID, "kind": RUN_KIND_CLONE,
                       "dest_path": str(dest), "issued_at": issued_at, "started_at": _now()}, session, registry, watch)
@@ -346,9 +354,7 @@ def run_step(workspace_id: str | None, slot: str, step_id: str, *, sha256: str, 
     with LOCK:
         _guard_replay(workspace_id, slot, step_id, issued_at)
         registry = registry or spawning_registry()
-        session = registry.spawn_local(shlex.join(argv), cwd=str(path),
-                                       env_vars=overlay.apply({"PATH": os.environ.get("PATH", "")}),
-                                       persist_on_release=True)
+        session = _spawn(registry, argv, cwd=str(path), env_vars=overlay.apply({"PATH": os.environ.get("PATH", "")}))
         run = _start({"workspace_id": workspace_id, "slot": slot, "step_id": step_id, "kind": RUN_KIND_COMMAND,
                       "cwd_slot": slot, "sha256": sha256, "env_source": overlay.env_source, "issued_at": issued_at,
                       "started_at": _now()}, session, registry, watch)

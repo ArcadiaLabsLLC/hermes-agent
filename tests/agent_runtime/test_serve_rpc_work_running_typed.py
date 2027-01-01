@@ -2,8 +2,7 @@
 
 Row ``RT-EVERY-ACTION-ETERNIA-SENDS-HAS-A-TYPED-CALL-ON-THE-RUNNING-HERMES``, family "work": the twins of
 ``harness work list`` / ``harness work peek``, over ONE builder (``running_work_listing``) and
-``peek_work``. Also pins ``persona.elevate_tools_once``'s typed call: it is ``runtime.persona.permission.set``
-with ``mode: unbounded`` and one turn — the argv verb Eternia rendered, no wider. Killing mutations per test.
+``peek_work``. Killing mutations per test.
 """
 
 from __future__ import annotations
@@ -14,7 +13,6 @@ import pytest
 
 from agent_runtime.serve_methods import serve_rpc
 from agent_runtime.running_work import surface
-from tests.agent_runtime.test_serve_rpc_agent_create import qa_persona  # noqa: F401  (fixture)
 
 
 def _rpc(method, **params):
@@ -86,15 +84,3 @@ def test_both_lists_are_on_the_manifest():
 
     names = set(manifest()["methods"])
     assert {"runtime.work.running.list", "runtime.work.list"} <= names
-
-
-def test_elevate_tools_once_is_the_typed_permission_set(qa_persona):
-    """``persona.elevate_tools_once``'s argv (``harness persona permission set --mode unbounded --turns 1
-    --ttl-seconds N``) has its typed call already: the same handler, so the same approval posture.
-    Mutation: drop ``unbounded`` from ``SUPPORTED_PERMISSION_MODES`` -> the call is refused, red."""
-    reply = _rpc("runtime.persona.permission.set", persona_id="qa", session_id="sess-elevate", mode="unbounded",
-                 reason="one bounded unlock", turns=1, ttl_seconds=240)
-    assert "result" in reply, reply
-    permission = reply["result"]["permission"]
-    assert permission["mode"] == "unbounded" and permission["turns_remaining"] == 1
-    assert permission["expires_at"] and permission["session_id"] == "sess-elevate"

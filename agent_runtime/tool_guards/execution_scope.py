@@ -12,7 +12,7 @@ from typing import Iterator
 from agent_runtime.vocabulary import safe_assignment_text
 
 __layer__ = "models"
-__all__ = ["current_tool_execution_scope", "terminal_folders", "tool_execution_scope"]
+__all__ = ["current_tool_execution_scope", "terminal_folders", "tool_execution_scope", "where_it_leads"]
 
 _TOOL_EXECUTION_SCOPE: ContextVar[str | None] = ContextVar(
     "persona_chat_tool_execution_scope", default=None
@@ -42,6 +42,15 @@ def terminal_folders() -> list[str]:
     left_in = getattr(sys.modules.get("tools.terminal_tool"), "get_session_cwd", None)
     last = left_in(get_current_session_key()) if left_in else None
     return [folder for folder in (last, scope_terminal_cwd()) if folder] or [_here()]
+
+
+def where_it_leads(path: str) -> str:
+    """*path* with its links followed. A hosted agent's names a file of its sandbox and is taken as written: nothing of this
+    computer is looked up by it."""
+    from terminal_backends.hosted_scope import hosted_scope
+
+    # MUTATION: take every path as written and test_the_settings_that_every_agents_keys_are_read_from_ask's link is written to.
+    return os.path.realpath(path) if hosted_scope() is None else os.path.normpath(path)
 
 
 def _here() -> str:

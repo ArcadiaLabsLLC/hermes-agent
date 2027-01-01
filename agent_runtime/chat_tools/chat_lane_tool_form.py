@@ -37,7 +37,7 @@ from typing import Any, Iterable
 
 from agent_runtime.chat_tools.chat_lane_defer import AGENT_DEFER_ATTR
 from agent_runtime.chat_tools.tool_surface import AGENT_SURFACE_ATTR
-from agent_runtime.chat_tools.tool_blocks import tool_definition_name as _def_name
+from agent_runtime.chat_tools.tool_blocks import as_block, tool_definition_name as _def_name
 from agent_runtime.vocabulary import register_process_state
 
 __layer__ = "lanes"
@@ -149,6 +149,7 @@ def _form_key(agent: Any, names: frozenset[str], base: Any) -> tuple:
     """What the raw read and the assembly read, by content."""
 
     from agent_runtime.chat_tools.chat_lane_bundle import registry_content_revision
+    from agent_runtime.chat_tools.chat_chrome import chrome_scope
     from agent_runtime.app_functions import app_function_tool_scope
     from tools.registry import registry
 
@@ -165,6 +166,7 @@ def _form_key(agent: Any, names: frozenset[str], base: Any) -> tuple:
         repr(base),
         _config_signature(),
         app_function_tool_scope(),
+        chrome_scope(),
         admitted_mcp_tools(agent),
     )
 
@@ -233,7 +235,7 @@ def _settle(agent: Any, names: frozenset[str], *, blocked: Iterable[str] | None,
                                len(admitted_mcp_tools(agent)))
     surface, source = _derive(agent, key, names, base)
     form = list(surface.tool_defs)
-    block = frozenset(str(n) for n in (blocked or ()))
+    block = as_block(blocked)
     candidate = [td for td in form if _def_name(td) not in block] if block else form
     wire = _dump(candidate)
     published = wire != current

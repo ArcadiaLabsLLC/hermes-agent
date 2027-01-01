@@ -43,8 +43,9 @@ def _lets_in(persona_id, user_id):
     from agent_runtime.messaging import run_messaging_verb
     from agent_runtime.vocabulary import PersonaInstance
 
+    # Made for its bot, so the bot answers as this one and no second copy is placed.
     copy = PersonaInstance(id=f"personainst_{persona_id}_1", persona_id=persona_id, role="agent", display_name="Base",
-                           runtime_root=str(store_root()), workspace_id="ws1")
+                           runtime_root=str(store_root()), workspace_id="ws1", spawned_by="bot.telegram")
     PersonaInstanceStore().write(copy)
     bot = {"persona_instance_id": copy.id, "platform": "telegram"}
     for verb, more in (("bot.add", bot), ("switch", {"on": True}), ("person.allow", {**bot, "user_id": user_id})):
@@ -404,7 +405,7 @@ def test_an_app_function_reaches_only_the_eternia_that_declared_it(persona_turns
         async def declare(session_id):
             await attach(session_id, intruder, eternia)  # the intruder is asked, and answers, first
             eternia.token = (await eternia.rpc("plugin.eternia-harness.app_functions.declare",
-                                               session_id=session_id))["token"]
+                                               session_id=session_id, tools=[page]))["token"]
 
         model.script = [call, {"text": "opened"}]
         turn = authority.turn(before=declare)
@@ -421,7 +422,7 @@ def test_an_app_function_reaches_only_the_eternia_that_declared_it(persona_turns
                     {"text": "none"}]
     assert authority.turn(before=lambda session_id: attach(session_id, watcher)).outcome == "completed"
     assert "eternia_open_page" not in model.tools(-1)
-    assert "not available in this session" in model.tool_results()[-1]
+    assert "Open this chat in Eternia" in model.tool_results()[-1]
     assert not any((e.get("params") or {}).get("type", "").startswith("plugin.eternia-harness.app_function")
                    for e in watcher.events)
 
@@ -435,7 +436,8 @@ def test_an_app_function_reaches_only_the_eternia_that_declared_it(persona_turns
 
     async def take_over():
         await attach(session_id, newer)
-        newer.token = (await newer.rpc("plugin.eternia-harness.app_functions.declare", session_id=session_id))["token"]
+        newer.token = (await newer.rpc("plugin.eternia-harness.app_functions.declare", session_id=session_id,
+                                       tools=[page]))["token"]
         taken.set()
 
     async def then_leaves(params):
@@ -453,9 +455,8 @@ def test_an_app_function_reaches_only_the_eternia_that_declared_it(persona_turns
                          for kind in ("request", "withdrawn"))
     opened = [request["id"] for request in asked if request["method"] == "launcher.page.open"]
     assert first["refusal"] == "connection_closed" and taken_back == [{"id": opened[1]}]
-    authority.turn(session_id=session_id)  # its list is asked as the next turn starts
 
-    # Eternia declared and listed, then left without a word: the call is refused, typed.
+    # Eternia declared, then left without a word: the call is refused, typed.
     model.script = [call, {"text": "closed"}]
     authority.turn(session_id=session_id, before=lambda _session_id: setattr(newer, "live", False))
     assert json.loads(model.tool_results()[-1])["refusal"] == "no_launcher"

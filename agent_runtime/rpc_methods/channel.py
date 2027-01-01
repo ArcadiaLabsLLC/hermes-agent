@@ -87,7 +87,7 @@ def _runtime_channel_message(rid: Any, params: dict, context: RpcContext | None 
 
 def _on_the_session_owner(rid: Any, params: dict, context: RpcContext, instance_id: str, channel_key: str,
                           text: str) -> dict:
-    """The turn on the session owner, off the reader lane: it dials another process."""
+    """The turn on the session owner, off the reader lane: it may wait for the owner's start."""
 
     from agent_runtime.messaging import ChannelTurnRefused, channel_turn
 

@@ -7,7 +7,7 @@ from agent_runtime.store import realm_write_lock
 from agent_runtime.realm_membership import _authorize
 from agent_runtime.realm_kit import record_baseline_path
 from agent_runtime.realm_git import compare, digest, pinned, seal, tips, tree_digest
-from agent_runtime.realm_sync import realm_sync_history, require_history_version
+from agent_runtime.realm_sync import changed_file, changed_rows, realm_sync_history, require_history_version, waiting_files
 from agent_runtime.realm_sync import document_holds, live_holds, offer, resolve
 from agent_runtime.realm_kit import RealmSyncError
 from agent_runtime.realm_sync import last_pull, names_told
@@ -57,6 +57,18 @@ def _status(scope, p, credential, caller):
                                         holds=holds, document_holds=documents, last_pull_outcome=pulled,
                                         names=names_told(data["store_drift"], pulled.get("outcomes"), pulled.get("records_refused"),
                                                          holds["items"]))
+
+
+def _changes(scope, p):
+    realm, path = scope.realm, p.get("path")
+    waiting = waiting_files(realm)
+    if path is None:
+        return {"realm_id": realm.id, "revision": sync_revision(realm, scope.key, waiting.artifacts),
+                "changes": changed_rows(realm, waiting)}
+    # MUTATION: diff any file of the clone and test_only_a_listed_file_is_shown_and_never_one_with_a_key reddens.
+    if not isinstance(path, str) or path not in waiting.files:
+        invalid("path")
+    return {"realm_id": realm.id} | changed_file(realm, waiting.files[path])
 
 
 def _revert(scope, p):
@@ -120,6 +132,7 @@ def _realm_operation(name, scope, p, credential, caller, authority):
         "sync.history": lambda: scope.result() | realm_sync_history(
             scope.realm.id, limit=p.get("limit", 50), cursor=p.get("cursor"), scope=scope.key),
         "sync.status": lambda: _status(scope, p, credential, caller),
+        "sync.changes": lambda: _changes(scope, p),
         "sync.resolve": lambda: resolve(scope, p),
         "agents.show": lambda: show(scope, credential, authority),
         "agents.set": lambda: select(scope, p, credential, authority),

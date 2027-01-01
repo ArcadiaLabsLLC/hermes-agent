@@ -213,6 +213,11 @@ class RunStore:
         with closing(self.connect()) as conn:
             return [member_record(row) for row in conn.execute("SELECT * FROM mc_discussion_members WHERE run_id=? ORDER BY ordinal", (run_id,))]
 
+    def has_member_chat(self, session_id: str) -> bool:
+        """Whether the chat is a member's own in a discussion, where no message is a person's to it."""
+        with closing(self.connect()) as conn:
+            return conn.execute("SELECT 1 FROM mc_discussion_members WHERE session_id=? LIMIT 1", (session_id,)).fetchone() is not None
+
     def request(self, run_id: str, workspace_id: str, *, key: str, operation: str,
                 expect_revision: int, body: Mapping[str, Any], client_scope: str | None = None,
                 account_access: bool = True) -> bool:

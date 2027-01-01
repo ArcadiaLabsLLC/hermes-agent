@@ -2,17 +2,19 @@
 
 import asyncio
 import importlib
+import importlib.util
 import json
 import socket
+import subprocess
 import sys
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from importlib.machinery import PathFinder
+from types import SimpleNamespace
 
 import pytest
 from gateway.run_platform_reconcile import GatewayPlatformReconcileMixin
-from hermes_cli import plugins_manifest
-from hermes_cli.plugins_manifest import parse_manifest_file
 
 from agent import bedrock_adapter
 from agent_runtime.serve import quicken_owner_start, shorten_the_gateways_start
@@ -33,6 +35,74 @@ def test_a_full_gateway_still_watches_its_messaging_platforms(monkeypatch):
     asyncio.run(full._start_primary_platform_watch())
     asyncio.run(for_chats._start_primary_platform_watch())
     assert started == [full]
+
+
+def test_a_full_gateway_waits_for_its_engine(monkeypatch):
+    """An owner of chats opens while it still loads; a messaging app's message never meets half an engine."""
+    from gateway.run_startup import GatewayStartupMixin
+
+    waited = []
+
+    async def wait(self):
+        waited.append(self)
+
+    monkeypatch.setattr(GatewayStartupMixin, "_await_startup_warmup", wait)
+    shorten_the_gateways_start()
+    full, for_chats = GatewayStartupMixin(), GatewayStartupMixin()
+    for_chats._sessions_only = True
+    asyncio.run(full._await_startup_warmup())
+    asyncio.run(for_chats._await_startup_warmup())
+    assert waited == [full]
+
+
+def test_one_list_of_tools_asks_for_the_account_once():
+    """Each list asks anew, and a fresh answer is never one from before."""
+    asked = []
+    account = SimpleNamespace(get_nous_portal_account_info=lambda **how: asked.append(how) or len(asked))
+    owner_start._ask_for_the_account_once(account)
+    ask = account.get_nous_portal_account_info
+    schemas = SimpleNamespace(_compute_tool_definitions=lambda: [ask(), ask(), ask(force_fresh=True), ask()])
+    owner_start._look_once_for_one_list_of_tools(schemas)
+    assert schemas._compute_tool_definitions() == [1, 1, 2, 1] and schemas._compute_tool_definitions() == [3, 3, 4, 3]
+
+
+def test_what_a_first_turn_needs_is_loaded_before_a_person_waits_for_it(monkeypatch, tmp_path):
+    (tmp_path / "a_first_turn_needs_this.py").write_text("")
+    monkeypatch.syspath_prepend(tmp_path)
+    for name in owner_start._A_FIRST_TURN_LOADS:  # a module that was moved would be left to the first turn unsaid
+        if name.startswith(("agent.", "agent_runtime.", "gateway.", "tui_gateway.")):
+            assert importlib.util.find_spec(name), name
+    monkeypatch.setattr(owner_start, "_A_FIRST_TURN_LOADS", ("not_in_this_install", "a_first_turn_needs_this"))
+    warmed, bootstrap = [], SimpleNamespace(warm_openai_sdk=lambda: warmed.append(1))
+    for _again in range(2):
+        owner_start._load_what_a_first_turn_needs(bootstrap)
+    try:
+        bootstrap.warm_openai_sdk()
+        assert warmed == [1] and "a_first_turn_needs_this" in sys.modules
+    finally:
+        sys.modules.pop("a_first_turn_needs_this", None)
+
+
+@pytest.mark.parametrize("provider, loaded", [("openrouter", False), ("anthropic", True)])
+def test_anthropics_library_waits_for_an_agent_that_uses_it(monkeypatch, tmp_path, provider, loaded,
+                                                            isolate_agent_runtime_root):
+    from agent_runtime.agents import AgentStore
+    from agent_runtime.vocabulary import AgentPersona
+    from hermes_constants import get_hermes_home
+
+    (get_hermes_home() / "config.yaml").write_text(json.dumps({"model": {"provider": provider, "default": "claude-opus-4-6"}}))
+    AgentStore().save(AgentPersona(id="writer", display_name="Writer", role="agent"))
+    (tmp_path / "library_of_anthropic.py").write_text("")
+    monkeypatch.syspath_prepend(tmp_path)
+    monkeypatch.setattr(owner_start, "_A_FIRST_TURN_LOADS", ())
+    monkeypatch.setattr(owner_start, "_BY_THE_WAY_A_MODEL_SPEAKS", {"anthropic_messages": "library_of_anthropic"})
+    bootstrap = SimpleNamespace(warm_openai_sdk=lambda: None)
+    owner_start._load_what_a_first_turn_needs(bootstrap)
+    try:
+        bootstrap.warm_openai_sdk()
+        assert ("library_of_anthropic" in sys.modules) is loaded
+    finally:
+        sys.modules.pop("library_of_anthropic", None)
 
 
 def test_a_module_another_thread_still_imports_is_changed_when_whole(monkeypatch, tmp_path):
@@ -62,15 +132,97 @@ def test_a_module_another_thread_still_imports_is_changed_when_whole(monkeypatch
         sys.modules.pop("half_loaded_gateway", None)
 
 
-def test_an_updated_plugin_shows_its_new_version(tmp_path):
-    quicken_owner_start()
-    manifest = tmp_path / "plugin.yaml"
-    for version in ("1.10", "1.11"):
-        manifest.write_text(f"name: weather\nversion: {version}\n")
-        assert parse_manifest_file(manifest, tmp_path, "user", "").version == version
-    known = plugins_manifest.declared_version.cache_info().hits
-    assert parse_manifest_file(manifest, tmp_path, "user", "").version == "1.11"
-    assert plugins_manifest.declared_version.cache_info().hits == known + 1  # upstream's own reader asked the kept answer
+def test_a_module_loaded_at_the_same_moment_is_changed_too(monkeypatch, tmp_path):
+    """The other thread has looked for changes already, and the module is not there yet."""
+    (tmp_path / "just_begun_gateway.py").write_text("def search(): pass\n")
+    monkeypatch.syspath_prepend(tmp_path)
+    looked, go_on, changed = threading.Event(), threading.Event(), threading.Event()
+
+    class AfterTheLook:
+        def find_spec(self, name, path=None, target=None):
+            if name == "just_begun_gateway":
+                looked.set()
+                go_on.wait(5)
+
+    # Before the one that reads folders, wherever it stands: a library may have put its own behind it.
+    reads_folders = sys.meta_path.index(PathFinder)
+    monkeypatch.setattr(sys, "meta_path", [*sys.meta_path[:reads_folders], AfterTheLook(), *sys.meta_path[reads_folders:]])
+    importing = threading.Thread(target=importlib.import_module, args=("just_begun_gateway",))
+    importing.start()
+    try:
+        assert looked.wait(5) and "just_begun_gateway" not in sys.modules
+        when_whole("just_begun_gateway", "test", lambda module: module.search and changed.set())
+        assert not changed.is_set()
+        go_on.set()
+        assert changed.wait(5)
+    finally:
+        go_on.set()
+        importing.join(5)
+        forget_rebind("just_begun_gateway", "test")
+        sys.modules.pop("just_begun_gateway", None)
+
+
+_A_REQUEST_DURING_THE_WARM_UP = """
+import asyncio, sys, threading, time
+from types import SimpleNamespace
+from agent_runtime.chat_binding.acting_account import _dispatched
+
+async def dispatch(connection, request):
+    from tui_gateway.contracts.registry import METHODS
+    return len(METHODS)
+
+assert "tui_gateway.contracts" not in sys.modules
+warm_up = threading.Thread(target=__import__, args=("tui_gateway.contracts",))
+warm_up.start()
+registry = "tui_gateway.contracts.registry"
+while registry not in sys.modules or getattr(sys.modules[registry].__spec__, "_initializing", False):
+    time.sleep(0)
+found = asyncio.run(_dispatched(dispatch, SimpleNamespace(), {"method": "session.create"}))
+warm_up.join()
+from tui_gateway.contracts.registry import METHODS
+print(found == len(METHODS) > 0, found)
+"""
+
+
+_A_REQUEST_AS_THE_WARM_UP_BEGINS = """
+import asyncio, importlib, threading
+from types import SimpleNamespace
+import gateway.session_controls
+from agent_runtime.chat_binding.acting_account import _dispatched
+from agent_runtime.serve.lifecycle.owner_start import _A_FIRST_TURN_LOADS
+
+async def dispatch(connection, request):
+    return "answered"
+
+async def first_request():
+    together.wait()
+    return await _dispatched(dispatch, SimpleNamespace(), {"method": "session.create"})
+
+together = threading.Barrier(2)
+
+def warm_up():
+    together.wait()
+    for name in _A_FIRST_TURN_LOADS:
+        if name.startswith("tui_gateway."):
+            importlib.import_module(name)
+    print("warm")
+
+warming = threading.Thread(target=warm_up)
+warming.start()
+print(asyncio.run(first_request()))
+warming.join()
+"""
+
+
+def test_a_request_as_the_warm_up_begins_is_answered():
+    """MUTATION: warm ``tui_gateway.contracts.registry`` and the first new chat fails with a deadlock, or the warm-up does."""
+    ran = subprocess.run([sys.executable, "-c", _A_REQUEST_AS_THE_WARM_UP_BEGINS], capture_output=True, text=True, timeout=25)
+    assert sorted(ran.stdout.split()) == ["answered", "warm"], ran.stdout + ran.stderr
+
+
+def test_a_request_during_the_warm_up_finds_every_method_declared():
+    ran = subprocess.run([sys.executable, "-c", _A_REQUEST_DURING_THE_WARM_UP], capture_output=True, text=True, timeout=20)
+    assert ran.stdout.startswith("True"), ran.stdout + ran.stderr
 
 
 @pytest.mark.skipif(sys.platform != "linux", reason="other systems look in one call")

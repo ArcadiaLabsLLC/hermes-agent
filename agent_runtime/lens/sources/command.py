@@ -17,8 +17,11 @@ poll door's bounded ``$.a.b[0]`` selector — takes the number.
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 from typing import Any
+
+from agent_runtime.chat_turn import environ_of_no_chat
 
 from .http_json import document_read
 from .transport import ReadReason, ReadResult, unavailable
@@ -42,7 +45,7 @@ def read(feed: dict[str, Any], *, headers: dict[str, str], client: Any = None) -
         return unavailable(ReadReason.COMMAND_REFUSED)
     try:
         done = subprocess.run(list(source["argv"]), shell=False, stdin=subprocess.DEVNULL, capture_output=True,
-                              timeout=TIMEOUT_SECONDS, check=False,
+                              timeout=TIMEOUT_SECONDS, check=False, env=environ_of_no_chat(os.environ),
                               creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     except subprocess.TimeoutExpired:
         return unavailable(ReadReason.TIMEOUT)

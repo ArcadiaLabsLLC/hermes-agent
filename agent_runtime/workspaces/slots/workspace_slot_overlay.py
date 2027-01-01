@@ -86,7 +86,6 @@ class SlotEnvOverlay:
     slot: str
     path_prepend: tuple[str, ...] = ()
     env: dict[str, str] = field(default_factory=dict)
-    dotenv_keys: tuple[str, ...] = ()
     tool_paths: dict[str, str] = field(default_factory=dict)
 
     @property
@@ -173,8 +172,7 @@ def overlay_for(binding: SlotBinding) -> SlotEnvOverlay:
     if fill and fill.venv:
         prepend.insert(0, _venv_bin(fill.venv))
         env["VIRTUAL_ENV"] = fill.venv
-    return SlotEnvOverlay(binding.workspace_id, binding.slot, tuple(prepend), env, tuple(sorted(dotenv)),
-                          dict(fill.tool_paths) if fill else {})
+    return SlotEnvOverlay(binding.workspace_id, binding.slot, tuple(prepend), env, dict(fill.tool_paths) if fill else {})
 
 
 def env_overlay(cwd: Any, bindings: Iterable[SlotBinding] | None = None) -> SlotEnvOverlay | None:

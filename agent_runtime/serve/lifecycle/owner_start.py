@@ -7,56 +7,119 @@ needs before its first turn is put off or skipped here: its secrets, hooks and p
 from __future__ import annotations
 
 import functools
+import importlib
+import logging
+import os
 import socket
 import threading
 import time
 
 from agent_runtime.install_roots import runs_here
+from agent_runtime.providers import ask_vertex_only_where_it_is_named, hand_out_openais_names_when_asked
+from agent_runtime.reply_stream import one_writer_for_every_word
+from agent_runtime.serve.lifecycle.files_replaced import hold_new_turns
+from agent_runtime.serve.lifecycle.owner_folders import look_for_folders_once
+from agent_runtime.serve.lifecycle.owner_loops import hold_what_eternia_has_not
+from agent_runtime.serve.lifecycle.owner_pipe import wait_at_the_pipe_until_somebody_comes
 from agent_runtime.serve.lifecycle.owner_rest import let_the_owner_rest
+from agent_runtime.serve.lifecycle.owner_token_memo import remember_counts_by_contents
+from agent_runtime.serve.lifecycle.owner_sleep import sleep_until_told
 from agent_runtime.serve.lifecycle.owner_tool_servers import take_chats_before_tool_servers
-from agent_runtime.vocabulary import read_json_dict, when_whole
+from agent_runtime.serve.lifecycle.stop_words import say_a_stop_plainly
+from agent_runtime.serve.lifecycle.turns_stand_back import turns_stand_back
+from agent_runtime.serve.lifecycle.turn_steps import name_a_turns_steps
+from agent_runtime.vocabulary import one_reading, read_once, when_whole
+from hermes_constants import hermes_home_key
 
 __layer__ = "lanes"
 __all__ = ["quicken_owner_start", "shorten_the_gateways_start"]
 
+logger = logging.getLogger(__name__)
+
 
 def quicken_owner_start() -> None:
     """Called at each profile's registration; each half takes hold once a process."""
-    from hermes_cli import plugins_manifest
-
-    # Upstream parses all its manifests a second time for their version alone, again for each profile. Kept by the
-    # text, so a changed file is read anew.
-    if not hasattr(plugins_manifest.declared_version, "cache_info"):
-        plugins_manifest.declared_version = functools.lru_cache(maxsize=256)(plugins_manifest.declared_version)
+    hand_out_openais_names_when_asked()
     when_whole("agent.bedrock_adapter", "amazon-metadata", _ask_amazon_only_where_it_answers)
     when_whole("persistence.sqlite._state.dbfile", "one-look-at-a-time", _look_for_lost_logs_in_turn)
+    when_whole("tools.schemas", "one-look-at-what-is-there", _look_once_for_one_list_of_tools)
+    when_whole("hermes_cli.nous_account", "asked-once", _ask_for_the_account_once)
+    when_whole("hermes_cli.model_switch_providers", "vertex-named", ask_vertex_only_where_it_is_named)
+    when_whole("agent.model_metadata", "counts-by-contents", remember_counts_by_contents)
+    when_whole("tui_gateway.transport", "one-writer", one_writer_for_every_word)
+    look_for_folders_once()
+    turns_stand_back()
+    name_a_turns_steps()
+
+
+def _look_once_for_one_list_of_tools(schemas) -> None:
+    """One list of an agent's tools is one question (``question_scope``): its checks share what they read."""
+    compute = schemas._compute_tool_definitions
+    if hasattr(compute, "__wrapped__"):  # each profile's registration calls this
+        return
+
+    @functools.wraps(compute)
+    def in_one_reading(*args, **kwargs):
+        with one_reading():
+            return compute(*args, **kwargs)
+
+    schemas._compute_tool_definitions = in_one_reading
+
+
+def _ask_for_the_account_once(nous_account) -> None:
+    """Whether web search may run is asked per way to search, each of which reads the whole store of sign-ins for the
+    same account: fourteen times for one list of tools, a second of computing while a person waits for a chat."""
+    ask = nous_account.get_nous_portal_account_info
+    if hasattr(ask, "__wrapped__"):
+        return
+
+    @functools.wraps(ask)
+    def once(**how):
+        # A fresh answer is a fresh one. MUTATION: ask each time and test_one_list_of_tools_asks_for_the_account_once counts five.
+        return ask(**how) if how else read_once(("nous account", hermes_home_key()), ask)
+
+    nous_account.get_nous_portal_account_info = once
 
 
 def shorten_the_gateways_start() -> None:
     """What of it lies in the gateway; put on with the rest of Eternia's part (``owner_whole``)."""
-    from gateway import run, run_platform_reconcile
+    from gateway import run, run_platform_reconcile, run_startup
 
     _leave_messaging_platforms_unread(run_platform_reconcile.GatewayPlatformReconcileMixin)
+    hold_what_eternia_has_not(run)
+    sleep_until_told()
     take_chats_before_tool_servers(run)
+    _take_chats_before_the_engine_is_warm(run_startup.GatewayStartupMixin)
     let_the_owner_rest()
+    hold_new_turns()
+    say_a_stop_plainly()
+    if os.name == "nt":
+        when_whole("gateway.runtime_bootstrap_windows", "quiet-pipe", wait_at_the_pipe_until_somebody_comes)
     if runs_here("agent_runtime.messaging.platforms"):  # no phone connects a bot
+        from agent_runtime.serve.lifecycle.eternia_open import eternia_is_open
         from agent_runtime.messaging import put_the_guard_on
 
         put_the_guard_on(eternia_is_open)
+        when_whole("agent.process_bootstrap", "first-turn", _load_what_a_first_turn_needs)
 
 
-def eternia_is_open() -> bool:
-    """Whether a Hermes that serves Eternia runs on this store and its Eternia was not quit; for a bot that is to answer
-    only then. It is looked at each time upstream looks for changed profiles."""
-    from agent_runtime.install_roots import store_root
-    from agent_runtime.launcher_supervision import launcher_supervision_state_path
-    from agent_runtime.serve.registry.serve_listing import another_serve_is_live
+def _take_chats_before_the_engine_is_warm(gateway) -> None:
+    """Upstream keeps its door shut until the code of a turn is loaded, so that no messaging app's message meets half of
+    it. An owner of chats writes a message down before its turn begins, and the turn loads what is missing itself: the
+    warm-up begins where upstream begins it, and the door does not wait for its end."""
+    from gateway.run_sessions_only import runner_sessions_only
 
-    # MUTATION: skip the Quit and test_a_bot_stops_with_eternia's service keeps the bot on.
-    said = read_json_dict(launcher_supervision_state_path()) or {}
-    gone, beat = said.get("quit"), said.get("last_beat")
-    quit_ = bool(gone and beat) and (gone.get("pid"), gone.get("created")) == (beat.get("pid"), beat.get("created"))
-    return not quit_ and another_serve_is_live(store_root())
+    wait = gateway._await_startup_warmup
+    if hasattr(wait, "__wrapped__"):
+        return
+
+    @functools.wraps(wait)
+    async def unless_it_keeps_what_is_written(self) -> None:
+        # MUTATION: drop the check and test_a_full_gateway_waits_for_its_engine opens cold.
+        if not runner_sessions_only(self):
+            await wait(self)
+
+    gateway._await_startup_warmup = unless_it_keeps_what_is_written
 
 
 def _leave_messaging_platforms_unread(gateway) -> None:
@@ -75,6 +138,64 @@ def _leave_messaging_platforms_unread(gateway) -> None:
             await start(self)
 
     gateway._start_primary_platform_watch = unless_sessions_only
+
+
+#: What the first turn of an owner loaded while its person waited, two seconds of it and more from a cold disk. Each
+#: brings the rest with it. ``tui_gateway.contracts`` as a whole, as a request loads it: asked for by one of its parts,
+#: this thread and the request each hold what the other waits for, and Python fails one of them.
+_A_FIRST_TURN_LOADS = (
+    "agent_runtime.turn_run.authority_policy", "agent_runtime.turn_run.persona_runtime",
+    "agent_runtime.turn_run.operator_turn_policy", "agent_runtime.turn_context.mission_chat_turn_context",
+    "tui_gateway.contracts", "gateway.stream_consumer", "agent.agent_init", "agent.conversation_loop",
+    "agent.chat_completion_helpers", "agent.title_generator", "agent.subagent_lifecycle", "httpcore", "truststore",
+    "agent.anthropic_adapter", "openai.resources.chat.chat")
+#: Loaded with them where an agent's model speaks that way: 16 MB and 230 modules that other owners do without.
+_BY_THE_WAY_A_MODEL_SPEAKS = {"anthropic_messages": "anthropic.resources.messages",
+                              "codex_responses": "openai.resources.responses.responses"}
+
+
+def _what_the_agents_models_need() -> list[str]:
+    """By the model each agent runs on, a chat's own pick aside: that chat's first turn loads its part itself.
+    All of it where it cannot be told."""
+    from agent_runtime.agent_readiness import agent_model_choice
+    from agent_runtime.agents import AgentStore, PersonaInstanceStore
+    from agent_runtime.providers import selected_api_mode
+
+    try:
+        personas = {persona.id: persona for persona in AgentStore().list_all()}
+        agents = [(persona, None) for persona in personas.values()]
+        agents += [(personas.get(copy.persona_id), copy) for copy in PersonaInstanceStore().scan_all().instances]
+        runs = [agent_model_choice(persona, copy) for persona, copy in agents]
+        ways = {each.api_mode or selected_api_mode(each.provider, each.model) for each in runs}
+        return [part for way, part in _BY_THE_WAY_A_MODEL_SPEAKS.items() if way in ways]
+    except Exception:
+        logger.debug("how the agents' models speak could not be told", exc_info=True)
+        return list(_BY_THE_WAY_A_MODEL_SPEAKS.values())
+
+
+def _load_what_a_first_turn_needs(bootstrap) -> None:
+    """Beside upstream's own warm-up of the OpenAI library, which begins once the owner takes chats and which nothing
+    waits for. A turn that comes meanwhile loads as before."""
+    warm = bootstrap.warm_openai_sdk
+    if hasattr(warm, "__wrapped__"):
+        return
+
+    @functools.wraps(warm)
+    def and_the_rest() -> None:
+        from agent_runtime.observability import start_step
+
+        with start_step("first turn preparation"):
+            warm()
+            begun = time.monotonic()
+            # MUTATION: load it always and test_anthropics_library_waits_for_an_agent_that_uses_it finds it unasked.
+            for name in (*_A_FIRST_TURN_LOADS, *_what_the_agents_models_need()):
+                try:
+                    importlib.import_module(name)
+                except Exception:  # an optional library this install has not, or one the turn itself will name
+                    logger.debug("%s was not loaded ahead of the first turn", name, exc_info=True)
+            logger.info("first turn's modules loaded in %.1fs", time.monotonic() - begun)
+
+    bootstrap.warm_openai_sdk = and_the_rest
 
 
 #: A look takes about 30 ms alone. One that hangs holds the others up no longer than this; they look as before then.

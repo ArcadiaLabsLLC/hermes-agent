@@ -44,6 +44,8 @@ __all__ = [
     "parse_row",
 ]
 
+_LIST_ITEM = re.compile(r"(?:[-*+]|\d+[.)])(?:\s|$)")
+
 # ── parse ────────────────────────────────────────────────────────────────────
 
 
@@ -72,7 +74,7 @@ def parse_row(line: str, *, slot: str, note: str, line_no: int, heading: str = "
     review = next((s[len("review:"):].strip() for s in said if s.startswith("review:")), None)
     return Row(
         ref=RowRef(slot, note, id_match.group(1) if id_match else ""),
-        title=title.group(1).strip() if title else "",
+        title=title.group(1).strip() if title else segments[0].partition("` — ")[2],
         status=Status(status.group(1)) if status else None,
         status_date=status.group(2) if status else None,
         status_body=(status.group(3) or "").strip() if status else "",
@@ -98,7 +100,11 @@ def parse_row(line: str, *, slot: str, note: str, line_no: int, heading: str = "
 
 
 def _continues(following: str) -> bool:
-    return bool(following.strip()) and following[:1].isspace() and not following.lstrip().startswith(("- ", "#"))
+    """Whether the line below a row is the row's own text run on: any words that open no list item, heading, fence,
+    comment, table, quote or rule."""
+
+    text = following.strip()
+    return bool(text) and not _LIST_ITEM.match(text) and not text.startswith(("#", "```", "<!--", "|", ">", "---"))
 
 
 def _body_lines(lines: list[str]) -> Iterable[tuple[int, str]]:

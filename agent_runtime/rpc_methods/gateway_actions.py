@@ -13,8 +13,12 @@ on the ``devices`` door, the same body the harness CLI prints, and shapes the an
   (``gateway_devices_remove``); no command twin;
 * ``runtime.gateway.attach`` — the sessions-only session owner of this root and one host ticket to dial it
   (``serve.attach_session_owner``); no command twin;
+* ``runtime.gateway.stop_other`` — the person's word to end another Hermes that runs these chats
+  (``serve.stop_other_hermes``); no command twin;
 * ``runtime.engines.in_use`` — which engine folders this serve and that session owner use (``serve.engines_in_use``);
   no command twin;
+* ``runtime.loaded_code`` — which packages those two hold, by name and size (``serve.loaded_code``); no command twin;
+* ``runtime.jobs.record`` — what those two work on while Eternia records (``serve.jobs_record``); no command twin;
 * ``runtime.gateway.turn_token`` — the token that session owner puts in a turn's shell
   (``serve.TurnRequesters.lend``); no command twin;
 * ``runtime.gateway.turn_chat`` — the chat such a token was lent for; no command twin.
@@ -34,12 +38,14 @@ Each runs on the worker lane (``defer_or_inline``): ``join`` dials another machi
 from __future__ import annotations
 
 import json
+import re
 from typing import Any, Callable
 
 from agent_runtime.vocabulary import (
     CALLER_DEVICE,
     DEVICE_KIND_DEVICE,
     ERR_CONFLICT,
+    ERR_INVALID_PARAMS,
     LOCAL_CONSOLE,
     TIER_CONSOLE,
     TIER_READ,
@@ -63,6 +69,7 @@ __all__ = [
     "_runtime_gateway_id",
     "_runtime_gateway_introduce",
     "_runtime_gateway_peers_join",
+    "_runtime_gateway_stop_other",
     "_runtime_gateway_turn_chat",
     "_runtime_gateway_turn_token",
 ]
@@ -71,6 +78,7 @@ __all__ = [
 #: carries it); anything near this is not one.
 _PAYLOAD_LIMIT = 16 * 1024
 _TEXT_LIMIT = 512
+_RECORDING = re.compile("[0-9a-f]{8,32}")
 
 def _refuse(key: str, sentence: str) -> ParamRefused:
     return ParamRefused(f"invalid params: {sentence}", RpcRefusal.PARAM_TYPE_INVALID)
@@ -215,7 +223,8 @@ def _removed_device(row: Any) -> dict:
 def _runtime_gateway_attach(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
     """Ensure this root's sessions-only session owner and hand back where to dial it: ``url``, ``protocol``, one
     single-use ``ticket`` (host scope, 30 s) and the owner's ``endpoint``. Params: none. A root with no owner to
-    dial is a ``4090`` whose ``data`` names upstream's ``state``, ``reason`` and ``detail``. The ticket is a
+    dial is a ``4090`` whose ``data`` names upstream's ``state``, ``reason`` and ``detail``, and with the reason
+    ``owner_not_ours`` the ``owner`` that keeps them: ``kind`` (``service`` | ``terminal``), ``pid``, ``started_at``, ``chats``. The ticket is a
     credential: the dispatcher logs no result, and the method is local-console only."""
 
     def attach():
@@ -225,23 +234,77 @@ def _runtime_gateway_attach(rid: Any, params: dict, context: RpcContext | None =
         try:
             return ok(rid, attach_session_owner(get_hermes_home()))
         except SessionOwnerUnavailable as exc:
-            return err(rid, ERR_CONFLICT, str(exc), {"state": exc.state, "reason": exc.reason, "detail": exc.detail})
+            return err(rid, ERR_CONFLICT, str(exc), {
+                "state": exc.state, "reason": exc.reason, "detail": exc.detail,
+                **({} if exc.other is None else {"owner": exc.other._asdict()})})
 
     return defer_or_inline(rid, "runtime.gateway.attach", context, attach)
 
 
+@method("runtime.gateway.stop_other", tier=TIER_CONSOLE)
+def _runtime_gateway_stop_other(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
+    """End the Hermes that an attach named as the ``owner`` of these chats, which the person agreed to. Params: its ``pid``
+    and ``started_at``, and ``force`` (cut off what it answers). Answers ``state``: ``gone`` (attach again),
+    ``replying`` with its ``chats`` (nothing was done; ask again with ``force``), ``changed`` (another one is there:
+    attach again and ask the person again) or ``still_here`` with a ``reason``. Local-console only."""
+
+    pid, started_at, force = params.get("pid"), params.get("started_at"), params.get("force", False)
+    if (type(pid) is not int or type(started_at) not in (int, float, type(None)) or type(force) is not bool
+            or set(params) - {"pid", "started_at", "force"}):
+        return err(rid, ERR_INVALID_PARAMS, "pid and started_at name the owner an attach answered; force is true or false")
+
+    def stop():
+        from agent_runtime.serve import stop_other_hermes
+        from hermes_constants import get_default_hermes_root, get_hermes_home
+
+        done = stop_other_hermes(get_default_hermes_root(home=get_hermes_home()), pid=pid, started_at=started_at, force=force)
+        return ok(rid, {"state": done.state, "chats": done.chats, "reason": done.reason})
+
+    return defer_or_inline(rid, "runtime.gateway.stop_other", context, stop)
+
+
 @method("runtime.engines.in_use", tier=TIER_CONSOLE)
 def _runtime_engines_in_use(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
-    """Which folder this serve and the chats' process import each engine pack from, said by each of itself. Params:
+    """Which folder this program imports each engine pack from. Params:
     none. It names places on this machine's disk, so the method is local-console only."""
 
     def read():
         from agent_runtime.serve import engines_in_use
-        from hermes_constants import get_hermes_home
 
-        return ok(rid, engines_in_use(get_hermes_home()))
+        return ok(rid, engines_in_use())
 
     return defer_or_inline(rid, "runtime.engines.in_use", context, read)
+
+
+@method("runtime.loaded_code", tier=TIER_READ)
+def _runtime_loaded_code(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
+    """What this program has loaded, by package. Params: none. Read by this machine's profiler;
+    local-console only."""
+
+    def read():
+        from agent_runtime.serve import loaded_code
+
+        return ok(rid, loaded_code())
+
+    return defer_or_inline(rid, "runtime.loaded_code", context, read)
+
+
+@method("runtime.jobs.record", tier=TIER_READ)
+def _runtime_jobs_record(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
+    """What this program works on, kept while Eternia's Insights records. Params: ``record``
+    (``start`` | ``clock`` | ``stop``) and ``recording``, the identity whoever records gave it. Local-console only."""
+
+    def record():
+        from agent_runtime.serve import jobs_record
+
+        return ok(rid, jobs_record(params["record"], identity))
+
+    identity = params.get("recording")
+    if params.get("record") not in ("start", "clock", "stop"):
+        return err(rid, ERR_INVALID_PARAMS, "record is start, clock or stop")
+    if identity is not None and not (isinstance(identity, str) and _RECORDING.fullmatch(identity)):
+        return err(rid, ERR_INVALID_PARAMS, "recording is 8 to 32 digits and letters a to f")
+    return defer_or_inline(rid, "runtime.jobs.record", context, record)
 
 
 #: Who a lent token stands for, by the turn's origin word; anybody else's turn is ``nobody``'s.

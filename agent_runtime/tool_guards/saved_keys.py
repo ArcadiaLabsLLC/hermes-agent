@@ -13,7 +13,10 @@ import re
 import time
 from collections.abc import Iterable, Iterator, Sequence
 from functools import cached_property, lru_cache
-from pathlib import Path
+
+from agent_runtime.observability import FOLDERS, work_summed
+from agent_runtime.upstream_doors import key_folders, key_names
+from agent_runtime.vocabulary import reading_of_its_own, real_path
 
 __layer__ = "models"
 
@@ -55,16 +58,31 @@ def script_opens_saved_keys(code: str) -> bool:
     return any(keys.names_one(word, folder) for word in dict.fromkeys(_IN_CODE.findall(code)) for folder in folders)
 
 
-@lru_cache(maxsize=4)
-def _stores_of(_homes: tuple[str, ...], _moment: int) -> tuple[frozenset[str], tuple[str, ...]]:
-    """The list for these homes, which is asked for several times by one command: made again when a home comes or goes, and
-    every few seconds, for a link."""
-    from agent.file_safety import credential_locations, deny_key, resolved_home_credential_stores
+def _homes() -> tuple[str, ...]:
+    """``file_safety.hermes_credential_homes``, each folder on the way looked at once."""
+    home, root, _users = key_folders()
+    try:
+        profiles = [entry.path for entry in os.scandir(root / "profiles") if entry.is_dir()]
+    except OSError:
+        profiles = []
+    return tuple(dict.fromkeys(map(real_path, (home, root, *profiles))))
 
-    files, folders = credential_locations()
-    # The list also names what other programs keep under the user's home (``.ssh``, ``.netrc``): those are not Hermes'.
-    others = [set(map(deny_key, stores)) for stores in resolved_home_credential_stores()]
-    return files - others[0], tuple(folder for folder in folders if folder not in others[1])
+
+@lru_cache(maxsize=4)
+def _stores_of(homes: tuple[str, ...], _moment: int) -> tuple[frozenset[str], tuple[str, ...]]:
+    """The list for these homes, which is asked for several times by one command: made again when a home comes or goes, and
+    every few seconds, for a link. It is ``file_safety.credential_locations`` without what other programs keep under the
+    user's home (``.ssh``, ``.netrc``), with each folder on the way looked at once: 800 looks for eighteen homes where that
+    function takes 6,500 (measured), and at each of them other threads come first."""
+    from agent.file_safety import HOME_CREDENTIAL_DIRS, HOME_CREDENTIAL_FILES, deny_key
+
+    with reading_of_its_own():
+        others = {deny_key(real_path(os.path.join(home, *name.split("/")))) for home in key_folders()[2]
+                  for name in (*HOME_CREDENTIAL_FILES, *HOME_CREDENTIAL_DIRS)}
+        # MUTATION: leave real_path out and test_the_list_is_upstreams_own misses what a link leads to.
+        files, folders = ([deny_key(real_path(os.path.join(home, *name.split("/")))) for home in homes for name in names]
+                          for names in key_names())
+    return frozenset(files) - others, tuple(folder for folder in folders if folder not in others)
 
 
 class SavedKeys:
@@ -75,9 +93,8 @@ class SavedKeys:
 
     @cached_property
     def _stores(self) -> tuple[frozenset[str], tuple[str, ...]]:
-        from agent.file_safety import hermes_credential_homes
-
-        return _stores_of(tuple(map(str, hermes_credential_homes())), int(time.monotonic() // 5))
+        with work_summed(FOLDERS), reading_of_its_own():
+            return _stores_of(_homes(), int(time.monotonic() // 5))
 
     def names_one(self, word: str, folder: str) -> bool:
         """Whether *word* is, or matches, one of the files, or lies in one of the folders."""
@@ -177,7 +194,10 @@ def _spellings(path: str) -> Iterator[str]:
 
 
 def _where_it_leads(path: str) -> str | None:
-    return os.path.realpath(path) if os.path.lexists(path) else None
+    from terminal_backends.hosted_scope import hosted_scope
+
+    # A hosted agent's path names a file of its sandbox: it is compared as written, and nothing here is looked up by it.
+    return os.path.realpath(path) if hosted_scope() is None and os.path.lexists(path) else None
 
 
 def _program(word: str) -> str:

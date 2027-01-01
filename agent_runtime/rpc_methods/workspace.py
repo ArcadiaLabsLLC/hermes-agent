@@ -5,7 +5,6 @@ from agent_runtime.vocabulary import TIER_CONSOLE
 from agent_runtime.serve_methods import ERR_INVALID_PARAMS, err, ok
 from agent_runtime.serve_methods import method
 from agent_runtime.rpc_methods.account_fence import changes
-from agent_runtime.workspace_admin import create_workspace
 
 __layer__ = "lanes"
 
@@ -29,6 +28,8 @@ _CREATE_OPTIONAL = {"realm_id", "template_workspace_id", "copy_scopes"}
 def runtime_workspace_create(rid, params, context=None):
     """The argv verb's contract (``harness workspace create``): one
     implementation in ``agent_runtime.workspace_admin.workspace_create``, fenced by the key."""
+    from agent_runtime.workspace_admin import create_workspace
+
     keys = set(params)
     if not _CREATE_REQUIRED <= keys or not keys <= _CREATE_REQUIRED | _CREATE_OPTIONAL:
         return err(rid, ERR_INVALID_PARAMS, "Name and creation key are required.")

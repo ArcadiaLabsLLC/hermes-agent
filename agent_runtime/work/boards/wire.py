@@ -37,7 +37,7 @@ def note_meta(path: Path) -> dict[str, Any]:
     return {"program": program or None, "title": title}
 
 
-#: ``project``'s "read the note's commit time yourself" default; a caller listing a whole note passes
+#: ``project``'s "ask for the note's commit time yourself" default; a caller listing a whole note passes
 #: the one value every row of it shares.
 _READ_COMMITTED_AT: Any = object()
 
@@ -65,7 +65,9 @@ def project(row: Row, writer: Writer | None, *, context=None, detail: bool = Fal
         "in_conversation": bool(context and context.assignee and taken and taken.claimant == context.assignee),
         "updated_at": committed_at,
     }
-    value["revision"] = fingerprint(value)
+    # The time is the note's, and may not be known yet: a row is the same row with it and without it.
+    # MUTATION: count it and test_a_list_answers_while_its_times_are_unknown's card is refused row_changed.
+    value["revision"] = fingerprint({key: held for key, held in value.items() if key != "updated_at"})
     return value
 
 

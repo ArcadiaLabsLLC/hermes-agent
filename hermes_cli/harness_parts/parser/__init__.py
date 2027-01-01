@@ -40,7 +40,6 @@ from .characters import add_characters
 from .common_args import _add_stage42_global_args
 from .machine import (
     add_config,
-    add_contracts,
     add_gateway,
     add_health,
     add_init,
@@ -93,7 +92,6 @@ PARSER_FAMILIES: Final[tuple[Callable[[object], None], ...]] = (
     add_health,
     add_verify,
     add_config,
-    add_contracts,
     add_persona_instance,
     add_query,
     add_agent,

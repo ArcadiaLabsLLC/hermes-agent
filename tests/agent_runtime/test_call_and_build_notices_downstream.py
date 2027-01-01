@@ -56,6 +56,53 @@ def test_a_subscriber_hears_open_redial_and_drop_once_each(monkeypatch):
     assert len(heard) == 4
 
 
+def test_a_dialer_sleeps_on_its_call_and_a_stop_wakes_it():
+    registry, looks = CallRegistry(), []
+
+    class Counted(_Call):
+        @property
+        def is_open(self):
+            looks.append(1)
+            return self.opened
+
+        @is_open.setter
+        def is_open(self, opened):
+            self.opened = opened
+
+        def on_close(self, listener):
+            self.listeners = [*getattr(self, "listeners", ()), listener]
+
+    def dialer():
+        made = CallDialer(registry, "far1", lambda: "unreachable", backoff_first=0.01)
+        made.start()
+        for _ in range(200):
+            if made.state == "connected" and looks:
+                break
+            threading.Event().wait(0.01)
+        return made
+
+    registry.add(call := Counted())
+    looks.clear()
+    first = dialer()
+    threading.Event().wait(0.7)
+    assert len(looks) <= 2, "it looks at a call that stands"
+    first.stop()
+    first.join(2)
+    assert first.state == "stopped"
+
+    second = dialer()
+    call.is_open = False
+    for listener in call.listeners:
+        listener(call)
+    for _ in range(200):
+        if second.last_failure == "unreachable":
+            break
+        threading.Event().wait(0.01)
+    assert second.last_failure == "unreachable", "it dials again once the call closed"
+    second.stop()
+    second.join(2)
+
+
 def _device() -> RpcContext:
     return RpcContext(caller=RpcCaller(kind=CALLER_DEVICE, device_id="dev_1", device_tier="read"))
 

@@ -1,46 +1,18 @@
-"""The serve loads only the plugins the readied agents use (owner 2026-11-22).
-
-``agent_runtime/chat_tools/plugin_uses.json`` records what every plugin registers, and the
-serve holds a plugin back only when that record proves no readied agent needs
-it. The record must never forget a registration: ``eternia-harness`` registers
-``skill_search`` into the builtin ``skills`` toolset, which no manifest names,
-and a record without it would let the serve drop the tool.
-
-Named mutations, red recorded 2026-11-22, each alone, restored:
-* ``"skills"`` removed from ``eternia-harness``'s committed toolsets -> "the
-  committed record holds everything each plugin registers here" red, and "a
-  plugin feeding a builtin toolset is kept" red;
-* ``plugin_uses.needed`` treating an unnamed registration as droppable -> "a
-  plugin that registers anything else is admitted" red;
-* ``hermes_cli.plugins.PluginManager._gate_manifest`` without the filter check
-  -> "a held plugin is not loaded" red;
-* ``plugin_uses.admit_for_toolsets`` never re-discovering -> "a newly needed
-  plugin is loaded on the next build" red (retired 2026-11-23 with the forced
-  re-discovery it guarded; its successor is "loaded once" below).
-
-Lane w1123a-plugins (2026-11-23), red recorded, each alone, restored:
-* ``_sync_active_manager`` without ``manager.load_admitted()`` -> "a newly
-  needed plugin is loaded once, beside the ones already loaded" red;
-* ``_live_load`` without ``_write_local_row`` -> "a plugin outside the
-  committed record is recorded on first load, then held" red;
-* ``ensure_plugin_tools_discovered`` without ``admit_for_toolsets`` -> "a tool
-  list admits the plugins of the toolsets it asks for" red;
-* the serve's warm-up back on ``get_tool_definitions(quiet_mode=True)`` ->
-  "the serve's warm-up loads only Home's agent's plugins" red;
-* ``PluginManager._gate_manifest`` without the ``_ADMIT_SKIP`` check -> "a
-  newly needed plugin is loaded once, beside the ones already loaded" red;
-* ``PluginManager._load_plugin`` never entering the load observer -> "a plugin
-  outside the committed record is recorded on first load, then held" red.
-"""
+"""Eternia's Hermes loads each plugin once for each agent, and a provider's when somebody asks for one (owner 2026-11-22)."""
 
 from __future__ import annotations
 
 import json
+import os
+import subprocess
+import sys
+import threading
+from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
 from agent_runtime.chat_tools import plugin_uses
-from agent_runtime.chat_tools import committed_plugin_uses, needed
 
 
 @pytest.fixture(autouse=True)
@@ -54,212 +26,209 @@ def _no_filter():
     plugin_mod.set_plugin_load_filter(None)
 
 
-_RECORD = {
-    "web/a": {"toolsets": (), "registers": ("register_web_search_provider",)},
-    "lens": {"toolsets": ("lens",), "registers": ()},
-    "hooks": {"toolsets": ("lens",), "registers": ("register_hook",)},
-    "stateful": {"toolsets": (), "registers": ("state:_portable_mcp_servers",)},
-    "quiet": {"toolsets": (), "registers": ()},
-    "platform": {"toolsets": ("home",), "registers": ("register_platform",)},
-}
+_PICTURES = """
+import time
+from pathlib import Path
+from agent.image_gen_provider import ImageGenProvider
+
+class Pictures(ImageGenProvider):
+    name = "p-pictures"
+    def generate(self, *args, **kwargs): return {}
+
+def register(ctx):
+    with open(Path(__file__).with_name("loads.txt"), "a") as file: file.write("x")
+    time.sleep(0.3)
+    ctx.register_image_gen_provider(Pictures())
+"""
 
 
-def test_a_plugin_that_registers_anything_else_is_admitted():
-    toolsets = frozenset({"file"})
-    assert needed("web/a", toolsets, _RECORD) is False, "a web backend for an agent with no web tools"
-    assert needed("web/a", frozenset({"web"}), _RECORD) is True
-    assert needed("lens", toolsets, _RECORD) is False
-    assert needed("lens", frozenset({"lens"}), _RECORD) is True
-    assert needed("platform", toolsets, _RECORD) is True, "a messaging platform"
-    assert needed("hooks", toolsets, _RECORD) is True, "a hook reaches every turn"
-    assert needed("stateful", toolsets, _RECORD) is True, "state the record cannot name"
-    assert needed("quiet", toolsets, _RECORD) is True, "registered nothing where recorded"
-    assert needed("not-recorded", toolsets, _RECORD) is True, "unknown to the record"
+def _plugin(parent, code):
+    folder = parent / "image_gen" / "p-pictures"
+    folder.mkdir(parents=True)
+    (folder / "plugin.yaml").write_text("name: p-pictures\nversion: 1.0.0\nkind: backend\n", encoding="utf-8")
+    (folder / "__init__.py").write_text(code, encoding="utf-8")
+    return folder
 
 
-def test_a_plugin_feeding_a_builtin_toolset_is_kept():
-    record = committed_plugin_uses()
-    assert "skills" in record["eternia-harness"]["toolsets"]
-    assert needed("eternia-harness", frozenset({"skills"})) is True
+def test_only_hermes_own_providers_wait(tmp_path):
+    """What a load registers may hang on an agent's keys and settings; what the code names does not."""
+    def brings(code, source="bundled"):
+        folder = _plugin(tmp_path / str(len(list(tmp_path.iterdir()))), code)
+        return plugin_uses.brings(SimpleNamespace(path=str(folder), source=source))
+
+    assert brings(_PICTURES) == {"Image gen"}
+    for more in ("ctx.register_tool(name='draw')", "ctx.register_hook('x', f)", "ctx.subscribe('x', f)",
+                 "getattr(ctx, 'register_' + kind)()"):
+        assert brings(f"{_PICTURES}    if os.environ.get('SOME_KEY'): {more}\n") is None, more
+    assert brings("def register(ctx): helper(ctx)\n") is None, "adds nothing that it names"
+    assert brings(_PICTURES, source="user") is None, "a person's own"
 
 
-def test_the_committed_record_holds_everything_each_plugin_registers_here(tmp_path, monkeypatch):
-    """Re-record live (every in-tree plugin enabled in a throwaway home) and compare."""
-
-    import importlib.util
-    from pathlib import Path
-
-    spec = importlib.util.spec_from_file_location(
-        "dump_plugin_uses", Path(__file__).resolve().parents[2] / "scripts" / "dump_plugin_uses.py"
-    )
-    dump = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(dump)
-    monkeypatch.setenv("HERMES_HOME", str(tmp_path))
-    live = dump.live_record(tmp_path)
-    assert live, "nothing loaded: the comparison would prove nothing"
-    committed = json.loads(plugin_uses.PLUGIN_USES_PATH.read_text(encoding="utf-8"))["plugins"]
-    missing = {
-        key: {
-            "toolsets": sorted(set(row["toolsets"]) - set(committed.get(key, {}).get("toolsets", ()))),
-            "registers": sorted(set(row["registers"]) - set(committed.get(key, {}).get("registers", ()))),
-        }
-        for key, row in live.items()
-        if key not in committed
-        or set(row["toolsets"]) - set(committed[key]["toolsets"])
-        or set(row["registers"]) - set(committed[key]["registers"])
-    }
-    assert not missing, f"run `python scripts/dump_plugin_uses.py --write`: {missing}"
+def test_what_waits_of_hermes_own_plugins():
+    root = Path(plugin_uses.__file__).resolve().parents[2] / "plugins"
+    folders = [file.parent for file in root.glob("*/*/plugin.yaml")]
+    waits = {f"{folder.parent.name}/{folder.name}": found for folder in folders
+             if (found := plugin_uses.brings(SimpleNamespace(path=str(folder), source="bundled"))) is not None}
+    assert {key.split("/")[0] for key in waits} == {"browser", "dashboard_auth", "delegation", "image_gen", "video_gen", "web"}
+    assert not {"web/xai", "video_gen/xai"} & set(waits), "they bring tools as well"
+    assert len(waits) >= 25
 
 
-class _Manifest:
-    def __init__(self, key: str) -> None:
-        self.key = key
-
-
-def test_a_held_plugin_is_not_loaded(monkeypatch):
+def test_two_chats_of_one_agent_at_once_both_get_its_providers(tmp_path, monkeypatch):
+    from agent import image_gen_registry  # before the program holds anything back
     from hermes_cli import plugins as plugin_mod
 
-    manager = plugin_mod.PluginManager.__new__(plugin_mod.PluginManager)
-    monkeypatch.setattr(plugin_mod, "gate_manifest", lambda *a: (_ for _ in ()).throw(AssertionError("gated")))
-    plugin_mod.set_plugin_load_filter(lambda manifest: False)
-    assert manager._gate_manifest(_Manifest("x"), set(), None) is False
-    plugin_mod.set_plugin_load_filter(lambda manifest: True)
-    with pytest.raises(AssertionError, match="gated"):
-        manager._gate_manifest(_Manifest("x"), set(), None)
-
-
-def test_the_filter_is_installed_only_where_selective_load_is_on(monkeypatch):
-    from hermes_cli import plugins as plugin_mod
-
-    plugin_uses.admit_for_toolsets(["file"])
-    assert plugin_mod._plugin_load_filter is None, "a process that never asked keeps every plugin"
+    folder = _plugin(tmp_path / "bundled", _PICTURES)
+    (tmp_path / "home").mkdir()
+    monkeypatch.setenv("HERMES_HOME", str(tmp_path / "home"))
+    monkeypatch.setenv("HERMES_BUNDLED_PLUGINS", str(tmp_path / "bundled"))
+    monkeypatch.setattr(plugin_mod, "_plugin_managers_by_home", {})
+    monkeypatch.setattr(plugin_mod, "_plugin_manager", None)
     plugin_uses.enable_selective_load()
-    plugin_uses.admit_for_toolsets(["file"])
-    assert plugin_mod._plugin_load_filter is not None
+    plugin_mod.discover_plugins()
+    assert not (folder / "loads.txt").exists(), "nobody asked"
+    together, found = threading.Barrier(2, timeout=10), []
+
+    def chat():
+        together.wait()
+        found.append(image_gen_registry.get_provider("p-pictures") is not None)
+
+    chats = [threading.Thread(target=chat) for _ in range(2)]
+    for one in chats:
+        one.start()
+    for one in chats:
+        one.join(10)
+    assert found == [True, True] and (folder / "loads.txt").read_text() == "x"
+    plugin_mod.get_plugin_manager().unload()
 
 
-# ── the serve and the local record (lane w1123a-plugins) ─────────────────────
+# ── the one program ───────────────────────────────────────────────────────
+
+_SAY = """
+import hermes_bootstrap, json, os, sys
+from pathlib import Path
+from hermes_cli.fork_install.shipped_plugins import hold_to_shipped_plugins
+hold_to_shipped_plugins()
+if sys.argv[1] == "held":
+    from agent_runtime.chat_tools import enable_selective_load
+    enable_selective_load()
+from hermes_cli import plugins
+from hermes_constants import reset_hermes_home_override, set_hermes_home_override
+root = Path(os.environ["HERMES_HOME"])
+def both(ask):
+    said = []
+    for home in (root, root / "profiles" / "neko"):
+        token = set_hermes_home_override(home)
+        try: said.append(ask())
+        finally: reset_hermes_home_override(token)
+    return said
+def loaded(): plugins.discover_plugins(); return sorted(k for k, p in plugins.get_plugin_manager()._plugins.items() if p.enabled and not p.deferred)
+out = {"start": both(loaded)}
+"""
 
 
-def _plugin(home, name, body, version="1.0.0"):
-    plugin = home / "plugins" / name
-    plugin.mkdir(parents=True)
-    (plugin / "plugin.yaml").write_text(f'name: {name}\nversion: "{version}"\n', encoding="utf-8")
-    lines = [
-        "from pathlib import Path",
-        "def _h(args, **kw):",
-        "    return '{}'",
-        "def register(ctx):",
-        f"    with open(Path(__file__).parent.parent / 'loads.txt', 'a') as f: f.write('{name} ')",
-        *(f"    {line}" for line in body),
-    ]
-    (plugin / "__init__.py").write_text("\n".join(lines) + "\n", encoding="utf-8")
-
-
-def _tool(name, toolset):
-    schema = {"name": name, "description": "x", "parameters": {"type": "object", "properties": {}}}
-    return f"ctx.register_tool(name={name!r}, toolset={toolset!r}, handler=_h, schema={schema!r})"
+def _say(tmp_path, script, how):
+    """What a process of its own says that holds back what nobody asked for (``held``), or nothing (``whole``)."""
+    env = {**os.environ, "HERMES_HOME": str(tmp_path), "TAVILY_API_KEY": "x", "FAL_KEY": "x", "XAI_API_KEY": "x"}
+    done = subprocess.run([sys.executable, "-c", _SAY + script + "\nprint('SAID' + json.dumps(out))", how], env=env,
+                          cwd=Path(__file__).resolve().parents[2], capture_output=True, text=True, timeout=60, check=False)
+    assert "SAID" in done.stdout, done.stderr[-3000:]
+    return json.loads(done.stdout.rpartition("SAID")[2])
 
 
 @pytest.fixture
-def plugin_home(tmp_path, monkeypatch):
-    from hermes_cli import plugins as plugin_mod
-
-    home = tmp_path / "home"
-    (tmp_path / "bundled").mkdir()
-    monkeypatch.setenv("HERMES_HOME", str(home))
-    monkeypatch.setenv("HERMES_BUNDLED_PLUGINS", str(tmp_path / "bundled"))
-    _plugin(home, "p-hook", ["ctx.register_hook('pre_tool_call', lambda **kw: None)"])
-    _plugin(home, "p-lens", [_tool("p_lens_look", "p_lens")])
-    _plugin(home, "p-ha", [_tool("p_ha_state", "p_ha")], version="2.0.1")
-    (home / "config.yaml").write_text(
-        "plugins:\n  enabled: [p-hook, p-lens, p-ha]\n  disabled: []\n", encoding="utf-8")
-    monkeypatch.setattr(plugin_mod, "_plugin_managers_by_home", {})
-    monkeypatch.setattr(plugin_mod, "_plugin_manager", None)
-    yield home
-    for manager in list(plugin_mod._plugin_managers_by_home.values()):
-        manager.unload()
+def two_agents(tmp_path):
+    """A root and one more agent."""
+    config = ("plugins:\n  enabled: [eternia-harness, eternia-lens]\n"
+              "dashboard:\n  basic_auth:\n    username: owner\n    password: of-this-test\n")
+    for home in (tmp_path, tmp_path / "profiles" / "neko"):
+        home.mkdir(parents=True, exist_ok=True)
+        (home / "config.yaml").write_text(config, encoding="utf-8")
+    return tmp_path
 
 
-def _loads(home):
-    path = home / "plugins" / "loads.txt"
-    return path.read_text(encoding="utf-8").split() if path.exists() else []
+_TOOLS = """
+from tools.schemas import get_tool_definitions
+def names(toolsets): return [t["function"]["name"] for t in get_tool_definitions(toolsets, quiet_mode=True, skip_tool_search_assembly=True)]
+def toolsets():
+    from hermes_cli.config import load_config
+    from tools.toolsets import _get_platform_tools
+    return sorted(_get_platform_tools(load_config(), "cli"))
+out["toolsets"] = both(toolsets)
+out["tools"] = both(lambda: names(toolsets()))
+out["later"] = both(lambda: names([*toolsets(), "video_gen"]))
+from agent import image_gen_registry, video_gen_registry, web_search_registry
+"""
 
 
-def _new_process():
-    """A fresh serve process: no plugin_uses state, no plugin managers."""
-
-    from hermes_cli import plugins as plugin_mod
-
-    for manager in list(plugin_mod._plugin_managers_by_home.values()):
-        manager.unload()
-    plugin_mod._plugin_managers_by_home.clear()
-    plugin_mod._plugin_manager = None
-    plugin_uses._reset()
-
-
-def test_a_plugin_outside_the_committed_record_is_recorded_on_first_load_then_held(plugin_home, caplog):
-    from hermes_cli import plugins as plugin_mod
-
-    plugin_uses.enable_selective_load()
-    plugin_mod.discover_plugins()
-    assert sorted(_loads(plugin_home)) == ["p-ha", "p-hook", "p-lens"], "unknown to both records: loaded"
-    local = json.loads(plugin_uses.local_record_path(plugin_home).read_text(encoding="utf-8"))["plugins"]
-    assert local["p-ha"] == {"version": "2.0.1", "toolsets": ["p_ha"], "registers": []}
-    assert "register_hook" in local["p-hook"]["registers"]
-
-    _new_process()
-    caplog.set_level("INFO", logger="agent_runtime.chat_tools.plugin_uses")
-    plugin_uses.enable_selective_load()
-    plugin_mod.discover_plugins()
-    assert sorted(_loads(plugin_home)) == ["p-ha", "p-hook", "p-hook", "p-lens"], \
-        "recorded: held when no readied agent uses its toolset; the hook still loads"
-    assert "p-ha" not in plugin_mod.get_plugin_manager()._plugins
-    assert "op=recorded" not in caplog.text, "a recorded plugin is not recorded again"
-
-    # A new version is a plugin the record does not know yet.
-    (plugin_home / "plugins" / "p-ha" / "plugin.yaml").write_text('name: p-ha\nversion: "2.1.0"\n', encoding="utf-8")
-    _new_process()
-    plugin_uses.enable_selective_load()
-    plugin_mod.discover_plugins()
-    assert _loads(plugin_home).count("p-ha") == 2
+@pytest.mark.timeout(90)
+def test_an_agent_has_the_same_tools_in_the_same_order(two_agents):
+    whole = _say(two_agents, _TOOLS, "whole")
+    held = _say(two_agents, _TOOLS, "held")
+    for what in ("toolsets", "tools", "later"):
+        assert held[what] == whole[what], what
+    assert "video_generate" in held["later"][1] and "web_search" in held["tools"][1]
+    for before, after in zip(whole["start"], held["start"]):
+        gone = {key.split("/")[0] for key in set(before) - set(after)}
+        assert gone == {"browser", "dashboard_auth", "delegation", "image_gen", "video_gen", "web"}
+        assert {"eternia-harness", "eternia-lens", "web/xai"} <= set(after)
 
 
-def test_a_newly_needed_plugin_is_loaded_once_beside_the_ones_already_loaded(plugin_home):
-    from hermes_cli import plugins as plugin_mod
-    from tools.registry import registry
-
-    plugin_uses.enable_selective_load()
-    plugin_mod.discover_plugins()  # records all three
-    _new_process()
-    plugin_uses.enable_selective_load()
-    plugin_mod.discover_plugins()
-    before = _loads(plugin_home)
-    plugin_uses.admit_for_toolsets(["file"])
-    assert _loads(plugin_home) == before, "no held plugin is needed by this widening"
-    plugin_uses.admit_for_toolsets(["p_lens"])
-    added = _loads(plugin_home)[len(before):]
-    assert added == ["p-lens"], f"only the newly admitted plugin loads, once: {added}"
-    assert registry.get_toolset_for_tool("p_lens_look") == "p_lens"
-    plugin_uses.admit_for_toolsets(None)
-    assert _loads(plugin_home)[len(before) + 1:] == ["p-ha"], "every toolset: the rest, once"
+@pytest.mark.timeout(60)
+def test_what_one_agent_uses_loads_nothing_for_another(two_agents):
+    ask = """
+from agent import browser_registry, web_search_registry
+def web_then_look(): web_search_registry.list_providers(); return loaded()
+def nothing_then_look(): return loaded()
+def at(home, ask):
+    token = set_hermes_home_override(home)
+    try: return ask()
+    finally: reset_hermes_home_override(token)
+late = root / "profiles" / "late"; late.mkdir(); (late / "config.yaml").write_text((root / "config.yaml").read_text())
+out["asked"] = at(root, web_then_look); out["there"] = at(root / "profiles" / "neko", nothing_then_look); out["late"] = at(late, nothing_then_look)
+"""
+    said = _say(two_agents, ask, "held")
+    assert "web/tavily" in said["asked"]
+    assert said["there"] == said["late"] == said["start"][1]
 
 
-def test_a_tool_list_admits_the_plugins_of_the_toolsets_it_asks_for(monkeypatch):
-    from agent_runtime.chat_tools import tool_defs_observability
-
-    asked: list = []
-    monkeypatch.setattr(plugin_uses, "admit_for_toolsets", lambda toolsets: asked.append(toolsets))
-    monkeypatch.setattr("hermes_cli.plugins.discover_plugins", lambda: None)
-    tool_defs_observability.ensure_plugin_tools_discovered(["web"])
-    tool_defs_observability.ensure_plugin_tools_discovered()
-    assert asked == [["web"], None]
+@pytest.mark.timeout(60)
+def test_whoever_asks_for_a_provider_finds_all_of_its_kind(two_agents):
+    ask = """
+from agent import browser_registry, image_gen_registry, video_gen_registry, web_search_registry
+out["found"] = both(lambda: [[p.name for p in r.list_providers()] for r in (browser_registry, image_gen_registry, video_gen_registry, web_search_registry)])
+"""
+    assert _say(two_agents, ask, "held")["found"] == _say(two_agents, ask, "whole")["found"]
 
 
-def test_a_composite_or_every_toolset_admits_its_members(monkeypatch):
-    monkeypatch.setattr(plugin_uses, "_sync_active_manager", lambda: None)
-    plugin_uses.enable_selective_load()
-    plugin_uses.admit_for_toolsets(["safe"])
-    assert {"safe", "web", "image_gen"} <= plugin_uses._state["toolsets"]
-    plugin_uses.admit_for_toolsets(["all"])
-    assert plugin_uses._state["all"] is True
+_DASHBOARD = """
+from hermes_cli.dashboard_auth import list_providers
+from agent_runtime.chat_tools import plugin_uses
+out["before"] = [p.name for p in list_providers()]
+load = plugin_uses._bring
+def fails(kind): raise RuntimeError("no sign-in")
+if plugin_uses._state["enabled"]:
+    plugin_uses._bring = fails
+    try: import hermes_cli.web_server
+    except RuntimeError as why: out["refused"] = [str(why), "hermes_cli.web_server" in sys.modules]
+    plugin_uses._bring = load
+import hermes_cli.web_server as web
+out["after"] = [p.name for p in list_providers()]
+out["in each home"] = [[k for k in keys if k.startswith("dashboard_auth/")] for keys in both(loaded)]
+web._configure_auth_gate("0.0.0.0", False, None, None)
+web.app.state.bound_host = "0.0.0.0"
+from starlette.testclient import TestClient
+ask = TestClient(web.app, base_url="http://192.0.2.7", client=("192.0.2.8", 5000))
+out["gate"] = [web.app.state.auth_required, ask.get("/api/sessions").status_code, ask.get("/api/config", headers={"Authorization": "Bearer x"}).status_code]
+"""
+
+
+@pytest.mark.timeout(90)
+def test_the_dashboard_is_not_there_before_its_sign_ins(two_agents):
+    whole = _say(two_agents, _DASHBOARD, "whole")
+    held = _say(two_agents, _DASHBOARD, "held")
+    assert held["before"] == [] and not any("dashboard_auth/" in key for keys in held["start"] for key in keys)
+    assert held["refused"] == ["no sign-in", False], "no sign-in, no dashboard"
+    assert whole["before"] == ["basic"] and whole["gate"] == [True, 401, 401]
+    for what in ("after", "in each home", "gate"):
+        assert held[what] == whole[what], what

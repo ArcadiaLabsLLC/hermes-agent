@@ -16,7 +16,8 @@ import pytest
 
 from agent.prompt_builder import execution_guidance_text
 from agent_runtime.turn_context import prompt_guidance
-from agent_runtime.turn_context import SAFETY_SENTENCE, UPSTREAM_SAFETY_SENTENCE, WINDOWS_NATIVE_TOOLING_HINT
+from agent_runtime.turn_context import (
+    SAFETY_SENTENCE, UPSTREAM_SAFETY_SENTENCE, WINDOWS_NATIVE_TOOLING_HINT, render_windows_tooling)
 
 _UPSTREAM_PHRASE = "if the next step has side effects"
 
@@ -111,7 +112,7 @@ class TestWindowsToolingSection:
             monkeypatch.delenv("TERMINAL_ENV", raising=False)
         else:
             monkeypatch.setenv("TERMINAL_ENV", backend)
-        return _plugin().render_windows_tooling({"tool_names": tools})
+        return render_windows_tooling({"tool_names": tools})
 
     def test_present_on_native_windows_with_a_local_backend(self, monkeypatch):
         assert self._section(monkeypatch) == WINDOWS_NATIVE_TOOLING_HINT

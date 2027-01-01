@@ -8,7 +8,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from agent_runtime.serve.lifecycle import owner_rest
+from agent_runtime import launcher_supervision
+from agent_runtime.serve.lifecycle import files_replaced, owner_rest
 from tests.agent_runtime.one_owner import persona_turns, shared_owner
 
 pytestmark = pytest.mark.timeout(60)  # a real gateway start
@@ -72,6 +73,55 @@ def test_steady_work_gives_an_outdated_owner_its_rest(persona_turns, monkeypatch
         thread.join(5)
 
 
+def test_a_message_waits_for_the_restart_while_hermes_files_are_replaced(persona_turns, monkeypatch):
+    """A reply that runs goes on; a page of the docs holds nobody; and with no restart the chats go on by themselves.
+    Where no Eternia listens, as in a terminal's Hermes, nobody would restart it and no message waits."""
+    authority, model, _persona = persona_turns
+    chat, other = (authority.turn("hello").session_id for _ in range(2))
+    on_disk, compared = {"commit": "1" * 40, "stale": False}, []
+    monkeypatch.setattr(files_replaced, "checkout_revision_fingerprint", lambda _root: f"git:refs/heads/main:{on_disk['commit']}")
+    monkeypatch.setattr(files_replaced, "running_build_status",
+                        lambda: compared.append(on_disk["stale"]) or SimpleNamespace(stale=on_disk["stale"]))
+    eternia = SimpleNamespace(has_subscribers=lambda: True)
+    monkeypatch.setattr(files_replaced, "owner_in_this_process", lambda: authority)
+    monkeypatch.setattr(files_replaced, "LIST_SUBSCRIPTIONS", eternia)
+    assert authority.turn("only the docs moved", session_id=chat).outcome == "completed"
+
+    on_disk.update(commit="3" * 40, stale=True)
+    # MUTATION: hold whoever is there and each of these three waits out the two minutes.
+    for where, name, nobody in ((files_replaced, "owner_in_this_process", lambda: None),
+                                (launcher_supervision, "eternia_is_gone", lambda: True),
+                                (files_replaced, "LIST_SUBSCRIPTIONS", SimpleNamespace(has_subscribers=lambda: False))):
+        with monkeypatch.context() as alone:
+            alone.setattr(where, name, nobody)
+            assert authority.turn(f"nobody restarts it: {name}", session_id=chat).outcome == "completed"
+    on_disk.update(commit="1" * 40, stale=False)
+    compared.clear()
+
+    slow, ends = threading.Event(), []
+
+    def sends(session, text):
+        said = threading.Thread(target=lambda: ends.append((text, authority.turn(text, session_id=session).outcome)))
+        said.start()
+        return said
+
+    model.script = [{"text": "a long answer", "until": slow}]
+    before = len(model.requests)
+    one = sends(other, "long")
+    _until(lambda: len(model.requests) > before)
+    on_disk.update(commit="2" * 40, stale=True)
+    before, two = len(model.requests), sends(chat, "waits")
+    slow.set()
+    # MUTATION: leave ``hold_new_turns`` out and nobody looks at the files: the message is asked at once.
+    _until(lambda: ends == [("long", "completed")] and compared[-1:] == [True])
+    time.sleep(0.4)
+    assert len(model.requests) == before
+    monkeypatch.setattr(files_replaced, "HOLDS_AT_MOST_S", 0.5)
+    _until(lambda: ends[1:] == [("waits", "completed")])
+    for thread in (one, two):
+        thread.join(5)
+
+
 def test_a_gate_that_is_not_free_at_once_holds_up_nothing(monkeypatch):
     """One just opened for somebody who waits at it, and keeps it: the other chats' gates close without it."""
     from gateway import session_authorities
@@ -88,8 +138,8 @@ def test_a_gate_that_is_not_free_at_once_holds_up_nothing(monkeypatch):
         rest = owner_rest._Rest(-owner_rest.FIRST_AFTER_S)
         async with asyncio.timeout(1):
             await rest.goes_on(None, 0.0)
-        assert compression.done() and rest.gates == [other]
-        rest.open()
+        assert compression.done() and rest.gates._held == [other]
+        rest.gates.open()
         assert gate.locked() and not other.locked(), "it opens its own alone"
 
     asyncio.run(closes())

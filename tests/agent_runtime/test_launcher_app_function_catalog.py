@@ -1,7 +1,7 @@
 """The Launcher's app functions, per connection (Stage 7 harness half, lane w10-s7h).
 
-What the first slice (``test_launcher_app_functions``) did not pin: the list is
-asked ONCE per admitted connection and forgotten on reconnect; every request
+What the first slice (``test_launcher_app_functions``) did not pin: each
+connection's list is its own and goes with it; every request
 the runtime sends states its origin; a closed connection fails its open
 request at once and never resends it; the Launcher's typed refusals and the
 confirmation outcome reach the model read; ``read_only`` blocks the confirm
@@ -25,7 +25,7 @@ import pytest
 from agent_runtime.app_functions import launcher_app_function_answers as answers
 from agent_runtime.app_functions import launcher_app_functions as laf
 from agent_runtime.vocabulary import client_requests as lcr
-from tests.agent_runtime.test_launcher_app_functions import _TOOLS, _Launcher, _declare
+from tests.agent_runtime.test_launcher_app_functions import _TOOLS, _Launcher, told
 
 _CONFIRM_TOOL = {
     "name": "launcher_settings_set",
@@ -112,25 +112,7 @@ def _call(name, args, link):
         laf.reset_launcher_link(token)
 
 
-def _lists(launcher):
-    return [frame for frame in launcher.sent if frame.get("method") == laf.LIST_METHOD]
-
-
-# ── the catalog: once per connection, forgotten on reconnect ──────────────────
-
-
-def test_the_list_is_asked_once_per_connection_and_again_once_it_closed():
-    launcher = _Launcher()
-    link = laf.LauncherLink(launcher, laf.ORIGIN_LOCAL)
-
-    first = laf.refresh_app_function_tools(link)
-    second = laf.refresh_app_function_tools(link)
-
-    assert first == second == ["launcher_library_list", "launcher_navigation_open"]
-    assert len(_lists(launcher)) == 1
-    laf.forget_launcher_connection(launcher)
-    assert laf.refresh_app_function_tools(link) == first  # positive control: forgotten, asked again
-    assert len(_lists(launcher)) == 2
+# ── the catalog: each connection its own, gone with it ────────────────────────
 
 
 def test_a_second_connection_never_flips_the_registry():
@@ -145,17 +127,16 @@ def test_a_second_connection_never_flips_the_registry():
     from tools.registry import registry
 
     first, second = _Launcher(), _Launcher(_TOOLS[:1])
-    laf.refresh_app_function_tools(laf.LauncherLink(first, laf.ORIGIN_LOCAL))
-    laf.refresh_app_function_tools(laf.LauncherLink(second, laf.ORIGIN_LOCAL))
+    told(laf.LauncherLink(first, laf.ORIGIN_LOCAL))
+    told(laf.LauncherLink(second, laf.ORIGIN_LOCAL))
     assert registry.get_entry("launcher_navigation_open") is not None
 
     generation = registry.generation
     for _ in range(3):
-        laf.refresh_app_function_tools(laf.LauncherLink(first, laf.ORIGIN_LOCAL))
-        laf.refresh_app_function_tools(laf.LauncherLink(second, laf.ORIGIN_LOCAL))
+        told(laf.LauncherLink(first, laf.ORIGIN_LOCAL))
+        told(laf.LauncherLink(second, laf.ORIGIN_LOCAL))
 
     assert registry.generation == generation
-    assert len(_lists(first)) == len(_lists(second)) == 1  # from the catalog, not the wire
 
 
 def _definition_names(link):
@@ -181,8 +162,8 @@ _B_ONLY_TOOL = {
 def test_each_turn_sees_only_its_own_launchers_tools():
     a, b = _Launcher(), _Launcher([_TOOLS[0], _B_ONLY_TOOL])
     link_a, link_b = laf.LauncherLink(a, laf.ORIGIN_LOCAL), laf.LauncherLink(b, laf.ORIGIN_LOCAL)
-    laf.refresh_app_function_tools(link_a)
-    laf.refresh_app_function_tools(link_b)
+    told(link_a)
+    told(link_b)
 
     assert _definition_names(link_a) == {"launcher_library_list", "launcher_navigation_open"}
     assert _definition_names(link_b) == {"launcher_library_list", "launcher_b_only_probe"}
@@ -193,8 +174,8 @@ def test_forgetting_a_connection_removes_only_the_names_no_other_catalog_holds()
     from tools.registry import registry
 
     a, b = _Launcher(), _Launcher([_TOOLS[0], _B_ONLY_TOOL])
-    laf.refresh_app_function_tools(laf.LauncherLink(b, laf.ORIGIN_LOCAL))
-    laf.refresh_app_function_tools(laf.LauncherLink(a, laf.ORIGIN_LOCAL))  # A's turn last
+    told(laf.LauncherLink(b, laf.ORIGIN_LOCAL))
+    told(laf.LauncherLink(a, laf.ORIGIN_LOCAL))  # A's turn last
 
     laf.forget_launcher_connection(a)
 
@@ -208,8 +189,8 @@ def test_a_name_two_launchers_declare_differently_carries_each_turns_schema():
     b_tool = dict(_TOOLS[1], parameters={"type": "object", "properties": {"route": {"type": "string"}}})
     a, b = _Launcher([a_tool]), _Launcher([b_tool])
     link_a, link_b = laf.LauncherLink(a, laf.ORIGIN_LOCAL), laf.LauncherLink(b, laf.ORIGIN_LOCAL)
-    laf.refresh_app_function_tools(link_a)
-    laf.refresh_app_function_tools(link_b)
+    told(link_a)
+    told(link_b)
 
     def _parameters(link):
         from tools.schemas import get_tool_definitions
@@ -227,18 +208,9 @@ def test_a_name_two_launchers_declare_differently_carries_each_turns_schema():
     assert _parameters(link_a) == {"page"}  # and back: the memo never lends one link's list to the other
 
 
-def test_a_re_declaration_lists_afresh():
-    launcher = _Launcher()
-    link = laf.LauncherLink(launcher, laf.ORIGIN_LOCAL)
-    laf.refresh_app_function_tools(link)
-    _declare("stdio")
-    laf.refresh_app_function_tools(link)
-    assert len(_lists(launcher)) == 2
-
-
 def test_forgetting_the_only_connection_empties_the_toolset():
     launcher = _Launcher()
-    laf.refresh_app_function_tools(laf.LauncherLink(launcher, laf.ORIGIN_LOCAL))
+    told(laf.LauncherLink(launcher, laf.ORIGIN_LOCAL))
     assert laf.app_function_tools_registered()
     laf.forget_launcher_connection(launcher)
     assert not laf.app_function_tools_registered()
@@ -251,6 +223,7 @@ def test_the_serve_disconnect_path_forgets_the_connections_sink():
     from types import SimpleNamespace
 
     from agent_runtime.serve_process.subscriptions import SubscriptionLanes
+    from tools.registry import registry
 
     class Lanes(SubscriptionLanes):
         def __init__(self, sinks):
@@ -267,8 +240,8 @@ def test_the_serve_disconnect_path_forgets_the_connections_sink():
             self.released.append(connection.key)
 
     going, staying = _Launcher(), _Launcher(_TOOLS[:1])
-    laf.refresh_app_function_tools(laf.LauncherLink(going, laf.ORIGIN_LOCAL))
-    laf.refresh_app_function_tools(laf.LauncherLink(staying, laf.ORIGIN_LOCAL))
+    told(laf.LauncherLink(going, laf.ORIGIN_LOCAL))
+    told(laf.LauncherLink(staying, laf.ORIGIN_LOCAL))
     from agent_runtime.serve_methods import caller_for_connection
 
     leaving = SimpleNamespace(key="sock-1", transport="socket", authenticated=True)
@@ -279,9 +252,8 @@ def test_the_serve_disconnect_path_forgets_the_connections_sink():
     lanes._on_connection_closed(leaving)
 
     assert lanes.released == ["sock-1"]
-    laf.refresh_app_function_tools(laf.LauncherLink(going, laf.ORIGIN_LOCAL))
-    laf.refresh_app_function_tools(laf.LauncherLink(staying, laf.ORIGIN_LOCAL))
-    assert len(_lists(going)) == 2 and len(_lists(staying)) == 1
+    assert registry.get_entry("launcher_navigation_open") is None  # only the departed one told it
+    assert registry.get_entry("launcher_library_list") is not None
 
 
 # ── origin on every request ────────────────────────────────────────────────────
@@ -291,13 +263,12 @@ def test_the_serve_disconnect_path_forgets_the_connections_sink():
 def test_every_request_the_runtime_sends_states_the_turns_origin(origin):
     launcher = _Launcher()
     link = laf.LauncherLink(launcher, origin)
-    laf.refresh_app_function_tools(link)
+    told(link)
     _call("launcher_library_list", {}, link)
     _call("launcher_navigation_open", {"page": "shop", "_meta": {"origin": "unknown"}}, link)
 
     requests = [frame for frame in launcher.sent if "method" in frame]
-    assert [frame["method"] for frame in requests] == [
-        laf.LIST_METHOD, "launcher.library.list", "launcher.navigation.open"]
+    assert [frame["method"] for frame in requests] == ["launcher.library.list", "launcher.navigation.open"]
     assert all(frame["params"]["_meta"]["origin"] == origin for frame in requests)
 
 
@@ -309,7 +280,7 @@ def test_a_closed_connection_fails_its_open_request_now_and_never_resends_it(mon
     launcher = _TypedLauncher(hold={"launcher.library.list"})
     replacement = _Launcher()
     link = laf.LauncherLink(launcher, laf.ORIGIN_LOCAL)
-    laf.refresh_app_function_tools(link)
+    told(link)
     result = {}
     worker = threading.Thread(target=lambda: result.update(_call("launcher_library_list", {}, link)))
     worker.start()
@@ -326,8 +297,8 @@ def test_a_closed_connection_fails_its_open_request_now_and_never_resends_it(mon
     assert not worker.is_alive() and time.monotonic() - started < 5
     assert result["refusal"] == lcr.CONNECTION_CLOSED
     assert result["retry"] == answers.RETRY_NEVER
-    laf.refresh_app_function_tools(laf.LauncherLink(replacement, laf.ORIGIN_LOCAL))
-    assert [frame["method"] for frame in replacement.sent] == [laf.LIST_METHOD]
+    told(laf.LauncherLink(replacement, laf.ORIGIN_LOCAL))
+    assert replacement.sent == []
 
 
 # ── the Launcher's typed answers, read for the model ───────────────────────────
@@ -337,7 +308,7 @@ def test_a_closed_connection_fails_its_open_request_now_and_never_resends_it(mon
 def test_each_launcher_refusal_reaches_the_model_read(name, code):
     launcher = _TypedLauncher(refusals={"launcher.navigation.open": (name, code)})
     link = laf.LauncherLink(launcher, laf.ORIGIN_LOCAL)
-    laf.refresh_app_function_tools(link)
+    told(link)
 
     result = _call("launcher_navigation_open", {"page": "library"}, link)
 
@@ -350,7 +321,7 @@ def test_each_launcher_refusal_reaches_the_model_read(name, code):
 def test_reach_closed_on_a_paired_device_turn_is_final_for_the_model():
     launcher = _TypedLauncher(refusals={"launcher.navigation.open": ("not_reachable_from_caller", -32002)})
     link = laf.LauncherLink(launcher, laf.ORIGIN_PAIRED_DEVICE)
-    laf.refresh_app_function_tools(link)
+    told(link)
 
     result = _call("launcher_navigation_open", {"page": "library"}, link)
 
@@ -364,14 +335,14 @@ def test_a_confirm_entry_reports_the_persons_answer():
 
     approved = _TypedLauncher([_CONFIRM_TOOL])
     link = laf.LauncherLink(approved, laf.ORIGIN_LOCAL)
-    laf.refresh_app_function_tools(link)
+    told(link)
     assert "approval" in registry.get_entry("launcher_settings_set").schema["description"]
     assert _call("launcher_settings_set", {"key": "theme", "value": "dark"}, link)["confirmed"] is True
 
     laf._reset_for_tests()
     declined = _TypedLauncher([_CONFIRM_TOOL], refusals={"launcher.settings.set": ("confirmation_declined", -32004)})
     link = laf.LauncherLink(declined, laf.ORIGIN_LOCAL)
-    laf.refresh_app_function_tools(link)
+    told(link)
     result = _call("launcher_settings_set", {"key": "theme", "value": "dark"}, link)
 
     assert result["confirmed"] is False
@@ -379,14 +350,14 @@ def test_a_confirm_entry_reports_the_persons_answer():
 
     laf._reset_for_tests()  # positive control: an entry needing no approval carries no verdict
     link = laf.LauncherLink(_TypedLauncher([_TOOLS[1]]), laf.ORIGIN_LOCAL)
-    laf.refresh_app_function_tools(link)
+    told(link)
     assert "confirmed" not in _call("launcher_navigation_open", {"page": "shop"}, link)
 
 
 def test_an_unlisted_launcher_word_is_still_handed_to_the_model():
     launcher = _TypedLauncher(refusals={"launcher.navigation.open": ("rate_limited", -32099)})
     link = laf.LauncherLink(launcher, laf.ORIGIN_LOCAL)
-    laf.refresh_app_function_tools(link)
+    told(link)
     result = _call("launcher_navigation_open", {}, link)
     assert result["refusal"] == "rate_limited" and result["retry"] == answers.RETRY_LATER
 
@@ -396,7 +367,7 @@ def test_an_unmigrated_press_is_final_and_points_at_the_function():
     # runtime does not know" + retry later for a control with no door yet.
     launcher = _TypedLauncher(refusals={"launcher.navigation.open": ("unmigrated", -32012)})
     link = laf.LauncherLink(launcher, laf.ORIGIN_LOCAL)
-    laf.refresh_app_function_tools(link)
+    told(link)
     result = _call("launcher_navigation_open", {"page": "library"}, link)
     assert (result["refusal"], result["retry"]) == ("unmigrated", answers.RETRY_NEVER)
     assert "app function" in result["detail"] and "does not know" not in result["detail"]
@@ -430,7 +401,7 @@ def test_no_refusal_detail_says_the_launcher():
 def test_the_unknown_reason_names_eternia_not_the_launcher():
     launcher = _TypedLauncher(refusals={"launcher.navigation.open": ("rate_limited", -32099)})
     link = laf.LauncherLink(launcher, laf.ORIGIN_LOCAL)
-    laf.refresh_app_function_tools(link)
+    told(link)
     detail = _call("launcher_navigation_open", {}, link)["detail"]
     assert detail.startswith("Eternia refused") and "Launcher" not in detail
 
@@ -438,7 +409,7 @@ def test_the_unknown_reason_names_eternia_not_the_launcher():
 def test_no_launcher_on_the_turn_is_a_typed_refusal():
     from tools.registry import registry
 
-    laf.refresh_app_function_tools(laf.LauncherLink(_Launcher(), laf.ORIGIN_LOCAL))
+    told(laf.LauncherLink(_Launcher(), laf.ORIGIN_LOCAL))
     result = json.loads(registry.dispatch("launcher_library_list", {}))
     assert (result["refusal"], result["retry"]) == ("no_launcher", answers.RETRY_NEVER)
 
@@ -446,37 +417,9 @@ def test_no_launcher_on_the_turn_is_a_typed_refusal():
 # ── the permission chokepoint ──────────────────────────────────────────────────
 
 
-def test_read_only_blocks_the_confirm_entries_through_the_one_chokepoint():
-    from agent_runtime.chat_tools.chat_lane_bundle import _blocked_tool_names_for_chat
-    from agent_runtime.vocabulary import PERMISSION_MODE_READ_ONLY, PERMISSION_MODE_UNBOUNDED
-    from agent_runtime.chat_tools.tool_permissions import (
-        READ_ONLY_BLOCKS,
-        ChatToolPermissionStore,
-        extra_blocked_tools_for_permission_mode,
-        permission_options_for_chat,
-    )
-    from tests.agent_runtime.test_unbounded_default_posture import _persona
-
-    laf.refresh_app_function_tools(laf.LauncherLink(_Launcher([*_TOOLS, _CONFIRM_TOOL]), laf.ORIGIN_LOCAL))
-
-    assert laf.mutating_app_function_tools() == {"launcher_settings_set"}
-    assert set(extra_blocked_tools_for_permission_mode(PERMISSION_MODE_READ_ONLY)) == READ_ONLY_BLOCKS | {"launcher_settings_set"}
-    assert extra_blocked_tools_for_permission_mode(PERMISSION_MODE_UNBOUNDED) == []
-
-    persona = _persona()
-    ChatToolPermissionStore().set(persona_id=persona.id, session_id="chat-ro", mode=PERMISSION_MODE_READ_ONLY,
-                                  reason="review only", source="operator")
-    options = permission_options_for_chat(persona, session_id="chat-ro")
-    assert "launcher_settings_set" in options.blocked_tool_names
-    assert "launcher_library_list" not in options.blocked_tool_names
-    assert "launcher_settings_set" in _blocked_tool_names_for_chat(persona, session_id="chat-ro")
-
-
 def test_read_only_blocks_and_labels_by_the_launchers_read_only_mark():
-    """The Launcher marks each entry ``read_only`` (lane mc-a): a mutating entry that needs
-    no approval is still blocked in ``read_only`` mode and labelled mutating, and a confirm
-    entry the Launcher marks read-only is not. Positive control: an entry with no mark
-    falls back to ``requires_confirmation``."""
+    """The Launcher marks each entry ``read_only`` (lane mc-a): only an entry marked true is kept in ``read_only`` mode
+    and not labelled mutating, whether or not it needs approval; one with no mark counts as one that may change."""
 
     from agent_runtime.vocabulary import PERMISSION_MODE_READ_ONLY
     from agent_runtime.chat_tools.tool_permissions import extra_blocked_tools_for_permission_mode
@@ -488,13 +431,14 @@ def test_read_only_blocks_and_labels_by_the_launchers_read_only_mark():
                       "read_only": True}
     unmarked_confirm = {k: v for k, v in _CONFIRM_TOOL.items() if k != "read_only"}
     assert "launcher_queue_clear" not in mutating_tools()  # read BEFORE the catalog lands: no stale cache
-    laf.refresh_app_function_tools(laf.LauncherLink(
+    told(laf.LauncherLink(
         _Launcher([*_TOOLS, silent_write, confirmed_read, unmarked_confirm]), laf.ORIGIN_LOCAL))
 
     blocked = set(extra_blocked_tools_for_permission_mode(PERMISSION_MODE_READ_ONLY))
     assert "launcher_queue_clear" in blocked
     assert "launcher_vault_peek" not in blocked
-    assert "launcher_settings_set" in blocked  # no mark: the confirm fallback
+    assert "launcher_settings_set" in blocked
+    assert "launcher_library_list" in blocked  # no mark
     assert {"launcher_queue_clear", "launcher_settings_set"} <= mutating_tools()
     assert "launcher_vault_peek" not in mutating_tools()
 
@@ -507,14 +451,14 @@ def test_the_studio_set_is_offered_only_because_the_launcher_listed_it():
 
     closed = _Launcher(_TOOLS)  # the gate is closed: the Launcher does not list Studio
     link = laf.LauncherLink(closed, laf.ORIGIN_LOCAL)
-    laf.refresh_app_function_tools(link)
+    told(link)
     assert registry.get_entry("launcher_studio_project_list") is None
     assert "Unknown tool" in json.loads(_call_raw("launcher_studio_project_list", {}, link))["error"]
     assert not any(frame.get("method", "").startswith("launcher.studio.") for frame in closed.sent)
 
     opened = _Launcher([*_TOOLS, _STUDIO_TOOL])  # positive control: the gate is open, so it is listed
     link = laf.LauncherLink(opened, laf.ORIGIN_LOCAL)
-    laf.refresh_app_function_tools(link)
+    told(link)
     assert registry.get_entry("launcher_studio_project_list").toolset == laf.APP_FUNCTIONS_TOOLSET
     _call("launcher_studio_project_list", {}, link)
     assert opened.sent[-1]["method"] == "launcher.studio.project.list"
@@ -538,7 +482,7 @@ def test_the_invocation_carries_persona_instance_and_profile_when_the_lane_knows
 
     launcher = _Launcher()
     link = laf.LauncherLink(launcher, laf.ORIGIN_LOCAL)
-    laf.refresh_app_function_tools(link)
+    told(link)
     from agent_runtime.chat_turn import operator_origin
     origin = operator_origin("install", "a" * 64, "chat-1", "turn-1", "turn-1")
     with launcher_invocation("operator", "chat-1", "turn-1", origin=origin, persona_instance_id="pi-7", profile="base"):
@@ -613,7 +557,7 @@ def test_a_rejected_document_edit_is_a_failed_step_in_either_form():
     ``success_result`` -> the ``rejected`` step reads as passed."""
 
     link = laf.LauncherLink(_SurfaceLauncher([_EDIT_TOOL]), laf.ORIGIN_LOCAL)
-    laf.refresh_app_function_tools(link)
+    told(link)
 
     answer, failed = _edit_step(link, "rejected")
     assert failed
@@ -630,7 +574,16 @@ def test_a_rejected_document_edit_is_a_failed_step_in_either_form():
     refused = laf.LauncherLink(
         _SurfaceLauncher([_EDIT_TOOL], refusals={_EDIT_TOOL["method"]: ("invalid_arguments", -32602)}),
         laf.ORIGIN_LOCAL)
-    laf.refresh_app_function_tools(refused)
+    told(refused)
     answer, failed = _edit_step(refused, "rejected")
     assert failed
     assert answer["refusal"] == "invalid_arguments"
+
+
+def test_a_list_that_is_read_reaches_no_eternia():
+    """It names what an Eternia offers; a call made within it is refused, and nobody is asked."""
+    [entry] = laf.app_function_entries([{"name": "eternia_read_page", "method": "launcher.page.read"}])
+    with laf.app_functions_shown(object(), (entry,)):
+        assert laf.offered_to_bound_link(entry.name)
+        assert json.loads(laf.call_app_function(entry, {}))["refusal"] == "no_launcher"
+    assert not laf.offered_to_bound_link(entry.name)

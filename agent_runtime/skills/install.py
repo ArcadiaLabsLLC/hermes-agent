@@ -6,9 +6,11 @@ import shutil
 import uuid
 from dataclasses import dataclass
 from datetime import datetime, timezone, UTC
+from functools import cache
 from pathlib import Path
 
 from agent_runtime.install_roots import CANONICAL_SHARED_SKILL_IDS, get_shared_skills_dir
+from agent_runtime.vocabulary import read_once
 
 __layer__ = "stores"
 
@@ -36,6 +38,7 @@ class SkillInstallResult:
     ok: bool
 
 
+@cache
 def harness_skill_source_root() -> Path:
     return Path(__file__).resolve().parents[2] / "docs" / "agent-runtime-harness" / "harness-skills"
 
@@ -360,19 +363,21 @@ def harness_skill_hash_states(
     function's subject and never were.
     """
 
+    shared = get_shared_skills_dir()
     states: list[HarnessSkillHashState] = []
     for name in skill_names:
-        if name not in HARNESS_SKILLS:
-            continue
-        if not harness_skill_source(name).exists():
-            states.append(HarnessSkillHashState(name, SKILL_HASH_NO_SOURCE))
-        elif (installed := installed_harness_skill_hash(name)) is None:
-            states.append(HarnessSkillHashState(name, SKILL_HASH_NOT_INSTALLED))
-        elif shipped_harness_skill_hash(name) != installed:
-            states.append(HarnessSkillHashState(name, SKILL_HASH_MISMATCH))
-        else:
-            states.append(HarnessSkillHashState(name, SKILL_HASH_MATCHES))
+        if name in HARNESS_SKILLS:
+            states.append(read_once(("skill state", name, shared), lambda: _hash_state(name)))
     return states
+
+
+def _hash_state(name: str) -> HarnessSkillHashState:
+    if not harness_skill_source(name).exists():
+        return HarnessSkillHashState(name, SKILL_HASH_NO_SOURCE)
+    if (installed := installed_harness_skill_hash(name)) is None:
+        return HarnessSkillHashState(name, SKILL_HASH_NOT_INSTALLED)
+    same = shipped_harness_skill_hash(name) == installed
+    return HarnessSkillHashState(name, SKILL_HASH_MATCHES if same else SKILL_HASH_MISMATCH)
 
 
 def shipped_harness_skill_hash(skill: str) -> str | None:

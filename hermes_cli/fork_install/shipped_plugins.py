@@ -19,7 +19,8 @@ it is. The job is kept, and its run says why it did not start.
 
 :func:`hold_to_shipped_plugins` puts these in place as each module is imported. ``hermes_bootstrap`` calls it before
 any of them is, and the phone's start does. The edition is asked at each call: at a process's start its stamp may not
-be readable yet. The Developer Edition is upstream's. It puts in place what ``starts_itself`` holds too.
+be readable yet. The Developer Edition is upstream's. It puts in place what ``starts_itself``,
+``manifests_parsed_once`` and ``around_upstream`` hold too.
 
 In both editions Eternia's own plugins get longer to load than upstream's ten seconds (:data:`_OWN_LOADS_WITHIN_S`).
 """
@@ -34,7 +35,8 @@ import sys
 from pathlib import Path
 
 from agent_runtime.vocabulary import function_in, on_import
-from hermes_cli.fork_install import starts_itself
+from hermes_cli.fork_install import around_upstream, manifests_parsed_once, starts_itself
+from hermes_cli.fork_install.start_watch import watch_the_start
 
 logger = logging.getLogger(__name__)
 _PLUGINS = Path(__file__).resolve().parents[2] / "plugins"
@@ -43,7 +45,7 @@ _NO_SHELL = ("This job runs a script, and its agent has no shell on this compute
              "code for this agent to run it.")
 _said: set[str] = set()
 #: Upstream's limit is for a plugin that hangs, and counts time in which a busy computer let this one do nothing: a chat
-#: owner then started without Eternia's part. As long as an attach waits for an owner (``owner_change.ATTACH_SECONDS``).
+#: owner then started without Eternia's part. Less than an attach waits for the chats to start.
 _OWN_LOADS_WITHIN_S = 90.0
 _loads_our_own: contextvars.ContextVar[bool] = contextvars.ContextVar("eternia_loads_its_own", default=False)
 
@@ -187,6 +189,8 @@ _HELD = (
     ("hermes_cli.plugins_loader", "run_with_load_deadline", _marks_our_own),
     ("hermes_cli.plugins_loader", "_resolve_plugin_load_timeout", _longer_for_our_own),
     *starts_itself.HELD,
+    *manifests_parsed_once.HELD,
+    *around_upstream.HELD,
 )
 
 
@@ -206,3 +210,4 @@ def hold_to_shipped_plugins() -> None:
         if module in sys.modules:
             rebind(sys.modules[module])
         on_import(module, ("shipped", qualname), rebind)
+    watch_the_start()

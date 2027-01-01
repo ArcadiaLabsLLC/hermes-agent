@@ -17,7 +17,7 @@ fiction.** It runs as the same OS user as the agent it reviews. At the CLI
 doors the identity is the agent whose terminal runs the verb (its chat
 session's ``HERMES_SESSION_ID``), else ``--requested-by`` from the operator's
 own shell (``chat_coordinator._coordinator_actor_id``); the scope is read only
-from the store and the settings (``chat_start.staff.coordinator_scope``) —
+from the store and the settings (``agent_lifecycle.staff.coordinator_scope``) —
 the four argv flags that once widened it are gone (review w1118a.62 D1). But
 an agent with a raw shell can still strip its session id or write the store,
 and :data:`OPERATOR_ACTORS` short-circuits everything on a NAME. That is a
@@ -40,7 +40,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, replace
 
-from agent_runtime.vocabulary import AgentPersona, AutonomyLevel, PersonaInstance
+from agent_runtime.vocabulary import BOT_MAKER_PREFIX, AgentPersona, AutonomyLevel, PersonaInstance
 from agent_runtime.runtime_config import CoordinatorPermissionConfig
 
 __layer__ = "stores"
@@ -152,7 +152,9 @@ def review_coordinator_budget(
         if target_instance is None:
             return CoordinatorBudgetReview(ok=False, needs_operator_confirm=True, reason="missing_target_instance", scope=scope)
         owner = str(target_instance.spawned_by or "").strip()
-        if not owner or owner in OPERATOR_ACTORS:
+        # A person set up the bot an agent was made for.
+        # MUTATION: leave the bot out and test_an_agents_terminal_retire_of_a_seat_you_placed_asks_you takes a bot's agent for another's.
+        if not owner or owner in OPERATOR_ACTORS or owner.startswith(BOT_MAKER_PREFIX):
             return CoordinatorBudgetReview(ok=False, needs_operator_confirm=True, reason="operator_placed_target", scope=scope)
         if coordinator_id and owner == coordinator_id:
             if scope.may_kill_own:

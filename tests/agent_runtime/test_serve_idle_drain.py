@@ -146,9 +146,10 @@ def owner(monkeypatch):
     from agent_runtime import store
     from agent_runtime.store.session_owner import OwnerWork
 
-    said = SimpleNamespace(work=OwnerWork())
+    said = SimpleNamespace(work=OwnerWork(), runs_here=True)
     monkeypatch.setenv("HERMES_SESSION_OWNER_CHATS", "1")
     monkeypatch.setattr(store, "owner_work", lambda root=None: said.work)
+    monkeypatch.setattr(store, "owner_in_this_process", lambda: SimpleNamespace(running=lambda: said.runs_here or None))
     return said
 
 
@@ -175,23 +176,16 @@ def test_a_reply_on_the_session_owner_refuses_both_drains(rig, owner):
     assert request(rig)["event"] == "draining"
 
 
-def test_a_silent_session_owner_holds_a_restart_for_a_minute_only(rig, owner, monkeypatch):
-    from agent_runtime.serve.lifecycle import serve_idle
-    from agent_runtime.serve_process import drain_ops
-
-    session, _ = rig
-    ended, now = [], [1000.0]
-    monkeypatch.setattr(serve_idle, "time", SimpleNamespace(monotonic=lambda: now[0]))
-    monkeypatch.setattr(drain_ops, "stop_session_owner", lambda root, **how: ended.append(how))
+def test_chats_that_do_not_read_hold_maintenance_and_no_person(rig, owner):
     owner.work = owner.work._replace(answered=False)
-    refused = _restart(rig)
-    assert (refused["held_by"], refused["session_owner"]) == ("chat_turn", "silent")
-    now[0] += 61
-    # Maintenance nobody asked for still waits; the person's restart goes through and says what it may cost.
-    assert request(rig)["held_by"] == "chat_turn" and session.drain_state is None and not ended
-    draining = _restart(rig)
-    assert draining["event"] == "draining" and draining["reply_may_be_cut_off"] is True
-    assert ended == [{"force": True}]
+    assert request(rig)["held_by"] == "unreadable"
+    assert _restart(rig)["event"] == "draining"
+
+
+def test_what_another_hermes_runs_holds_nothing(rig, owner):
+    # MUTATION: leave running() out of chats_hold and a terminal's reply keeps Eternia from its own restart.
+    owner.work, owner.runs_here = _replying(), False
+    assert request(rig)["event"] == "draining"
 
 
 def test_a_reply_on_the_session_owner_keeps_the_busy_light_on(rig, owner):

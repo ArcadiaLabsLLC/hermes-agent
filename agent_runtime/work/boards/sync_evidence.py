@@ -23,8 +23,7 @@ def evidence(board, writer, at, principal):
     if writer is None or not board.checkout or not board.read_root:
         return result
     try:
-        work = writer._git(["rev-parse", "--verify", "HEAD"], repo=writer.worktree)
-        result["work_head"] = work.stdout.strip() if work.returncode == 0 else None
+        result["work_head"] = writer._head()
         same = _content(board, board.checkout) == _content(board, board.read_root)
         result["comparison"] = "equal" if same else "different"
         state = checkout_evidence(board.checkout)

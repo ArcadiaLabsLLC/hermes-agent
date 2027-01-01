@@ -64,14 +64,6 @@ def validate_event_payload(event_type: str, payload: object) -> tuple[str, ...]:
     )
 
 
-def contract_manifest() -> dict[str, Any]:
-    return {
-        "schema_version": CONTRACT_SCHEMA_VERSION,
-        "events": event_catalog(),
-        "contract_hash": contract_hash(),
-    }
-
-
 def contract_hash() -> str:
     payload = {
         "schema_version": CONTRACT_SCHEMA_VERSION,
@@ -143,7 +135,7 @@ _EVENT_CONTRACTS: dict[str, EventContract] = {
     # running_work delta the existing pipeline already builds IS the frame.
     # Emitter: ``agent_runtime.chats.sessions.owner_events``. ``state`` on the end row is how the turn ended.
     "persona_chat.turn_started": EventContract("persona_chat.turn_started", "Persona chat turn started", ("persona_instance_id", "root_chat_session_id", "client_message_id", "turn_id"), ("active_session_id",)),
-    "persona_chat.turn_ended": EventContract("persona_chat.turn_ended", "Persona chat turn left the in-flight set", ("persona_instance_id", "root_chat_session_id", "client_message_id", "turn_id", "state"), ("active_session_id", "refusal_class", "fix_hint", "summary", "provider_refusal", "person_row_id", "reply_row_id")),
+    "persona_chat.turn_ended": EventContract("persona_chat.turn_ended", "Persona chat turn left the in-flight set", ("persona_instance_id", "root_chat_session_id", "client_message_id", "turn_id", "state"), ("active_session_id", "refusal_class", "provider_refusal", "person_row_id", "reply_row_id")),
     # A question a turn asks on the session owner, and its end (answered, timed out, withdrawn). Emitter:
     # ``agent_runtime.chats.sessions.owner_events``.
     "persona_chat.question_asked": EventContract("persona_chat.question_asked", "Persona chat asked a question", ("persona_instance_id", "root_chat_session_id", "question_id"), ()),
@@ -200,6 +192,8 @@ _EVENT_CONTRACTS: dict[str, EventContract] = {
     # Last used (a chat's turn ended in it, or its board moved) in another minute than before.
     "agent.terminal_change": EventContract("agent.terminal_change", "An agent ran a harness command that changes something, from its terminal", ("actor", "command"), ()),
     "workspace.used": EventContract("workspace.used", "Workspace last used", ("workspace_id",), ()),
+    # A task board of the workspace has news: ``change`` is ``rows``, ``times`` or ``unsent``.
+    "work_board.changed": EventContract("work_board.changed", "Task board changed", ("workspace_id", "change"), ()),
     "workspace.archived": EventContract("workspace.archived", "Workspace archived", ("workspace_id",), ("name",)),
     # Hard delete (archive stays the reversible path). ``reason`` is
     # "operator_delete" or "realm_sync_tombstone" — the resurrection-guard

@@ -13,6 +13,7 @@ from contextlib import contextmanager
 import pytest
 
 from tests._downstream.load_wait import wait_for
+from tests.agent_runtime.test_authority_turn_requester import _owner
 from tests.agent_runtime.one_owner import persona_turns, shared_owner  # noqa: F401  (fixtures)
 from tests.agent_runtime.test_workspace_chat_export import _lines, _published, team  # noqa: F401  (fixture)
 from tests.agent_runtime.event_rows import newest_events
@@ -121,12 +122,15 @@ def test_the_serve_hears_an_owners_turn_and_its_approval(two_nekos, tmp_path, mo
     # A loaded computer's owner is no silent one, whose running chats are told once more when it answers.
     monkeypatch.setattr("agent_runtime.store.session_owner._SHOWN_WITHIN_S", 10)
     from agent_runtime.agents import PersonaInstanceStore, readied_persona_ids
+    from agent_runtime.chat_tools import ChatToolPermissionStore
     from agent_runtime.chats import add_chat_activity_listener
     from agent_runtime.running_work import CHAT_APPROVAL_SUBSCRIPTIONS
     from agent_runtime.serve import list_changes
     from agent_runtime.serve_methods import serve_rpc
+    from agent_runtime.store import EventLog, event_rotation
 
     authority, model, _store = two_nekos
+    authority.identity = _owner()  # a person's own message: it may use the right for one reply
     heard, watched, chat = [], [], []
     add_chat_activity_listener(lambda sid, change, agent: heard.append((
         sid, str(change), agent, bool(PersonaInstanceStore.agents_in_turn(PersonaInstanceStore().list_all())))))
@@ -136,13 +140,15 @@ def test_the_serve_hears_an_owners_turn_and_its_approval(two_nekos, tmp_path, mo
         _name_the_chats_agent(authority, session_id, "personainst_neko_one")
         assert CHAT_APPROVAL_SUBSCRIPTIONS.register("watcher", watched.append, session_id)
         list_changes.follow_list_moves()
+        ChatToolPermissionStore().set(
+            persona_id="neko", session_id=session_id, mode="unbounded", reason="for the next reply", turns_remaining=1)
 
     def events(**params):
         reply = serve_rpc.handle_request({"jsonrpc": "2.0", "id": "1", "method": "runtime.events.after",
                                           "params": params})
         return reply["result"]
 
-    cursor = events()["next_cursor"]
+    cursor, before = events()["next_cursor"], event_rotation.log_end_offset()
     model.script = [{"tool": "terminal", "args": {"command": f"rm -rf {tmp_path / 'victim'}"}},
                     {"text": "refused, so I stopped"}]
     try:
@@ -151,7 +157,7 @@ def test_the_serve_hears_an_owners_turn_and_its_approval(two_nekos, tmp_path, mo
     finally:
         CHAT_APPROVAL_SUBSCRIPTIONS.unwatch("watcher", chat[0])
 
-    # MUTATION: tell an ended turn as it is heard (no OwnerActivity.settle) and the last one still reads working.
+    # MUTATION: tell an ended turn as it is heard (``_once_let_go`` waits for nothing) and the last one still reads working.
     assert {(sid, agent) for sid, _change, agent, _working in heard} == {(chat[0], "personainst_neko_one")}
     changes = [change for _sid, change, _agent, _working in heard]
     assert changes[0] == "turn_started"  # a timed-out approval's settle may be told after the turn's end
@@ -159,6 +165,11 @@ def test_the_serve_hears_an_owners_turn_and_its_approval(two_nekos, tmp_path, mo
     # the agent reads working at the start's notice, idle at the end's
     assert heard[0][3] and not heard[changes.index("turn_ended")][3]
     assert [frame["params"] for frame in watched] == [{"session_id": chat[0]}] * 2
+    # The right for one reply: given, and spent by the owner's own turn.
+    levels = [event.payload for _offset, event in EventLog().iter_from_offset(before)
+              if event is not None and event.payload.get("change_kind") == "permission_changed"]
+    assert [(row["root_chat_session_id"], row["persona_instance_id"]) for row in levels] == [
+        (chat[0], "personainst_neko_one")] * 2
     [ended] = events(cursor=cursor, types=["persona_chat.turn_ended"])["events"]
     assert {key: ended["payload"][key] for key in ("persona_instance_id", "root_chat_session_id", "state")} == {
         "persona_instance_id": "personainst_neko_one", "root_chat_session_id": chat[0], "state": "projected"}
@@ -181,13 +192,15 @@ def test_an_owners_turn_is_told_under_its_running_rows_id(two_nekos, submission_
     release.set()
     turn.join(60)
 
-    started, ended = (event.payload for event in newest_events(50) if event.type.startswith("persona_chat.turn_"))
+    def told():
+        return [event.payload for event in newest_events(50) if event.type.startswith("persona_chat.turn_")]
+
+    started, ended = wait_for(lambda: len(both := told()) == 2 and both, 10)  # the end once the chat is let go
     assert [(said["turn_id"], said["client_message_id"]) for said in (started, ended)] == [
         (row.turn_id, submission_id)] * 2
     # MUTATION: leave the failure out of owner_turn_ended and only the state says something went wrong.
     assert (ended["state"], ended["refusal_class"]) == ("provider_refused", "provider_refused")
     assert ended["provider_refusal"] == {"failure_reason": "billing", "model": "test-model"}
-    assert "refused this turn (billing)" in ended["fix_hint"]
 
 
 def _ends(chat):
@@ -200,7 +213,7 @@ def _raise_before_the_policy(_turn_runner):
 
 
 @pytest.mark.parametrize("why, refused, says", [
-    ("no provider", "provider_unavailable", "fakeco is not set up on this computer"),
+    ("no provider", "provider_unavailable", "fakeco"),
     ("no record", "turn_failed", "Something went wrong"),
     ("before the policy", "turn_failed", "Something went wrong"),
 ])
@@ -235,9 +248,8 @@ def test_a_turn_that_never_reached_its_model_ends_for_every_listener(two_nekos, 
     assert heard == [(turn.session_id, "turn_ended", "personainst_neko_one", False)]  # idle when it is told
     assert lit == ["personainst_neko_one"]
     [ended] = _ends(turn.session_id)
-    assert (ended["state"], ended["refusal_class"]) == ("failed", refused) and says in ended["fix_hint"]
-    shown = str([event["payload"] for event in turn.events]).replace("\\n", " ")
-    assert " ".join(ended["fix_hint"].split()) in " ".join(shown.split())  # the words its chat shows
+    assert (ended["state"], ended["refusal_class"]) == ("failed", refused)
+    assert says in str(turn.events) and says not in str(ended)  # its chat says it in words, the event only as a code
 
 
 def test_a_turn_that_reached_the_model_ends_once(two_nekos):
@@ -249,6 +261,7 @@ def test_a_turn_that_reached_the_model_ends_once(two_nekos):
     refused = authority.turn()
 
     assert (answered.outcome, refused.outcome) == ("completed", "failed")
+    wait_for(lambda: _ends(answered.session_id) and _ends(refused.session_id), 10)
     assert [end["state"] for turn in (answered, refused) for end in _ends(turn.session_id)] == [
         "projected", "provider_refused"]
 
@@ -289,41 +302,6 @@ def test_a_chat_whose_agent_asked_reads_as_waiting_until_answered(two_nekos, mon
     monkeypatch.setattr("gateway.control_socket.query_gateway_control_checked", lambda *a, **k: (None, True))
     with pytest.raises(OSError):  # an owner that does not answer is not "no question open"
         open_clarify_tickets(strict=True)
-
-
-def test_a_turn_whose_owner_died_ends_for_its_listeners(monkeypatch):
-    from pathlib import Path
-    from types import SimpleNamespace
-
-    from agent_runtime.chats import FROM_OWNER, add_chat_activity_listener
-    from agent_runtime.running_work.running import owner_running
-    from agent_runtime.serve.socket import owner_activity
-    from agent_runtime.store import OwnerChat, OwnerWork
-
-    def running(*chats):
-        return OwnerWork(tuple(OwnerChat("neko", Path("/nowhere"), chat) for chat in chats))
-
-    monkeypatch.setattr(owner_activity, "LOOK_SECONDS", 0.0)
-    work, told = [running("before")], []
-    monkeypatch.setattr(owner_running, "owner_work", lambda: work[0])
-    add_chat_activity_listener(lambda sid, change, _agent: told.append((sid, str(change))))
-    follower = owner_activity.OwnerActivity()
-
-    def look(answer):
-        work[0] = answer
-        told.clear()
-        follower.settle()
-        return sorted(told)
-
-    assert look(running("before")) == []  # it replied when this follower started
-    follower.hear(SimpleNamespace(type="persona_chat.turn_started",
-                                  payload={FROM_OWNER: True, "root_chat_session_id": "heard"}))
-    assert look(running("before")) == []  # logged as begun, not named by the owner yet
-    assert look(running("before", "heard")) == []
-    assert look(OwnerWork(answered=False)) == look(OwnerWork(answered=False)) == []  # silent is not dead
-    assert look(OwnerWork()) == []
-    assert look(OwnerWork()) == [("before", "turn_ended"), ("heard", "turn_ended")]
-    assert look(OwnerWork()) == []
 
 
 def test_an_unattended_question_waits_until_the_person_moves_on(persona_turns, monkeypatch):  # noqa: F811
@@ -447,12 +425,12 @@ def _a_replying_chat(two_nekos, monkeypatch):
 
 def test_a_chat_replying_on_the_session_owner_is_not_changed_under_its_reply(two_nekos, monkeypatch):
     from agent_runtime.chat_undo.operator_history import require_history_idle
-    from agent_runtime.chat_verbs.operator_session_models import _require_idle
+    from agent_runtime.chat_verbs.operator_session_models import require_idle
     from agent_runtime.chat_history import OperatorConversationRefused
 
     with _a_replying_chat(two_nekos, monkeypatch) as (chat, holder):
         guards = (lambda: require_history_idle({"session_id": chat, "persona_id": "neko", "persona_instance_id": holder.id}),
-                  lambda: _require_idle(chat))
+                  lambda: require_idle(chat))
         # MUTATION: answer False from store.owner_runs_chat and both go through.
         for guard in guards:
             with pytest.raises(OperatorConversationRefused, match="conversation_busy"):
@@ -476,7 +454,15 @@ def test_a_chat_replying_on_the_session_owner_is_not_moved_to_another_agent(two_
         # MUTATION: answer False from store.owner_runs_chat and the chat lands on the other agent's instance.
         with pytest.raises(PersonaChatBusyError):
             move()
+    from agent_runtime.agents.identity.persona_assignments import in_turn
+    from agent_runtime.store import OwnerChat, OwnerWork
+
+    _authority, _model, store = two_nekos
+    monkeypatch.setattr(in_turn, "owner_work", lambda: OwnerWork((OwnerChat("default", two_nekos[0].home, chat),)))
+    offered = lambda: [store.turn_in_flight(store.get(f"personainst_neko_{name}"), offered=True) for name in ("one", "two")]
+    assert offered() == [True, False]
     assert move() == "personainst_neko_two"
+    assert offered() == [False, True]
 
 
 def test_what_the_old_engine_left_open_holds_nothing_on_the_session_owner(two_nekos, monkeypatch):
@@ -484,7 +470,7 @@ def test_what_the_old_engine_left_open_holds_nothing_on_the_session_owner(two_ne
     any more."""
     from tests.agent_runtime.chat_seed import ask, old_turn
     from agent_runtime.chat_undo.operator_history import require_history_idle
-    from agent_runtime.chat_verbs.operator_session_models import _require_idle
+    from agent_runtime.chat_verbs.operator_session_models import require_idle
     from agent_runtime.chat_history import OperatorConversationRefused
 
     _authority, _model, store = two_nekos
@@ -495,7 +481,7 @@ def test_what_the_old_engine_left_open_holds_nothing_on_the_session_owner(two_ne
     def held():
         yield store.turn_in_flight(agent)
         yield agent.id in store.agents_in_turn([agent])
-        for guard in (lambda: _require_idle(chat), lambda: require_history_idle(
+        for guard in (lambda: require_idle(chat), lambda: require_history_idle(
                 {"session_id": chat, "persona_id": "neko", "persona_instance_id": agent.id})):
             try:
                 guard()

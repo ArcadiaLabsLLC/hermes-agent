@@ -100,13 +100,13 @@ def test_an_append_failure_is_swallowed(monkeypatch):
 
 
 def test_install_is_idempotent(monkeypatch):
-    monkeypatch.setattr(process_presence, "_installed", False)
+    monkeypatch.setattr(process_presence, "_heard", None)
     seen: list = []
     import terminal_backends.process_registry as registry_module
 
     monkeypatch.setattr(registry_module.process_registry, "_lifecycle_listeners", seen)
-    assert process_presence.install_process_presence() is True
-    assert process_presence.install_process_presence() is False
+    process_presence.install_process_presence()
+    process_presence.install_process_presence()
     assert seen == [process_presence._on_lifecycle]
 
 

@@ -33,7 +33,10 @@ chats          ``persona_instance_id``, ``session_id``,        a new chat of the
                                                                ``unarchived``, ``renamed`` or
                                                                ``titled`` (its automatic title), or its
                                                                standing rule was set or cleared
-                                                               (``standing_rule_changed``); or
+                                                               (``standing_rule_changed``), or its
+                                                               level was changed, a reply spending
+                                                               one included (``permission_changed``), or
+                                                               it got or lost its Chrome (``tools_changed``); or
                                                                a turn of it started or ended
                                                                (``turn_started``, ``turn_ended``),
                                                                or its question was ``asked`` or
@@ -54,6 +57,9 @@ engines        (none)                                          a process of this
                                                                or uses it after all; or another process
                                                                of the chats has its own and can be asked;
                                                                ``runtime.engines.in_use``
+boards         ``workspace_id``, ``change``                    a task board's sync brought ``rows``, its
+                                                               commit ``times`` are known, or what of it is
+                                                               ``unsent`` moved; ``runtime.work.list``
 =============  ==============================================  =======================================
 
 A call's change is published here by the peer calls themselves (``peer_calls.pair_call.changes``), and a
@@ -66,14 +72,15 @@ read off the event log, where every write announces it (the ``workspace.``, ``sl
 ``persona.updated`` store events, ``persona_instance.listing_changed``, ``persona_chat.deleted``,
 ``persona_chat.metadata_updated``), and from there only: one sender, so one notice per write whoever wrote it.
 :func:`follow_list_moves` tails the log from the first subscription until the last one leaves, every
-:data:`FOLLOW_POLL_SECONDS`, and at once when this serve's own store wrote
+time the log has another line (``store.rings``), and every
+:data:`FOLLOW_LOOK_SECONDS` for a line nobody told of
 (rows RT-PKG-THE-CHATS-LIST-PUSH-ALSO-FIRES-WHEN-A-CHAT-IS-DELETED-RENAMED-OR-ARCHIVED,
 RT-PKG-AN-AGENT-RETIRED-FROM-THE-COMMAND-LINE-IS-PUSHED-TO-AN-OPEN-ETERNIA).
 
-A turn on the session owner is another process's too: the owner logs its start, end, questions and approvals, and the
+A turn runs on the session owner: that logs its start, end, questions and approvals, and the
 same follower tells them on (``owner_activity``), also while only an agent or approvals watcher listens.
 
-An office is another process's to write too (an agent that adds an agent runs in the chats' process), and the office
+An office is another process's to write too (a command line), and the office
 tells its watchers only inside the process that wrote: the follower tells them of the ``office.`` events this serve did
 not write. Who may watch a workspace's office is asked at ``runtime.office.subscribe``.
 
@@ -95,6 +102,7 @@ from __future__ import annotations
 
 import logging
 import threading
+import time
 from collections.abc import Mapping
 from enum import StrEnum
 from typing import Any
@@ -102,19 +110,21 @@ from typing import Any
 from agent_runtime.chats import add_chat_activity_listener
 from agent_runtime.providers import ENGINES_CHANGED, tell_engine_changes
 from agent_runtime.running_work import CHAT_APPROVAL_SUBSCRIPTIONS
-from agent_runtime.serve.socket.owner_activity import OwnerActivity
+from agent_runtime.serve.socket.owner_activity import hear_turns
 from agent_runtime.serve.socket.serve_workspace_subscriptions import (
     LIST_PUSHES, LIST_SUBSCRIPTIONS, LIST_WATCH_KEY, OWNER_FACT, PERSONA_INSTANCE_SUBSCRIPTIONS, publish_office_change)
-from agent_runtime.store import add_store_event_listener
+from agent_runtime.store import RING_LOG, add_store_event_listener, wake_on
+from agent_runtime.vocabulary import start_serve_thread
 
 __layer__ = "lanes"
 
-__all__ = ["FOLLOW_POLL_SECONDS", "ListKind", "follow_list_moves", "hear_store_writes", "publish_list_change"]
+__all__ = ["FOLLOW_LOOK_SECONDS", "ListKind", "follow_list_moves", "hear_store_writes", "publish_list_change"]
 
 logger = logging.getLogger(__name__)
 
-#: How often the follower reads the event log's new lines while anyone subscribes.
-FOLLOW_POLL_SECONDS = 0.5
+#: How long the follower waits for a ring while anyone subscribes: a command line tells nobody, and its line comes
+#: this late.
+FOLLOW_LOOK_SECONDS = 5.0
 
 
 class ListKind(StrEnum):
@@ -126,6 +136,7 @@ class ListKind(StrEnum):
     CALLS = "calls"
     BUILD = "build"
     ENGINES = "engines"
+    BOARDS = "boards"
 
 
 #: A store event's type prefix -> the list it moves.
@@ -153,6 +164,8 @@ def _list_move(event: Any) -> tuple[ListKind, dict[str, Any]] | None:
                                   if key in event.payload}
     if event.type == ENGINES_CHANGED:
         return ListKind.ENGINES, {}
+    if event.type == "work_board.changed":
+        return ListKind.BOARDS, dict(event.payload)
     if event.type == "persona.updated":
         return ListKind.AGENTS, {"persona_id": event.payload["persona_id"]}
     kind = next((kind for prefix, kind in _EVENT_KINDS.items() if event.type.startswith(prefix)), None)
@@ -181,7 +194,6 @@ def _store_wrote(event_type: str, payload: Mapping[str, Any]) -> None:
     # MUTATION: drop this and test_an_office_write_of_the_serve_itself_is_told_once hears it twice.
     if event_type.startswith("office.") and _follower is not None:
         _own_office.add(_office_event(event_type, payload))
-    _written.set()
 
 
 def _tell_office_watchers(event: Any) -> None:
@@ -197,7 +209,7 @@ def _tell_office_watchers(event: Any) -> None:
 
 
 def hear_store_writes() -> None:
-    """Wake the follower on this serve's own store writes (its store bus, ``store.add_store_event_listener``). Kept
+    """Know this serve's own office writes (its store bus, ``store.add_store_event_listener``). Kept
     once per serve; called where a connection subscribes, inside the serve's scope."""
 
     add_store_event_listener(_store_wrote)
@@ -247,15 +259,13 @@ def follow_list_moves() -> None:
     global _follower
     from agent_runtime.store import event_rotation
 
-    tell_engine_changes()  # the serve's own; the chats' process tells its own, its start too
+    tell_engine_changes()
     # MUTATION: drop this and test_chat_list_moves_push hears no turn start.
     add_chat_activity_listener(_chat_activity)
     with _FOLLOW_LOCK:
         if _follower is not None:
             return
-        _follower = threading.Thread(target=_follow, args=(event_rotation.log_end_offset(),),
-                                     name="lists-moves", daemon=True)
-        _follower.start()
+        _follower = start_serve_thread(_follow, args=(event_rotation.log_end_offset(),), name="lists-moves")
 
 
 def _follow(offset: int) -> None:
@@ -264,7 +274,7 @@ def _follow(offset: int) -> None:
     from agent_runtime.chat_binding import CHAT_MOVED_EVENT
     from agent_runtime.store import EventLog, event_rotation
 
-    activity = OwnerActivity()
+    wake_on(RING_LOG, _written)
     _holders.clear()
     _own_office.clear()
     build = BuildWatch.of_running_build()
@@ -287,8 +297,7 @@ def _follow(offset: int) -> None:
                 elif event is not None and event.type == CHAT_MOVED_EVENT:
                     # MUTATION: keep it and test_a_chat_changed_on_the_session_owner's moved chat names the agent it left.
                     _holders.pop(event.payload["session_id"], None)
-                activity.hear(event)
-            activity.settle()
+                hear_turns(event)
         except Exception:  # health: allow BLE001 -- a bad line or a moved log must not end the push
             # An unreadable line would stop every later read at it: skip to the log's end (a notice is a
             # hint to re-read, and the client's next read of the list is still whole).
@@ -298,7 +307,9 @@ def _follow(offset: int) -> None:
             if not any(feed.has_subscribers() for feed in _FOLLOWED_FOR):
                 _follower = None
                 return
-        _written.wait(FOLLOW_POLL_SECONDS)
+        # MUTATION: wait for FOLLOW_LOOK_SECONDS alone and test_lists_changed_push waits for its notices.
+        if _written.wait(FOLLOW_LOOK_SECONDS):
+            time.sleep(0.05)  # a store names its own office write just after its line; and lines come in bursts
 
 
 def _chat_activity(session_id: str, change: Any, _persona_instance_id: str | None) -> None:

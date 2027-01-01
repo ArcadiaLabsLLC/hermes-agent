@@ -21,6 +21,8 @@ Words
   of wire values, atomic writes, the canonical JSON content hashes.
 - ``operation_result``: How a verb hands its result to the caller: one payload and its human line, given to the
   sink the caller set (the CLI prints it, a serve method answers with it).
+- ``question_scope``: inside one question, a fact asked for twice is read once.
+- ``stand_back``: while a person waits for an answer, work that can lets go of the processor for a moment.
 - ``redaction``: What a display, log or transport line hides: secret values, local paths and secret-named fields, on
   top of upstream's agent.redact.
 - ``key_lines``: which line of a text that is about to leave this computer holds a password or a key.
@@ -52,6 +54,7 @@ The event log's words
 - ``event_contracts``: Which event types the log accepts and the summary fields each must carry, with the
   catalogue's hash.
 - ``event_model``: One event's record and the one cap on its payload, with the ruler that measures it.
+- ``refused_call``: Why a tool call did not run, as the agent and its chat are told.
 - ``message_markers``: The marker words a fork-written message row carries in its ``finish_reason``.
 
 Process helpers
@@ -100,6 +103,10 @@ _LAZY_EXPORTS: dict[str, str] = {
     "on_import": "agent_runtime.vocabulary.rebind_on_import",
     "owner_in": "agent_runtime.vocabulary.rebind_on_import",
     "when_whole": "agent_runtime.vocabulary.rebind_on_import",
+    "give_way": "agent_runtime.vocabulary.stand_back",
+    "somebody_waits": "agent_runtime.vocabulary.stand_back",
+    "waits_from_now": "agent_runtime.vocabulary.stand_back",
+    "works_for_who_waits": "agent_runtime.vocabulary.stand_back",
     "PEER_READ_DIAL_TIMEOUT_SECONDS": "agent_runtime.vocabulary.peer_call",
     "PEER_READ_REPLY_TIMEOUT_SECONDS": "agent_runtime.vocabulary.peer_call",
     "PEER_UNREACHABLE_REASON": "agent_runtime.vocabulary.peer_call",
@@ -122,6 +129,8 @@ _LAZY_EXPORTS: dict[str, str] = {
     "allowed_event_types": "agent_runtime.vocabulary.event_contracts",
     "AlreadyExists": "agent_runtime.vocabulary.errors",
     "apply_instance_model_overrides": "agent_runtime.vocabulary.persona_records",
+    "BOT_MAKER_PREFIX": "agent_runtime.vocabulary.persona_records",
+    "is_a_bots": "agent_runtime.vocabulary.persona_records",
     "ArchiveUnreadable": "agent_runtime.vocabulary.errors",
     "ERR_CONFLICT": "agent_runtime.vocabulary.errors",
     "ERR_HANDLER_FAILED": "agent_runtime.vocabulary.errors",
@@ -129,6 +138,12 @@ _LAZY_EXPORTS: dict[str, str] = {
     "ERR_NOT_FOUND": "agent_runtime.vocabulary.errors",
     "reason_code": "agent_runtime.vocabulary.errors",
     "RebindStale": "agent_runtime.vocabulary.rebind_on_import",
+    "REFUSED_CANNOT_RUN": "agent_runtime.vocabulary.refused_call",
+    "REFUSED_HELD_BACK": "agent_runtime.vocabulary.refused_call",
+    "REFUSED_LEVEL": "agent_runtime.vocabulary.refused_call",
+    "REFUSED_OTHER": "agent_runtime.vocabulary.refused_call",
+    "REFUSED_SWITCHED_OFF": "agent_runtime.vocabulary.refused_call",
+    "RefusedCall": "agent_runtime.vocabulary.refused_call",
     "Refusal": "agent_runtime.vocabulary.errors",
     "augment_windows_system_path": "agent_runtime.vocabulary.windows_system_path",
     "AutonomyLevel": "agent_runtime.vocabulary.persona_records",
@@ -167,7 +182,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "COMPUTER_GRANT_ACCOUNT": "agent_runtime.vocabulary.callers",
     "COMPUTER_GRANTS": "agent_runtime.vocabulary.callers",
     "contract_hash": "agent_runtime.vocabulary.event_contracts",
-    "contract_manifest": "agent_runtime.vocabulary.event_contracts",
     "CONTRACT_SCHEMA_VERSION": "agent_runtime.vocabulary.event_contracts",
     "create_exclusive": "agent_runtime.vocabulary.serde",
     "os_error_reason": "agent_runtime.vocabulary.serde",
@@ -200,7 +214,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "file_locks": "agent_runtime.vocabulary.file_locks",
     "from_jsonable": "agent_runtime.vocabulary.serde",
     "generated_tree_path": "agent_runtime.vocabulary.redaction",
-    "GENERATED_TREE_ROOTS": "agent_runtime.vocabulary.redaction",
     "git_cmd": "agent_runtime.vocabulary.git_cmd",
     "git_command": "agent_runtime.vocabulary.host_tools",
     "GIT_DOOR": "agent_runtime.vocabulary.host_tools",
@@ -211,6 +224,11 @@ _LAZY_EXPORTS: dict[str, str] = {
     "has_secret_value": "agent_runtime.vocabulary.redaction",
     "has_text_secret_assignment": "agent_runtime.vocabulary.redaction",
     "HEX_DIGITS": "agent_runtime.vocabulary.serde",
+    "in_one_reading": "agent_runtime.vocabulary.question_scope",
+    "one_reading": "agent_runtime.vocabulary.question_scope",
+    "reading_of_its_own": "agent_runtime.vocabulary.question_scope",
+    "read_once": "agent_runtime.vocabulary.question_scope",
+    "real_path": "agent_runtime.vocabulary.question_scope",
     "hold_file_lock": "agent_runtime.vocabulary.file_locks",
     "host_tools": "agent_runtime.vocabulary.host_tools",
     "is_hex": "agent_runtime.vocabulary.serde",
@@ -222,6 +240,9 @@ _LAZY_EXPORTS: dict[str, str] = {
     "Kind": "agent_runtime.vocabulary.address",
     "LENS_EPISODE_FINISH_REASON_PREFIX": "agent_runtime.vocabulary.message_markers",
     "lazy_door": "agent_runtime.vocabulary.lazy_doors",
+    "LEVEL_APPROVALS": "agent_runtime.vocabulary.permission_modes",
+    "LEVEL_LOOK": "agent_runtime.vocabulary.permission_modes",
+    "level_name": "agent_runtime.vocabulary.permission_modes",
     "list_flag_or_absent": "agent_runtime.vocabulary.flag_binding",
     "list_flag_or_empty": "agent_runtime.vocabulary.flag_binding",
     "list_envelope": "agent_runtime.vocabulary.stage42_envelopes",
@@ -254,7 +275,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "NotFound": "agent_runtime.vocabulary.errors",
     "now_iso": "agent_runtime.vocabulary.clock",
     "now_iso_micro": "agent_runtime.vocabulary.clock",
-    "number_or_bounded_text": "agent_runtime.vocabulary.serde",
     "object_envelope": "agent_runtime.vocabulary.stage42_envelopes",
     "office_records": "agent_runtime.vocabulary.office_records",
     "OfficeActor": "agent_runtime.vocabulary.office_records",
@@ -298,10 +318,8 @@ _LAZY_EXPORTS: dict[str, str] = {
     "ServeScope": "agent_runtime.vocabulary.serve_scope",
     "serve_scope_bound": "agent_runtime.vocabulary.serve_scope",
     "start_serve_thread": "agent_runtime.vocabulary.serve_scope",
-    "ProcessGone": "agent_runtime.vocabulary.process_start",
     "ProcessIdentity": "agent_runtime.vocabulary.process_identity",
     "same_process": "agent_runtime.vocabulary.process_identity",
-    "ProcessStateResetError": "agent_runtime.vocabulary.process_state",
     "PROFILE_ROLE_SENTINEL": "agent_runtime.vocabulary.persona_records",
     "profile_subject_name": "agent_runtime.vocabulary.permission_modes",
     "PROFILE_SUBJECT_PREFIX": "agent_runtime.vocabulary.permission_modes",
@@ -334,7 +352,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "operator_relative_paths": "agent_runtime.vocabulary.operator_view",
     "operator_text": "agent_runtime.vocabulary.operator_view",
     "register_process_state": "agent_runtime.vocabulary.process_state",
-    "registered_process_state": "agent_runtime.vocabulary.process_state",
     "render_runtime_context_envelope": "agent_runtime.vocabulary.row_envelopes",
     "render_skill_preload_envelope": "agent_runtime.vocabulary.row_envelopes",
     "reset_all_process_state": "agent_runtime.vocabulary.process_state",
@@ -435,20 +452,11 @@ _LAZY_EXPORTS: dict[str, str] = {
     "persona_chat_session_id_for": "agent_runtime.vocabulary.persona_identity",
     "persona_instance_id_for": "agent_runtime.vocabulary.persona_identity",
     "persona_instance_id_for_placement": "agent_runtime.vocabulary.persona_identity",
-    "UNKNOWN_ARTIFACT_UNLOCATED": "agent_runtime.vocabulary.build_unknowns",
-    "UNKNOWN_CWD_UNREADABLE": "agent_runtime.vocabulary.build_unknowns",
     "UNKNOWN_ENV_UNOBSERVED": "agent_runtime.vocabulary.build_unknowns",
-    "UNKNOWN_PATH_UNOBSERVED": "agent_runtime.vocabulary.build_unknowns",
-    "UNKNOWN_PROCESS_UNIDENTIFIED": "agent_runtime.vocabulary.build_unknowns",
     "UNKNOWN_SLOT_PROBE_UNKNOWN": "agent_runtime.vocabulary.build_unknowns",
     "UNKNOWN_SLOT_UNBOUND_HERE": "agent_runtime.vocabulary.build_unknowns",
-    "UNKNOWN_SLOT_UNRESOLVED": "agent_runtime.vocabulary.build_unknowns",
     "UNKNOWN_STAGE_LINE_UNRECOGNIZED": "agent_runtime.vocabulary.build_unknowns",
-    "UNKNOWN_STARTER_UNKNOWN": "agent_runtime.vocabulary.build_unknowns",
-    "UNKNOWN_WRAPPER_UNOBSERVED": "agent_runtime.vocabulary.build_unknowns",
-    "UNKNOWN_WRITER_UNIDENTIFIED": "agent_runtime.vocabulary.build_unknowns",
     "UnknownsIndex": "agent_runtime.vocabulary.build_unknowns",
-    "redact_evidence": "agent_runtime.vocabulary.build_unknowns",
 }
 
 __all__ = sorted(_LAZY_EXPORTS)

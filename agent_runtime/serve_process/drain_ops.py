@@ -14,9 +14,10 @@ import os
 from pathlib import Path
 from typing import Any
 
-from agent_runtime.serve import claim_idle_drain, claim_restart_drain, no_new_owner, read_owner_hold, stop_session_owner
+from agent_runtime.serve import chats_hold, claim_idle_drain, claim_restart_drain, no_new_owner, stop_session_owner
 from agent_runtime.serve_process.constants import _DRAIN_DEADLINE_FLOOR_SECONDS, READER_STOP
 from agent_runtime.serve_process.drain import _drain_deadline_seconds, _DrainState
+from agent_runtime.store import owner_work
 from agent_runtime.vocabulary import start_serve_thread
 
 __layer__ = "lanes"
@@ -41,6 +42,10 @@ class DrainOps:
     def _op_drain(
         self, message: dict[str, Any], sink: Any, connection: Any
     ) -> str | None:
+        # Eternia asks for this as it closes. MUTATION: drain at once and test_eternia_closes_while_agents_answer is cut off.
+        if (connection is None or message.get("force") is True) and self._answers_end_first():
+            sink.emit({"event": "drain_deferred", "id": message.get("id"), "reason": "answers_end_first"})
+            return None
         return self._request_drain(message, sink, connection, only_if_idle=False)
 
     def _op_drain_if_idle(
@@ -95,16 +100,15 @@ class DrainOps:
             self.drain_deadline_seconds,
             minimum=effective_minimum,
         )
-        # Asked before the lock: a silent session owner takes two seconds to say nothing.
-        owner = self.owner_hold = read_owner_hold(self.owner_hold)
+        chats = self.chats_hold = chats_hold()
         # Claim admission and drain together; concurrent clients share one monitor.
         with self.inflight_lock:
             existing = self.drain_state
-            restart_hold = claim_restart_drain(self, owner) if for_restart else None
+            restart_hold = claim_restart_drain(self, chats) if for_restart else None
             if restart_hold is not None:
                 return self._defer(sink, message, restart_hold)
             if existing is None and only_if_idle:
-                hold = claim_idle_drain(self, owner)
+                hold = claim_idle_drain(self, chats)
                 if hold is not None:
                     return self._defer(sink, message, hold)
             if existing is None:
@@ -133,7 +137,7 @@ class DrainOps:
         # a process on its way down is exactly what the shutdown
         # path already refuses to allow. `drain_progress` frames
         # take over the liveness duty for the rest of the wait.
-        self.liveness_stop.set()
+        self._stop_the_clocks()
         draining_frame = {
             "event": "draining",
             "id": message.get("id") if only_if_idle else None,
@@ -148,8 +152,6 @@ class DrainOps:
             "requested_deadline_seconds": message.get("deadline_seconds"),
             "minimum_deadline_seconds": effective_minimum,
         }
-        if for_restart and owner.silent_too_long:
-            draining_frame["reply_may_be_cut_off"] = True
         # RS-3, and it has to be BEFORE the listeners close: from the
         # next line on this lane refuses new connections, and a
         # contender that read the sidecar in that window used to see a
@@ -172,11 +174,9 @@ class DrainOps:
         return None
 
     def _defer(self, sink: Any, message: dict[str, Any], hold: Any) -> None:
-        """Say what holds this serve, and whether it is a session owner that gives no answer."""
+        """Say what holds this serve."""
 
-        silent = {"session_owner": "silent"} if self.owner_hold.silent_since is not None else {}
-        sink.emit({"event": "drain_deferred", "id": message.get("id"), "reason": hold.reason, "held_by": hold.value,
-                   **silent})
+        sink.emit({"event": "drain_deferred", "id": message.get("id"), "reason": hold.reason, "held_by": hold.value})
 
     def _op_stop_session_owner(self, message: dict[str, Any], sink: Any, connection: Any) -> str | None:
         """End this install's session owners, off the reader: it may take about a minute. ``force`` ends a running
@@ -187,17 +187,25 @@ class DrainOps:
             # MUTATION: let go of it once answered and test_no_owner_starts_between_the_stop_and_the_drain reddens.
             root, every_account = _owner_root(), message.get("every_account") is True
             with no_new_owner(root, every_account=every_account):
+                mine = owner_work()
+                if mine.busy and message.get("force") is not True:
+                    sink.emit({"event": "session_owner_stop", "id": message.get("id"), "state": "replying",
+                               "chats": len(mine.chats), "other_accounts_chats": 0, "reason": None})
+                    return
+                self._stop_session_owner()
                 ended = stop_session_owner(root, force=message.get("force") is True, every_account=every_account)
                 sink.emit({"event": "session_owner_stop", "id": message.get("id"), "state": ended.state,
                            "chats": ended.chats, "other_accounts_chats": ended.other_accounts, "reason": ended.reason})
                 if ended.state == "gone":
                     self.drain_finished.wait(_NO_NEW_OWNER_SECONDS)
+            if not self.drain_finished.is_set():  # nothing was replaced after all: this serve goes on, and so do its chats
+                self._start_session_owner()
 
         start_serve_thread(stop, name="harness-serve-owner-stop")
         return None
 
     def _close_doors_for_drain(self, draining_frame: dict[str, Any], connection: Any) -> None:
-        """Refuse new connections, tell every client, and end a session owner that hangs.
+        """Refuse new connections and tell every client.
 
         New connections are refused from here on BOTH doors (existing ones stay
         up to be told how it ends), and every attached client hears it at the
@@ -211,9 +219,6 @@ class DrainOps:
             except Exception:
                 pass
         self._broadcast_lanes(draining_frame)
-        if draining_frame.get("reply_may_be_cut_off"):
-            # The next serve could never reach an owner that hangs: a restart a person asked for ends it.
-            stop_session_owner(_owner_root(), force=True)
 
     def _op_shutdown(
         self, message: dict[str, Any], sink: Any, connection: Any

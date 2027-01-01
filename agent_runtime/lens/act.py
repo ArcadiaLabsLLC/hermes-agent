@@ -3,13 +3,12 @@
 
 ``act`` is investigate's next step: the door (``trigger.LensForge._forge``) forges the same turn, holds
 its chat at ``bounded`` instead of ``read_only``, and ARMS an :class:`ActTurn` for the turn's client
-message id (:func:`armed_act_turn`). The eternia-harness ``pre_tool_call`` hook hands every call to
-:func:`gate_tool_call`; read-only calls pass untouched (the token budget bounds them). A MUTATING call —
-the names ``read_only`` blocks (``tool_permissions.extra_blocked_tools_for_permission_mode``, the one
-definition) — is decided in this order:
+message id (:func:`act_gate.armed_act_turn`). The eternia-harness ``pre_tool_call`` hook hands every call to
+:func:`act_gate.gate_tool_call`; read-only calls pass untouched (the token budget bounds them). A MUTATING call —
+one that does not say it only reads (``chat_tools.may_change``, the one definition) — is decided in this order:
 
 1. the Episode carries untrusted free text, or the turn already made any read outside
-   :data:`TYPED_ONLY_READS` -> **proposal** (W9: such an Episode never acts alone, whatever the rules say);
+   :data:`act_gate.TYPED_ONLY_READS` -> **proposal** (W9: such an Episode never acts alone, whatever the rules say);
 2. the tool is not on the monitor's ``automation.actions`` list -> **proposal**;
 3. the call cannot be undone (only a file write whose before image Lens took, :data:`UNDOABLE_TOOLS` and
    ``undo.capture``) -> **proposal**;
@@ -31,7 +30,7 @@ other read taints, that same file after anyone else edited it included.
 
 A proposal is refused in the turn too — the model reads that it went to the owner, and carries on
 without it. Every decision is an action receipt (``store_actions.py``); an allowed call's receipt moves
-from ``running`` to ``ran`` / ``failed`` on its ``post_tool_call`` (:func:`finish_tool_call`). The
+from ``running`` to ``ran`` / ``failed`` on its ``post_tool_call`` (:func:`act_gate.finish_tool_call`). The
 check's tokens are charged to the turn's armed token budget.
 
 Unarmed processes pay one dict test per tool call. Nothing here raises into the turn: a gate that
@@ -49,6 +48,7 @@ from datetime import UTC, datetime
 from typing import Any, Callable
 
 from agent_runtime.chat_tools import FILE_WRITE_TOOLS
+from .act_gate import PROPOSED_TEXT, armed_act_turn
 from .rules_check import DECIDED_BY_RULES, RulesVerdict, check_action
 from .store import LensStore
 from .store_values import to_ms
@@ -61,11 +61,6 @@ logger = logging.getLogger(__name__)
 
 #: File writes Lens can undo from the before image it takes (``undo.py``): the only calls that can be undone.
 UNDOABLE_TOOLS = FILE_WRITE_TOOLS
-#: The only non-mutating calls that bring no outside text into the turn: Lens's own typed reads, the tool
-#: catalog bridge and a question to the owner. ANY other read (a web or browser read, an MCP read,
-#: ``read_file``, ``skill_view`` ...) may carry an instruction, so after it nothing acts alone (W9,
-#: RT-LENS-ACT-TAINT-ONLY-WEB-AND-BROWSER: a prefix list missed every read it did not name).
-TYPED_ONLY_READS = frozenset({"clarify", "lens_read", "tool_call", "tool_describe", "tool_search"})
 #: Reads that bring no outside text when the file is still the monitor's own last write (see the module doc).
 OWN_TEXT_READS = frozenset({"read_file"})
 DECIDED_BY_OWNER = "owner"
@@ -80,8 +75,6 @@ WHY_OWNER_APPROVED = "owner_approved"
 
 REFUSED_TEXT = ("Refused by this monitor's rules: '{tool}' did not run. Carry on without it; do not retry it "
                 "in another form.")
-PROPOSED_TEXT = ("Sent to the owner as a proposal ({why}): '{tool}' did not run. The owner approves or denies it "
-                 "in Eternia. Carry on without it and say in your report what you proposed and why.")
 
 
 @dataclass
@@ -161,7 +154,7 @@ class ActTurn:
                 self._running[tool_call_id] = (row["action_id"], None if image is None else image.path)
 
     def read(self, tool: str, arguments: Any, tool_call_id: str | None, task_id: str | None) -> None:
-        """A non-mutating call outside :data:`TYPED_ONLY_READS`: taints the turn unless it reads this
+        """A non-mutating call outside :data:`act_gate.TYPED_ONLY_READS`: taints the turn unless it reads this
         monitor's own, unchanged text (the module doc)."""
 
         if tool not in OWN_TEXT_READS or not tool_call_id or not self._own_text(arguments, tool_call_id, task_id):
@@ -215,31 +208,6 @@ class ActTurn:
                              created_ms=to_ms(self.clock()), tool_call_id=tool_call_id, undo_handle=undo_handle)
 
 
-_ARMED: dict[str, ActTurn] = {}
-_ARMED_LOCK = threading.Lock()
-
-
-@contextmanager
-def armed_act_turn(turn: ActTurn, key: str | None = None) -> Iterator[ActTurn]:
-    """Bind ``turn`` to its client message id for the ``with`` block: ``turn.turn_id``, or the ``key`` the session
-    owner gave the turn."""
-
-    key = key or turn.turn_id
-    with _ARMED_LOCK:
-        _ARMED[key] = turn
-    try:
-        yield turn
-    finally:
-        with _ARMED_LOCK:
-            if _ARMED.get(key) is turn:
-                del _ARMED[key]
-
-
-def armed_act(turn_id: str) -> ActTurn | None:
-    with _ARMED_LOCK:
-        return _ARMED.get(turn_id)
-
-
 @contextmanager
 def lent_lens_turn(lent: dict[str, Any], key: str) -> Iterator[Any]:
     """In the process that runs an Episode's turn: arm the token budget and the act gate its sender lent it
@@ -257,61 +225,3 @@ def lent_lens_turn(lent: dict[str, Any], key: str) -> Iterator[Any]:
                                       preadmitted=called and tuple(called)), key)
     with armed_turn_budget(key, budget), gate:
         yield budget
-
-
-def _current() -> ActTurn | None:
-    from agent_runtime.vocabulary import current_persona_turn_agent
-
-    agent = current_persona_turn_agent()
-    key = str(getattr(agent, "_persona_chat_client_message_id", None) or "")
-    with _ARMED_LOCK:
-        return _ARMED.get(key) if key else None
-
-
-def act_gate_armed() -> bool:
-    """Whether this thread's turn is an ``act`` turn whose mutating calls :func:`gate_tool_call` judges."""
-
-    return _current() is not None
-
-
-def _mutating() -> frozenset[str]:
-    from agent_runtime.vocabulary import PERMISSION_MODE_READ_ONLY
-    from agent_runtime.chat_tools import extra_blocked_tools_for_permission_mode
-
-    return frozenset(extra_blocked_tools_for_permission_mode(PERMISSION_MODE_READ_ONLY))
-
-
-def gate_tool_call(tool_name: Any = None, args: Any = None, tool_call_id: Any = None,
-                   task_id: Any = None) -> str | None:
-    """The ``pre_tool_call`` gate: None lets the call run; a string is the refusal the model reads."""
-
-    if not _ARMED:
-        return None
-    turn = None
-    try:
-        turn = _current()
-        if turn is None:
-            return None
-        name = str(tool_name or "")
-        if name not in _mutating():
-            if name not in TYPED_ONLY_READS:
-                turn.read(name, args, str(tool_call_id or "") or None, str(task_id or "") or None)
-            return None
-        return turn.decide(name, args if isinstance(args, dict) else {}, str(tool_call_id or "") or None,
-                           str(task_id or "") or None)
-    except Exception:
-        logger.warning("lens act gate failed", exc_info=True)
-        return None if turn is None else PROPOSED_TEXT.format(tool=tool_name, why="the check failed")
-
-
-def finish_tool_call(tool_call_id: Any = None, status: Any = None) -> None:
-    """The ``post_tool_call`` tap: an allowed call's receipt reads ``ran`` or ``failed``."""
-
-    if not _ARMED or not tool_call_id:
-        return
-    try:
-        turn = _current()
-        if turn is not None:
-            turn.finish(str(tool_call_id), status == "ok")
-    except Exception:
-        logger.debug("lens act finish failed", exc_info=True)

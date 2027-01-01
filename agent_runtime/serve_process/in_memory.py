@@ -321,6 +321,16 @@ def prepare_embedded_process() -> None:
     ensure_phone_tls_trust()  # Android/iOS: certifi's anchors, before any HTTPS client is built
 
 
+def fit_the_phone(on_ready: Callable[[Any], None]) -> None:
+    """Upstream's gateway as a phone runs it: no pydantic, none of what it does not ship, no port."""
+    from agent_runtime.phone import install_authority_stand_ins, listen_in_memory
+    from agent_runtime.serve_methods import publish_catalog_without_pydantic
+
+    publish_catalog_without_pydantic()
+    install_authority_stand_ins()
+    listen_in_memory(on_ready)
+
+
 class EmbeddedServe:
     """One embedded runtime: ``serve_loop`` on its own thread over an :class:`InMemoryPipe`.
 
@@ -337,7 +347,7 @@ class EmbeddedServe:
         """
         self._pipe = InMemoryPipe()
         self._sink = _LineSink(on_frame)
-        self._authority = EmbeddedAuthority(on_frame, phone_account_scope)
+        self._authority = EmbeddedAuthority(on_frame, fit_the_phone, phone_account_scope)
         # Only the host can read the signed-in account. Keep the callback live across
         # account changes and sign-out, including on connections already open.
         self._options = {

@@ -30,9 +30,9 @@ from agent_runtime.vocabulary import AgentPersona
 from agent_runtime.chat_tools.persona_profiles import effective_toolsets
 from agent_runtime.agents import PERSONA_ROOT_NODE_MODE, PERSONA_SKILL_SURFACE
 from agent_runtime.chat_tools.personas import blocked_tool_names_with_registry_hygiene, blocked_tool_names
+from agent_runtime.chat_tools.permission_default import cost_cut_applies
 from agent_runtime.chat_tools.tool_permissions import (
     extra_blocked_tools_for_permission_mode,
-    permission_mode_is_unbounded,
     permission_options_for_chat,
 )
 
@@ -46,16 +46,16 @@ logger = logging.getLogger(__name__)
 
 def _blocked_tool_names_for_chat(persona: AgentPersona, *, session_id: str | None) -> list[str]:
     options = permission_options_for_chat(persona, session_id=session_id)
-    if permission_mode_is_unbounded(options.permission_mode):
-        return []
-    names = set(blocked_tool_names())
-    names.update(extra_blocked_tools_for_permission_mode(options.permission_mode))
+    names = set(extra_blocked_tools_for_permission_mode(options.permission_mode))
+    if not cost_cut_applies(options.permission_mode, source=options.permission_source):
+        return sorted(names)
+    names.update(blocked_tool_names())
     # T6a chat-lane cost policy: drop single heavy tools whose whole toolset must
     # stay enabled. ``skill_manage`` (skill authoring) rides here so the ``skills``
     # toolset keeps skill_search / skill_view / skills_list for read-only recall.
     # Shares the per-persona ``chat_lane_restore_toolsets`` knob with the toolset
     # exclusion, so an operator can restore it the same way. This applies only on
-    # the bounded lane — the unbounded escape hatch returns [] above, though the
+    # the bounded lane — the others returned above, though the
     # T6c registry-hygiene names are still unioned in at agent construction
     # (profile_runner) on every lane: hygiene is registry junk removal, not a
     # permission tier, so unbounded does not resurrect kanban/feishu.
@@ -66,6 +66,12 @@ def _blocked_tool_names_for_chat(persona: AgentPersona, *, session_id: str | Non
     # so it is allowed here even in bounded permission mode.
     names.discard("clarify")
     return sorted(names)
+
+
+def chat_toolsets(persona: AgentPersona) -> list[str]:
+    """The toolsets ``persona`` has in a chat before any mode, switch or admission takes some away."""
+
+    return _augment_chat_capabilities(persona, list(effective_toolsets(persona)))
 
 
 def _enabled_toolsets_for_chat(
@@ -81,8 +87,8 @@ def _enabled_toolsets_for_chat(
     capability augmentation → the chat-lane cost policy
     (``scope_chat_lane_toolsets``) that drops browser / vision / heavy-dev from a
     conversational lane → the MCP admission
-    scope. ``unbounded`` permission mode bypasses the cost policy, but never the
-    global chat-only default. A persona that wants a
+    scope. Only a mode the cost policy applies to (``permission_default.cost_cut_applies``) is cut by it;
+    none bypasses the global chat-only default. A persona that wants a
     specific cost-excluded toolset back on its *bounded* chat lane restores it via
     ``agent_runtime.personas.<id>.chat_lane_restore_toolsets`` (see
     ``config.chat_lane_restore_toolsets``). Worker/dev task lanes never call this
@@ -112,7 +118,7 @@ def _enabled_toolsets_for_chat(
     # the augmentation is a no-op on the default declaration and still adds them
     # for a profile that declared a narrower list of its own.
     resolved = _augment_chat_capabilities(persona, list(effective_toolsets(persona)))
-    if not permission_mode_is_unbounded(options.permission_mode):
+    if cost_cut_applies(options.permission_mode, source=options.permission_source):
         resolved = scope_chat_lane_toolsets(
             resolved, restore=chat_lane_restore_toolsets(persona.id)
         )
@@ -160,10 +166,11 @@ def chat_lane_capability_drops(
     """
 
     skill_drops = _chat_lane_skill_surface_drops(persona)
-    mode = str(permission_mode or "").strip() or permission_options_for_chat(
-        persona, session_id=session_id
-    ).permission_mode
-    if permission_mode_is_unbounded(mode):
+    mode, source = str(permission_mode or "").strip(), ""
+    if not mode:
+        options = permission_options_for_chat(persona, session_id=session_id)
+        mode, source = options.permission_mode, options.permission_source
+    if not cost_cut_applies(mode, source=source):
         return skill_drops
     restore = chat_lane_restore_toolsets(persona.id)
     resolved = _augment_chat_capabilities(persona, list(effective_toolsets(persona)))

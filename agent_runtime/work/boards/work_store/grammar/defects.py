@@ -1,4 +1,4 @@
-"""What is wrong with one row line: the vault lint's checks, in the twin, worded as the lint words them.
+"""What is wrong with one row line. The one judge: the board, its writer, the queue tools and the vault's check ask it.
 """
 
 from __future__ import annotations
@@ -43,10 +43,10 @@ __all__ = [
     "row_defects",
 ]
 
-# ── defects (the lint's checks, the lint's words) ───────────────────────────
+# ── defects ─────────────────────────────────────────────────────────────────
 
 
-def _lead_defects(line: str) -> list[str]:
+def _id_defects(line: str) -> list[str]:
     defects: list[str] = []
     if re.match(r"^\s*- \[[ xX]\] ", line):
         defects.append("checkbox prefix (`- [ ] `); a row opens `- **`")
@@ -57,10 +57,13 @@ def _lead_defects(line: str) -> list[str]:
         defects.append(f"ID `{match.group(1)}` is not ^[A-Z0-9][A-Z0-9._-]*$")
     elif match.group(1).startswith("WORK-") and not WORK_ID.match(match.group(1)):
         defects.append(f"ID `{match.group(1)}` opens WORK- but is not WORK-<6> (six base32 characters)")
-    lead = line.index("**")
-    if line.find("**", lead + 2) == -1:
-        defects.append("the bold lead does not close on this line")
     return defects
+
+
+def _lead_defects(line: str) -> list[str]:
+    if line.find("**", line.index("**") + 2) == -1:
+        return ["the bold lead does not close on this line"]
+    return []
 
 
 def _status_defects(segments: list[str]) -> list[str]:
@@ -185,9 +188,13 @@ def row_defects(line: str, *, archived: bool = False, marked: tuple[str, ...] | 
 
     ``archived``: the line is from a ``type: queue-archive`` note, so an outcome replaces the status. ``marked``: the
     line's :func:`row_segments`, when the caller split it already.
+
+    A closed row is history: it is read when it has its ID and its outcome. The rules for its other segments hold
+    for live rows, and many are younger than the row; refusing it for one hid it from the board's history.
     """
 
     segments = list(row_segments(line)[1] if marked is None else marked)
-    status = [] if archived else _status_defects(segments)
-    return (_lead_defects(line) + status + _segment_defects(segments) + _outcome_defects(segments, line, archived=archived)
-            + _claim_defects(line))
+    if archived:
+        return _id_defects(line) + _outcome_defects(segments, line, archived=True)
+    return (_id_defects(line) + _lead_defects(line) + _status_defects(segments) + _segment_defects(segments)
+            + _outcome_defects(segments, line, archived=False) + _claim_defects(line))

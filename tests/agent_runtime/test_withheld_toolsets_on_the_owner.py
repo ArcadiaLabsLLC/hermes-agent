@@ -55,6 +55,24 @@ def test_a_grant_is_one_agents_and_a_revoke_holds_from_the_next_turn(persona_tur
     assert "terminal" not in model.tools(-1)
 
 
+@pytest.mark.parametrize("bundled", [False, True])
+def test_a_toolset_switched_off_is_gone_from_every_chat(persona_turns, edition, bundled):  # noqa: F811
+    """Killing mutation: answer the install's list alone in ``toolsets_withheld_from``."""
+    authority, model, _persona = persona_turns
+    edition(bundled)
+    chats = [authority.turn("hello").session_id for _ in range(2)]
+    assert "web_search" in model.tools(-1) and "read_file" in model.tools(-1)
+    write_approval(authority.home, "web", mode="revoke")
+    for chat in chats:
+        model.script = [{"tool": "web_search", "args": {"query": "x"}}, {"text": "ok"}]
+        authority.turn("again", session_id=chat)
+        assert "web_search" not in model.tools(-1) and "read_file" in model.tools(-1)
+        assert "a person switched web off" in str(model.tool_results()[-1])
+    write_approval(authority.home, "web", mode="grant")
+    authority.turn("and back", session_id=chats[0])
+    assert "web_search" in model.tools(-1)
+
+
 def test_a_chat_the_developer_edition_gave_a_shell_has_none_in_the_bundled_one(persona_turns, edition):  # noqa: F811
     """One data folder, both editions: neither the kept agent nor the chat's pinned tools carry the shell over."""
     authority, model, _persona = persona_turns
@@ -96,6 +114,9 @@ def test_what_cannot_be_read_is_off(tmp_path, monkeypatch, edition):
     record = tmp_path / "approvals" / "toolsets.json"
     record.write_text("{not json", encoding="utf-8")
     assert set(withheld_toolsets.toolsets_withheld_from(tmp_path)) == set(SHELL_FAMILY)
+    edition(False)  # it may have said the shell is off
+    assert set(withheld_toolsets.toolsets_withheld_from(tmp_path)) == set(SHELL_FAMILY)
+    edition(True)
     record.write_text(json.dumps({"schema_version": 1, "approvals": [{"toolset": "terminal"}]}), encoding="utf-8")
     assert "terminal" in withheld_toolsets.toolsets_withheld_from(tmp_path)  # another form's
     record.write_text(json.dumps({"schema_version": 2, "approvals": [{"toolset": "terminal"}]}), encoding="utf-8")

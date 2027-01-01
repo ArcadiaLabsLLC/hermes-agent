@@ -17,6 +17,7 @@ from tests._downstream.id_markers.reasons import (
     ASSISTANT_API_CONTENT_IDENTITY_MARK as _ASSISTANT_API_CONTENT_IDENTITY_MARK,
     GIT_OPTIONAL_LOCKS_ON_MARK as _GIT_OPTIONAL_LOCKS_ON_MARK,
     MANAGED_PYTHON_FOLLOWS_GET_PYTHON_PATH_MARK as _MANAGED_PYTHON_FOLLOWS_MARK,
+    SERVE_SIGNATURE_ASKED_LATE_MARK as _SERVE_SIGNATURE_ASKED_LATE_MARK,
     TEST_PYTHON_ON_PATH_MARK as _TEST_PYTHON_ON_PATH_MARK,
 )
 
@@ -94,6 +95,16 @@ def _assistant_api_content_identity(request, monkeypatch):
     monkeypatch.setattr(_helpers, "identity", identity)
 
 
+@pytest.fixture(autouse=True)
+def _serve_signature_asked_late(request, monkeypatch):
+    """For a marked test, its imported ``profile_serve_signature`` is the one the gateway asks at that moment."""
+    if request.node.get_closest_marker(_SERVE_SIGNATURE_ASKED_LATE_MARK) is not None:
+        from gateway import run_profile_reconcile
+
+        monkeypatch.setattr(request.module, "profile_serve_signature",
+                            lambda home: run_profile_reconcile.profile_serve_signature(home))
+
+
 @pytest.hookimpl(specname="pytest_configure")
 def pytest_configure_upstream_test_steers(config):  # pytest hook
     for mark, words in (
@@ -106,5 +117,6 @@ def pytest_configure_upstream_test_steers(config):  # pytest hook
                                       "tmp repo takes index.lock as git does outside the suite"),
         (_ASSISTANT_API_CONTENT_IDENTITY_MARK, "the e2e history helper's identity reads an assistant "
                                                "row's api_content sidecar too"),
+        (_SERVE_SIGNATURE_ASKED_LATE_MARK, "the module's profile_serve_signature is the gateway's current one"),
     ):
         config.addinivalue_line("markers", f"{mark}: {words} (applied by id from tests/_downstream/id_markers/).")

@@ -2,8 +2,9 @@
 
 The files ARE the scheduler's state: ``ServeTickScheduler`` re-reads them on every tick and every
 verb, so the RPC, the ``schedule_manage`` tool and the serve's ticker share no memory and a restart
-loses nothing. A record carries the contract's ``Armed`` fields plus the tick's own bookkeeping
-(``armed_at`` for the ``WHEN_IDLE`` give-up, ``idle_ticks``, ``held_since`` for an over-cap fire's
+loses nothing. They are not one process either: whoever writes holds ``schedules_lock`` from its read to its write
+(:func:`save` and :func:`remove` are called inside it; :func:`change` and :func:`write_result` take it). A record carries the contract's ``Armed`` fields plus the tick's own bookkeeping
+(``armed_at`` for the ``WHEN_IDLE`` give-up, ``idle_since``, ``held_since`` for an over-cap fire's
 ``waited_s``). Its JSON is the wire ``runtime.schedule.list`` answers and the Launcher mirrors.
 
 A record also carries how it ends (``ends_after_fires`` / ``ends_until``, the wire's ``ends``), how many
@@ -31,14 +32,15 @@ from pathlib import Path
 from typing import Any
 
 from agent_runtime.install_roots import roots
+from agent_runtime.store import schedules_lock
 from agent_runtime.vocabulary import write_json_atomic
 from agent_runtime.work import Assignment, Brief, GoalMode, Reason, RowRef, WorkRefused
 from agent_runtime.work_schedules.scheduler import KEY, Action, Armed, PersonaPrompt, RunAssignment, RunTask, Trigger, TriggerKind
 
 __layer__ = "lanes"
 __all__ = ["PAUSED", "RESULT_VERDICTS", "SCHEMA_VERSION", "ScheduleRecord", "action_from_wire", "action_wire",
-           "clear_result", "ends_from_wire", "last_result", "load_all", "load_one", "record_wire", "remove", "save", "schedules_dir", "trigger_from_wire", "trigger_wire",
-           "write_result"]
+           "change", "clear_result", "ends_from_wire", "last_result", "load_all", "load_one", "record_wire", "remove", "save", "schedules_dir", "trigger_from_wire", "trigger_wire",
+           "unchanged", "write_result"]
 
 logger = logging.getLogger(__name__)
 
@@ -68,7 +70,7 @@ def _when(value: Any) -> datetime | None:
 
 def trigger_wire(trigger: Trigger) -> dict[str, Any]:
     return {"kind": trigger.kind.value, "at": _stamp(trigger.at), "minutes": trigger.minutes, "expr": trigger.expr,
-            "tz": trigger.tz, "root": trigger.root, "settle_ticks": trigger.settle_ticks}
+            "tz": trigger.tz, "root": trigger.root, "settle_seconds": trigger.settle_seconds}
 
 
 def trigger_from_wire(raw: Mapping[str, Any]) -> Trigger:
@@ -78,7 +80,7 @@ def trigger_from_wire(raw: Mapping[str, Any]) -> Trigger:
         return Trigger(TriggerKind(str(raw.get("kind") or "manual")), at=_when(raw.get("at")),
                        minutes=None if raw.get("minutes") is None else int(raw["minutes"]),
                        expr=" ".join(str(raw.get("expr") or "").split()), tz=str(raw.get("tz") or "UTC"),
-                       root=str(raw.get("root") or ""), settle_ticks=int(raw.get("settle_ticks") or 2))
+                       root=str(raw.get("root") or ""), settle_seconds=int(raw.get("settle_seconds") or 60))
     except WorkRefused:
         raise
     except (TypeError, ValueError) as exc:
@@ -196,7 +198,8 @@ class ScheduleRecord:
     enabled: bool = True
     owner_machine: str = ""
     armed_by: str = ""
-    idle_ticks: int = 0
+    #: ``WHEN_IDLE``: since when every look found the chat idle.
+    idle_since: datetime | None = None
     held_since: datetime | None = None
     #: The schedule is removed (``schedule.ended``) once this many fires started a run, or past this time.
     ends_after_fires: int | None = None
@@ -221,7 +224,7 @@ class ScheduleRecord:
         return {"schema_version": SCHEMA_VERSION, "key": self.key, "trigger": trigger_wire(self.trigger),
                 "action": action_wire(self.action), "next_fire": _stamp(self.next_fire),
                 "last_fire": _stamp(self.last_fire), "enabled": self.enabled, "owner_machine": self.owner_machine,
-                "armed_at": _stamp(self.armed_at), "armed_by": self.armed_by, "idle_ticks": self.idle_ticks,
+                "armed_at": _stamp(self.armed_at), "armed_by": self.armed_by, "idle_since": _stamp(self.idle_since),
                 "held_since": _stamp(self.held_since),
                 "ends": {"after_fires": self.ends_after_fires, "until": _stamp(self.ends_until)},
                 "fires": self.fires, "skip_while_running": self.skip_while_running, "missed": self.missed,
@@ -233,7 +236,7 @@ class ScheduleRecord:
                    action=action_from_wire(raw["action"]), next_fire=_when(raw.get("next_fire")),
                    armed_at=_when(raw["armed_at"]), last_fire=_when(raw.get("last_fire")),
                    enabled=bool(raw.get("enabled", True)), owner_machine=str(raw.get("owner_machine") or ""),
-                   armed_by=str(raw.get("armed_by") or ""), idle_ticks=int(raw.get("idle_ticks") or 0),
+                   armed_by=str(raw.get("armed_by") or ""), idle_since=_when(raw.get("idle_since")),
                    held_since=_when(raw.get("held_since")),
                    **dict(zip(("ends_after_fires", "ends_until"), ends_from_wire(raw.get("ends")), strict=True)),
                    fires=int(raw.get("fires") or 0), skip_while_running=bool(raw.get("skip_while_running", False)),
@@ -295,6 +298,32 @@ def remove(key: str) -> bool:
     return True
 
 
+def unchanged(record: ScheduleRecord) -> bool:
+    """Nobody changed or removed the schedule since ``record`` was read."""
+
+    with schedules_lock():
+        return _is_stored(record)
+
+
+def _is_stored(record: ScheduleRecord) -> bool:
+    stored = load_one(record.key)
+    return stored is not None and stored.wire() == record.wire()
+
+
+def change(record: ScheduleRecord, after: ScheduleRecord | None) -> bool:
+    """Write ``after`` (None: remove the schedule) in place of ``record`` as it was read; False, with nothing written,
+    when somebody changed or removed it since."""
+
+    with schedules_lock():
+        if not _is_stored(record):
+            return False
+        if after is None:
+            remove(record.key)
+        else:
+            save(after)
+        return True
+
+
 # ── last_result: its own file per key ──────────────────────────────────────
 
 
@@ -315,13 +344,14 @@ def write_result(key: str, verdict: str, *, at: datetime, detail: str = "", run_
 
     if verdict not in RESULT_VERDICTS:
         raise ValueError(f"last_result verdict {verdict!r}")
-    if not _path(key).is_file():
-        return False
-    path = _result_path(key)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    write_json_atomic(path, {"verdict": verdict, "at": _stamp(at),
-                             "detail": " ".join(str(detail or "").split())[:_RESULT_DETAIL], "run_id": run_id or None})
-    return True
+    with schedules_lock():
+        if not _path(key).is_file():
+            return False
+        path = _result_path(key)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        write_json_atomic(path, {"verdict": verdict, "at": _stamp(at), "run_id": run_id or None,
+                                 "detail": " ".join(str(detail or "").split())[:_RESULT_DETAIL]})
+        return True
 
 
 def last_result(key: str) -> dict[str, Any] | None:

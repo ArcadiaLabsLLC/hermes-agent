@@ -28,8 +28,7 @@ Which tools ride a turn
   committed manifest without importing tool code; ``toolset_manifest.json`` is that generated manifest
   (``scripts/dump_toolset_manifest.py``).
 - ``toolset_census``: toolsets a loaded plugin registered that no persona's declaration names.
-- ``plugin_uses``: which plugins a readied agent uses, so a process loads only those, each once; ``plugin_uses.json``
-  is the committed record of what Hermes's own plugins register.
+- ``plugin_uses``: each plugin once for each agent, a provider's when somebody asks for one.
 - ``loop_tool_lifecycles``: stand-ins for the loop's desktop tool lifecycles an install does not ship.
 - ``generated_tree_teach``: a generated-document path handed to a host file tool is taught, never routed.
 - ``registry_probe_accounting``: counts the registry's availability probes and rounds.
@@ -47,11 +46,17 @@ The agent's terminal
 Tool permissions and approvals
 - ``turn_permission``: the chat permission that counts turns, spent around one turn.
 - ``tool_blocks``: a run's blocked tools, bound per session and enforced at construction, on the wire and at the call.
+- ``refused_calls``: why a call did not run, said to the agent, the live chat and the stored chat alike.
+- ``tool_needs``: what a tool that cannot run here needs.
+- ``browser_to_open``: the browser tool is ready only where there is a browser it can open.
+- ``document_helper``: a document ``read_file`` turns into text is read by a short-lived helper program.
+- ``program_surroundings``: an agent's code and tool servers start with that agent's own temp folder and settings.
+- ``chat_chrome``: one chat's own Chrome, started when a person asks and reached by that chat's own turns alone.
 - ``tool_permissions``: a chat's permission mode, the tools each mode blocks, and the per-chat store.
 - ``permission_default``: the runtime-wide default chat permission mode, the one reader of its root-config knob.
 - ``permission_operations``: an operator's permission verbs: the tool-diff preview and setting a chat's mode.
 - ``other_shells``: refuses Codex's own shell, and a project's own code in a language server, to an agent the shell is
-  withheld from.
+  withheld from, and any program with tools of its own to a read-only chat.
 - ``approval_surface_policy``: the task-scoped approval policy of an interactive surface (Mission Chat's root).
 - ``approval_read_only_code``: inline ``python -c`` / ``powershell -Command`` code that only reads or waits.
 
@@ -67,6 +72,8 @@ __layer__ = "models"  # holds no code and imports nothing at load; each name's o
 # the single source of truth for __all__ and __getattr__. A name equal to its module's last segment exports the
 # module itself.
 _LAZY_EXPORTS: dict[str, str] = {
+    "read_documents_in_a_helper": "agent_runtime.chat_tools.document_helper",
+    "start_programs_in_their_agents_place": "agent_runtime.chat_tools.program_surroundings",
     "blocked_tool_names": "agent_runtime.chat_tools.personas",
     "blocked_tool_names_with_registry_hygiene": "agent_runtime.chat_tools.personas",
     "DeclarationIssueKind": "agent_runtime.chat_tools.personas",
@@ -85,15 +92,9 @@ _LAZY_EXPORTS: dict[str, str] = {
     "TOOLSET_SOURCE_PROFILE_UNRESOLVED": "agent_runtime.chat_tools.personas",
     "ToolsetDeclaration": "agent_runtime.chat_tools.personas",
     "validate_toolsets": "agent_runtime.chat_tools.personas",
-    "admit_for_toolsets": "agent_runtime.chat_tools.plugin_uses",
-    "committed_plugin_uses": "agent_runtime.chat_tools.plugin_uses",
     "enable_selective_load": "agent_runtime.chat_tools.plugin_uses",
-    "held_toolsets": "agent_runtime.chat_tools.plugin_uses",
-    "needed": "agent_runtime.chat_tools.plugin_uses",
     "plugin_uses": "agent_runtime.chat_tools.plugin_uses",
-    "PLUGIN_USES_PATH": "agent_runtime.chat_tools.plugin_uses",
-    "PLUGIN_USES_SCHEMA_VERSION": "agent_runtime.chat_tools.plugin_uses",
-    "record_plugin_uses": "agent_runtime.chat_tools.plugin_uses",
+    "registered_tool_tokens": "agent_runtime.chat_tools.tool_names",
     "_augment_chat_capabilities": "agent_runtime.chat_tools.chat_lane_scope",
     "_note_check_fn_probe": "agent_runtime.chat_tools.registry_probe_accounting",
     "_probe_round": "agent_runtime.chat_tools.registry_probe_accounting",
@@ -107,13 +108,18 @@ _LAZY_EXPORTS: dict[str, str] = {
     "approve_persona_toolset": "agent_runtime.chat_tools.bundled_toolsets",
     "attach_hit_parameters": "agent_runtime.chat_tools.tool_describe",
     "AllToolsBut": "agent_runtime.chat_tools.tool_blocks",
-    "blocked_call_message": "agent_runtime.chat_tools.tool_blocks",
+    "blocked_call_message": "agent_runtime.chat_tools.refused_calls",
     "blocked_tools_for": "agent_runtime.chat_tools.tool_blocks",
     "bound_tool_block": "agent_runtime.chat_tools.tool_blocks",
     "brief_request_tools": "agent_runtime.chat_tools.downstream_schema",
     "bundled_profile": "agent_runtime.chat_tools.bundled_toolsets",
     "capability_account": "agent_runtime.chat_tools.capability_account",
     "capability_block_for_persona": "agent_runtime.chat_tools.capability_account",
+    "chrome_connect_rpc": "agent_runtime.chat_tools.chat_chrome",
+    "chrome_scope": "agent_runtime.chat_tools.chat_chrome",
+    "hide_chrome_address": "agent_runtime.chat_tools.chat_chrome",
+    "note_chats_chrome": "agent_runtime.chat_tools.chat_chrome",
+    "refused_chrome": "agent_runtime.chat_tools.chat_chrome",
     "chat_lane_capability_drops": "agent_runtime.chat_tools.chat_lane_bundle",
     "chat_lane_tool_drops": "agent_runtime.chat_tools.chat_lane_toolsets",
     "ChatLaneBundle": "agent_runtime.chat_tools.chat_lane_bundle",
@@ -128,9 +134,8 @@ _LAZY_EXPORTS: dict[str, str] = {
     "EARLY": "agent_runtime.chat_tools.loop_tool_lifecycles",
     "ensure_lifecycle_placeholders": "agent_runtime.chat_tools.loop_tool_lifecycles",
     "ensure_plugin_tools_discovered": "agent_runtime.chat_tools.tool_defs_observability",
-    "ensure_plugin_tools_registered": "agent_runtime.chat_tools.registry_population",
+    "plugin_tools": "agent_runtime.chat_tools.registry_population",
     "ensure_tool_describe_present": "agent_runtime.chat_tools.tool_describe",
-    "estimate_model_tool_tokens": "agent_runtime.chat_tools.tool_names",
     "refuse_unknown_profile_toolsets": "agent_runtime.chat_tools.bundled_toolsets",
     "explain_persona_terminal_envelope": "agent_runtime.chat_tools.terminal_envelope_explain",
     "extra_blocked_tools_for_permission_mode": "agent_runtime.chat_tools.tool_permissions",
@@ -141,20 +146,29 @@ _LAZY_EXPORTS: dict[str, str] = {
     "is_lifecycle_placeholder": "agent_runtime.chat_tools.loop_tool_lifecycles",
     "is_profile_subject": "agent_runtime.chat_tools.tool_permissions",
     "mark_direct_hits": "agent_runtime.chat_tools.bridge_rebinds",
+    "may_change": "agent_runtime.chat_tools.tool_names",
     "mutating_tools": "agent_runtime.chat_tools.tool_names",
+    "reading_tools": "agent_runtime.chat_tools.tool_names",
     "never_defer_tool_names": "agent_runtime.chat_tools.never_defer",
+    "OWN_TOOLS_REFUSED": "agent_runtime.chat_tools.other_shells",
+    "brings_tools_of_its_own": "agent_runtime.chat_tools.other_shells",
     "hold_other_shells": "agent_runtime.chat_tools.other_shells",
+    "hold_programs_with_own_tools": "agent_runtime.chat_tools.other_shells",
     "not_computed": "agent_runtime.chat_tools.tool_surface",
     "not_shipped": "agent_runtime.chat_tools.loop_tool_lifecycles",
     "parse_never_defer": "agent_runtime.chat_tools.never_defer",
+    "PERMISSION_SOURCE_LENS": "agent_runtime.chat_tools.permission_default",
     "permission_mode_is_unbounded": "agent_runtime.chat_tools.tool_permissions",
     "PERMISSION_MODE_READ_ONLY": "agent_runtime.chat_tools.tool_permissions",
     "permission_options_for_chat": "agent_runtime.chat_tools.tool_permissions",
     "permission_options_for_subject": "agent_runtime.chat_tools.tool_permissions",
     "permission_state_for_chat": "agent_runtime.chat_tools.tool_permissions",
     "permission_state_for_persona": "agent_runtime.chat_tools.tool_visibility",
-    "permission_state_for_subject": "agent_runtime.chat_tools.tool_permissions",
     "persona_tool_diff": "agent_runtime.chat_tools.permission_operations",
+    "say_why_a_call_is_refused": "agent_runtime.chat_tools.refused_calls",
+    "show_refused_call": "agent_runtime.chat_tools.refused_calls",
+    "why_refused": "agent_runtime.chat_tools.refused_calls",
+    "personas_sharing_switches": "agent_runtime.chat_tools.bundled_toolsets",
     "persona_toolset_offers": "agent_runtime.chat_tools.bundled_toolsets",
     "probe_rounds_this_thread": "agent_runtime.chat_tools.registry_probe_accounting",
     "preview_tool_surface": "agent_runtime.chat_tools.permission_operations",
@@ -168,7 +182,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "resolve_capability_block": "agent_runtime.chat_tools.capability_block",
     "resolve_chat_lane_bundle": "agent_runtime.chat_tools.chat_lane_bundle:chat_lane_bundle",
     "resolve_tool_visibility": "agent_runtime.chat_tools.tool_visibility",
-    "RUN_TOOL_BLOCKS": "agent_runtime.chat_tools.tool_blocks",
     "scope_chat_lane_toolsets": "agent_runtime.chat_tools.chat_lane_toolsets",
     "scoped_approval_policy": "agent_runtime.chat_tools.approval_surface_policy",
     "scoped_turn_defer": "agent_runtime.chat_tools.turn_defer",
@@ -180,7 +193,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "surface_answers_since": "agent_runtime.chat_tools.approval_surface_policy",
     "surface_gateway_session": "agent_runtime.chat_tools.approval_surface_policy",
     "surface_mode": "agent_runtime.chat_tools.approval_surface_policy",
-    "tool_definition_name": "agent_runtime.chat_tools.tool_blocks",
     "tool_describe_schema": "agent_runtime.chat_tools.tool_describe",
     "TOOLSET_APPROVAL_MODES": "agent_runtime.chat_tools.bundled_toolsets:APPROVAL_MODES",
     "ToolVisibilityOptions": "agent_runtime.chat_tools.tool_visibility",

@@ -9,6 +9,7 @@ turn's stored ``usage.billed_lanes`` (what a finished turn spent). Both read the
 import json
 import time
 
+from agent_runtime.agents import PersonaInstanceStore
 from tests.agent_runtime.placed_agent import chat_head  # noqa: F401  (fixtures)
 from tests.agent_runtime.test_operator_session_inspection import inspect, target
 from tests.agent_runtime.test_operator_session_models import catalog  # noqa: F401
@@ -35,8 +36,8 @@ def test_two_lanes_of_one_label_are_billed_by_their_own_account_ids(placed_agent
     params = target(placed_agent["persona_instance_id"])
     assert _facts(params)["billed_lane"] == {"state": "unattributed", "reason": "no_model"}
 
-    flash = '["deepseek","deepseek-flash"]'
-    assert "result" in inspect("model.select", {**params, "model_id": flash, "scope": "conversation"})
+    PersonaInstanceStore().update_profile(params["persona_instance_id"], provider="deepseek", model="deepseek-flash",
+                                          requested_by="operator")
     facts = _facts(params)
     first, second = [account["id"] for account in facts["provider_usage"]["deepseek"]["accounts"]]
     assert first != second

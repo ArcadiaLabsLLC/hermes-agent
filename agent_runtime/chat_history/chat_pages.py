@@ -30,12 +30,12 @@ def read_chat_page(params: dict[str, Any], *, session_id: str | None) -> dict[st
     that the connection may read that chat; a cursor of another chat is refused."""
 
     from hermes_constants import get_hermes_home
-    from persistence_assembly import open_persistence_reader
+    from agent_runtime.chats import chat_store_reader
 
     limit, token = params.get("limit", PAGE_ROWS), params.get("cursor")
     if not session_id or type(limit) is not int or not 1 <= limit <= MAX_PAGE_ROWS:
         raise ValueError(f"chat_page reads one chat: its session_id, and 1 to {MAX_PAGE_ROWS} rows")
-    with open_persistence_reader(get_hermes_home()) as db:
+    with chat_store_reader(get_hermes_home()) as db:
         tip = db.lineage.resolve_resume_target(session_id)
 
         def older(rows: int, before: TranscriptCursor | None) -> tuple[list[Any], TranscriptCursor | None]:

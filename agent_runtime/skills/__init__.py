@@ -12,6 +12,7 @@ Installed skills
 - ``inventory``: the typed snapshot of the shared skills substrate the Skills console reads.
 - ``inspection``: read-only skill facts; the tool owner supplies discovery and resolution.
 - ``search``: compact skill search over installed skills and the hub.
+- ``search_tool``: that search as an agent's tool, registered without loading the hub.
 - ``external_links``: links the shared canonical skills into external agent harnesses.
 - ``view_result``: refuses a skill the running surface may not load, through upstream's ``transform_tool_result`` hook.
 
@@ -63,7 +64,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "build_shared_catalog": "agent_runtime.skills.inventory",
     "build_skills_inventory": "agent_runtime.skills.inventory",
     "cached_skill_frontmatter": "agent_runtime.skills.frontmatter",
-    "current_skill_pointers": "agent_runtime.skills.pointers",
     "current_skill_runtime_context": "agent_runtime.skills.policy",
     "external_links": "agent_runtime.skills.external_links",
     "format_report": "agent_runtime.skills.external_links",
@@ -122,7 +122,10 @@ _LAZY_EXPORTS: dict[str, str] = {
     "skill_runtime_compatibility": "agent_runtime.skills.policy",
     "skill_runtime_scope": "agent_runtime.skills.policy",
     "skill_runtime_snapshot_metadata": "agent_runtime.skills.policy",
+    "handle_skill_search": "agent_runtime.skills.search_tool",
     "skill_search": "agent_runtime.skills.search",
+    "SKILL_SEARCH_SCHEMA": "agent_runtime.skills.search_tool",
+    "skill_search_works": "agent_runtime.skills.search_tool",
     "skill_search_roots": "agent_runtime.skills.resolution",
     "SKILL_SIZE_CEILINGS": "agent_runtime.skills.install",
     "SKILL_SIZE_NO_CEILING": "agent_runtime.skills.install",
@@ -135,7 +138,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "transform_skill_view_result": "agent_runtime.skills.view_result",
     "walk_pointed_folders": "agent_runtime.skills.pointers",
     "workspace_skills": "agent_runtime.skills.workspace",
-    "WorkspaceSkills": "agent_runtime.skills.workspace",
     "share_refusal": "agent_runtime.skills.publishability",
 }
 

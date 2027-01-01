@@ -22,15 +22,6 @@
 # rewrite` there, so the feature's move lane folds it.
 
 groups:
-  - id: plugin-discovery-before-a-registry-read
-    side: fork
-    sort: overlap
-    job: Run plugin discovery for the active home before reading the tool registry.
-    keeps: agent_runtime/chat_tools/tool_defs_observability.py (ensure_plugin_tools_discovered)
-    goes:
-      - "agent_runtime/chat_tools/registry_population.py: ensure_plugin_tools_registered, a bare discover_plugins() that skips the plugin_uses admission and the generation answer"
-    rec: One discovery call in chat-tools; the name readers (tool_names, get_toolset_for_tool, chat_admission) call ensure_plugin_tools_discovered, after checking that admitting every toolset there keeps a plugin_uses process from loading plugins its agents do not use.
-    waits: nothing (noted by w1127m-hmdoors-chat-tools-5; not folded in its close-out because the admission step changes what a plugin_uses process loads)
   - id: realm-baselines
     side: fork
     sort: twice
@@ -472,14 +463,6 @@ groups:
     goes:
       - "agent_runtime/agent_views/instance_catalog.py: prepare_instance_catalog's raw row loop (no canonical ids, no readable-chat check, a legacy canonical False key)"
     rec: The directory adds its use facts over the one list read; check Eternia's two callers first.
-  - id: chat-model-override-builder
-    side: fork
-    sort: twice
-    job: Build the chat model-override record a chat pick writes.
-    keeps: agent_runtime/chat_settings/chat_model_override.py (requested_chat_model_override, with an effort argument)
-    goes:
-      - "agent_runtime/chat_verbs/operator_session_models.py: _with_chat_effort's hand-built record"
-    rec: One builder.
   - id: turn-token-call-ceilings
     side: fork
     sort: overlap
