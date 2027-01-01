@@ -129,13 +129,14 @@ def owner_work(root: Path | None = None, *, within: float = _ANSWER_WITHIN_S) ->
 
     try:
         from gateway.control_socket import query_gateway_control_checked
-        from gateway.run_active_work_verb import active_work_verb
         from hermes_cli.gateway_runtime import discover_gateway_endpoint
         from hermes_constants import get_default_hermes_root, get_hermes_home
 
         root = root or get_default_hermes_root(home=get_hermes_home())
         if _here is not None:
             # MUTATION: ask the control socket and a phone's list, approvals and idle read an owner that never answers.
+            from gateway.run_active_work_verb import active_work_verb  # the engine: only where its chats run here
+
             running = _here.running()
             return OwnerWork() if running is None else _read(root, active_work_verb(*running)({})["active_work"])
         if not (root / "gateway.lock").exists():  # no owner ever started here
