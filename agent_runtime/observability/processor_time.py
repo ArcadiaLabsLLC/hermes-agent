@@ -2,7 +2,7 @@
 (``computed_by``). Differences mean something, a single value does not.
 
 Windows counts a thread's time by its clock tick, so a short step has 0 or 15.6 ms there; its cycles it counts exactly.
-Those are taken, at what this process used of each so far. The calls keep the interpreter's lock: each that let it go
+Those are taken, at a rate measured once as this is loaded. The calls keep the interpreter's lock: each that let it go
 cost the looks their turn, and with three threads at work one look came in 0.6 s.
 """
 
@@ -17,7 +17,7 @@ from typing import Any
 __layer__ = "models"
 __all__ = ["computed_by", "computed_here"]
 
-_THIS_THREAD, _THIS_PROCESS = ctypes.c_void_p(-2), ctypes.c_void_p(-1)
+_THIS_THREAD = ctypes.c_void_p(-2)
 
 
 def computed_by(native: int) -> int | None:
@@ -47,18 +47,31 @@ def _cycles_of(native: int) -> int | None:
         kernel.CloseHandle(ctypes.c_void_p(thread))
 
 
+def _cycles(thread: ctypes.c_void_p) -> int | None:
+    cycles = ctypes.c_uint64()
+    return cycles.value if _windows().QueryThreadCycleTime(thread, ctypes.byref(cycles)) else None
+
+
 def _in_cycles(thread: ctypes.c_void_p) -> int | None:
-    cycles = ctypes.c_uint64()
-    if not _windows().QueryThreadCycleTime(thread, ctypes.byref(cycles)):
-        return None
-    return int(cycles.value * _ns_a_cycle())
+    return None if (cycles := _cycles(thread)) is None else int(cycles * _NS_A_CYCLE)
 
 
-@functools.cache
 def _ns_a_cycle() -> float:
-    cycles = ctypes.c_uint64()
-    _windows().QueryProcessCycleTime(_THIS_PROCESS, ctypes.byref(cycles))
-    return time.process_time_ns() / max(1, cycles.value)
+    """Nine times 0.2 ms of work, and of those the middle: one that was interrupted says too much or too little. What the
+    process used so far would say it too, but in ticks: 6 % off in a young one (measured), and 0 before the first."""
+
+    rates = []
+    for _ in range(9):
+        cycles, began = _cycles(_THIS_THREAD) or 0, time.perf_counter_ns()
+        while time.perf_counter_ns() - began < 200_000:
+            pass
+        passed = (_cycles(_THIS_THREAD) or 0) - cycles
+        rates.append((time.perf_counter_ns() - began) / max(1, passed))
+    return sorted(rates)[4]
+
+
+# One rate for good: whole counts are multiplied, so another one later would spoil every difference across the change.
+_NS_A_CYCLE = _ns_a_cycle() if sys.platform == "win32" else 0.0
 
 
 def _cycles_here() -> int:
