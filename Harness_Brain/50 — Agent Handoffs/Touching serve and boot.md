@@ -49,7 +49,7 @@ session owner that runs the chats.
   fallback.
 - **The session owner runs on a thread of the serve** (`serve_process/embedded_authority.py`) and ends with it. Its lock and
   control socket lie in the root, never in the agent's home the process started in; that home stays the process's own, or
-  one agent's keys become everybody's. `owner_whole.py` says whether it carries Eternia's part. What makes its start short is in `owner_start.py` and `owner_tool_servers.py`.
+  its keys would count as the root's own agent's. `owner_whole.py` says whether it carries Eternia's part. What makes its start short is in `owner_start.py` and `owner_tool_servers.py`.
 - **Nothing stands or loops without a reason.** `owner_loops.py` holds back the gateway's loops that Eternia has no use for
   until a Hermes window comes or a `/loop` is saved. A new thread or endless loop fails
   `tests/tooling/test_loaded_code.py` or `test_owner_loops.py` until its line says why it cannot wait or end.

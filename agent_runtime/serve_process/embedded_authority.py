@@ -329,10 +329,10 @@ def desktop_authority() -> EmbeddedAuthority:
 
 
 def _fit_the_desktop(on_ready: Callable[[Any], None]) -> None:
-    """Eternia starts its serve in one agent's home, whose keys the serve's surroundings may hold: so that home stays the
-    process's own, and another agent's turn is refused them. Upstream keeps the gateway's lock, control socket and records
-    in the process's home, where a terminal's ``hermes`` would look for none: here they are the root's, as of a gateway
-    that runs alone."""
+    """Eternia starts its serve in one agent's home, whose keys the serve's surroundings may hold. That home stays the
+    process's own, for upstream counts those keys as its agent's and no other's. But upstream keeps the gateway's lock,
+    control socket and records there too, where a terminal's ``hermes`` would not look: here they are the root's, as of a
+    gateway that runs alone."""
     from agent_runtime.chat_tools import admit_for_toolsets
     from agent_runtime.serve import make_room_for_the_owner
     from hermes_cli.gateway_runtime_start import SUPERVISOR_MARKER_ENV

@@ -253,7 +253,7 @@ def test_two_agents_at_the_same_moment_each_give_their_programs_their_own(deskto
         own, home = f"{agent.upper()}_ONLY_TOKEN", desktop.root / "profiles" / agent
         for step, told in said[agent].items():
             assert told["together"], (agent, step)
-            # MUTATION: make the root the process's own home and the first agent's keys are everybody's surroundings.
+            # MUTATION: add ``os.environ`` in ``program_surroundings._terminal_settings`` and code holds the first agent's.
             assert (told["keys"], told["values"]) == (([own], [key]) if step in ("command", "helper") else ([], [])), (agent, step)
             # MUTATION: leave out ``start_programs_in_their_agents_place`` and one's code works in the other's folder.
             assert Path(told["tmp"]).is_relative_to(home), (agent, step, told)

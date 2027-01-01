@@ -297,7 +297,7 @@ answer. Work, a schedule, Lens and an agent's request call it in the same proces
 
 **Where its records lie.** Its lock, control socket and status are the root's, so a terminal's `hermes` attaches to this
 owner and starts none. The process's own home stays the agent's that Eternia named, for the keys around the process are
-that agent's: upstream then refuses them to every other agent's turn (`embedded_authority.py::_fit_the_desktop`).
+that agent's: upstream reads them as belonging to whoever that home is (`embedded_authority.py::_fit_the_desktop`).
 
 **When another owner runs the root** (a terminal's, or an older Eternia's), it is asked to leave. While it works, or when
 a person or a service started it, it keeps the chats and the attach is refused in words, as while an update holds the
