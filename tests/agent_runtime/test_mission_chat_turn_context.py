@@ -189,13 +189,13 @@ def _prompt_observability_walk_gate(monkeypatch, walked_home):
     what puts this binding on the builder thread once per persona instance.
     """
 
-    from agent_runtime import prompt_observability
+    from agent_runtime.prompt_observability import mission_chat, skills_context, skills_resolver
     from hermes_constants import get_hermes_home
 
     entered = threading.Event()
     release = threading.Event()
     observed: list[str] = []
-    real = prompt_observability.skills_resolver._installed_skill_catalog
+    real = skills_resolver._installed_skill_catalog
 
     def _gated():
         observed.append(str(get_hermes_home()))
@@ -203,9 +203,9 @@ def _prompt_observability_walk_gate(monkeypatch, walked_home):
         release.wait(10)
         return real()
 
-    monkeypatch.setattr(prompt_observability.mission_chat, "_installed_skill_catalog", _gated)
-    monkeypatch.setattr(prompt_observability.skills_context, "_installed_skill_catalog", _gated)
-    monkeypatch.setattr(prompt_observability.skills_resolver, "_installed_skill_catalog", _gated)
+    monkeypatch.setattr(mission_chat, "_installed_skill_catalog", _gated)
+    monkeypatch.setattr(skills_context, "_installed_skill_catalog", _gated)
+    monkeypatch.setattr(skills_resolver, "_installed_skill_catalog", _gated)
     monkeypatch.setattr("agent_runtime.install_roots.persona_profile.profile_exists", lambda name: name == "qa")
     monkeypatch.setattr("agent_runtime.install_roots.persona_profile.get_profile_dir", lambda name: walked_home)
 
