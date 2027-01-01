@@ -230,18 +230,8 @@ def _runtime_provider_pack_activate(rid: Any, params: dict, context: RpcContext 
     if site_packages is None:
         return _refused(rid, "runtime.provider.pack.activate", "site_packages_required", ERR_INVALID_PARAMS)
 
-    def work() -> dict:
-        answer = activate_pack(site_packages)
-        if answer["activated"]:
-            from agent_runtime.serve import renew_session_owner_soon
-            from hermes_constants import get_hermes_home
-
-            # The chats run in another process, which was started without it.
-            # MUTATION: leave this out and test_the_activate_method_answers_a_frame counts no look.
-            renew_session_owner_soon(get_hermes_home())
-        return answer
-
-    return _off_reader(rid, "runtime.provider.pack.activate", context, work)  # it reads every file of the pack
+    return _off_reader(rid, "runtime.provider.pack.activate", context,
+                       lambda: activate_pack(site_packages))  # it reads every file of the pack
 
 
 # ── sign-in session ──────────────────────────────────────────────────────────

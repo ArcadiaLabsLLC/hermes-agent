@@ -229,6 +229,7 @@ class SubscriptionLanes:
                 server.close(reason=reason)
             except Exception:
                 pass
+        self._stop_session_owner()
         if lock is not None:
             try:
                 lock.release()

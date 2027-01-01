@@ -5,8 +5,9 @@ from disk says it runs. The owner's own ``active-work`` control verb does, in a 
 stored here and nothing watches. No owner runs nothing. An owner that holds its lock but gives no answer (starting,
 stopping, stuck) reads ``answered=False``, and a guard takes that as busy.
 
-A phone's app is the owner itself, in this very process and with no control socket: its serve names it here
-(:func:`owner_runs_here`), and what would ask or dial an owner asks that object (:func:`owner_in_this_process`).
+The serve Eternia talks to, and a phone's app, is the owner itself: it names it here (:func:`owner_runs_here`), and
+what would ask or dial an owner asks that object (:func:`owner_in_this_process`). The control socket is for the others: a
+command in a terminal, and another data root.
 """
 
 from __future__ import annotations
@@ -36,7 +37,7 @@ _BACKGROUND_IDS = {"delegation": "delegation_id", "process": "process_id"}
 
 
 class OwnerHere(Protocol):
-    """The session owner a phone's app runs in its own process: ``(gateway, its event loop)``."""
+    """The session owner this process runs itself: ``(gateway, its event loop)``."""
 
     #: Answers the signed-in account's scope, None while it changes; None where the app names no account.
     phone_account_scope: Callable[[], str | None] | None
@@ -54,7 +55,7 @@ _here: OwnerHere | None = None
 
 
 def owner_runs_here(owner: OwnerHere | None) -> None:
-    """This process runs its chats itself, in ``owner``; None: no longer. Start-up wiring of a phone's serve."""
+    """This process runs its chats itself, in ``owner``; None: no longer. Start-up wiring of a serve."""
 
     global _here
     _here = owner
@@ -141,8 +142,9 @@ def owner_work(root: Path | None = None, *, within: float = _ANSWER_WITHIN_S) ->
         from hermes_cli.gateway_runtime import discover_gateway_endpoint
         from hermes_constants import get_default_hermes_root, get_hermes_home
 
+        ours = root is None
         root = root or get_default_hermes_root(home=get_hermes_home())
-        if _here is not None:
+        if ours and _here is not None:
             # MUTATION: ask the control socket and a phone's list, approvals and idle read an owner that never answers.
             from gateway.run_active_work_verb import active_work_verb  # the engine: only where its chats run here
 

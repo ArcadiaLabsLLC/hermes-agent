@@ -1,7 +1,9 @@
-"""Upstream's session authority inside the phone app, on the embedded engine's own pipe.
+"""Upstream's session authority on a thread of the serve that Eternia talks to: one program, on a desktop and a phone.
 
-A desktop's chats dial the sessions-only gateway over ``/api/ws`` (``runtime.gateway.attach``). A phone starts no
-process and serves no one over a port, so the embedded serve runs the same gateway on a thread of the app: one line
+On a desktop its chats dial the sessions-only gateway over ``/api/ws`` (``runtime.gateway.attach``), as a terminal's
+``hermes`` does: :func:`desktop_authority`, with upstream's real listener, lock and control socket.
+
+A phone serves no one over a port, so there the app is its client over the embedded engine's own pipe: one line
 ``{"gw": <hermes-gateway-v1 frame>}`` each way (Eternia's ``GatewayPipeTransport``), beside the serve's own lines.
 Upstream's own socket handler (``tui_gateway.ws.handle_ws``) serves the pipe, so its lanes, replay, plugin RPCs and
 events are the desktop's; the app is the host owner, as Eternia's desktop ticket is, and one connection runs every
@@ -11,7 +13,7 @@ A computer the phone granted chats through the same gateway: its connection's re
 :class:`OwnerLink` here where a computer's relay holds a socket to its owner, and the serve's own senders call it
 in-process (``turn_requests.AuthorityClient``). They find it by ``store.owner_in_this_process``.
 
-The first chat line starts it (owner 2026-12-21: when the AI page opens), so an app nobody chats in pays nothing.
+A phone's first chat line starts it (owner 2026-12-21: when the AI page opens), so an app nobody chats in pays nothing.
 While it starts, lines wait in order. If it cannot start or ends, every unanswered line is refused with its reason and
 the next one starts it again. A connection the handler closes is reopened after a short, growing wait: the app sees a
 new ``gateway.ready`` and resumes its chats, as after a dropped socket. After a few closes in a row that answered
@@ -21,8 +23,10 @@ nothing the authority ends instead, with its waiting lines refused.
 from __future__ import annotations
 
 import asyncio
+import importlib
 import json
 import logging
+import os
 import queue
 import threading
 from collections import deque
@@ -30,10 +34,10 @@ from collections.abc import Iterator
 from concurrent.futures import Future
 from typing import Any, Callable
 
-from agent_runtime.vocabulary import start_serve_thread
+from agent_runtime.vocabulary import function_in, start_serve_thread
 
 __layer__ = "lanes"
-__all__ = ["EmbeddedAuthority", "OwnerLink", "is_authority_line"]
+__all__ = ["EmbeddedAuthority", "OwnerLink", "desktop_authority", "is_authority_line"]
 
 logger = logging.getLogger(__name__)
 
@@ -141,11 +145,13 @@ CLOSED = "the app's link to its chats is closed"
 
 
 class EmbeddedAuthority:
-    """The app's one session authority: :meth:`send` its lines from any thread, the first one starts it."""
+    """This program's one session authority: :meth:`start` it, or :meth:`send` a phone app's lines from any thread, the
+    first one starts it. ``prepare(on_ready)`` fits upstream to the place before it is loaded; ``write_line`` None: no app
+    is on a pipe."""
 
-    def __init__(self, write_line: Callable[[str], None],
+    def __init__(self, write_line: Callable[[str], None] | None, prepare: Callable[[Callable[[Any], None]], None],
                  phone_account_scope: Callable[[], str | None] | None = None) -> None:
-        self._write_line, self.phone_account_scope = write_line, phone_account_scope
+        self._write_line, self._prepare, self.phone_account_scope = write_line, prepare, phone_account_scope
         self._lock = threading.Lock()
         self._waiting: deque[str] = deque()  # frames read off the pipe and not yet handed to the handler
         self._running = self._closed = False
@@ -174,6 +180,12 @@ class EmbeddedAuthority:
         gateway = self._gateway
         return gateway.result() if gateway.done() and gateway.exception() is None and self._running else None
 
+    def begin(self) -> None:
+        """Start it, if it does not run, and wait for nothing."""
+        with self._lock:
+            if not self._closed:
+                self._ensure_running()
+
     def start(self) -> tuple[Any, asyncio.AbstractEventLoop]:
         from hermes_cli.gateway_client import GatewayUnavailableError
 
@@ -186,13 +198,13 @@ class EmbeddedAuthority:
             return gateway.result(START_WITHIN)
         except Exception as exc:
             raise GatewayUnavailableError(f"the chat engine did not start: {exc}", "inaccessible",
-                                          "authority_unavailable") from exc
+                                          getattr(exc, "reason", "deadline")) from exc
 
     def dial(self, subject: str) -> OwnerLink:
         return OwnerLink(*self.start(), subject)
 
-    def close(self) -> None:
-        """The pipe ended: stop the gateway cleanly, if one runs, for good. Returns at once.
+    def close(self, within: float = 0.0) -> None:
+        """The pipe or the serve ended: stop the gateway cleanly, if one runs, for good. Waits at most ``within`` seconds.
 
         The pipe ends when its account signs out, so a caller that still holds this must not wake that account's queue.
         MUTATION: leave it open and test_a_chat_runs_on_the_pipe reads an answer after the close."""
@@ -200,6 +212,8 @@ class EmbeddedAuthority:
             self._closed = True
             if self._stop is not None:
                 self._stop()
+        if within and self.thread is not None:
+            self.thread.join(within)
 
     def _run(self) -> None:
         from hermes_constants import get_default_hermes_root, set_hermes_home_override
@@ -208,17 +222,19 @@ class EmbeddedAuthority:
         # process's own home is its first agent's, so this thread alone, and every task and thread of its, runs there.
         # MUTATION: start it in the process's home and test_every_agent_of_the_account finds the first agent alone.
         set_hermes_home_override(get_default_hermes_root())
-        reason = "the chat engine stopped"
+        reason, refused = "the chat engine stopped", None
         try:
             asyncio.run(self._serve_gateway())
         except BaseException as exc:  # health: allow BLE001 -- the thread's boundary: logged, and every waiting call answered
             logger.exception("the embedded session authority ended")
-            reason = f"the chat engine could not run: {type(exc).__name__}: {exc}"
+            reason, refused = f"the chat engine could not run: {type(exc).__name__}: {exc}", getattr(exc, "reason", None)
         with self._lock:
             self._running, self._wake, self._stop = False, None, None
             unanswered, self._waiting = self._waiting, deque()
             if not self._gateway.done():
-                self._gateway.set_exception(RuntimeError(reason))
+                failed = RuntimeError(reason)
+                failed.reason = refused or "authority_unavailable"
+                self._gateway.set_exception(failed)
         for frame in unanswered:
             self._refuse(frame, reason)
 
@@ -229,18 +245,15 @@ class EmbeddedAuthority:
             self._write_line(json.dumps({"gw": {"jsonrpc": "2.0", "id": request["id"], "error": error}}))
 
     async def _serve_gateway(self) -> None:
-        from agent_runtime.serve_methods import publish_catalog_without_pydantic
-        from agent_runtime.phone import install_authority_stand_ins, listen_in_memory
         from agent_runtime.serve import missing_in_this_process
         from hermes_constants import get_default_hermes_root
 
-        publish_catalog_without_pydantic()
-        install_authority_stand_ins()
         ready: asyncio.Future[Any] = asyncio.get_running_loop().create_future()
-        listen_in_memory(ready.set_result)
+        self._prepare(ready.set_result)
         from gateway.run_bootstrap import start_gateway
 
-        gateway = asyncio.create_task(start_gateway(sessions_only=True))
+        # Quiet: a serve's stderr is Eternia's.
+        gateway = asyncio.create_task(start_gateway(sessions_only=True, verbosity=None))
         await asyncio.wait({gateway, ready}, return_when=asyncio.FIRST_COMPLETED)
         if not ready.done():
             raise RuntimeError(f"the gateway did not start: {gateway.result()}")
@@ -272,6 +285,8 @@ class EmbeddedAuthority:
         with self._lock:
             self._wake = lambda: loop.call_soon_threadsafe(arrived.set)
             self._gateway.set_result((runner, loop))
+        if self._write_line is None:
+            return await asyncio.Event().wait()  # until it is closed
 
         async def receive() -> str:
             while True:
@@ -294,3 +309,39 @@ class EmbeddedAuthority:
             wait = REOPEN_AFTER[max(unanswered, 1) - 1]
             logger.warning("the embedded authority's connection closed; reopening it in %ss", wait)
             await asyncio.sleep(wait)
+
+
+def desktop_authority() -> EmbeddedAuthority:
+    """The one a desktop's serve runs: upstream's gateway as it is, with its port, lock and control socket."""
+    return EmbeddedAuthority(None, _fit_the_desktop)
+
+
+def _fit_the_desktop(on_ready: Callable[[Any], None]) -> None:
+    """Eternia starts its serve in one agent's home, whose keys the serve's surroundings may hold: so that home stays the
+    process's own, and another agent's turn is refused them. Upstream keeps the gateway's lock, control socket and records
+    in the process's home, where a terminal's ``hermes`` would look for none: here they are the root's, as of a gateway
+    that runs alone."""
+    from agent_runtime.chat_tools import admit_for_toolsets
+    from agent_runtime.serve import make_room_for_the_owner
+    from hermes_cli.gateway_runtime_start import SUPERVISOR_MARKER_ENV
+    from hermes_constants import get_default_hermes_root
+
+    for name in SUPERVISOR_MARKER_ENV:  # what started Eternia does not supervise this
+        os.environ.pop(name, None)
+    root = get_default_hermes_root()
+    make_room_for_the_owner(root)
+    admit_for_toolsets(None)  # a chat may use any plugin; the serve alone held most back
+    for module, name in _WHERE_ITS_RECORDS_LIE:
+        owner, last, _function, _wrapper = function_in(importlib.import_module(module), name)
+        # MUTATION: leave one and test_one_program finds the lock in the agent's home.
+        setattr(owner, last, lambda: root)
+    from gateway import run_api
+
+    # Where upstream mounts its dashboard once it is ready; Eternia has no use for one.
+    run_api.warm_gateway_dashboard = on_ready
+
+
+#: Upstream's own names for "the home of this gateway's pid, lock, status and markers".
+_WHERE_ITS_RECORDS_LIE = (("gateway.status", "_get_process_hermes_home"),
+                          ("gateway.lifecycle_ledger", "_process_hermes_home"),
+                          ("gateway.shutdown_watchdog", "_process_hermes_home"))

@@ -171,8 +171,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "RING_SCHEDULES": "agent_runtime.store.rings",
     "owner_is_not_known": "agent_runtime.store.session_owner",
     "ring": "agent_runtime.store.rings",
-    "rings_heard": "agent_runtime.store.rings",
-    "wait_for_a_ring": "agent_runtime.store.rings",
     "wake_on": "agent_runtime.store.rings",
     "store_events": "agent_runtime.store.store_events",
     "validate_skill_slug": "agent_runtime.store.ledgers",

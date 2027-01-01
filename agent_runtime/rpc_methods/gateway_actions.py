@@ -235,42 +235,39 @@ def _runtime_gateway_attach(rid: Any, params: dict, context: RpcContext | None =
 
 @method("runtime.engines.in_use", tier=TIER_CONSOLE)
 def _runtime_engines_in_use(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
-    """Which folder this serve and the chats' process import each engine pack from, said by each of itself. Params:
+    """Which folder this program imports each engine pack from. Params:
     none. It names places on this machine's disk, so the method is local-console only."""
 
     def read():
         from agent_runtime.serve import engines_in_use
-        from hermes_constants import get_hermes_home
 
-        return ok(rid, engines_in_use(get_hermes_home()))
+        return ok(rid, engines_in_use())
 
     return defer_or_inline(rid, "runtime.engines.in_use", context, read)
 
 
 @method("runtime.loaded_code", tier=TIER_READ)
 def _runtime_loaded_code(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
-    """What this serve and the chats' process have loaded, by package. Params: none. Read by this machine's profiler;
+    """What this program has loaded, by package. Params: none. Read by this machine's profiler;
     local-console only."""
 
     def read():
         from agent_runtime.serve import loaded_code
-        from hermes_constants import get_hermes_home
 
-        return ok(rid, loaded_code(get_hermes_home()))
+        return ok(rid, loaded_code())
 
     return defer_or_inline(rid, "runtime.loaded_code", context, read)
 
 
 @method("runtime.jobs.record", tier=TIER_READ)
 def _runtime_jobs_record(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
-    """What this serve and the chats' process work on, kept while Eternia's Insights records. Params: ``record``
+    """What this program works on, kept while Eternia's Insights records. Params: ``record``
     (``start`` | ``clock`` | ``stop``). Local-console only."""
 
     def record():
         from agent_runtime.serve import jobs_record
-        from hermes_constants import get_hermes_home
 
-        return ok(rid, jobs_record(get_hermes_home(), params["record"]))
+        return ok(rid, jobs_record(params["record"]))
 
     if params.get("record") not in ("start", "clock", "stop"):
         return err(rid, ERR_INVALID_PARAMS, "record is start, clock or stop")

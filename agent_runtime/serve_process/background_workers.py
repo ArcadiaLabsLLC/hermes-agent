@@ -15,7 +15,6 @@ import threading
 import time
 from typing import Any
 
-from agent_runtime.serve import hear_the_owner
 from agent_runtime.serve_process.boot_steps import start_or_warn
 from agent_runtime.vocabulary import start_serve_thread
 
@@ -25,6 +24,8 @@ __all__ = ["BackgroundWorkers"]
 
 #: How long a serve's end waits, in all, for its background workers to finish (``_stop_background_workers``).
 _WORKER_JOIN_SECONDS = 3.0
+#: How long it waits for its chats to end: upstream's own stop writes what a reply has so far.
+_CHATS_END_WITHIN_SECONDS = 20.0
 
 
 def _start_lens_workers(stop: threading.Event) -> None:
@@ -60,7 +61,6 @@ class BackgroundWorkers:
     def _start_background_workers(self) -> None:
         self.liveness_stop = threading.Event()
         start_serve_thread(self._liveness_pump, name="harness-serve-liveness")
-        start_serve_thread(hear_the_owner, args=(self.liveness_stop, self.serve_request_home), name="harness-serve-owner-news")
         if self._another_serve_owns_this_root():
             # What is owed is durable and the owner's pass settles it. A lock that could not be TAKEN for
             # another reason (``error:*``) proves no owner exists, so that serve settles it.
@@ -78,19 +78,31 @@ class BackgroundWorkers:
             start_or_warn(self.discussion_owner.start, "discussion worker did not start")
 
     def _start_session_owner(self) -> None:
-        """The Eternia that started this serve asks for its chats' owner as soon as the serve answers, so it starts
-        beside the rest of this boot, after the sweeps it must not see half done. Only by the serve that holds its
-        root's socket lock: the loser's Eternia talks to the winner, and the namespace verbs hold that lock."""
+        """This program runs its root's chats, if it holds the root's socket lock: the loser's Eternia talks to the
+        winner, and the namespace verbs hold that lock. An Eternia asks for them as soon as the serve answers, so they start
+        beside the rest of this boot, after the sweeps they must not see half done; otherwise the first who asks does."""
 
         # A loser keeps a lock it does not hold, and the engine inside the phone's app has a socket and no lock.
         # MUTATION: drop any one and test_only_the_serve_eternia_chats_through_starts_the_owner reddens.
-        if None in (self.socket_lock, self.socket_server) or os.environ.get("HERMES_SESSION_OWNER_CHATS") != "1":
+        if None in (self.socket_lock, self.socket_server) or self.shell.kind == "embedded":
             return
-        from hermes_constants import get_hermes_home
+        from agent_runtime.serve_process.embedded_authority import desktop_authority
+        from agent_runtime.store import owner_runs_here
 
-        from agent_runtime.serve import start_session_owner
+        self.authority = desktop_authority()
+        owner_runs_here(self.authority)
+        if os.environ.get("HERMES_SESSION_OWNER_CHATS") == "1":
+            self.authority.begin()
 
-        start_serve_thread(start_session_owner, args=(get_hermes_home(),), name="harness-serve-session-owner")
+    def _stop_session_owner(self) -> None:
+        """Before the root's socket lock goes: the next serve's chats start at once."""
+        authority, self.authority = getattr(self, "authority", None), None
+        if authority is None:
+            return
+        from agent_runtime.store import owner_runs_here
+
+        owner_runs_here(None)
+        authority.close(within=_CHATS_END_WITHIN_SECONDS)
 
     def _start_owner_workers(self) -> None:
         """The workers only the store's owner runs, in order (the Work executor before the owed pass, whose

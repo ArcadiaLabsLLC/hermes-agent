@@ -5,11 +5,10 @@
 - ``serve_idle``: what holds an idle drain or a drain for restart (``IdleDrainHold``).
 - ``gateway_attach``: ensures this root's sessions-only session owner and mints a host ticket to dial it
   (``runtime.gateway.attach``).
-- ``engine_report``: which engine folders this serve and the chats' process really import from
+- ``engine_report``: which engine folders this program really imports from
   (``runtime.engines.in_use``).
-- ``loaded_report``: which packages this serve and the chats' process hold, by name and size (``runtime.loaded_code``),
-  and what they work on while Eternia records (``runtime.jobs.record``).
-- ``owner_news``: the chats' process tells the serve that something was written, on one standing question.
+- ``loaded_report``: which packages this program holds, by name and size (``runtime.loaded_code``), and what it works on
+  while Eternia records (``runtime.jobs.record``).
 - ``owner_change``: which session owner may serve this root: an outdated one leaves before a new one starts, and the
   clean stop before an install's files are replaced.
 - ``account_left``: asked before each turn and tool call: may this process still work in its account's folder.

@@ -17,6 +17,7 @@ from typing import Any
 from agent_runtime.serve import claim_idle_drain, claim_restart_drain, no_new_owner, read_owner_hold, stop_session_owner
 from agent_runtime.serve_process.constants import _DRAIN_DEADLINE_FLOOR_SECONDS, READER_STOP
 from agent_runtime.serve_process.drain import _drain_deadline_seconds, _DrainState
+from agent_runtime.store import owner_work
 from agent_runtime.vocabulary import start_serve_thread
 
 __layer__ = "lanes"
@@ -187,6 +188,12 @@ class DrainOps:
             # MUTATION: let go of it once answered and test_no_owner_starts_between_the_stop_and_the_drain reddens.
             root, every_account = _owner_root(), message.get("every_account") is True
             with no_new_owner(root, every_account=every_account):
+                mine = owner_work()
+                if mine.busy and message.get("force") is not True:
+                    sink.emit({"event": "session_owner_stop", "id": message.get("id"), "state": "replying",
+                               "chats": len(mine.chats), "other_accounts_chats": 0, "reason": None})
+                    return
+                self._stop_session_owner()
                 ended = stop_session_owner(root, force=message.get("force") is True, every_account=every_account)
                 sink.emit({"event": "session_owner_stop", "id": message.get("id"), "state": ended.state,
                            "chats": ended.chats, "other_accounts_chats": ended.other_accounts, "reason": ended.reason})

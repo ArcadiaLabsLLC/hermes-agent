@@ -342,7 +342,7 @@ def _owner_pid(home: Path, *, any_install: bool) -> int | None:
 
     from agent_runtime.install_roots import same_path
 
-    if not (home / "gateway.lock").exists() or (pid := live_gateway_pid_for_home(home)) is None:
+    if not (home / "gateway.lock").exists() or (pid := live_gateway_pid_for_home(home)) in (None, os.getpid()):
         return None
     folder = _process(pid)[2]
     return pid if any_install or (folder is not None and same_path(folder, project_root_str())) else None

@@ -22,7 +22,7 @@ from types import ModuleType, SimpleNamespace
 from typing import Any, Callable
 
 __layer__ = "lanes"
-__all__ = ["CRON_FIRE", "SESSION_SETUP", "install_authority_stand_ins", "listen_in_memory"]
+__all__ = ["CRON_FIRE", "SESSION_SETUP", "fit_the_phone", "install_authority_stand_ins", "listen_in_memory"]
 
 
 def _no_cron(*_args: Any, **_kwargs: Any) -> Callable[[dict], dict]:
@@ -34,6 +34,15 @@ SESSION_SETUP: dict[str, Any] = {"handlers": lambda connection: {}}
 CRON_FIRE: dict[str, Any] = {"FIRE_VERB": "cron-fire", "RUN_NOW_VERB": "cron-run-now",
                              "cron_fire_verb": _no_cron, "cron_run_now_verb": _no_cron,
                              "admissions_in_flight": lambda: 0}
+
+
+def fit_the_phone(on_ready: Callable[[Any], None]) -> None:
+    """Upstream's gateway as a phone runs it: no pydantic, none of what it does not ship, no port."""
+    from agent_runtime.serve_methods import publish_catalog_without_pydantic
+
+    publish_catalog_without_pydantic()
+    install_authority_stand_ins()
+    listen_in_memory(on_ready)
 
 
 def install_authority_stand_ins() -> None:

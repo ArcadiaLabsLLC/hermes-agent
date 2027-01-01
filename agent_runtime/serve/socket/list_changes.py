@@ -72,7 +72,7 @@ read off the event log, where every write announces it (the ``workspace.``, ``sl
 ``persona.updated`` store events, ``persona_instance.listing_changed``, ``persona_chat.deleted``,
 ``persona_chat.metadata_updated``), and from there only: one sender, so one notice per write whoever wrote it.
 :func:`follow_list_moves` tails the log from the first subscription until the last one leaves, every
-time the log has another line (``store.rings``: this serve's, and the chats' process' by ``owner_news``), and every
+time the log has another line (``store.rings``), and every
 :data:`FOLLOW_LOOK_SECONDS` for a line nobody told of
 (rows RT-PKG-THE-CHATS-LIST-PUSH-ALSO-FIRES-WHEN-A-CHAT-IS-DELETED-RENAMED-OR-ARCHIVED,
 RT-PKG-AN-AGENT-RETIRED-FROM-THE-COMMAND-LINE-IS-PUSHED-TO-AN-OPEN-ETERNIA).
