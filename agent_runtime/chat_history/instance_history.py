@@ -13,11 +13,11 @@ from agent_runtime.chats import ConversationOwnerError, request_client_scope, re
 from agent_runtime.agents import verify_instance_install, InstanceSelectionError
 from agent_runtime.chats import instance_session_clause
 from agent_runtime.agents import AgentStore, PersonaInstanceStore
-from agent_runtime.vocabulary import Refusal, chat_session_owner_instance_id
+from agent_runtime.vocabulary import Refusal, chat_session_owner_instance_id, one_reading
 from agent_runtime.agents import normalize_persona_or_template_id
 from agent_runtime.chats import ChatNotFound, agent_chat_sql, chat_holder, open_chat, open_chat_stores, profile_at
 from agent_runtime.chat_history.chat_list import chat_list_row
-from agent_runtime.chat_history.history_rows import chat_history_row, _model_config
+from agent_runtime.chat_history.history_rows import chat_facts, chat_history_row, _model_config
 from agent_runtime.chat_history.live_chats import live_chats
 from agent_runtime.agents import effective_workspace_id
 from agent_runtime.workspaces import DEFAULT_WORKSPACE_ID
@@ -138,7 +138,7 @@ def _newest_chats(reader, limit, **page) -> dict[str, str]:
     if not (reader.unbounded or reader.scope):
         return {}
     owner, found = None if reader.unbounded else reader.scope, {}
-    with open_chat_stores() as stores:
+    with open_chat_stores(plain=True) as stores:
         pages = [(db, _history_page(db, owner=owner, limit=limit, columns=_OWNER_COLUMNS, **page))
                  for _, db in stores if db is not None]
     for _, row in _merged_pages(pages, limit):
@@ -199,7 +199,7 @@ def _account_page(install_id, *, asker, limit, persona_id=None, live=None, **pag
     list's row by construction.
     """
 
-    with open_chat_stores() as stores:
+    with one_reading(), open_chat_stores(plain=True) as stores:
         # The chat head's store is every account's older chats: a page without it would read as complete.
         if stores and stores[-1][1] is None:
             raise InstanceHistoryRefused("session_db_unavailable")
@@ -227,11 +227,15 @@ def _projected(pairs, instances, install_id, *, asker, live=None):
     # your answer carries its question's token, else None (never the question).
     live = live or (live_chats() if pairs else None)
     permissions, retired = ChatToolPermissionStore(), chat_heads.RetiredHolders()
+    sources = {id(source): source for source, _ in pairs}
+    facts = {key: chat_facts(source, [item["id"] for held, item in pairs if held is source])
+             for key, source in sources.items()}
     rows = []
     for source, item in pairs:
         try:
             rows.append(_project_instance_history(source, item, instances, install_id, asker=asker,
-                                                  retired=retired, live=live, permissions=permissions))
+                                                  facts=facts[id(source)], retired=retired, live=live,
+                                                  permissions=permissions))
         # MUTATION: raise and test_a_chat_whose_record_does_not_read_leaves_the_others_listed loses the whole page.
         except (ConversationOwnerError, TypeError, ValueError, AttributeError):  # nobody can be shown to own it
             logger.warning("chat %s is left out of the list: its record does not read", item.get("id"), exc_info=True)
@@ -270,7 +274,7 @@ def _openable(raw, asker):
     return True
 
 
-def _project_instance_history(db, raw, instances, install_id, *, asker, retired=None, live, permissions):
+def _project_instance_history(db, raw, instances, install_id, *, asker, facts, retired=None, live, permissions):
     config = _model_config(raw["model_config"])
     instance_id = config.get("persona_instance_id") or chat_session_owner_instance_id(raw["id"])
     instance = instances.get(instance_id)
@@ -282,7 +286,7 @@ def _project_instance_history(db, raw, instances, install_id, *, asker, retired=
     persona_id = config.get("persona_id") or (
         instance.persona_id if instance else archived.persona_id if archived else "unknown")
     row = chat_history_row(raw, persona_id=persona_id, instance_id=instance_id,
-                       session_id=raw["id"], session_db=db)
+                       session_id=raw["id"], session_db=db, facts=facts)
     # MUTATION: leave ``bare`` out of the row and test_an_old_chat_on_a_bare_name's chat cannot be opened from the list.
     bare = instance is None and archived is None and PersonaInstanceStore.hidden_copy_agent(instance_id) == persona_id
     # A retired holder's row keeps the workspace and name its instance had, from the archive: a
@@ -399,7 +403,7 @@ def _history_page(db, *, owner, asker=None, instance_id=None, persona=None, befo
             args.extend(values)
     # ``used_at``: when the chat was last talked in, over the parts its compressions rotated it into (upstream's chain:
     # a child of a session that ended for compression, no branch, no helper), or when it was made. Neither opening a
-    # chat nor leaving it moves it. The row says the same time (``history_rows.chat_lineage_aggregate``).
+    # chat nor leaving it moves it. The row says the same time (``history_rows.chat_facts``).
     # MUTATION: read ``s.started_at`` alone and test_a_chat_used_today_is_on_the_first_page_however_old loses it.
     cte = (f"WITH RECURSIVE listed AS (SELECT s.id FROM sessions s WHERE {' AND '.join(clauses)}), "
            "chain(root_id, cur_id) AS (SELECT id, id FROM listed "

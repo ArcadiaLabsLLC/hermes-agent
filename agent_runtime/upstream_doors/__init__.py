@@ -201,6 +201,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "session_db_read_all": "agent_runtime.upstream_doors.sessions",
     "session_db_resume_lineage_ids": "agent_runtime.upstream_doors.sessions",
     "session_dedupe_display_generations": "agent_runtime.upstream_doors.sessions",
+    "plain_chat_store": "agent_runtime.upstream_doors.plain_reader",
     "session_store": "agent_runtime.upstream_doors.sessions",
     "session_store_holder": "agent_runtime.upstream_doors.sessions",
     "session_store_path": "agent_runtime.upstream_doors.sessions",

@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Any
 
 from hermes_constants import get_config_path
-from agent_runtime.vocabulary import positive_int, stripped_str
+from agent_runtime.vocabulary import positive_int, read_once, stripped_str
 from agent_runtime.runtime_config.schema import (
     ROOT_ONLY_CONFIG_KEYS,
     AgentRuntimeConfig,
@@ -242,7 +242,8 @@ def load_root_runtime_config() -> AgentRuntimeConfig:
     the active profile's own overrides apply.
     """
 
-    return load_agent_runtime_config(harness_root_config_path())
+    path = harness_root_config_path()
+    return read_once(("root runtime config", path), lambda: load_agent_runtime_config(path))
 
 
 def _profile_config_paths() -> list[Path]:

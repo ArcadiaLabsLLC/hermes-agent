@@ -82,11 +82,11 @@ def chat_lines(db: Any, session_id: str) -> tuple[list[dict[str, Any]], str]:
     return rows, next((word for word in ("redacted", "would_redact") if word in verdicts), "safe")
 
 
-def last_line(db: Any, session_id: str, *, tip: str) -> tuple[str, str, bool]:
+def last_line(db: Any, session_id: str, *, tip: str, parts: int = 2) -> tuple[str, str, bool]:
     """``(text, verdict, stopped)``: the last words a person or an agent wrote in the chat (empty for none), what the
     mask did to them (:func:`chat_lines`), and whether the answer they belong to was stopped. Hermes' own account of
     where a stop landed is nobody's words. Reads the end of *tip*, the chat's part in
-    use, and more only when nobody wrote there."""
+    use, and more only when nobody wrote there. ``parts=1``: it has no other part to look for."""
 
     from agent.agent_runtime_helpers_placeholders import hidden_interrupt_placeholder_row
 
@@ -96,7 +96,7 @@ def last_line(db: Any, session_id: str, *, tip: str) -> tuple[str, str, bool]:
     unsaid = hidden_interrupt_placeholder_row()["api_content"]
     stopped = False
     for newest in _ENDS:
-        for raw in reversed(stored_messages(db, session_id, newest=newest, tip=tip)):
+        for raw in reversed(stored_messages(db, session_id, newest=newest, tip=tip, lineage=parts > 1)):
             words = _said(raw)[1]
             if (raw.get("display_metadata") or {}).get("interrupted"):
                 # MUTATION: keep the words and test_a_stopped_answer_is_a_fact_of_the_row previews the engine's.
@@ -110,7 +110,7 @@ def last_line(db: Any, session_id: str, *, tip: str) -> tuple[str, str, bool]:
 
 
 def stored_messages(db: Any, session_id: str, *, newest: int | None = None,
-                    tip: str | None = None) -> list[dict[str, Any]]:
+                    tip: str | None = None, lineage: bool = True) -> list[dict[str, Any]]:
     """The chat's stored rows across its compressed parts, archived ones included, each as its own chat shows it;
     ``newest``: only that many from its end, the ones a compression made left out; ``tip``: its part in
     use, when the caller has it."""
@@ -125,7 +125,7 @@ def stored_messages(db: Any, session_id: str, *, newest: int | None = None,
             tip = tip or session_store(db).lineage.resolve_resume_target(session_id)
         except Exception:
             tip = session_id
-        rows = transcript_rows(db, tip, TranscriptRead(view=TranscriptView.DISPLAY, include_lineage=True,
+        rows = transcript_rows(db, tip, TranscriptRead(view=TranscriptView.DISPLAY, include_lineage=lineage,
                                                       limit=newest, latest=newest is not None))
     else:
         rows = transcript_rows(db, session_id)

@@ -524,3 +524,32 @@ def test_a_chat_whose_record_does_not_read_leaves_the_others_listed(placed_agent
         assert good in rows
         if "client_scope" in broken:
             assert bad not in rows and "secret" not in json.dumps(answer)
+
+
+def test_the_list_asks_each_store_once(placed_agent, monkeypatch):
+    """Further chats cost the store no further question; only a chat with something said is asked for its last words."""
+    from agent_runtime.upstream_doors.plain_reader import _OneConnection
+
+    asked, connect = [], _OneConnection._connect
+
+    def traced(self, **how):
+        conn = connect(self, **how)
+        conn.set_trace_callback(asked.append)
+        return conn
+
+    monkeypatch.setattr(_OneConnection, "_connect", traced)
+
+    def questions():
+        asked.clear()
+        rows = read_history()["result"]["conversations"]
+        return len(rows), len([sql for sql in asked if sql.lstrip().startswith(("SELECT", "WITH"))])
+
+    chats = [create(placed_agent, "first")]
+    shown, few = questions()
+    chats += [create(placed_agent, str(i)) for i in range(4)]
+    assert (shown, few > 0) == (1, True) and questions() == (5, few)
+    with closing(chat_store()) as db:
+        for chat in chats:
+            db.messages.append(chat, NewMessage(role="user", content="hello"))
+    shown, spoken = questions()
+    assert shown == 5 and spoken - few <= 2 * 5
