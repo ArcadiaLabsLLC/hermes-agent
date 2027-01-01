@@ -21,6 +21,7 @@
 - ``owner_rest``: an owner that was asked to leave leaves also when its chats are never all quiet at once.
 - ``last_answers``: Eternia was closed while agents answer: they end first, and what waits for the person stays open.
 - ``owner_whole``: puts Eternia's part on the gateway once that is whole, and has an owner without it leave.
+- ``turn_steps``: names what a turn computes as it begins and ends in a recording, and has its settings asked once.
 - ``owner_token_memo``: that owner remembers the count of a message's tokens by what it says, and keeps no text for it.
 - ``owner_tool_servers``: has a chat owner take chats before it has reached its agents' tool servers, and end that
   search before it closes them.

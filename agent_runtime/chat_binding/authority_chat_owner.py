@@ -117,7 +117,7 @@ def archived_chats_rpc(params: dict[str, Any], **_context: Any) -> dict[str, Any
     is signed out. The idle sweep's own archive, hidden rows and internal sources (``tool``) are not chats here."""
 
     from persistence.conversation.sessions import INTERNAL_LISTING_SOURCES, SessionOrder, SessionQuery, SessionWindow
-    from persistence_assembly import open_persistence_reader
+    from agent_runtime.chats import chat_store_reader
 
     scope = named_account(params)
     limit, cursor = params.get("limit", 200), params.get("cursor")
@@ -125,7 +125,7 @@ def archived_chats_rpc(params: dict[str, Any], **_context: Any) -> dict[str, Any
         raise ValueError("chat_owner.archived takes limit 1-200 and the cursor it answered")
     home, start = _profile_home(), int(cursor or 0)
     query = SessionQuery(archived_only=True, exclude_sources=INTERNAL_LISTING_SOURCES, order=SessionOrder.LAST_ACTIVE)
-    with open_persistence_reader(home) as db:
+    with chat_store_reader(home) as db:
         entries = [entry for entry in db.sessions.list_sessions(query, SessionWindow(limit=None), compact_rows=True)
                    if not (entry.session.hidden or entry.session.auto_archived)]
     # MUTATION: page before this filter and a page is short of the rows another account hides.
@@ -147,11 +147,11 @@ def account_reaches_helper(home: Path, helper: str, *, client_scope: str | None)
     all of them as a helper that does not exist."""
 
     from agent.subagents.sessions import SUBAGENT_ID_KEY
-    from persistence_assembly import open_persistence_reader
+    from agent_runtime.chats import chat_store_reader
 
     if not helper or not client_scope:
         return False
-    with open_persistence_reader(home) as db:
+    with chat_store_reader(home) as db:
         parents = [_parent_chat(db, item) for item in db.sessions.subagent_session_ids(helper, SUBAGENT_ID_KEY) or [helper]]
         try:
             # MUTATION: answer True and test_a_helper_is_its_parent_chats_accounts' other account reaches the helper.

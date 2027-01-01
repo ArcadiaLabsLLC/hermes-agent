@@ -20,8 +20,8 @@ from agent_runtime.store.rings import RING_LOG, ring
 from agent_runtime.vocabulary import read_once, register_process_state, safe_assignment_token
 
 __layer__ = "models"
-__all__ = ["OwnerChat", "OwnerHere", "OwnerWork", "chat_of_session_key", "chats_run_here", "owner_homes", "owner_in_this_process", "owner_is_not_known",
-           "owner_profile_home", "owner_runs_chat", "owner_runs_here", "owner_speaks_again", "owner_work", "shown_work",
+__all__ = ["OwnerChat", "OwnerHere", "OwnerWork", "chat_of_session_key", "chats_run_here", "owner_homes", "owner_in_this_process",
+           "owner_is_not_known", "running_chat_store", "owner_profile_home", "owner_runs_chat", "owner_runs_here", "owner_speaks_again", "owner_work", "shown_work",
            "turn_name"]
 
 logger = logging.getLogger(__name__)
@@ -70,6 +70,14 @@ def chats_run_here(home: Path) -> bool:
 
     running = None if _here is None else _here.running()
     return running is not None and running[0].session_authorities.for_home(home) is not None
+
+
+def running_chat_store(home: Path) -> Any | None:
+    """The store the gateway in this process holds open for ``home``'s chats; None where it does not run them."""
+
+    running = None if _here is None else _here.running()
+    authority = None if running is None else running[0].session_authorities.for_home(home)
+    return None if authority is None else authority.persistence
 
 
 _silent = False  # somebody was shown "not known" because the owner did not answer, and was not told better yet

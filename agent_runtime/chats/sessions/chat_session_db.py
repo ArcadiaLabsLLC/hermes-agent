@@ -8,6 +8,7 @@ schema-less store, and runs the writer-only retired-scratch purge at each writer
 from __future__ import annotations
 
 import logging
+from collections.abc import Iterator
 from contextlib import ExitStack, contextmanager
 from enum import Enum
 from pathlib import Path
@@ -27,6 +28,7 @@ __all__ = [
     "chat_session_db_path",
     "chat_session_db_read_scope",
     "chat_session_store_exists",
+    "chat_store_reader",
     "open_chat_session_db",
 ]
 
@@ -89,13 +91,12 @@ def open_chat_session_db(
         if not _is_file(resolved.db_path):
             return None
         from agent_runtime.upstream_doors import plain_chat_store
-        from persistence_assembly import open_persistence_reader
 
         # Transfer only a successfully attached reader. A failed ready() also
         # releases the backend, even if the caller keeps its stack for other heads.
         with ExitStack() as opening:
             try:
-                db = opening.enter_context((plain_chat_store if plain else open_persistence_reader)(resolved.db_path))
+                db = opening.enter_context(plain_chat_store(resolved.db_path) if plain else chat_store_reader(resolved.head_home))
                 db.ready()
                 if not session_db_read_all(db, _SESSIONS_TABLE):
                     return None
@@ -110,6 +111,28 @@ def open_chat_session_db(
     except Exception:
         logger.debug("chat writer unavailable", exc_info=True)
         return None
+
+
+@contextmanager
+def chat_store_reader(home: Path) -> Iterator[Any]:
+    """The chat store of the profile at *home*, for reading, which must exist. Where this process runs that profile's
+    chats, it is read through the one they hold open: a turn asks ten times and more, and each open cost as much as a
+    hundred reads. Anywhere else one is opened and closed."""
+    from agent_runtime.observability import work_step
+    from agent_runtime.store import running_chat_store
+    from agent_runtime.upstream_doors import read_through
+    from persistence_assembly import open_persistence_reader
+
+    held = running_chat_store(home)
+    # MUTATION: pass the held one on and test_a_running_store_is_read_through's reader closes the chats' own.
+    if held is not None and (reader := read_through(held)) is not None:
+        yield reader
+        return
+    with ExitStack() as opened:
+        with work_step("chat store opened"):
+            db = opened.enter_context(open_persistence_reader(home))
+            db.ready()
+        yield db
 
 
 def open_head_writer(scope: ChatSessionScope):
