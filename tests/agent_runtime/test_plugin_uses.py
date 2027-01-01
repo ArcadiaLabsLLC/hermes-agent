@@ -8,6 +8,11 @@ registers ``skill_search`` into the builtin ``skills`` toolset, which no manifes
 from __future__ import annotations
 
 import json
+import os
+import subprocess
+import sys
+import threading
+from pathlib import Path
 
 import pytest
 
@@ -253,10 +258,170 @@ def test_a_tool_list_admits_the_plugins_of_the_toolsets_it_asks_for(monkeypatch)
     assert asked == [["web"], None]
 
 
-def test_a_composite_or_every_toolset_admits_its_members(monkeypatch):
+def test_a_composite_or_every_toolset_admits_its_members(monkeypatch, tmp_path):
+    monkeypatch.setattr("hermes_constants.get_hermes_home", lambda: tmp_path)
     monkeypatch.setattr(plugin_uses, "_sync_active_manager", lambda: None)
     plugin_uses.enable_selective_load()
     plugin_uses.admit_for_toolsets(["safe"])
-    assert {"safe", "web", "image_gen"} <= plugin_uses._state["toolsets"]
+    assert {"safe", "web", "image_gen"} <= plugin_uses._asked[str(tmp_path.resolve())]
+    assert not plugin_uses._needed("p", {"tools": {"p_own": ["p_look"]}, "registers": []}, plugin_uses._asked[str(tmp_path.resolve())])
     plugin_uses.admit_for_toolsets(["all"])
-    assert plugin_uses._state["all"] is True
+    assert plugin_uses._needed("p", {"tools": {"p_own": ["p_look"]}, "registers": []}, plugin_uses._asked[str(tmp_path.resolve())])
+
+
+def test_two_chats_of_one_agent_at_once_both_get_its_tools(plugin_home):
+    from hermes_cli import plugins as plugin_mod
+    from tools.registry import registry
+
+    _plugin(plugin_home, "p-slow", ["import time; time.sleep(0.3)", _tool("p_slow_look", "p_slow")])
+    config = plugin_home / "config.yaml"
+    config.write_text(config.read_text(encoding="utf-8").replace("p-ha]", "p-ha, p-slow]"), encoding="utf-8")
+    plugin_uses.enable_selective_load()
+    plugin_mod.discover_plugins()  # records all four
+    _new_process()
+    plugin_uses.enable_selective_load()
+    plugin_mod.discover_plugins()
+    together, found = threading.Barrier(2, timeout=10), []
+
+    def chat():
+        together.wait()
+        plugin_uses.admit_for_toolsets(["p_slow"])
+        found.append(registry.get_toolset_for_tool("p_slow_look"))
+
+    chats = [threading.Thread(target=chat) for _ in range(2)]
+    for one in chats:
+        one.start()
+    for one in chats:
+        one.join(10)
+    assert found == ["p_slow", "p_slow"] and _loads(plugin_home).count("p-slow") == 2
+
+
+# ── the chats' program ───────────────────────────────────────────────────────
+
+_AS_ETERNIA_STARTS_IT = ["hermes", "gateway", "run", "--idle-exit", "--sessions-only"]
+_SAY = """
+import hermes_bootstrap, json, os, sys
+from pathlib import Path
+from hermes_cli.fork_install.shipped_plugins import hold_to_shipped_plugins
+hold_to_shipped_plugins()
+from hermes_cli import plugins
+from hermes_constants import reset_hermes_home_override, set_hermes_home_override
+root = Path(os.environ["HERMES_HOME"])
+def both(ask):
+    said = []
+    for home in (root, root / "profiles" / "neko"):
+        token = set_hermes_home_override(home)
+        try: said.append(ask())
+        finally: reset_hermes_home_override(token)
+    return said
+def loaded(): plugins.discover_plugins(); return sorted(k for k, p in plugins.get_plugin_manager()._plugins.items() if p.enabled and not p.deferred)
+out = {"start": both(loaded)}
+"""
+
+
+def _say(tmp_path, script, *argv):
+    """What a process of its own says that is started as *argv*."""
+    env = {**os.environ, "HERMES_HOME": str(tmp_path), "TAVILY_API_KEY": "x", "FAL_KEY": "x", "XAI_API_KEY": "x"}
+    done = subprocess.run([sys.executable, "-c", _SAY + script + "\nprint('SAID' + json.dumps(out))", *argv], env=env,
+                          cwd=Path(__file__).resolve().parents[2], capture_output=True, text=True, timeout=60, check=False)
+    assert "SAID" in done.stdout, done.stderr[-3000:]
+    return json.loads(done.stdout.rpartition("SAID")[2])
+
+
+@pytest.fixture
+def two_agents(tmp_path):
+    """A root and one more agent, whose start has written down what each plugin registers."""
+    (tmp_path / "profiles" / "neko").mkdir(parents=True)
+    config = ("plugins:\n  enabled: [eternia-harness, eternia-lens]\n"
+              "dashboard:\n  basic_auth:\n    username: owner\n    password: of-this-test\n")
+    for home in (tmp_path, tmp_path / "profiles" / "neko"):
+        (home / "config.yaml").write_text(config, encoding="utf-8")
+    _say(tmp_path, "", *_AS_ETERNIA_STARTS_IT[1:])
+    return tmp_path
+
+
+_TOOLS = """
+from tools.schemas import get_tool_definitions
+def names(toolsets): return [t["function"]["name"] for t in get_tool_definitions(toolsets, quiet_mode=True, skip_tool_search_assembly=True)]
+def toolsets():
+    from hermes_cli.config import load_config
+    from tools.toolsets import _get_platform_tools
+    return sorted(_get_platform_tools(load_config(), "cli"))
+out["toolsets"] = both(toolsets)
+out["tools"] = both(lambda: names(toolsets()))
+out["later"] = both(lambda: names([*toolsets(), "video_gen"]))
+from agent import image_gen_registry, video_gen_registry, web_search_registry
+"""
+
+
+@pytest.mark.timeout(90)
+def test_an_agent_has_the_same_tools_in_the_same_order(two_agents):
+    whole = _say(two_agents, _TOOLS, "gateway", "run")
+    held = _say(two_agents, _TOOLS, *_AS_ETERNIA_STARTS_IT[1:])
+    for what in ("toolsets", "tools", "later"):
+        assert held[what] == whole[what], what
+    assert "video_generate" in held["later"][1] and "web_search" in held["tools"][1]
+    for before, after in zip(whole["start"], held["start"]):
+        gone = {key.split("/")[0] for key in set(before) - set(after)}
+        assert gone == {"browser", "dashboard_auth", "delegation", "image_gen", "video_gen", "web"}
+        assert {"eternia-harness", "eternia-lens", "web/xai"} <= set(after)
+
+
+@pytest.mark.timeout(60)
+def test_what_one_agent_uses_loads_nothing_for_another(two_agents):
+    ask = """
+from agent_runtime.chat_tools.plugin_uses import admit_for_toolsets
+def web_then_look(): admit_for_toolsets(["web"]); return loaded()
+def file_then_look(): admit_for_toolsets(["file"]); return loaded()
+def at(home, ask):
+    token = set_hermes_home_override(home)
+    try: return ask()
+    finally: reset_hermes_home_override(token)
+late = root / "profiles" / "late"; late.mkdir(); (late / "config.yaml").write_text((root / "config.yaml").read_text())
+out["asked"] = at(root, web_then_look); out["there"] = at(root / "profiles" / "neko", file_then_look); out["late"] = at(late, file_then_look)
+"""
+    said = _say(two_agents, ask, *_AS_ETERNIA_STARTS_IT[1:])
+    assert "web/tavily" in said["asked"]
+    assert said["there"] == said["late"] == said["start"][1]
+
+
+@pytest.mark.timeout(60)
+def test_whoever_asks_for_a_provider_finds_all_of_its_kind(two_agents):
+    ask = """
+from agent import browser_registry, image_gen_registry, video_gen_registry, web_search_registry
+out["found"] = both(lambda: [[p.name for p in r.list_providers()] for r in (browser_registry, image_gen_registry, video_gen_registry, web_search_registry)])
+"""
+    assert _say(two_agents, ask, *_AS_ETERNIA_STARTS_IT[1:])["found"] == _say(two_agents, ask, "gateway", "run")["found"]
+
+
+_DASHBOARD = """
+from hermes_cli.dashboard_auth import list_providers
+from agent_runtime.chat_tools import plugin_uses
+out["before"] = [p.name for p in list_providers()]
+load = plugin_uses._sync_active_manager
+def fails(): raise RuntimeError("no sign-in")
+if plugin_uses._state["enabled"]:
+    plugin_uses._sync_active_manager = fails
+    try: import hermes_cli.web_server
+    except RuntimeError as why: out["refused"] = [str(why), "hermes_cli.web_server" in sys.modules]
+    plugin_uses._sync_active_manager = load
+import hermes_cli.web_server as web
+out["after"] = [p.name for p in list_providers()]
+out["in each home"] = [[k for k in keys if k.startswith("dashboard_auth/")] for keys in both(loaded)]
+web._configure_auth_gate("0.0.0.0", False, None, None)
+web.app.state.bound_host = "0.0.0.0"
+from starlette.testclient import TestClient
+ask = TestClient(web.app, base_url="http://192.0.2.7", client=("192.0.2.8", 5000))
+out["gate"] = [web.app.state.auth_required, ask.get("/api/sessions").status_code, ask.get("/api/config", headers={"Authorization": "Bearer x"}).status_code]
+"""
+
+
+@pytest.mark.timeout(90)
+def test_the_dashboard_is_not_there_before_its_sign_ins(two_agents):
+    whole = _say(two_agents, _DASHBOARD, "gateway", "run")
+    held = _say(two_agents, _DASHBOARD, *_AS_ETERNIA_STARTS_IT[1:])
+    assert held["before"] == [] and not any("dashboard_auth/" in key for keys in held["start"] for key in keys)
+    assert held["refused"] == ["no sign-in", False], "no sign-in, no dashboard"
+    assert whole["before"] == ["basic"] and whole["gate"] == [True, 401, 401]
+    for what in ("after", "in each home", "gate"):
+        assert held[what] == whole[what], what
