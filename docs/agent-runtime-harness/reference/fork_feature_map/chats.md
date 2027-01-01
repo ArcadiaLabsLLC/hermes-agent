@@ -11,7 +11,7 @@ Keeps saved chats: which state.db holds each one, opening and writing it, who ow
 - **live-turn** (A turn while it runs): Holds a chat turn's live state while it runs: its root lease, queued sends, reservations, budgets, workdir, settle outbox.
 - **chat-heads** (Which session is a chat): Finds which stored session is a chat's head, keeping its row in place: owner, model, the root minted before the pointer binds.
 
-Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 30 / 3,754; not sorted yet 2 / 370.
+Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 30 / 3,754; not sorted yet 2 / 385.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.persona.chat.get`: hermes-connection.agents, hermes-connection.conversations
@@ -21,9 +21,9 @@ Calls it serves, with the Eternia entries that make each (`eternia-callers.json`
 
 Extraction: done (`RT-PKG-SAVED-CHATS-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 9 of the [extraction order](../fork-feature-map.md#extraction-order).
 
-- Waits on: install-roots, providers, store, upstream-doors, vocabulary.
+- Waits on: install-roots, observability, providers, store, upstream-doors, vocabulary.
 - Waited on by: agent-actions, agent-edits, agent-lifecycle, agent-requests, agent-views, agents, chat-binding, chat-history, chat-settings, chat-tools, chat-turn, chat-undo, chat-verbs, devices, discussions, harness-cli, lens, messaging, old-chats, phone-copies, prompt-observability, realm-sync, rpc-methods, running-work, serve, serve-methods, serve-process, shared-chats, turn-run, work.
-- Uses (links): vocabulary (30), upstream-doors (19), install-roots (9), store (4), providers (1).
+- Uses (links): vocabulary (30), upstream-doors (19), install-roots (9), observability (7), store (4), providers (1).
 - Used by (links): chat-history (66), chat-binding (62), chat-verbs (21), old-chats (21), rpc-methods (21), chat-undo (14), discussions (14), phone-copies (14), serve (12), agent-views (9), agents (9), serve-methods (9), chat-settings (8), turn-run (8), work (8), devices (7), agent-lifecycle (6), agent-requests (6), harness-cli (6), serve-process (6), messaging (5), shared-chats (5), chat-tools (4), agent-actions (3), prompt-observability (3), chat-turn (2), running-work (2), agent-edits (1), lens (1), realm-sync (1).
 
 ### Upward edges it owns
@@ -58,7 +58,7 @@ Each file's job is its line in its package's docstring (`scripts/fork_feature_jo
 | `agent_runtime/chats/sessions/episode_marks.py` | reads a chat row for the owner check, flagging an owner-less chat an old Lens Episode opened, so the check holds it operator-only. | sessions | 83 | good | move whole | New 2026-12-20 (RT-PKG-AN-OLD-LENS-EPISODE-CHAT-FAILS-CLOSED-WITHOUT-A-BOOT-MIGRATION): the row an owner check reads, flagged when an owner-less independent chat's root opens with the Lens Episode marker, so the check holds it operator-only without the boot migration; one read per chunk of rows. |  |  |
 | `agent_runtime/chats/sessions/instance_sessions.py` | finds which sessions in one chat store belong to one persona instance. | sessions | 50 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). |  |  |
 | `agent_runtime/chats/sessions/native_persistence.py` | projects each persona-chat message onto the model's wire shape at the upstream database flush. | chat-wire | 37 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). |  |  |
-| `agent_runtime/chats/sessions/owner_events.py` | tells the event log, from inside the session owner, when a chat's turn starts and ends and when its question or approval opens and settles. | sessions | 250 | not sorted yet |  |  |  |  |
+| `agent_runtime/chats/sessions/owner_events.py` | tells the event log, from inside the session owner, when a chat's turn starts and ends and when its question or approval opens and settles. | sessions | 265 | not sorted yet |  |  |  |  |
 | `agent_runtime/chats/sessions/persona_chat_continuity/__init__.py` |  | chat-wire | 102 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). |  |  |
 | `agent_runtime/chats/sessions/persona_chat_continuity/bounds.py` | bounds the user content composed into one turn (per-part ceilings), redacts it and records a typed note for each cut. | chat-wire | 310 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). |  |  |
 | `agent_runtime/chats/sessions/persona_chat_continuity/content.py` | redacts secrets from native message content and metadata, keeping provider blocks and JSON types. | chat-wire | 116 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). |  |  |

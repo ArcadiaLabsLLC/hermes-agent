@@ -28,7 +28,8 @@ _request_id: contextvars.ContextVar[str | None] = contextvars.ContextVar(
     "harness_serve_request_id", default=None
 )
 
-#: When the job on this pool worker had its answer and began to write it, by both clocks (``request_pool`` reads it).
+#: When the job on this pool worker had its answer and began to write it, by both clocks, and whether that is a
+#: refusal (``request_pool`` reads it).
 _job = threading.local()
 
 #: WHERE this request's frames go. Bound by ``_run`` alongside the request id,
@@ -233,7 +234,7 @@ def _emit_deferred_reply(build: Any, sink: Any) -> None:
         frame = build()
     except BaseException:  # pragma: no cover - deferred_reply already caught it
         return
-    _job.made = time.monotonic(), time.thread_time_ns()
+    _job.made = time.monotonic(), time.thread_time_ns(), "error" in frame
     try:
         sink.emit(frame)
     except Exception:

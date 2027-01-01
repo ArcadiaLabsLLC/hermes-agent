@@ -12,6 +12,7 @@ import time
 from concurrent.futures import Future, ThreadPoolExecutor
 from typing import Any, Callable
 
+from agent_runtime.observability import FAILED, FINISHED, PERSON_WAITS, REQUEST, work_inside, work_opened, work_passed
 from agent_runtime.serve_process.frames import _job
 from agent_runtime.vocabulary import ServeScope, serve_scope_bound
 
@@ -124,22 +125,32 @@ class RequestPool:
         submitted = time.monotonic()
         with self._shared_lock:
             busy = self._running[name]
+        # A command line may hold a path or a name somebody chose: it is recorded as what it is, a command.
+        work = work_opened("command" if label.startswith("argv:") else label, PERSON_WAITS, REQUEST)
 
         def _timed() -> Any:
-            _job.made = None
+            _job.made, refused = None, True
+            if work is not None:
+                work.began()
             started, computed = time.monotonic(), time.thread_time_ns()
             with self._shared_lock:
                 self._running[name] += 1
             try:
-                with serve_scope_bound(self.scope):
-                    return fn(*args)
+                with serve_scope_bound(self.scope), work_inside(work):
+                    answer = fn(*args)
+                refused = False
+                return answer
             finally:
                 ended = time.monotonic()
-                made, cpu = _job.made or (ended, time.thread_time_ns())
+                made, cpu, refused = _job.made or (ended, time.thread_time_ns(), refused)
                 with self._shared_lock:
                     self._running[name] -= 1
                 queue_ms, run_ms, write_ms = (started - submitted) * 1e3, (made - started) * 1e3, (ended - made) * 1e3
                 cpu_ms = (cpu - computed) / 1e6
+                if work is not None:
+                    work.ended(FAILED if refused else FINISHED, cpu_ns=cpu - computed, ran_ms=run_ms)
+                    with work_inside(work):
+                        work_passed("answer.write", write_ms)
                 if max(queue_ms, run_ms + write_ms) >= SHARED_LANE_SLOW_MS:
                     logger.info(SHARED_LANE_SLOW_RECEIPT, name, label, queue_ms, run_ms, cpu_ms, write_ms, busy, origin)
                 self.rollup.record(name, label, origin, queue_ms, run_ms, cpu_ms, write_ms, now=ended)

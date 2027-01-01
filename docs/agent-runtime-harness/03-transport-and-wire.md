@@ -414,6 +414,11 @@ against that account (`chat_binding/acting_account.py`): `method_not_allowed`, `
 `runtime.loaded_code` (this computer only) lists what those same processes hold in code: `{contract, processes: [{process,
 modules, bytes, owners, packages: [{name, owner, modules, bytes}]}]}`; `bytes` is the source's size, not memory.
 
+`runtime.jobs.record {record: start | clock | stop}` (this computer only) is what both processes work on while Eternia's
+Insights records. Each answer is `{contract, programs: [{program: serve | chats, now_ns}]}`, `now_ns` on `time.monotonic_ns`;
+the stop adds `lost`, `names` and `jobs: [[name, rank, asked, waited, ran, parent, cpu, end, kind, thread]]`, times in
+microseconds (`observability/work_record.py`). A recording nobody asks about for ten minutes ends by itself.
+
 `runtime.engines.in_use` (this computer only) lists the engine processes: `{contract, processes: [{process:
 serve | chats, this_install, answered, restarts_when_idle, engines, problems, ran}]}`.
 

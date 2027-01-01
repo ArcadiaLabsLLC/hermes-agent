@@ -107,6 +107,7 @@ READ_ACCOUNTS: dict[str, tuple[Answers, str]] = {
     "runtime.health": (_I, "this serve's health"),
     "runtime.lists.subscribe": (_W, "fenced at delivery: workspaces, realms and agents notices by the rule; chats "
                                     "and missions by their owner rule; calls to the operator alone"),
+    "runtime.jobs.record": (_L, "LOCAL_CONSOLE_METHODS"),
     "runtime.loaded_code": (_L, "LOCAL_CONSOLE_METHODS"),
     "runtime.local_llama.setup.capabilities": (_I, "this machine's local model runtime"),
     "runtime.local_llama.status": (_I, "this machine's local model runtime"),

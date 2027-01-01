@@ -7,7 +7,8 @@
   (``runtime.gateway.attach``).
 - ``engine_report``: which engine folders this serve and the chats' process really import from
   (``runtime.engines.in_use``).
-- ``loaded_report``: which packages this serve and the chats' process hold, by name and size (``runtime.loaded_code``).
+- ``loaded_report``: which packages this serve and the chats' process hold, by name and size (``runtime.loaded_code``),
+  and what they work on while Eternia records (``runtime.jobs.record``).
 - ``owner_change``: which session owner may serve this root: an outdated one leaves before a new one starts, and the
   clean stop before an install's files are replaced.
 - ``account_left``: asked before each turn and tool call: may this process still work in its account's folder.
