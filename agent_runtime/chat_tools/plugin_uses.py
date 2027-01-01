@@ -29,7 +29,8 @@ answered for a held plugin by its record (:func:`held_tools`), so it loads nothi
 
 The serve selects (:func:`enable_selective_load`, from its production wiring), and so does the chats' program
 (:func:`select_in_the_chats_program`), for each agent from its first list of tools on. There a toolset of a plugin's
-own stays loaded, since an agent's toolsets are read off the loaded plugins; whoever asks for a provider gets what is
+own stays loaded, since an agent's toolsets are read off the loaded plugins; the providers of a toolset switched off
+for an agent wait until it is switched on; whoever asks for a provider gets what is
 held back of its kind loaded first; and the web dashboard, which that program mounts when a web request asks for it,
 is not there before all that signs people in to it is (:func:`_load_the_dashboards_sign_ins`). The
 toolsets widen where tools are really used — every tool-definition list
@@ -81,6 +82,9 @@ EVERY_TOOLSET = frozenset({"all", "*"})
 BOOKKEEPING_STATE = frozenset(
     {"_ownership_ledger", "_registration_order", "_plugin_tool_names", "_plugin_platform_names"}
 )
+
+#: After a toolset's name: asked for, but switched off for that agent, so its tools are known and its providers wait.
+TOOLS_ALONE = " (tools alone)"
 
 RECEIPT = "plugin_uses op=%s admitted=%d held=%d toolsets=%d pid=%d"
 RECORDED_RECEIPT = "plugin_uses op=recorded plugin=%s tools=%d registers=%d pid=%d"
@@ -304,7 +308,7 @@ def _row_needed(row: dict | None, toolsets: frozenset[str]) -> bool:
     registers = set(row["registers"])
     if not registers and not row["tools"]:
         return True  # registered nothing where it was recorded: may register here
-    if set(row["tools"]) & toolsets:
+    if any(toolset in toolsets or toolset + TOOLS_ALONE in toolsets for toolset in row["tools"]):
         return True
     for name in registers:
         reaches = PROVIDER_TOOLSETS.get(name)
@@ -487,7 +491,7 @@ def _load_what_is_asked_for(registries: Any) -> None:
         def whole(self, *args, _read=read, **kwargs):
             # MUTATION: leave it out and test_whoever_asks_for_a_provider_finds_all_of_its_kind finds none.
             if (toolset := REGISTRY_TOOLSETS.get(self.label)) is not None:
-                admit_for_toolsets((toolset,))
+                _admit(member_toolsets((toolset,)))
             return _read(self, *args, **kwargs)
 
         setattr(owner, last, whole)
@@ -535,12 +539,22 @@ def admit_for_toolsets(toolsets: Iterable[str] | None) -> None:
     A no-op outside a process that called :func:`enable_selective_load`.
     """
 
+    from agent_runtime.install_roots import toolsets_withheld_from
     from hermes_constants import get_hermes_home
 
-    with _lock:
-        if not _state["enabled"]:
-            return
+    if not _state["enabled"]:
+        return
     wanted = member_toolsets(EVERY_TOOLSET if toolsets is None else toolsets)
+    if _state["agents_here"]:
+        # MUTATION: drop this and test_what_is_switched_off_loads_when_it_is_switched_on loads the browser's at once.
+        off = wanted.intersection(toolsets_withheld_from(get_hermes_home()))
+        wanted = (wanted - off) | {name + TOOLS_ALONE for name in off}
+    _admit(wanted)
+
+
+def _admit(wanted: frozenset[str]) -> None:
+    from hermes_constants import get_hermes_home
+
     home = _home_key(get_hermes_home())
     with _lock:
         before = _asked.get(home, frozenset())
