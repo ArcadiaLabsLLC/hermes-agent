@@ -422,10 +422,10 @@ never also says `shutdown`. If the input ends first, the serve waits 5 s for the
 | anything else that ended the interpreter | `unknown_exit` |
 | `TerminateProcess`, `taskkill /F`, `SIGKILL` | none: the absence is the reading |
 
-**The agents' bots** on chat apps run in the session owner, not in the serve. Upstream's gateway connects them, behind one
+**The agents' bots** on chat apps run in the session owner. Upstream's gateway connects them, behind one
 guard (`agent_runtime/messaging/platforms/guard.py`); if any part of it cannot be put on, no bot is connected and the
 chats go on. The owner looks at the bots every 30 seconds and at each change. A bot stops when Eternia is closed, unless
-it is set to keep answering; a connected bot keeps the owner from its idle exit. No bundle has them today.
+it is set to keep answering and its Hermes runs on. No bundle has them today.
 
 ## One serve's scope
 

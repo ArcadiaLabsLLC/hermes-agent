@@ -141,9 +141,9 @@ Each carries `rpc` (the method manifest), `ops`, `install` and `gateway`; `ready
   peer_secret, expires_at}`, the one frame that ever carries a new credential; `access`, on a remote
   connection; `gateway_frames: 1`, when this connection may use the chat link.
 
-**What the greeting says of the chat owner:** nothing but that `gateway_frames`. The chats run in another
-process ([04](04-boot-and-lifecycle.md)), which the serve starts beside itself and which can be missing,
-starting or draining while the serve is up. Ask for it with
+**What the greeting says of the chat owner:** nothing but that `gateway_frames`. The chats run on a
+thread of the serve ([04](04-boot-and-lifecycle.md)), which can still be starting, or have failed to start, while the
+serve is up; or another Hermes on this computer holds them. Ask for it with
 [`runtime.gateway.attach`](#the-engine-door), read a running reply off `ping`'s `held_by: chat_turn`, and
 the loaded engines off `runtime.engines.in_use`.
 
@@ -433,11 +433,11 @@ not say; it and the counts are exact. `estimated` is bytes, each object counted 
 has beyond them is not named. `copies` is code loaded more than once, `extra` the modules more than needed; `lists` the largest
 lists held by a module; `agents` carries a number for each, in the order they came, never a name or a home.
 
-`runtime.jobs.record {record: start | clock | stop, recording: <8 to 32 hex digits>}` (this computer only) is what both
-processes work on while Eternia's Insights records. Each answer is `{contract, programs: [{program: serve | chats, life,
+`runtime.jobs.record {record: start | clock | stop, recording: <8 to 32 hex digits>}` (this computer only) is what
+Hermes works on while Eternia's Insights records. Each answer is `{contract, programs: [{program: serve, life,
 now_ns, since_ns}]}` on `time.monotonic_ns`; `life` is another one in each process, `since_ns` is when it began to keep this
 recording, null where it does not. `recording` is the recording's identity: a start or a clock under the same one loses
-nothing, and a chats' process that starts meanwhile is told of it as the serve finds it. The stop adds `lost`, `names` and
+nothing. The stop adds `lost`, `names` and
 `jobs: [[name, rank, asked, waited, ran, parent, cpu, end, kind, thread, stood]]`, times in microseconds
 (`observability/work_record.py`). Each `look_ms` a thread looks what the open steps wait for (`observability/work_looks.py`):
 `stood`, there only where a look found the step open, is microseconds: `[waiting for the interpreter's lock, for something

@@ -15,8 +15,8 @@ The fork's words. Upstream's (session, gateway, tool, skill, profile) keep upstr
 | **Persona** | An agent's template: its personality, profile, skills and tool servers. Data, not code. |
 | **Persona instance** | One placed agent made from a persona (`agent_runtime/vocabulary/persona_records.py::PersonaInstance`), with its workspace, its chat and its own model choice. |
 | **Chat root** | The session id a chat keeps while upstream continues it under new ids. |
-| **Session owner** | Upstream's gateway, sessions only: the process that runs every chat's turns for one runtime root. On a phone it is a thread of the app. |
-| **Serve** | `hermes harness serve`: the process Eternia starts and asks. It starts the session owner and is not where a turn runs. |
+| **Session owner** | Upstream's gateway, sessions only: what runs every chat's turns for one runtime root, on a thread of the serve. |
+| **Serve** | `hermes harness serve`: the one process Eternia starts and asks. The session owner runs in it, and with it every turn. |
 | **Policy door** | `authority_turn`: the one place Eternia's rules are put around a turn. |
 | **Submission id** | The id of one message to a chat. It joins the message, its turn, its facts and its history row. |
 | **Turn facts** | The one line a turn leaves in `<profile home>/turn_facts/<chat root>.jsonl`. A record; nothing decides from it. |
