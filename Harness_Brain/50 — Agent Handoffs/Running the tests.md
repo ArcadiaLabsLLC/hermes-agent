@@ -170,7 +170,9 @@ after a red. `--dry-run` prints the plan, `--only=<step>,…` runs a part.
 
 `suite` runs grouped, through `run_tests_bundled.sh --scope features --no-cache` (owner 2026-12-31). It takes a
 heavy slot and can wait for one. Its workers are counted once, when the run starts: one per idle processor and
-GB of free memory, less 4 processors and 8 GB, at least 4; `DAILY_JOBS` overrides. A file that fails only in
+GB of free memory, less 4 processors and 8 GB, at least 4; `DAILY_JOBS` overrides. On the 52-core Linux box, busy with
+other work (2027-01-01, 300 files): one process per file 622 s with 12 workers; grouped 292 s with 12 (4.4 GB at
+most) and 223 s with 24 (8.3 GB). A file that fails only in
 its group is no red; `summary.txt` names it (`in a group:`) for `scripts/test_bundles_unbundled.txt`. The run
 never activates an environment: without a usable Python (`HERMES_PYTHON`, else the shared venv) it refuses.
 
