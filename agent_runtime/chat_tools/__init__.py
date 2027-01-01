@@ -94,6 +94,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "validate_toolsets": "agent_runtime.chat_tools.personas",
     "admit_for_toolsets": "agent_runtime.chat_tools.plugin_uses",
     "enable_selective_load": "agent_runtime.chat_tools.plugin_uses",
+    "select_in_the_chats_program": "agent_runtime.chat_tools.plugin_uses",
     "plugin_uses": "agent_runtime.chat_tools.plugin_uses",
     "registered_tool_tokens": "agent_runtime.chat_tools.tool_names",
     "_augment_chat_capabilities": "agent_runtime.chat_tools.chat_lane_scope",

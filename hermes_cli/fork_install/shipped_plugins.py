@@ -203,7 +203,7 @@ def _hold(qualname: str, hold, module) -> None:
 
 
 def _hold_back_what_nobody_uses(plugins) -> None:
-    from agent_runtime.chat_tools.plugin_uses import select_in_the_chats_program
+    from agent_runtime.chat_tools import select_in_the_chats_program
 
     select_in_the_chats_program(plugins)
 
