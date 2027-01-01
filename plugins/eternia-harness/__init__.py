@@ -765,7 +765,7 @@ def _put_eternias_part_on_the_gateway() -> None:
     fall_back_as_the_install()  # an agent whose profile names no fallback models has the person's
     keep_agents_on_the_installs_model()  # an agent on its install's model is not built again for every turn
     reach_every_listed_helper()  # a helper that outlives its agent's turn can still be steered and stopped
-    start_programs_in_their_agents_place()  # code and tool servers get nothing of another agent's
+    start_programs_in_their_agents_place()  # code, tool servers and a goal's checks get nothing of another's
     tell_chat_moves()  # a chat renamed, archived or deleted here is told to every window
     compress_local_chats_on_a_lent_model(lent_local_model)
     shorten_the_gateways_start()  # what one profile's start costs is paid again for each agent

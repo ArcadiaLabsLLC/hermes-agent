@@ -28,6 +28,8 @@ from agent_runtime.workspaces import text_carries_credential
 from agent_runtime.workspaces import all_runs, runs_path
 from agent_runtime.workspaces import clone_slot, run_step, settle_runs
 from agent_runtime.workspaces import SlotRefused, load_document, write_document
+from gateway import session_context
+from gateway.session_context import get_session_env, scoped_current_session_id
 from tests._downstream._seams import is_credential_key
 
 CLONE_URL = "https://github.com/ArcadiaLabsLLC/EterniaLauncher.git"
@@ -41,11 +43,12 @@ class _Registry:
     """The registry's two doors the setup verbs use: ``spawn_local`` and ``get``."""
 
     def __init__(self):
-        self.spawned, self.sessions = [], {}
+        self.spawned, self.sessions, self.chats = [], {}, []
 
     def spawn_local(self, command, **kwargs):
         sid = f"proc_{len(self.spawned) + 1:04d}"
         self.spawned.append((command, kwargs))
+        self.chats.append(get_session_env("HERMES_SESSION_ID"))
         self.sessions[sid] = types.SimpleNamespace(id=sid, exited=False, exit_code=None, output_buffer="",
                                                    completion_reason="exited")
         return self.sessions[sid]
@@ -243,6 +246,26 @@ def bound_launcher(workspace, tmp_path):
 
 def _run(workspace, registry, sha256=SCRIPT_SHA, step_id="script", issued_at=LATER):
     return run_step(workspace, "launcher", step_id, sha256=sha256, issued_at=issued_at, registry=registry, watch=False)
+
+
+def test_setup_work_belongs_to_the_chat_that_asks_and_outside_a_turn_to_none(
+        workspace, bound_launcher, registry, tmp_path, monkeypatch):
+    monkeypatch.setattr(session_context, "_session_context_engaged", True)
+    monkeypatch.setenv("HERMES_SESSION_ID", "elsewhere")
+
+    def both(at, name):
+        clone_slot(workspace, "backend", str(tmp_path / name), issued_at=at, registry=registry, watch=False)
+        _run(workspace, registry, issued_at=at)
+        registry.finish("proc_0001", 1)
+        registry.finish("proc_0002", 1)
+        settle_runs(workspace, registry=registry)
+
+    both(LATER, "first")
+    # MUTATION: bind no chat in ``_spawn`` and this reddens.
+    assert registry.chats == ["", ""]
+    with scoped_current_session_id("asks"):
+        both(LATEST, "second")
+    assert registry.chats[2:] == ["asks", "asks"]
 
 
 def test_run_needs_the_script_the_person_was_shown(workspace, registry, bound_launcher, tmp_path):
