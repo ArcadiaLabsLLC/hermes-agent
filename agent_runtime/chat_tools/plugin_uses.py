@@ -27,14 +27,19 @@ registered nothing where it was recorded — is admitted.
 A question about NAMES (which tools a toolset holds, which toolset a tool is in) is
 answered for a held plugin by its record (:func:`held_tools`), so it loads nothing.
 
-The serve selects (:func:`enable_selective_load`, from its production wiring). The
+The serve selects (:func:`enable_selective_load`, from its production wiring), and so does the chats' program
+(:func:`select_in_the_chats_program`), for each agent from its first list of tools on. There a toolset of a plugin's
+own stays loaded, since an agent's toolsets are read off the loaded plugins; whoever asks for a provider gets what is
+held back of its kind loaded first; and the web dashboard, which that program mounts when a web request asks for it,
+is not there before all that signs people in to it is (:func:`_load_the_dashboards_sign_ins`). The
 toolsets widen where tools are really used — every tool-definition list
-(``agent_runtime.chat_tools.tool_defs_observability``), a character's picture — and a widening loads
+(``agent_runtime.chat_tools.tool_defs_observability``), a character's picture — for that agent alone, and it loads
 only the plugins it newly admits (``load_admitted``), never re-loading the rest.
 """
 
 from __future__ import annotations
 
+import functools
 import hashlib
 import json
 import logging
@@ -45,7 +50,7 @@ from collections.abc import Callable, Iterable
 from pathlib import Path
 from typing import Any
 
-from agent_runtime.vocabulary import register_process_state
+from agent_runtime.vocabulary import function_in, register_process_state, when_whole
 
 __layer__ = "stores"
 
@@ -65,7 +70,10 @@ PROVIDER_TOOLSETS: dict[str, frozenset[str]] = {
     "register_tts_provider": frozenset({"tts"}),
     "register_delegation_provider": frozenset({"delegation"}),
 }
-#: Plugins of these folders sign people in to upstream's web dashboard; the process that serves it selects nothing.
+#: A provider registry's label and the toolset its plugins are held back under.
+REGISTRY_TOOLSETS = {"Image gen": "image_gen", "Video gen": "video_gen", "Web": "web", "Browser": "browser",
+                     "Browser page backend": "browser", "TTS": "tts", "Delegation": "delegation"}
+#: Plugins of these folders sign people in to upstream's web dashboard; a serve has none.
 DASHBOARD_ONLY = "dashboard_auth/"
 #: Toolset names that resolve to every toolset (``toolsets.resolve_toolset``).
 EVERY_TOOLSET = frozenset({"all", "*"})
@@ -80,11 +88,13 @@ RECORDED_RECEIPT = "plugin_uses op=recorded plugin=%s tools=%d registers=%d pid=
 _lock = threading.RLock()
 _state: dict[str, Any] = {
     "enabled": False,
-    "toolsets": None,  # frozenset once installed
-    "all": False,  # a caller asked for every toolset
+    "agents_here": False,  # this process runs agents' turns
+    "dashboard": False,  # upstream's web dashboard is loaded here
     "generation": 0,  # bumped on every widening
     "untrace": None,  # restores the live recording's patches
 }
+#: home -> the toolsets asked for in it: what one agent uses loads nothing for another.
+_asked: dict[str, frozenset[str]] = {}
 #: manager -> the generation it last loaded under.
 _synced: weakref.WeakKeyDictionary = weakref.WeakKeyDictionary()
 #: a plugin's folder, name and version -> the mark of its files, taken once per process.
@@ -104,7 +114,8 @@ def _reset() -> None:
 
     with _lock:
         untrace = _state["untrace"]
-        _state.update(enabled=False, toolsets=None, all=False, generation=0, untrace=None)
+        _state.update(enabled=False, agents_here=False, dashboard=False, generation=0, untrace=None)
+        _asked.clear()
         _synced.clear()
         _records.clear()
         _marks.clear()
@@ -118,7 +129,7 @@ def _reset() -> None:
         plugins.set_plugin_load_filter(None)
 
 
-register_process_state(__name__, _reset, holds=("_state", "_synced", "_records", "_marks", "_held", "_held_tools", "_loading"))
+register_process_state(__name__, _reset, holds=("_state", "_asked", "_synced", "_records", "_marks", "_held", "_held_tools", "_loading"))
 
 
 # ── recording ────────────────────────────────────────────────────────────────
@@ -305,7 +316,16 @@ def _row_needed(row: dict | None, toolsets: frozenset[str]) -> bool:
 
 
 def _needed(key: str, row: dict | None, toolsets: frozenset[str]) -> bool:
-    return not (row is not None and key.startswith(DASHBOARD_ONLY)) and _row_needed(row, toolsets)
+    if key.startswith(DASHBOARD_ONLY):
+        return row is None or _state["dashboard"]  # a tool list of every toolset asks for no sign-in
+    if toolsets & EVERY_TOOLSET:
+        return True
+    if _state["agents_here"]:
+        from agent_runtime.chat_tools.toolset_manifest import builtin_toolset_names
+
+        # MUTATION: drop this line and test_an_agent_has_the_same_tools_in_the_same_order loses a plugin's own toolset.
+        return _row_needed(row, toolsets) or not set(row["tools"]) <= set(builtin_toolset_names())
+    return _row_needed(row, toolsets)
 
 
 # ── the live recording ───────────────────────────────────────────────────────
@@ -377,11 +397,10 @@ def _admits(manifest: Any) -> bool:
     from hermes_cli.plugins_discovery import manifest_key
     from hermes_constants import get_hermes_home
 
-    with _lock:
-        if _state["all"]:
-            return True
-        toolsets = _state["toolsets"] or frozenset()
     home, key = get_hermes_home(), manifest_key(manifest)  # the manager's own home: discovery runs inside its home scope
+    with _lock:
+        # MUTATION: take every home's and test_what_one_agent_uses_loads_nothing_for_another loads it for both.
+        toolsets = _asked.get(_home_key(home), frozenset())
     row = _row_of(key, manifest, home)
     if _needed(key, row, toolsets):
         return True
@@ -394,86 +413,143 @@ def _admits(manifest: Any) -> bool:
 def _log_receipt(op: str) -> None:
     from hermes_constants import get_default_hermes_root, get_hermes_home
 
-    with _lock:
-        toolsets, every = _state["toolsets"] or frozenset(), _state["all"]
     home = get_hermes_home()
+    with _lock:
+        toolsets = _asked.get(_home_key(home), frozenset())
     rows = {**_record(Path(home)), **_record(get_default_hermes_root(home=home))}
-    held = 0 if every else sum(1 for key, row in rows.items() if not _needed(key, row, toolsets))
+    held = sum(1 for key, row in rows.items() if not _needed(key, row, toolsets))
     logger.info(RECEIPT, op, len(rows) - held, held, len(toolsets), os.getpid())
 
 
-def enable_selective_load() -> None:
+def select_in_the_chats_program(_plugins: Any = None) -> None:
+    """Called as the plugin loader is imported, so before anything discovers: the gateway that Eternia starts for its
+    chats holds back what its agents have not asked for."""
+
+    import sys
+
+    if {"gateway", "--idle-exit", "--sessions-only"} <= set(sys.argv):
+        enable_selective_load(agents_here=True)
+
+
+def enable_selective_load(*, agents_here: bool = False) -> None:
     """Hold back plugins nothing readied uses, in THIS process: called before anything
-    discovers, with no toolsets admitted."""
+    discovers, with no toolsets admitted. *agents_here*: it runs agents' turns."""
 
     from hermes_cli import plugins as plugin_mod
 
     with _lock:
+        install = not _state["enabled"]
         _state["enabled"] = True
-        install = _state["toolsets"] is None
+        _state["agents_here"] = _state["agents_here"] or agents_here
         if install:
-            _state["toolsets"] = frozenset()
             _state["generation"] += 1
     _start_live_recording()
     if install:
         plugin_mod.set_plugin_load_filter(_admits)
         _log_receipt("install")
+    if agents_here:
+        when_whole("agent.provider_registry", "held-providers", _load_what_is_asked_for)
+        when_whole("hermes_cli.web_server", "its-sign-ins", _load_the_dashboards_sign_ins)
+
+
+def _load_the_dashboards_sign_ins(_web_server: Any) -> None:
+    """Before whoever imports the dashboard gets it, in every home as a start that holds nothing back does. What fails
+    here fails that import, and the gateway answers that it has no dashboard."""
+
+    from contextvars import Context
+
+    from hermes_cli.plugins import discover_plugins
+    from hermes_constants import get_process_hermes_home, set_hermes_home_override
+
+    def load(home: str) -> None:
+        set_hermes_home_override(home)
+        discover_plugins()
+        _sync_active_manager()
+
+    with _lock:
+        _state["dashboard"] = True
+        _state["generation"] += 1
+        homes = [*_held]
+    # MUTATION: load none and test_the_dashboard_is_not_there_before_its_sign_ins finds it without one.
+    for home in dict.fromkeys([*homes, _home_key(get_process_hermes_home())]):
+        Context().run(load, home)
+
+
+def _load_what_is_asked_for(registries: Any) -> None:
+    """Whoever reads a kind of provider, in a turn or outside one, finds all of it."""
+
+    for name in ("merged", "get_provider", "registry_generation"):
+        owner, last, read, _wrapper = function_in(registries, f"ProviderRegistry.{name}")
+        if hasattr(read, "__wrapped__"):
+            continue
+
+        @functools.wraps(read)
+        def whole(self, *args, _read=read, **kwargs):
+            # MUTATION: leave it out and test_whoever_asks_for_a_provider_finds_all_of_its_kind finds none.
+            if (toolset := REGISTRY_TOOLSETS.get(self.label)) is not None:
+                admit_for_toolsets((toolset,))
+            return _read(self, *args, **kwargs)
+
+        setattr(owner, last, whole)
 
 
 def _sync_active_manager() -> None:
     """Load into the active home's manager what the filter admits now and it has not loaded."""
 
     from hermes_cli import plugins as plugin_mod
+    from hermes_cli.plugins_loader import in_plugin_load_worker
     from hermes_constants import get_hermes_home
 
+    if in_plugin_load_worker():  # a plugin that asks as it loads: whoever loads it holds the lock below
+        return
     manager = plugin_mod.get_plugin_manager()
-    home = _home_key(getattr(manager, "home_path", None) or get_hermes_home())
     with _lock:
-        generation, every = _state["generation"], _state["all"]
-        toolsets = _state["toolsets"] or frozenset()
-        if _synced.get(manager) == generation:
+        if _synced.get(manager) == _state["generation"]:
             return
-        _synced[manager] = generation
-        held = _held.get(home, {})
-        # Only a plugin this home's discovery held can be newly admitted: no
-        # rescan when the widening reaches none of them.
-        if not any(every or _needed(key, row, toolsets) for key, (row, _manifest) in held.items()):
-            return
-        _held.pop(home, None)  # the load below gates every held plugin again
-        _held_tools.pop(home, None)
-    if getattr(manager, "_discovered", False):
-        # MUTATION: skip this load and test_plugin_uses' "a newly needed plugin
-        # is loaded once, beside the ones already loaded" reddens.
-        manager.load_admitted()
+    home = _home_key(getattr(manager, "home_path", None) or get_hermes_home())
+    # MUTATION: take no lock and test_two_chats_of_one_agent_at_once_both_get_its_tools has one that is short of some.
+    with manager._discovery_lock:
+        with _lock:
+            generation = _state["generation"]
+            toolsets = _asked.get(home, frozenset())
+            if _synced.get(manager) == generation:
+                return
+            # Only a plugin this home's discovery held can be newly admitted: no
+            # rescan when the widening reaches none of them.
+            held = _held.get(home, {})
+            asked = any(_needed(key, row, toolsets) for key, (row, _manifest) in held.items())
+            if asked:
+                _held.pop(home, None)  # the load below gates every held plugin again
+                _held_tools.pop(home, None)
+        if asked and getattr(manager, "_discovered", False):
+            # MUTATION: skip this load and test_plugin_uses' "a newly needed plugin
+            # is loaded once, beside the ones already loaded" reddens.
+            manager.load_admitted()
+        with _lock:
+            _synced[manager] = generation
 
 
 def admit_for_toolsets(toolsets: Iterable[str] | None) -> None:
-    """Admit the plugins agents with ``toolsets`` use (``None``: every toolset), and load them.
+    """Admit the plugins the active home's agent uses with ``toolsets`` (``None``: every toolset), and load them.
 
     A no-op outside a process that called :func:`enable_selective_load`.
     """
 
-    from hermes_cli import plugins as plugin_mod
+    from hermes_constants import get_hermes_home
 
     with _lock:
         if not _state["enabled"]:
             return
-    wanted = None if toolsets is None else member_toolsets(toolsets)
-    if wanted is not None and wanted & EVERY_TOOLSET:
-        wanted = None  # "all" / "*" resolve to every toolset
+    wanted = member_toolsets(EVERY_TOOLSET if toolsets is None else toolsets)
+    home = _home_key(get_hermes_home())
     with _lock:
-        previous = _state["toolsets"]
-        if _state["all"] or (wanted is not None and previous is not None and wanted <= previous):
-            op = None
-        else:
-            if wanted is None:
-                _state["all"] = True
-            _state["toolsets"] = (wanted or frozenset()) if previous is None else previous | (wanted or frozenset())
+        before = _asked.get(home, frozenset())
+        widened = not (before & EVERY_TOOLSET or wanted <= before)
+        if widened:
+            _asked[home] = before | wanted
             _state["generation"] += 1
-            op = "all" if wanted is None else "install" if previous is None else "widen"
-    if op is not None:
-        plugin_mod.set_plugin_load_filter(_admits)
-        _log_receipt(op)
+    if widened:
+        _log_receipt("all" if wanted & EVERY_TOOLSET else "widen")
     _sync_active_manager()
 
 
