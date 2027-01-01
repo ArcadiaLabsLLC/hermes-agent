@@ -73,10 +73,6 @@ def _reset() -> None:
 register_process_state(__name__, _reset, holds=("_state", "_asked", "_brought", "_brings", "_held"))
 
 
-def _home_key(home: Path | str) -> str:
-    return str(Path(home).resolve())
-
-
 def brings(manifest: Any) -> frozenset[str] | None:
     """What the plugin may wait for, all of it: kinds of provider, or the dashboard. None: it may not wait."""
 
@@ -100,11 +96,11 @@ def brings(manifest: Any) -> frozenset[str] | None:
 
 def _admits(manifest: Any) -> bool:
     from hermes_cli.plugins_discovery import manifest_key
-    from hermes_constants import get_hermes_home
+    from hermes_constants import hermes_home_key
 
     if (waits_for := brings(manifest)) is None:
         return True
-    home = _home_key(get_hermes_home())  # the manager's own home: discovery runs inside its home scope
+    home = hermes_home_key()  # the manager's own home: discovery runs inside its home scope
     with _lock:
         # MUTATION: take every home's and test_what_one_agent_uses_loads_nothing_for_another loads it for both.
         if waits_for & _asked.get(home, set()):
@@ -151,9 +147,9 @@ def _bring(kind: str) -> None:
 
     from hermes_cli import plugins as plugin_mod
     from hermes_cli.plugins_loader import in_plugin_load_worker
-    from hermes_constants import get_hermes_home
+    from hermes_constants import hermes_home_key
 
-    home = _home_key(get_hermes_home())
+    home = hermes_home_key()
     if (home, kind) in _brought or in_plugin_load_worker():  # a plugin that asks as it loads: its loader holds the lock
         return
     manager = plugin_mod.get_plugin_manager()
@@ -177,7 +173,7 @@ def _load_the_dashboards_sign_ins(_web_server: Any) -> None:
     from contextvars import Context
 
     from hermes_cli.plugins import discover_plugins
-    from hermes_constants import get_process_hermes_home, set_hermes_home_override
+    from hermes_constants import get_process_hermes_home, hermes_home_key, set_hermes_home_override
 
     def load(home: str) -> None:
         set_hermes_home_override(home)
@@ -189,5 +185,5 @@ def _load_the_dashboards_sign_ins(_web_server: Any) -> None:
     with _lock:
         homes = [*_held]
     # MUTATION: load none and test_the_dashboard_is_not_there_before_its_sign_ins finds it without one.
-    for home in dict.fromkeys([*homes, _home_key(get_process_hermes_home())]):
+    for home in dict.fromkeys([*homes, hermes_home_key(get_process_hermes_home())]):
         Context().run(load, home)
