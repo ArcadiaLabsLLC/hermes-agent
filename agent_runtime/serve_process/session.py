@@ -55,6 +55,7 @@ from agent_runtime.serve_process.constants import (
 from agent_runtime.serve_process.drain import DrainLane, _DrainState
 from agent_runtime.serve_process.end_reason import EndReason
 from agent_runtime.serve_process.frames import (
+    _KeepsTheServesOutput,
     _FrameWriter,
     _LineFrameProxy,
     _SafeSink,
@@ -263,6 +264,7 @@ class ServeSession(
         finally:
             if self.launcher_watchdog is not None:
                 self.launcher_watchdog.stop()
+            sys.__class__ = self.original_sys
             sys.stdout, sys.stderr = self.original_stdout, self.original_stderr
             try:
                 if self.discussion_owner is not None:
@@ -449,6 +451,7 @@ class ServeSession(
         self.gateway_relays = GatewayRelays()
         self.owed_pass_thread = None
         sys.stdout, sys.stderr = self.stdout_proxy, self.stderr_proxy
+        self.original_sys, sys.__class__ = sys.__class__, _KeepsTheServesOutput
 
     def _bind_subscription_lanes(self) -> None:
         """The per-connection sinks; inert on a stdio-only serve, where no connection ever exists."""

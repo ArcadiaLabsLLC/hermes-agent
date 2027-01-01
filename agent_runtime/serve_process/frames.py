@@ -8,6 +8,7 @@ import contextvars
 import io
 import json
 import threading
+import types
 import time
 from typing import Any, TextIO
 
@@ -108,6 +109,16 @@ class _FrameWriter:
                 # same fact, learned a microsecond later. Latched here so the
                 # next frame does not have to rediscover it.
                 self._stream = None
+
+
+class _KeepsTheServesOutput(types.ModuleType):
+    """``sys`` while a serve runs. Upstream's ``tui_gateway.server`` makes stdout the stderr as it is imported, for a stdout
+    of its own that it keeps clean; a serve's chats import it, and no command would be answered from then on."""
+
+    def __setattr__(self, name: str, value: Any) -> None:
+        # MUTATION: let it through and test_a_command_is_answered_once_the_chats_run reads no line.
+        if name != "stdout" or value is not self.stderr:
+            super().__setattr__(name, value)
 
 
 class _LineFrameProxy(io.TextIOBase):
