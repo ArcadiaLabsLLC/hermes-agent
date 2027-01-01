@@ -30,9 +30,10 @@ def _whose_home_once_a_turn(constants: Any) -> None:
 
     @functools.wraps(ask)
     def asked(path: Any) -> str | None:
-        # The name follows from the path, the root and where links lead; the root follows from HERMES_HOME.
+        # The name follows from the path, the root and where links lead.
         # MUTATION: leave the path out and test_a_turn_looks_once_whose_home_it_is gives both homes one name.
         with work_summed(FOLDERS):
-            return once_a_turn(("whose home", os.fspath(path) if path else None, os.environ.get("HERMES_HOME")), lambda: ask(path))
+            root = str(constants.get_default_hermes_root())
+            return once_a_turn(("whose home", os.fspath(path) if path else None, root), lambda: ask(path))
 
     constants.profile_name_for_home = asked

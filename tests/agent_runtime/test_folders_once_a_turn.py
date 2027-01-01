@@ -9,8 +9,9 @@ from gateway.session_policy import _TURN_PROFILE
 
 
 def test_a_turn_looks_once_whose_home_it_is(tmp_path):
-    asked = []
-    constants = SimpleNamespace(profile_name_for_home=lambda path: asked.append(path) or (path.name if path and path.exists() else None))
+    asked, root = [], [tmp_path]
+    constants = SimpleNamespace(profile_name_for_home=lambda path: asked.append(path) or (path.name if path and path.exists() else None),
+                                get_default_hermes_root=lambda: root[0])
     owner_folders._whose_home_once_a_turn(constants)
     owner_folders._whose_home_once_a_turn(constants)
     one, two, later = (tmp_path / name for name in ("one", "two", "later"))
@@ -27,6 +28,10 @@ def test_a_turn_looks_once_whose_home_it_is(tmp_path):
         assert constants.profile_name_for_home(later) is None and constants.profile_name_for_home(None) is None
         later.mkdir()
         assert constants.profile_name_for_home(later) == "later"
+        # MUTATION: leave the root out of the question and another root gets the first one's answer.
+        asked.clear()
+        root[0] = tmp_path / "elsewhere"
+        assert constants.profile_name_for_home(later) == "later" and asked == [later]
     finally:
         _TURN_PROFILE.reset(token)
     asked.clear()

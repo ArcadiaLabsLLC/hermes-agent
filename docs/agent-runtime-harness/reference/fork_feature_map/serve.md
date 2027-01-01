@@ -9,7 +9,7 @@ Carries Eternia's calls to the long-running Hermes process: its socket and pushe
 - **socket** (The socket): One durable socket per runtime root: its hello and connections, the CLI relay, request control, and its pushes and subscriptions.
 - **registry** (Which serves run): Which serves run on this root, who started them, their secret and boot timeline.
 - **lifecycle** (Local serve recovery and gateway listener): Reconciles the desktop gateway in place and reports its live address, recovers an authenticated serve on request, and says when the serve is busy or idle.
-Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 41 / 7,623; not sorted yet 23 / 2,442.
+Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 41 / 7,623; not sorted yet 23 / 2,443.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.engines.in_use`: hermes-connection.providers, hermes-connection.serve-session
@@ -59,7 +59,7 @@ Each file's job is its line in its package's docstring (`scripts/fork_feature_jo
 | `agent_runtime/serve/lifecycle/loaded_report.py` | which packages this program holds, by name and size (``runtime.loaded_code``), and what it works on while Eternia records (``runtime.jobs.record``). | lifecycle | 35 | not sorted yet |  |  |  |  |
 | `agent_runtime/serve/lifecycle/owner_away.py` | no session owner in a data root that is emptied, removed or moved, and none may start there. | lifecycle | 114 | not sorted yet |  |  |  |  |
 | `agent_runtime/serve/lifecycle/owner_change.py` | the other Hermes programs that may hold this root, which of them leaves for Eternia and how the person stops one, and the clean stop before an install's files are replaced. | lifecycle | 251 | not sorted yet |  |  | phone |  |
-| `agent_runtime/serve/lifecycle/owner_folders.py` | a turn works out once which profile a home is. | lifecycle | 38 | not sorted yet |  |  |  |  |
+| `agent_runtime/serve/lifecycle/owner_folders.py` | a turn works out once which profile a home is. | lifecycle | 39 | not sorted yet |  |  |  |  |
 | `agent_runtime/serve/lifecycle/owner_listener.py` | so does its listener, where one may run: a phone listens on no port. | lifecycle | 78 | not sorted yet |  |  |  |  |
 | `agent_runtime/serve/lifecycle/owner_loops.py` | holds back that owner's loops for what Eternia has not, until something of theirs is there. | lifecycle | 228 | not sorted yet |  |  |  |  |
 | `agent_runtime/serve/lifecycle/owner_pipe.py` | on Windows, that owner's control pipe waits until somebody comes, and its stop comes as somebody too. | lifecycle | 70 | not sorted yet |  |  |  |  |
