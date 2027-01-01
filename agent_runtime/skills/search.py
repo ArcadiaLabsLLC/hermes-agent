@@ -1,7 +1,7 @@
 """Downstream compact skill search over installed skills and the existing hub."""
 import json
 import logging
-from typing import Any, Dict, List, Set
+from typing import Any
 from tools import skills_tool as _st
 from tools.registry import tool_error
 from tools.skills_hub_search import create_source_router, unified_search

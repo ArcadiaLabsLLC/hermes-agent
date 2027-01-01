@@ -1,7 +1,6 @@
 from __future__ import annotations
 from agent_runtime.chat_binding import bind_chat
 
-from persistence.conversation.sessions import NewSession
 
 import json
 
@@ -10,7 +9,6 @@ import pytest
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.chats import PersonaChatBusyError, persona_chat_root_lease, native_wire_row
 from agent_runtime.tool_guards import current_tool_execution_scope, tool_execution_scope
-from tests._downstream.state_db_scope import open_test_store
 
 
 def _stored(message: dict) -> dict:
