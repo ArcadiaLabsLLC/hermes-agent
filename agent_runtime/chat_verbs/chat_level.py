@@ -69,6 +69,9 @@ def set_chat_level(params: dict, *, in_a_discussion: Callable[[str], bool]) -> d
     lift, level = params.get("allow_next_reply", False), params.get("level")
     if type(lift) is not bool or lift == ("level" in params) or not (level is None or level in LEVEL_APPROVALS):
         raise OperatorConversationRefused("invalid_level")
+    # MUTATION: leave ``change`` out and a member who may only pull sets the level of a chat that records no account.
+    with operator_session_read(params, change=True):
+        pass
     facts = chat_level_facts(params)
     if not facts["writable"]:
         raise OperatorConversationRefused("setting_managed")

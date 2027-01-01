@@ -9,19 +9,19 @@ another program, so an answer is never kept.
 from __future__ import annotations
 
 import asyncio
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 import logging
 from pathlib import Path
 from typing import Any
 
 from agent_runtime.chats import (
-    PERSONA_CHAT_SESSION_SOURCE, ConversationOwnerError, chat_in, open_chat, owner_admits, owner_row, row_metadata,
+    PERSONA_CHAT_SESSION_SOURCE, ConversationOwnerError, chat_holder, chat_in, open_chat, owner_admits, owner_row, row_metadata,
     session_client_scope)
 from agent_runtime.observability import work_step
 from agent_runtime.vocabulary import PERSONA_CHAT_SCRATCH_SOURCE
 
 __layer__ = "lanes"
-__all__ = ["readable_profile_chats", "require_its_own"]
+__all__ = ["agent_read", "readable_profile_chats", "require_its_own"]
 
 logger = logging.getLogger(__name__)
 
@@ -80,23 +80,27 @@ def _hold_to(chat: Any, account: str, *, made: bool) -> None:
         chat.require_owner(account)
 
 
-def readable_profile_chats(home: Path, session_ids: Iterable[str], *, client_scope: str | None) -> frozenset[str]:
+def readable_profile_chats(home: Path, session_ids: Iterable[str], *, client_scope: str | None,
+                           reads_agent: Callable[[str], bool] | None = None) -> frozenset[str]:
     """The chats of the profile at ``home`` that ``client_scope`` may read, as today's account chat list shows them:
     an agent's chats alone (an external gateway's among them), never a terminal's, a schedule's, a helper's or a
     scratch one; then the one owner rule: its account's and the untagged ones, never a Lens Episode's, a paired
     install's or one whose row does not read. None is a person signed out, who is shown only the chats that record no
     account: what a list shows, not a security boundary (whoever asks holds this computer's own access, and
-    ``owner_admits`` reads None as its operator). A continuation is judged with the chat it continues."""
+    ``owner_admits`` reads None as its operator). A continuation is judged with the chat it continues. ``reads_agent``:
+    for a paired account, whether it reads the agent of a chat that records no account."""
 
     from persistence_assembly import open_persistence_reader
 
     with work_step(STEP), open_persistence_reader(home) as db:
         roots = {item: next(iter(db.lineage.lineage(item)), item) for item in {*session_ids} if item}
-        open_ = {item for item in {*roots, *roots.values()} if _account_chat_listed(owner_row(db, item), client_scope)}
+        open_ = {item for item in {*roots, *roots.values()} if _account_chat_listed(
+            owner_row(db, item), client_scope, reads_agent)}
     return frozenset(item for item, root in roots.items() if item in open_ and root in open_)
 
 
-def _account_chat_listed(row: dict[str, Any] | None, scope: str | None) -> bool:
+def _account_chat_listed(row: dict[str, Any] | None, scope: str | None,
+                         reads_agent: Callable[[str], bool] | None = None) -> bool:
     if row is None:
         return False
     source, config = row.get("source"), row_metadata(row)
@@ -106,6 +110,13 @@ def _account_chat_listed(row: dict[str, Any] | None, scope: str | None) -> bool:
     try:
         owner = session_client_scope(row)
         # MUTATION: ask owner_admits alone and test_a_new_chat_is_stamped_once lists an account's chat signed out.
-        return owner is None if scope is None else owner_admits(owner, scope)
+        listed = owner is None if scope is None else owner_admits(owner, scope)
+        return listed and agent_read(row, owner, reads_agent)
     except ConversationOwnerError:
         return False
+
+
+def agent_read(row: dict[str, Any], owner: str | None, reads_agent: Callable[[str], bool] | None) -> bool:
+    """A chat that records its account is that account's; one that records none follows its agent."""
+    agent = None if owner is not None or reads_agent is None else chat_holder(row)
+    return agent is None or reads_agent(agent)

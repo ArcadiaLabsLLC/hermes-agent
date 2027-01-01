@@ -116,10 +116,13 @@ def set_chat_standing_rule(*, session_id: str, text: str | None, expected_revisi
     ``not_found``, ``not_a_chat_root``, ``chat_session_db_unavailable``, ``standing_rule_unreadable``)."""
 
     from agent_runtime.store import chat_root_config_lock
-    from agent_runtime.chats import ChatNotFound, chat_in, open_chat_writer
+    from agent_runtime.chats import ChatNotFound, ConversationOwnerError, chat_in, open_chat, open_chat_writer
 
     cleaned = _checked_text(text)
     try:
+        if client_scope is not None:  # before the lock: the answer may be another computer's
+            with open_chat(session_id) as (asked, _):
+                asked.require_owner(client_scope)
         with open_chat_writer(session_id) as db, chat_root_config_lock(session_id):
             if (chat := chat_in(db, session_id)) is None:
                 raise ChatNotFound("session_not_found")
@@ -146,6 +149,10 @@ def set_chat_standing_rule(*, session_id: str, text: str | None, expected_revisi
         if exc.reason == "session_not_found":
             raise StandingRuleRefused("not_found", "This chat is no longer saved.") from exc
         raise StandingRuleRefused("chat_session_db_unavailable", "This chat's store could not be opened.") from exc
+    except ConversationOwnerError as exc:
+        if exc.reason != "session_not_found":
+            raise
+        raise StandingRuleRefused("not_found", "This chat is no longer saved.") from exc
     _announce(session_id, instance_id, config.get("persona_id"), owner)
     return {"ok": True, "session_id": session_id, "standing_rule": dict(rule)}
 
