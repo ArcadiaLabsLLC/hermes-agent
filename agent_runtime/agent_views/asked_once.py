@@ -14,7 +14,7 @@ from pathlib import Path
 from types import ModuleType
 from typing import Any
 
-from agent_runtime.vocabulary import in_one_reading, read_once, real_path, when_whole
+from agent_runtime.vocabulary import in_one_reading, read_once, real_path, register_process_state, when_whole
 
 __layer__ = "stores"
 __all__ = ["ask_once_per_question"]
@@ -25,7 +25,6 @@ _ASKED = {
     "hermes_cli.profiles": ("named_profile_is_live",),
     "gateway.runtime_ownership": ("canonical_home",),
     "gateway.host_topology": ("host_gateway_topology",),
-    "hermes_constants": ("_hermes_root_of",),
 }
 #: The two that are ``Path(...).expanduser().resolve()``, with folders they have in common looked at once.
 _HOMES: dict[str, Callable[[Path | str], Path]] = {
@@ -40,6 +39,33 @@ def ask_once_per_question() -> None:
 
     for module, names in _ASKED.items():
         when_whole(module, "once-per-question", partial(_wrap, names=names))
+    when_whole("hermes_constants", "a-root-for-each-home", _keep_a_root_for_each_home)
+
+
+_ROOTS: dict[tuple[str, str], Path] = {}
+_ROOTS_KEPT = 64
+register_process_state(__name__, _ROOTS.clear, holds=("_ROOTS",))
+
+
+def _keep_a_root_for_each_home(constants: ModuleType) -> None:
+    """The original remembers the root of the home it was asked about last. Where the chats of every agent run beside the
+    lists, each asks about another home than the one before it, and every time the real paths are worked out anew."""
+
+    ask = constants._hermes_root_of
+    if hasattr(ask, "__wrapped__"):
+        return
+
+    @wraps(ask)
+    def remembered(native_home: Path, env_path: Path | None) -> Path:
+        # MUTATION: ask each time and test_the_root_of_each_home_is_worked_out_once counts one per question.
+        if (root := _ROOTS.get(key := (str(native_home), str(env_path)))) is None:
+            root = ask(native_home, env_path)
+            if len(_ROOTS) >= _ROOTS_KEPT:
+                _ROOTS.clear()
+            _ROOTS[key] = root
+        return root
+
+    constants._hermes_root_of = remembered
 
 
 def _wrap(module: ModuleType, names: tuple[str, ...]) -> None:
