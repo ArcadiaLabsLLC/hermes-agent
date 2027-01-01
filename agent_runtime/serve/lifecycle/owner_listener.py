@@ -13,26 +13,24 @@ from collections.abc import Callable
 from email.utils import formatdate
 from typing import Any
 
-from agent_runtime.serve.lifecycle.owner_sleep import wrap_once
-
 __layer__ = "lanes"
-__all__ = ["let_the_listener_sleep"]
+__all__ = ["builds_one_that_sleeps"]
 
 
-def let_the_listener_sleep(lifecycle: Any) -> None:
-    def make(build):
-        def builds(*args, **kwargs):
-            config, server = build(*args, **kwargs)
-            from uvicorn.server import Server
+def builds_one_that_sleeps(build: Callable) -> Callable:
+    """Around ``hermes_cli.web_server_lifecycle.build_listener_server``."""
 
-            # One that counts its requests or calls somebody back does so at its ticks.
-            if type(server) is Server and config.limit_max_requests is None and config.callback_notify is None:
-                server.__class__, dated = _sleeping_kinds()
-                server.server_state = dated(config)
-            return config, server
-        return builds
+    def builds(*args, **kwargs):
+        config, server = build(*args, **kwargs)
+        from uvicorn.server import Server
 
-    wrap_once(lifecycle, "build_listener_server", make)
+        # One that counts its requests or calls somebody back does so at its ticks.
+        if type(server) is Server and config.limit_max_requests is None and config.callback_notify is None:
+            server.__class__, dated = _sleeping_kinds()
+            server.server_state = dated(config)
+        return config, server
+
+    return builds
 
 
 @functools.cache

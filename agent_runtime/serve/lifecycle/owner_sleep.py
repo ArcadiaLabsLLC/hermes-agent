@@ -23,7 +23,7 @@ from agent_runtime.install_roots import runs_here
 from agent_runtime.vocabulary import when_whole
 
 __layer__ = "lanes"
-__all__ = ["sleep_until_told", "wrap_once"]
+__all__ = ["sleep_until_told"]
 
 logger = logging.getLogger(__name__)
 
@@ -31,14 +31,15 @@ logger = logging.getLogger(__name__)
 def sleep_until_told() -> None:
     """Put on with the rest of Eternia's part (``owner_start``)."""
     if runs_here("hermes_cli.web_server_lifecycle"):  # a phone listens on no port and ships no uvicorn
-        from agent_runtime.serve.lifecycle.owner_listener import let_the_listener_sleep
+        from agent_runtime.serve.lifecycle.owner_listener import builds_one_that_sleeps
 
-        when_whole("hermes_cli.web_server_lifecycle", "listener-sleeps", let_the_listener_sleep)
+        when_whole("hermes_cli.web_server_lifecycle", "listener-sleeps",
+                   lambda lifecycle: _wrap_once(lifecycle, "build_listener_server", builds_one_that_sleeps))
     when_whole("gateway.run_watchers", "one-sleep", _sleep_once)
     when_whole("tools.terminal_tool", "tidying-sleeps", _tidy_terminals_each_minute)
 
 
-def wrap_once(module: Any, name: str, make: Callable[[Callable], Callable]) -> None:
+def _wrap_once(module: Any, name: str, make: Callable[[Callable], Callable]) -> None:
     """*module*'s *name*, made over by *make*; once, however often it is asked."""
     real = getattr(module, name, None)
     if real is None:
@@ -57,7 +58,7 @@ def _sleep_once(watchers: Any) -> None:
                 await asyncio.sleep(seconds)  # ``_stop_release_runtime_state`` cancels whoever sleeps here
         return sleeps
 
-    wrap_once(watchers, "_interruptible_sleep", make)
+    _wrap_once(watchers, "_interruptible_sleep", make)
 
 
 def _tidy_terminals_each_minute(terminal: Any) -> None:
@@ -80,5 +81,5 @@ def _tidy_terminals_each_minute(terminal: Any) -> None:
             real()
         return stops
 
-    wrap_once(terminal, "_cleanup_thread_worker", worker)
-    wrap_once(terminal, "_stop_cleanup_thread", stop)
+    _wrap_once(terminal, "_cleanup_thread_worker", worker)
+    _wrap_once(terminal, "_stop_cleanup_thread", stop)
