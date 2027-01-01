@@ -114,15 +114,17 @@ def test_a_press_is_waited_for(monkeypatch):
 
 
 def test_each_place_still_does_its_work():
-    from agent_runtime.serve.lifecycle.turns_stand_back import _HERE, _PLACES, turns_stand_back
-    from agent_runtime.vocabulary import function_in
+    from agent_runtime.serve.lifecycle.turns_stand_back import _PLACES, turns_stand_back
+    from agent_runtime.serve.lifecycle.turn_steps import name_a_turns_steps
+    from tests.agent_runtime.wrapped_once import layers
 
     loaded = [importlib.import_module(module) for module, _ in _PLACES]
     for _profile in range(2):
         turns_stand_back()
+        name_a_turns_steps()  # as in Hermes: at a place both change, one lies over the other
     for module, (_, name) in zip(loaded, _PLACES):
-        function = function_in(module, name)[2]
-        assert hasattr(function, _HERE) and not hasattr(function.__wrapped__, _HERE)
+        # MUTATION: leave out ``_put_it_there``'s look at what is there and a second profile's registration puts on another.
+        assert layers(module, name).count("standing_back") == 1, name
     from hermes_cli.plugins import PluginManager
 
     assert PluginManager()._invoke_hook_callback(lambda said, **_: said, {"said": "here"}) == "here"

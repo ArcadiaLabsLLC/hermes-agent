@@ -13,7 +13,8 @@ import pytest
 
 from agent_runtime.observability import record_work
 from agent_runtime.serve.lifecycle import turn_steps
-from agent_runtime.vocabulary import function_in, one_reading, read_once
+from agent_runtime.vocabulary import one_reading, read_once
+from tests.agent_runtime.wrapped_once import layers
 
 
 @pytest.fixture
@@ -27,8 +28,7 @@ def named():
 def test_each_step_is_named_once_and_does_its_work(named):
     """An upstream release that renames one of them reddens here."""
     for module, (_, name, _step) in zip(named, turn_steps._STEPS):
-        function = function_in(module, name)[2]
-        assert hasattr(function, turn_steps._HERE) and not hasattr(function.__wrapped__, turn_steps._HERE), name
+        assert layers(module, name).count("in_its_step") == 1, name
     from hermes_cli.plugins import PluginManager
 
     record_work("start", "steps")

@@ -99,12 +99,12 @@ def test_a_turn_holds_its_calls_and_a_tool_its_helpers_turn(persona_turns):  # n
     def under(job):
         return names[job[0]] if job[5] is None else f"{under(jobs[job[5]])} > {names[job[0]]}"
 
-    told, helper = [(under(job), job[7]) for job in jobs if not names[job[0]].startswith(("unnamed.", "memory.", "loop."))], "turn > tool > helper turn"
-    steps = [each for each in told if "model request" in each[0] or "tool" in each[0]]
+    told, helper = [(under(job), job[7]) for job in jobs if not names[job[0]].startswith(("unnamed.", "memory.", "loop."))], "turn > conversation > tool > helper turn"
+    steps = [each for each in told if each[0].rpartition(" > ")[2] in ("model request", "tool", "helper turn")]
     # MUTATION: count the calls from their hooks as well and each of them is here twice.
     assert sorted(steps) == sorted([
-        *[("turn > model request", 0)] * script.own, ("turn > tool", 2), ("turn > tool", 0), (helper, 0),
-        *[(f"{helper} > model request", 0)] * 2, (f"{helper} > tool", 2)]), told
+        *[("turn > conversation > model request", 0)] * script.own, ("turn > conversation > tool", 2), ("turn > conversation > tool", 0), (helper, 0),
+        *[(f"{helper} > conversation > model request", 0)] * 2, (f"{helper} > conversation > tool", 2)]), told
     assert "secret" not in json.dumps(said) and "look around" not in json.dumps(said)
 
 
