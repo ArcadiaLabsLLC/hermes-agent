@@ -13,7 +13,7 @@ import pytest
 
 from agent_runtime.observability import record_work
 from agent_runtime.serve.lifecycle import turn_steps
-from agent_runtime.vocabulary import function_in, one_reading
+from agent_runtime.vocabulary import function_in, one_reading, read_once
 
 
 @pytest.fixture
@@ -37,14 +37,20 @@ def test_each_step_is_named_once_and_does_its_work(named):
 
 
 def test_a_sign_in_is_asked_for_once_in_one_question_and_anew_in_the_next(monkeypatch):
-    answers = [True, False, True]
-    asked = turn_steps._once(lambda: answers.pop(0))
+    answers, places = [True, False, True], []
+
+    def reads_its_files():
+        for _file in range(3):
+            read_once("where they lie", lambda: places.append(1) or True)
+        return answers.pop(0)
+
+    asked = turn_steps._once(reads_its_files)
     with one_reading():
         assert asked() and asked()
     # MUTATION: remember it beyond the question and a person who signed out keeps the tool.
     with one_reading():
         assert not asked()
-    assert asked() and not answers
+    assert asked() and not answers and len(places) == 3
 
 
 def _stored(home):

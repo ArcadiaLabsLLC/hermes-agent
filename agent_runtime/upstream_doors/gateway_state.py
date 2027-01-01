@@ -3,7 +3,7 @@
 Hook-PR rows (each door goes when upstream publishes its name):
 - ``FH-UP-THE-GATEWAY-PUBLISHES-ITS-PROCESS-AND-DELIVERY-STATE``
 - ``FH-UP-THE-GATEWAY-PUBLISHES-BUNDLED-PLATFORM-NAMES``
-- ``FH-UP-THE-GATEWAY-PASS-BEFORE-A-TURN-TAKES-ITS-ROUTE-FROM-A-HOOK``
+- ``FH-UP-THE-GATEWAY-PASS-BEFORE-A-TURN-TAKES-ITS-ROUTE-FROM-A-HOOK`` (with ``hold_queued_messages``)
 - ``FH-UPSTREAM-PRS-REBASE-V0231`` (``turn_before_its_message``: a turn that ends where its agent is ready;
   ``replace_the_banner``, ``ask_which_tools_answer``: a chat opened with no terminal banner)
 - ``FH-UP-A-PROFILES-FALLBACK-MODELS-ARE-READ-THROUGH-A-HOOK`` (with ``fallback_baseline_model``)
@@ -13,18 +13,25 @@ Hook-PR rows (each door goes when upstream publishes its name):
 
 from __future__ import annotations
 
-from collections.abc import Collection
+import asyncio
+import functools
+from collections.abc import Callable, Collection, Hashable
 from contextlib import asynccontextmanager
+from contextvars import ContextVar
 from types import SimpleNamespace
 from typing import Any
 
 __layer__ = "models"
+#: The turn on hand and what it asked already.
+_ASKED_IN: ContextVar[tuple[Any, dict[Hashable, Any]] | None] = ContextVar("asked_in_this_turn", default=None)
 __all__ = [
+    "once_a_turn",
     "the_turns_profile_read",
     "ask_which_tools_answer",
     "chat_env_names",
     "fallback_baseline_model",
     "fallback_models_read",
+    "hold_queued_messages",
     "hygiene_agent_build",
     "is_messaging_app",
     "name_running_gateway",
@@ -46,6 +53,26 @@ def chat_env_names() -> Collection[str]:
     from gateway.session_context import _VAR_MAP
 
     return _VAR_MAP
+
+
+def hold_queued_messages(held: Callable[[], bool], every_s: float) -> None:
+    """Wraps ``SessionAuthority._claim_with_retry``: while ``held`` (asked off the loop) says so, no chat takes its next
+    queued message. One that waits when the gateway ends stays queued for the next, by upstream's own rule."""
+    from gateway.session_authority import SessionAuthority
+
+    claim = SessionAuthority._claim_with_retry
+    if hasattr(claim, "__wrapped__"):
+        return
+
+    @functools.wraps(claim)
+    async def once_it_may(self, ref, live):
+        while await asyncio.to_thread(held):
+            if self._drain_stopping(ref, live):
+                return None
+            await asyncio.sleep(every_s)
+        return await claim(self, ref, live)
+
+    SessionAuthority._claim_with_retry = once_it_may
 
 
 def pid_exists(pid: int) -> bool:
@@ -219,3 +246,19 @@ def the_turns_profile_read() -> tuple[Any, dict | None] | None:
     from gateway.session_policy import _TURN_PROFILE
 
     return _TURN_PROFILE.get()
+
+
+def once_a_turn[T](key: Hashable, read: Callable[[], T]) -> T:
+    """*read*'s answer, from this turn when *key* was asked in it before; outside a turn, and for the answer None, it is
+    read each time. *key* names everything the answer depends on that can differ within a turn."""
+    turn = the_turns_profile_read()
+    if turn is None:
+        return read()
+    of_turn, answers = _ASKED_IN.get() or (None, {})
+    # MUTATION: keep them past the turn and test_a_turn_resolves_its_config_once's second turn asks nothing.
+    if of_turn is not turn:
+        answers = {}
+        _ASKED_IN.set((turn, answers))
+    if (answer := answers.get(key)) is None and (answer := read()) is not None:
+        answers[key] = answer
+    return answer

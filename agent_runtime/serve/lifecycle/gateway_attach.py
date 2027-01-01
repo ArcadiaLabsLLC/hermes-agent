@@ -12,6 +12,7 @@ import logging
 from pathlib import Path
 from typing import Any
 
+from agent_runtime.serve.lifecycle.files_replaced import an_update_is_at_work, files_were_replaced
 from agent_runtime.serve.lifecycle.owner_change import OtherHermes, OwnerRefused, other_hermes, stop_session_owner
 
 __layer__ = "lanes"
@@ -35,11 +36,12 @@ class SessionOwnerUnavailable(RuntimeError):
 def make_room_for_the_owner(root: Path) -> None:
     """Before this program takes the chats of ``root``: the chats' own process of an older Eternia leaves once idle. Any
     other Hermes keeps them until the person says otherwise (``stop_other_hermes``), and while an update holds the install
-    nobody takes them: :class:`OwnerRefused`."""
-    from hermes_cli.update_lock import MARKER_NAME, read_live_update
-
-    if read_live_update(path=root / MARKER_NAME) is not None:
+    nobody takes them, nor does a program whose own files it replaced: :class:`OwnerRefused`."""
+    if an_update_is_at_work(root):
         raise OwnerRefused("update_paused", "the agents are being updated")
+    # MUTATION: start all the same and a chat made after an update that ran during this start is an error.
+    if files_were_replaced():
+        raise OwnerRefused("owner_changing", "Hermes was updated while it started; Eternia starts it again")
     # MUTATION: start all the same and test_an_attach_says_why_this_serve_has_no_chats takes the chats.
     if (other := other_hermes(root)) is not None:
         raise OwnerRefused("owner_not_ours", "another Hermes on this computer runs these chats", other)

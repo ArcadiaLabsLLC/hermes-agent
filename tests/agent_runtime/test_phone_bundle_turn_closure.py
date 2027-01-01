@@ -23,6 +23,9 @@ Killing mutations (applied, red recorded, reverted — see the commit message):
 
 from __future__ import annotations
 
+import inspect
+import re
+
 import pytest
 
 pytestmark = [pytest.mark.slow_native, pytest.mark.timeout(150)]  # a walk no kept read serves: ~40-70 s
@@ -61,6 +64,26 @@ def test_a_phone_turn_and_the_discussion_service_are_in_the_bundle(phone_modules
     # Positive control: the set is the phone's, not a checkout's — the full parser tree is not in it.
     assert "hermes_cli.harness_parts.parser" not in phone_modules
     assert "hermes_cli.harness_parts.entry" not in phone_modules
+
+
+def test_undo_and_a_chats_controls_are_in_the_bundle(phone_modules):
+    """The calls name their feature to ``rpc_methods.first_call``, which loads it when a person asks."""
+    from agent_runtime import chat_undo, chat_verbs
+    from agent_runtime.rpc_methods import operator_history, operator_inspection
+    from scripts.bundle_profile_closure import facade_exports
+
+    behind = facade_exports()
+    asked = [(door, name) for door, family in ((chat_undo, operator_history), (chat_verbs, operator_inspection))
+             for name in door.__all__
+             if re.search(rf'"{name}"|\.{name}\b', inspect.getsource(family))]
+    assert len(asked) > 25
+    assert [f"{door.__name__}.{name}" for door, name in asked
+            if behind[door.__name__][name] not in phone_modules] == []
+
+
+def test_a_phone_ships_no_listener(phone_modules):
+    assert "agent_runtime.serve.lifecycle.owner_sleep" in phone_modules
+    assert "agent_runtime.serve.lifecycle.owner_listener" not in phone_modules
 
 
 #: What every tool call imports on its way to its handler: upstream ``model_tools._execute_tool``'s

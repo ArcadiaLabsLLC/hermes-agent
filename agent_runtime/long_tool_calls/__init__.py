@@ -7,6 +7,7 @@ import only the names in ``__all__``; the modules here import one another, never
 - ``mcp_job_wake.py``: an MCP server's finished job wakes the turn that started it, and the one wake writer
   (``WakeRowStore``: rows, checkpoint, queue step, settle) both kinds of wake share.
 - ``owner_wake.py``: the finish of one in a chat on the session owner, told to that chat.
+- ``commands_after_a_crash.py``: a background command that outlived a crash of Hermes tells its chat that it ended.
 
 The surface is served lazily (PEP 562, ``lazy_door``): upstream's ``tools`` modules import this door while the
 modules here import upstream's, so the door loads nothing until a name is read. A name equal to a module's last
@@ -26,6 +27,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "promotable_handle": "agent_runtime.long_tool_calls.long_tool_calls",
     "request_promotion": "agent_runtime.long_tool_calls.long_tool_calls",
     "settle_fork_completion_event": "agent_runtime.long_tool_calls.long_tool_calls",
+    "tell_of_commands_a_crash_hid": "agent_runtime.long_tool_calls.commands_after_a_crash",
     "sweep_orphaned_rows": "agent_runtime.long_tool_calls.long_tool_calls",
 }
 

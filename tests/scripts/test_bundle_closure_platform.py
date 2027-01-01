@@ -118,3 +118,21 @@ def test_a_shadowed_probe_does_not_prune_imports(tmp_path):
     assert "required" in {name for name, *_ in closure._imports(
         path, "other", False, switched_off=("features.desktop",),
     )}
+
+
+def _asked(source):
+    return {row[0] for row in closure._import_rows(textwrap.dedent(source), "one", False, ())}
+
+
+def test_a_door_held_as_an_object_is_asked_for_what_the_file_names():
+    held = _asked("""
+        from agent_runtime import chats, work as boards, speech
+        import agent_runtime.skills
+        chats.chat_in
+        boards.read_activity()
+        agent_runtime.skills.pointers
+        first_call(speech, "spoken_reply")
+    """)
+    assert {"agent_runtime.chats.chat_in", "agent_runtime.work.read_activity", "agent_runtime.skills.pointers",
+            "agent_runtime.speech.spoken_reply"} <= held
+    assert "agent_runtime.chats.spoken_reply" not in held, "only a door that is handed on is asked by a word"

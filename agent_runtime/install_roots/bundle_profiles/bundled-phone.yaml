@@ -221,6 +221,7 @@ packaging:
     hermes_cli.fork_install.secure_store_move: "hermes_cli.namespace_cmd, which ships, asks it for start-keys-over; only Windows has such a store, and a phone keeps its keys through its host"
     agent_runtime.upstream_doors.moved_home: "hermes_cli.namespace_cmd, which ships, hands it to a namespace's move; a phone never moves one"
     agent_runtime.work.moved_worktrees: "hermes_cli.namespace_cmd hands it to a namespace's move, as moved_home"
+    agent_runtime.agents.identity.persona_instance_prune_rules: "hermes_cli.namespace_cmd hands its reader to the developer edition's seeding, as moved_home; a phone seeds none"
     tui_gateway.connection_capabilities: "answers client.capabilities, the first call of every chat turn's in-process gateway; it reads the generated contract catalog, and only the desktop's device declaration, which a phone never sends, needs pydantic"
   # First-party modules ship without their `#` comments, every line kept where it was (tracebacks
   # still point at the source tree's lines; docstrings stay): about 3.3 MiB of the compressed

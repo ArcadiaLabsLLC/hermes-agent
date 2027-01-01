@@ -150,6 +150,12 @@ not enough, and work that fails does not count (`engine_door.did_work`). When th
 work that moment may never come, so after two minutes a new reply first waits 15 s, then 30, 60 and at most 120, two
 minutes apart, until the owner has left. A running reply is never cut (`agent_runtime/serve/lifecycle/owner_rest.py`).
 
+**When the files are replaced under a running Hermes** (an update from a terminal, a `git pull`), what is loaded goes on and
+what loads later is the new version's. A new message is taken and its turn waits, up to two minutes, for the restart that
+Eternia asks for once Hermes is idle; a running reply is left alone. Where no Eternia listens (`runtime.lists.subscribe`),
+as in a Hermes that a terminal started, nothing waits. A Hermes that started while an update was at work
+takes no chats with its old code (`owner_changing`) (`agent_runtime/serve/lifecycle/files_replaced.py`).
+
 **When the build stalls.** Every phase prints `phase <name>: <s>s` and the build ends with `phase total`. The closure is
 planned in one child interpreter; when its progress report stands still for `PLAN_STALL_SECONDS`, or it runs past
 `PLAN_TIMEOUT_SECONDS` (`scripts/bundles/plan.py`), the build exits 75 with a `RETRYABLE:` line: a stop on a loaded
