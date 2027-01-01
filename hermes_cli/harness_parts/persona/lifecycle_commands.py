@@ -208,7 +208,7 @@ def _cmd_persona_instance_create(args) -> int:
         # RT-HERMES-STOPS-MAKING-A-HIDDEN-COPY-OF-EVERY-AGENT: the chat opens on an instance placed by the
         # one "reuse idle, else place in the Default workspace" rule, never on a hidden copy.
         # MUTATION: skip this and test_the_cli_operator_chat_opens_on_a_placed_instance reddens.
-        from agent_runtime.chat_start import reuse_or_place
+        from agent_runtime.agent_lifecycle import reuse_or_place
         from agent_runtime.workspaces import DEFAULT_WORKSPACE_ID
 
         target_instance_id, place_refusal = reuse_or_place(persona_id, place=bool(getattr(args, "session_id", None)))

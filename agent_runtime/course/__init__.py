@@ -25,7 +25,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "course_grant": "agent_runtime.course.course_authoring",
     "parse_credential": "agent_runtime.course.course_authoring",
     "pull_request": "agent_runtime.course.course_authoring",
-    "VERB_LOCK": "agent_runtime.course.course_authoring",
 }
 
 __all__ = sorted(_LAZY_EXPORTS)

@@ -30,9 +30,12 @@ def ensure_plugin_tools_discovered(_enabled_toolsets=None) -> bool:
     of a home was stored under a generation that no longer exists and built a second time.
     """
     try:
+        from agent_runtime.chat_tools.browser_to_open import ask_for_a_browser_to_open
         from agent_runtime.upstream_doors import tool_registry_generation
         from hermes_cli.plugins import discover_plugins
 
+        # MUTATION: drop it and test_a_browser_tool_is_ready_only_with_a_browser_to_open has it ready with none.
+        ask_for_a_browser_to_open()
         before = tool_registry_generation()
         discover_plugins()
         return tool_registry_generation() != before

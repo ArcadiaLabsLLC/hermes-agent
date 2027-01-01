@@ -192,8 +192,7 @@ def approve_persona_toolset(persona: Any, toolset: str | Sequence[str], *, mode:
             emit_store_event(EventLog(), "persona.updated",
                              {"persona_id": one.id, "display_name": getattr(one, "display_name", None)}, domain="store")
     rows = [_toolset_row(home, name) for name in names]
-    return {"persona_id": persona.id, "mode": Mode(mode).value, **(rows[0] if single else {}), "toolsets": rows,
-            "toolset_approvals": [str(row["toolset"]) for row in read_approvals(home)]}
+    return {"persona_id": persona.id, "mode": Mode(mode).value, **(rows[0] if single else {}), "toolsets": rows}
 
 
 def _toolset_row(home: Path, toolset: str) -> dict:
@@ -223,9 +222,9 @@ def _switchable(persona: Any, home: Path) -> list[str]:
 def persona_toolset_offers(persona: Any) -> dict:
     """Every toolset ``persona`` has, on or off, and those this edition holds back until a person allows them (the list
     verb's answer). One this install can never offer it is left out."""
-    home, bundled = persona_home(persona), edition_bundled()
+    home = persona_home(persona)
     rows = [_toolset_row(home, name) for name in _switchable(persona, home)]
-    return {"persona_id": persona.id, "edition_not_bundled": not bundled,
+    return {"persona_id": persona.id,
             "toolsets": [row for row in rows if row["locked"] in (None, Reason.TOOLSET_ALWAYS_ON.value)]}
 
 

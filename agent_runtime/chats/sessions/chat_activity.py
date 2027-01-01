@@ -30,7 +30,6 @@ class ChatActivity(StrEnum):
     ASKED = "asked"
     ANSWERED = "answered"
     CONTEXT_CHANGED = "context_changed"
-    MODEL_CHANGED = "model_changed"
     APPROVALS_CHANGED = "approvals_changed"
 
 

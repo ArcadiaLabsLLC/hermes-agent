@@ -2,7 +2,7 @@
 from dataclasses import replace
 
 from agent_runtime.agents import PersonaInstanceStore
-from agent_runtime.chat_start import idle_instances
+from agent_runtime.agent_lifecycle import idle_instances
 from agent_runtime.install_roots import ensure_install_identity, roots
 from tests.agent_runtime.placed_agent import placed_agent, qa_persona  # noqa: F401  (fixtures)
 from tests.agent_runtime.test_agent_directory_use_facts import directory, instances

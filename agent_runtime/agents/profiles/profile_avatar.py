@@ -43,7 +43,7 @@ class ProfileAvatarRefused(Refusal, ValueError):
         super().__init__(reason.value)
 
 
-def _avatar_file(home: Path, max_bytes: int) -> tuple[Path, str, os.stat_result] | str:
+def _avatar_file(home: Path) -> tuple[Path, str, os.stat_result] | str:
     """The file the existing precedence order names, or why there is none to show."""
     if not (home / "assets").is_dir():
         return "not_found"
@@ -55,18 +55,18 @@ def _avatar_file(home: Path, max_bytes: int) -> tuple[Path, str, os.stat_result]
         if not real.is_relative_to(home.resolve()):
             return "unavailable"
         found = real.stat()
-        return (real, extension, found) if 0 < found.st_size <= max_bytes else "unavailable"
+        return (real, extension, found) if 0 < found.st_size <= AVATAR_MAX_BYTES else "unavailable"
     return "not_found"
 
 
-def read_profile_avatar(home: Path, *, max_bytes: int = AVATAR_MAX_BYTES) -> tuple[bytes, str] | str:
+def read_profile_avatar(home: Path) -> tuple[bytes, str] | str:
     """Read the existing precedence order; unsafe/unreadable art never escapes."""
     try:
-        found = _avatar_file(home, max_bytes)
+        found = _avatar_file(home)
         if isinstance(found, str):
             return found
         data = found[0].read_bytes()
-        return (data, found[1]) if 0 < len(data) <= max_bytes else "unavailable"
+        return (data, found[1]) if 0 < len(data) <= AVATAR_MAX_BYTES else "unavailable"
     except OSError:
         return "unavailable"
 
@@ -80,14 +80,14 @@ def profile_avatar_version(profile: str | None) -> str | None:
 def _avatar_version(profile: str) -> str | None:
     home = profile_home_for_token(profile)
     try:
-        found = _avatar_file(Path(home), AVATAR_MAX_BYTES) if home is not None else "not_found"
+        found = _avatar_file(Path(home)) if home is not None else "not_found"
     except OSError:
         return None
     # MUTATION: answer the size alone and test_a_list_row_says_when_its_picture_changed reads one version twice.
     return None if isinstance(found, str) else f"{found[2].st_mtime_ns:x}-{found[2].st_size:x}{found[1]}"
 
 
-def profile_avatar_for_token(profile: str, *, max_bytes: int = AVATAR_MAX_BYTES) -> dict:
+def profile_avatar_for_token(profile: str) -> dict:
     """``runtime.profiles.avatar``'s answer for one profile token: the avatar's bytes inline, or why not.
 
     ``{ok: true, profile, handle, media_type, data_base64}`` or ``{ok: false, profile, reason}``, the reason
@@ -98,7 +98,7 @@ def profile_avatar_for_token(profile: str, *, max_bytes: int = AVATAR_MAX_BYTES)
     home = profile_home_for_token(profile)
     if home is None:
         return {"ok": False, "profile": profile, "reason": AvatarRefusal.PROFILE.value}
-    found = read_profile_avatar(Path(home), max_bytes=max_bytes)
+    found = read_profile_avatar(Path(home))
     if isinstance(found, str):
         return {"ok": False, "profile": profile, "reason": found}
     data, extension = found

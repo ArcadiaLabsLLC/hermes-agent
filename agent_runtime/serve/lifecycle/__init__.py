@@ -9,17 +9,20 @@
   (``runtime.engines.in_use``).
 - ``loaded_report``: which packages this program holds, by name and size (``runtime.loaded_code``), and what it works on
   while Eternia records (``runtime.jobs.record``).
-- ``owner_change``: which session owner may serve this root: an outdated one leaves before a new one starts, and the
-  clean stop before an install's files are replaced.
+- ``owner_change``: the other Hermes programs that may hold this root, which of them leaves for Eternia and how the
+  person stops one, and the clean stop before an install's files are replaced.
 - ``account_left``: asked before each turn and tool call: may this process still work in its account's folder.
 - ``eternia_open``: whether Eternia is open, for whoever acts only while it is.
 - ``owner_away``: no session owner in a data root that is emptied, removed or moved, and none may start there.
 - ``owner_start``: takes out of that owner's start what it does twice or for nothing.
 - ``owner_loops``: holds back that owner's loops for what Eternia has not, until something of theirs is there.
 - ``owner_pipe``: on Windows, that owner's control pipe waits until somebody comes, and its stop comes as somebody too.
+- ``owner_sleep``: that owner's listener, its housekeeping and the terminal's tidying sleep until they are told or due.
 - ``owner_rest``: an owner that was asked to leave leaves also when its chats are never all quiet at once.
+- ``last_answers``: Eternia was closed while agents answer: they end first, and what waits for the person stays open.
 - ``owner_whole``: puts Eternia's part on the gateway once that is whole, and has an owner without it leave.
 - ``owner_token_memo``: that owner remembers the count of a message's tokens by what it says, and keeps no text for it.
+- ``turns_stand_back``: an agent's turn lets go of the processor for a moment while a person waits for an answer.
 - ``owner_tool_servers``: has a chat owner take chats before it has reached its agents' tool servers, and end that
   search before it closes them.
 - ``gateway_listener/``: keeps the desktop serve's LAN gateway listener bound to the saved listen and access

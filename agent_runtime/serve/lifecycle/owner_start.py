@@ -16,10 +16,12 @@ import time
 
 from agent_runtime.install_roots import runs_here
 from agent_runtime.providers import ask_vertex_only_where_it_is_named, hand_out_openais_names_when_asked
+from agent_runtime.reply_stream import one_writer_for_every_word
 from agent_runtime.serve.lifecycle.owner_loops import hold_what_eternia_has_not
 from agent_runtime.serve.lifecycle.owner_pipe import wait_at_the_pipe_until_somebody_comes
 from agent_runtime.serve.lifecycle.owner_rest import let_the_owner_rest
 from agent_runtime.serve.lifecycle.owner_token_memo import remember_counts_by_contents
+from agent_runtime.serve.lifecycle.owner_sleep import sleep_until_told
 from agent_runtime.serve.lifecycle.owner_tool_servers import take_chats_before_tool_servers
 from agent_runtime.serve.lifecycle.turns_stand_back import turns_stand_back
 from agent_runtime.vocabulary import one_reading, read_once, when_whole
@@ -40,6 +42,7 @@ def quicken_owner_start() -> None:
     when_whole("hermes_cli.nous_account", "asked-once", _ask_for_the_account_once)
     when_whole("hermes_cli.model_switch_providers", "vertex-named", ask_vertex_only_where_it_is_named)
     when_whole("agent.model_metadata", "counts-by-contents", remember_counts_by_contents)
+    when_whole("tui_gateway.transport", "one-writer", one_writer_for_every_word)
     turns_stand_back()
 
 
@@ -78,6 +81,7 @@ def shorten_the_gateways_start() -> None:
 
     _leave_messaging_platforms_unread(run_platform_reconcile.GatewayPlatformReconcileMixin)
     hold_what_eternia_has_not(run)
+    sleep_until_told()
     take_chats_before_tool_servers(run)
     _take_chats_before_the_engine_is_warm(run_startup.GatewayStartupMixin)
     let_the_owner_rest()

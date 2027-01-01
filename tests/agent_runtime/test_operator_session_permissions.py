@@ -13,9 +13,10 @@ from tests.agent_runtime.test_instance_history import create
 from tests.agent_runtime.placed_agent import PERSONA, qa_persona, placed_agent, chat_head, OTHER, OWNER  # noqa: F401  (fixtures)
 
 
-def test_permissions_read_exact_chat_and_preserve_grant_and_default(placed_agent):
+def test_the_level_reads_the_exact_chat_and_spends_no_grant(placed_agent):
     first = target(placed_agent["persona_instance_id"])
     other = {**first, "session_id": create(placed_agent, "second")}
+    plain_level = inspect("level", other)["result"]["level"]
     store = ChatToolPermissionStore()
     store.set(persona_id=PERSONA, session_id=first["session_id"], mode="read_only", reason="first")
     store.set(persona_id=PERSONA, session_id=other["session_id"], mode="unbounded", reason="second", turns_remaining=1)
@@ -23,20 +24,16 @@ def test_permissions_read_exact_chat_and_preserve_grant_and_default(placed_agent
     instance = PersonaInstanceStore().get(first["persona_instance_id"])
     with closing(chat_store()) as db:
         session_before = session_record_row(db, other["session_id"])
-    for params, mode, terminal in ((first, "read_only", False), (other, "unbounded", True)):
-        reply = inspect("permissions", params)
+    for params, level, lifted in ((first, "look", 0), (other, plain_level, 1)):
+        reply = inspect("level", params)
         assert "result" in reply, reply
         result = reply["result"]
         assert all(result[key] == value for key, value in params.items())
-        facts = result["permission_state"]
-        assert facts["session_id"] == params["session_id"]
-        assert facts["persona_id"] == PERSONA
-        assert facts["mode"] == mode and facts["can_run_terminal"] is terminal
-    assert inspect("permissions", other)["result"]["permission_state"]["turns_remaining"] == 1
+        assert (result["level"], result["lifted_replies"]) == (level, lifted)
     for extra, reason in (({"client_scope": OTHER}, "conversation_owner_changed"),
                           ({"install_id": "other-install"}, "installation_changed")):
-        assert inspect("permissions", {**other, **extra})["error"]["data"]["reason"] == reason
-    assert "error" in inspect("permissions", other, UNKNOWN_CALLER)
+        assert inspect("level", {**other, **extra})["error"]["data"]["reason"] == reason
+    assert "error" in inspect("level", other, UNKNOWN_CALLER)
     assert store.path.read_bytes() == before
     assert PersonaInstanceStore().get(first["persona_instance_id"]) == instance
     with closing(chat_store()) as db:
@@ -65,7 +62,7 @@ def test_one_call_sets_the_level_and_every_screen_reads_the_same(placed_agent):
     finally:
         release_all("one")
         release_all("two")
-    # A pair no level names, set by the two older calls, is told as that.
+    # A pair no level names, as the terminal command sets one, is told as that.
     ChatToolPermissionStore().set(persona_id=PERSONA, session_id=chat["session_id"], mode="bounded", reason="test")
     assert inspect("level", chat)["result"]["level"] == "custom"
     for wrong in ({"level": "custom"}, {"level": "all"}, {"allow_next_reply": 1}, {}):

@@ -253,11 +253,12 @@ def test_a_running_turn_reads_busy_and_only_its_account_hears_it(placed_agent, r
 
 
 def test_a_chats_permission_change_tells_its_owner_and_moves_its_row(placed_agent):  # noqa: F811
-    """Row RT-FU-AN-AGENTS-MODEL-SKILLS-OR-A-CHATS-PERMISSION-CHANGE-TELLS-THE-LISTS: ``runtime.persona.permission.set``
+    """Row RT-FU-AN-AGENTS-MODEL-SKILLS-OR-A-CHATS-PERMISSION-CHANGE-TELLS-THE-LISTS: a changed mode
     says one ``permission_changed`` chats notice to the chat's owner (the other account hears nothing), and the
     chat's ``runtime.operator.conversation.list`` row carries the new mode. KILLING MUTATIONS (each seen red):
     ``ChatToolPermissionStore.set`` not telling -> nothing heard; the row's ``permission_mode`` stamped None."""
 
+    from agent_runtime.chat_tools import ChatToolPermissionStore
     from agent_runtime.serve_methods import RpcContext as _Context
     from agent_runtime.vocabulary import LOCAL_CONSOLE
 
@@ -276,11 +277,7 @@ def test_a_chats_permission_change_tells_its_owner_and_moves_its_row(placed_agen
     before = mode()
     watcher, stranger = _Watcher("w", OWNER), _Watcher("s", OTHER)
     try:
-        reply = serve_rpc.handle_request(
-            {"jsonrpc": "2.0", "id": "p", "method": "runtime.persona.permission.set",
-             "params": {"persona_id": PERSONA, "session_id": chat, "mode": "read_only", "reason": "review"}},
-            _Context(caller=LOCAL_CONSOLE))
-        assert reply.get("result", {}).get("ok"), reply
+        ChatToolPermissionStore().set(persona_id=PERSONA, session_id=chat, mode="read_only", reason="review")
         heard, heard_by_stranger = watcher.wait_for(1), stranger.moves()
     finally:
         release_all("w")

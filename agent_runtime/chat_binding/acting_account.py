@@ -22,6 +22,7 @@ from typing import Any
 
 from agent_runtime.chat_binding.authority_chat_owner import named_account
 from agent_runtime.chat_binding.opened_outside import with_a_guest
+from agent_runtime.chat_binding.whose_chat import require_its_own
 from agent_runtime.chats import ChatNotFound, open_chat
 from agent_runtime.chats import ConversationOwnerError
 from agent_runtime.vocabulary import somebody_waits
@@ -221,8 +222,13 @@ async def _allowed(connection: Any, account: str, verb: Any, params: Any) -> Non
         raise ConversationOwnerError("invalid_params")
     for chat in named:
         # MUTATION: skip it and test_a_connection_that_names_its_account writes in the other account's chat.
-        await asyncio.to_thread(_require_its_own, chat, account, made=chat in getattr(connection, _MADE, ()),
-                                home=_home_asked(connection, params))
+        await _require_its_own(connection, chat, account, params, made=chat in getattr(connection, _MADE, ()))
+
+
+async def _require_its_own(connection: Any, chat: str, account: str, params: Any, *, made: bool) -> None:
+    serving = connection.serving_connection(params)
+    await require_its_own(chat, account, made=made, home=_home_asked(connection, params),
+                          authority=None if serving is None else serving.authority)
 
 
 async def _leave_guests_alone(connection: Any, verb: Any, params: Any) -> None:
@@ -249,7 +255,7 @@ def _is_a_guests(session_id: str, home: Path | None = None) -> bool:
 async def _made(connection: Any, _dispatch: Any, account: str, params: Any, created: dict[str, Any]) -> None:
     """A request id asked again answers the chat it made, which may be stamped by now."""
     chat = created["session_id"]
-    await asyncio.to_thread(_require_its_own, chat, account, made=True, home=_home_asked(connection, params))
+    await _require_its_own(connection, chat, account, params, made=True)
     setattr(connection, _MADE, {*getattr(connection, _MADE, ()), chat})
 
 
@@ -288,20 +294,3 @@ def _spawning() -> dict[str, Any]:
     from agent.subagents.registry import is_spawn_paused
 
     return {"active": [], "paused": is_spawn_paused()}
-
-
-def _require_its_own(session_id: str, account: str, *, made: bool = False, home: Path | None = None) -> None:
-    """``made``: by this connection, so nobody's until it stamps the chat or takes it back."""
-    try:
-        with open_chat(session_id, likely_home=home) as (chat, _db):
-            # MUTATION: ask ``unstamped`` alone and the same test opens a chat another connection just made.
-            if not (made and chat.unstamped):
-                chat.require_owner(account)
-    except ConversationOwnerError:
-        raise
-    except Exception as unread:
-        # The owner's own word for a chat that is gone. A store that does not read names no owner, so nothing passes.
-        if getattr(unread, "reason", None) == "session_not_found":
-            raise ConversationOwnerError("not_found") from unread
-        logger.warning("whose chat %s is could not be read", session_id, exc_info=True)
-        raise ConversationOwnerError("conversation_owner_unreadable") from unread

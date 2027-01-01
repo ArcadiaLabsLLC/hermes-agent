@@ -15,8 +15,7 @@ from __future__ import annotations
 import json
 from typing import Any
 
-from agent_runtime.work import Reason, WorkRefused
-from agent_runtime.work_schedules.schedule_ops import OPS
+from agent_runtime.work_schedules.schedule_verbs import SCHEDULE_VERBS
 
 __layer__ = "lanes"
 __all__ = ["SCHEDULE_MANAGE_SCHEMA", "SCHEDULE_TOOLSET", "handle_schedule_manage"]
@@ -37,7 +36,7 @@ SCHEDULE_MANAGE_SCHEMA: dict[str, Any] = {
     "parameters": {
         "type": "object",
         "properties": {
-            "action": {"type": "string", "enum": list(OPS)},
+            "action": {"type": "string", "enum": list(SCHEDULE_VERBS)},
             "key": {"type": "string", "description": "Schedule key (letters, digits, _ . : -); arm joins an existing key."},
             "persona_instance_id": {"type": "string", "description": "arm: the instance whose chat receives the prompt."},
             "prompt": {"type": "string", "description": "arm: the message the turn starts with."},
@@ -85,7 +84,7 @@ def _root_is_readable(args: dict[str, Any], session_id: Any) -> bool:
 def handle_schedule_manage(args: dict[str, Any], **kwargs: Any) -> str:
     from agent_runtime.chat_turn import turn_requester
     from agent_runtime.devices import device_note, peer_store_root, turn_is_on_own_account
-    from agent_runtime.work import accounts_own_refusal
+    from agent_runtime.work import Reason, WorkRefused, accounts_own_refusal
     from agent_runtime.work_schedules.schedule_ops import execute
 
     op = str(args.get("action") or "")

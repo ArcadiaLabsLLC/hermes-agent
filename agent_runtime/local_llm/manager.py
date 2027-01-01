@@ -123,8 +123,7 @@ class LocalLlamaManager:
         return row
 
     def capabilities(self):
-        return {"supported": True, "reason": None, "router_load_unload": True,
-                "parameter_schema_version": 1, "supported_values": supported_values()}
+        return {"supported": True, "reason": None, "supported_values": supported_values()}
 
     def busy(self):
         return self.setup.active is not None or (self.operation is not None and self.operation["state"] in _ACTIVE)

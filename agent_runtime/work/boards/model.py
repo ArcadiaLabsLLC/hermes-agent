@@ -17,7 +17,7 @@ from agent_runtime.work.boards.work_store.models import fingerprint
 from agent_runtime.work.boards.work_store.reasons import Reason, WorkRefused
 
 __layer__ = "models"
-__all__ = ["BOARD_KINDS", "KIND_AGENT", "KIND_PERSONAL", "KIND_WORKSPACE", "OPERATIONS", "READ_METHOD_PARAMS",
+__all__ = ["KIND_AGENT", "KIND_PERSONAL", "KIND_WORKSPACE", "OPERATIONS", "READ_METHOD_PARAMS",
            "WorkScope", "text"]
 
 #: The keys the three READ methods honour, published in the rpc manifest's ``params`` block so a passive
@@ -71,8 +71,6 @@ BATCH_METHOD_PARAMS = {
 KIND_WORKSPACE = "workspace"
 KIND_PERSONAL = "personal"
 KIND_AGENT = "agent"
-#: Advertised as ``capabilities.board_kinds``; ``agent`` is answered by ``list`` with ``kind: agent``.
-BOARD_KINDS = (KIND_WORKSPACE, KIND_PERSONAL, KIND_AGENT)
 
 
 def text(value, *, maximum=256, multiline=False):

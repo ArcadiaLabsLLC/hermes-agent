@@ -1,5 +1,4 @@
 """Agent Identity transport. Decisions and write ownership stay behind agents."""
-from agent_runtime.agent_edits import apply_agent_edit, preview_agent_edit
 from agent_runtime.serve_methods import ERR_CONFLICT, ERR_INVALID_PARAMS, ERR_NOT_FOUND, defer_or_inline, err, ok
 from agent_runtime.vocabulary import Refusal
 
@@ -8,6 +7,8 @@ __layer__ = "lanes"
 
 def edit_reply(rid, params, context, name):
     def execute():
+        from agent_runtime.agent_edits import apply_agent_edit, preview_agent_edit
+
         authority = getattr(context, "authority", None)
         try:
             if name == "runtime.agent.edit.preview":

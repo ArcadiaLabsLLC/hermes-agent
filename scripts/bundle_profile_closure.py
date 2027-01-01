@@ -123,8 +123,8 @@ def facade_exports() -> dict[str, dict[str, str]]:
     resolves through ``pm.__getattr__`` to ``pm.extras``, so the walk must follow the facade's
     own table. Read from each table at run time (:data:`FACADE_TABLES`, :func:`lazy_door_tables`), never copied.
 
-    A value naming another facade (the harness plugin door's ``WORK_SUBMIT_TOOLS`` ->
-    ``agent_runtime.chat_turn``, since f4194ed505 sent the door through each feature's door) is followed
+    A value naming another facade (the harness plugin door's ``render_tool_guidance`` ->
+    ``agent_runtime.turn_context``, since f4194ed505 sent the door through each feature's door) is followed
     through that facade's table to the module that defines the name: the walk sees no import in a
     facade's name table, so stopping at the inner door would leave the defining module unshipped.
     """

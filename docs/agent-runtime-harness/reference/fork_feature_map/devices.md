@@ -10,7 +10,7 @@ Lets your other devices and installs pair with this one, see what it lets them s
 - **copies** (Copies of your phones): Keeps a copy of a phone's agents and chats on its owner's computer and hands it back.
 - **peers** (Paired installs): What a paired install may see here and telling it what changed.
 
-Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 43 / 9,603; not sorted yet 3 / 645.
+Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 43 / 9,600; not sorted yet 3 / 645.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `peer.announce`: no Eternia caller
@@ -71,7 +71,7 @@ Each file's job is its line in its package's docstring (`scripts/fork_feature_jo
 
 | file | job | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---|---:|---|---|---|---|---|
-| `agent_runtime/devices/__init__.py` |  | pairing | 221 | good | move whole | w1219am-hmowners: a behaviour-free door, a docstring over a lazy name table (or a docstring-only inner folder note); the agents, console and serve doors still list private names for the CLI and tests, and the agents/identity and workspaces docstrings miss modules, trimmed when each feature next moves | agent-requests, device-media, discussions, harness-cli, peer-calls, phone-copies, plugin-doors, rpc-methods, serve, serve-methods, serve-process, turn-context, turn-run, work, work-schedules |  |
+| `agent_runtime/devices/__init__.py` |  | pairing | 218 | good | move whole | w1219am-hmowners: a behaviour-free door, a docstring over a lazy name table (or a docstring-only inner folder note); the agents, console and serve doors still list private names for the CLI and tests, and the agents/identity and workspaces docstrings miss modules, trimmed when each feature next moves | agent-requests, device-media, discussions, harness-cli, peer-calls, phone-copies, plugin-doors, rpc-methods, serve, serve-methods, serve-process, turn-context, turn-run, work, work-schedules |  |
 | `agent_runtime/devices/device_copies.py` | the copies this computer keeps of the agents and chats on its owner's phones. | copies | 437 | not sorted yet |  |  |  |  |
 | `agent_runtime/devices/device_goals.py` | a goal a device set on a chat stops with the device. | pairing | 80 | good | move whole | Used by the running serve, no second copy found (the _mint and _decode name matches in the duplicate-bodies baseline are different jobs; the device and peer proof derivations key different things), and no design fault: pairing, credentials, endpoints, peers cache and dial, pair_call, reverse_lane, serve_gateway_auth, the generated contract catalog and the small gateway recovery modules each hold one job. |  |  |
 | `agent_runtime/devices/gateway_access.py` | the "Allow access" fact, read at call time. | pairing | 91 | good | move whole | Used by the running serve, no second copy found (the _mint and _decode name matches in the duplicate-bodies baseline are different jobs; the device and peer proof derivations key different things), and no design fault: pairing, credentials, endpoints, peers cache and dial, pair_call, reverse_lane, serve_gateway_auth, the generated contract catalog and the small gateway recovery modules each hold one job. |  |  |

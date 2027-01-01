@@ -1,7 +1,6 @@
 """Each requirement row says how serious it is (RT-PKG-A-MISSING-REQUIREMENT-SAYS-HOW-SERIOUS-IT-IS).
 
-Eternia reads ``severity`` off the rows ``runtime.persona.permission.preview`` sends instead of keeping its own
-per-code table.
+A reader takes ``severity`` off the row instead of keeping its own per-code table.
 """
 
 from __future__ import annotations

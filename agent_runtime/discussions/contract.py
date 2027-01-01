@@ -151,24 +151,10 @@ def command_body(operation: str, params: Mapping[str, Any]) -> dict[str, Any]:
 def contract_descriptor() -> dict[str, Any]:
     return {
         "contract_version": CONTRACT_VERSION,
-        "capacities": list(CAPACITIES), "auto_capacity": "auto", "styles": [s.value for s in TableStyle],
-        "participant_fields": ["install_id", "instance_id"],
+        "capacities": list(CAPACITIES), "styles": [s.value for s in TableStyle],
         "room_member_limit": ROOM_MEMBER_LIMIT,
-        "run_phases": ["initializing", "open", "stopping", "paused", "ending", "ended", "failed"],
-        "member_states": ["joining", "active", "removing", "removed"],
         "methods": {PREFIX + name: {"tier": tier, "required": list(required), "optional": list(optional)}
                     for name, (tier, required, optional) in sorted(METHODS.items())},
-        "features": {"local_instances": True, "same_profile_instances": True, "presets": True,
-                     "message_response_policy": True,
-                     # A profile group is retired (RT-ONE-TURN-ENGINE-FOR-OPERATOR-CHAT-AND-INTELLIGENCE-CHAT):
-                     # none starts or runs, and a saved group or Compare is no longer converted (no-legacy rule).
-                     "profile_groups": False, "group_migration": False, "compare_import": False,
-                     "group_models": False,
-                     "instance_models": True,
-                     "scheduled_conclusion": True,
-                     "non_spatial_discussions": True,
-                     "account_owned_rooms": True, "empty_instance_rooms": True,
-                     "exact_stop": True, "human_input": True, "instance_presence": True,
-                     "history": True, "remote_members": False, "realm_replication": False,
-                     "agent_invitations": False, "automatic_failover": False},
+        "features": {"message_response_policy": True, "instance_models": True, "scheduled_conclusion": True,
+                     "non_spatial_discussions": True},
     }

@@ -25,7 +25,7 @@ from agent_runtime.chat_settings import MAX_PASSES
 from agent_runtime.vocabulary import NotFound
 
 from agent_runtime.work.boards.model import (
-    BOARD_KINDS, KIND_AGENT, KIND_PERSONAL, KIND_WORKSPACE, WorkScope, text)
+    KIND_AGENT, KIND_PERSONAL, KIND_WORKSPACE, WorkScope, text)
 from agent_runtime.work.boards.work_store.accounts_own import refuse_a_board_it_may_not_read
 from agent_runtime.work.boards.work_store.board import workspace_ids
 from agent_runtime.work.boards.work_store.reasons import Reason, WorkRefused
@@ -210,14 +210,11 @@ def _work_capabilities(install, *, observe=False, reads=None):
     ids = [ws for ws in workspace_ids() if reads is None or reads(ws)]
     from agent_runtime.work.boards.work_store.board import PERSONAL_BOARD_ID
     return {"version": VERSION, "install_id": install, "execution_identity_guard": True, "chat_scopes": True,
-            "guarded_row_edits": True,
-            "guarded_completion": True,
-            "guarded_task_edits": True,
             # ``runtime.work.claim`` takes ``goal_mode: until_done`` and such a run takes at most this many
             # passes (RT-WORK-CLAIM-RUNS-UNTIL-DONE): the words the Launcher's "Keep going until done" waits for.
             "until_done_runs": True,
             "until_done_max_passes": MAX_PASSES,
-            "observe": list(OBSERVE_OPERATIONS), "board_kinds": list(BOARD_KINDS),
+            "observe": list(OBSERVE_OPERATIONS),
             "owners": [scope.wire(_label(scope)) for scope in scopes(install, reads)],
             "default_brain": {ws: _brain_state(ws, observe=observe) for ws in ids},
             "passive_discovery": True,
