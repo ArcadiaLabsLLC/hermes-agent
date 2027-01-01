@@ -30,9 +30,12 @@ Contract:
 from __future__ import annotations
 
 import os
+import sys
 import time
 from collections.abc import Mapping
 from typing import Any
+
+from agent_runtime.observability import command_began, start_reached, start_was
 
 __layer__ = "stores"
 
@@ -46,6 +49,10 @@ def _process_start_monotonic() -> float | None:
     """
 
     try:
+        if sys.platform == "linux":  # psutil counts from a boot time in whole seconds there, so up to a second beside it
+            with open("/proc/self/stat", "rb") as stat:
+                ticks = int(stat.read().rsplit(b")", 1)[1].split()[19])
+            return time.monotonic() - (time.clock_gettime(time.CLOCK_BOOTTIME) - ticks / os.sysconf("SC_CLK_TCK"))
         import psutil
 
         created_epoch = float(psutil.Process(os.getpid()).create_time())
@@ -124,9 +131,16 @@ class BootTimeline:
 
         now = time.monotonic()
         duration = _ms(now - self._last)
+        start_was(phase.removesuffix("_ms").replace("_", " "), self._last, now)
         self._last = now
         self._phases.append((phase, duration))
         return duration
+
+    def ready(self) -> None:
+        """The start is over: told to the record of it that Insights reads (``observability.start_record``)."""
+
+        command_began(self._started)
+        start_reached("ready")
 
     def elapsed_ms(self) -> int:
         """Milliseconds since this timeline started (excludes interpreter)."""

@@ -330,6 +330,7 @@ class ServeSession(
         if stamps is not None:
             frame["boot_timeline"] = stamps
         self.frames.emit(frame)
+        self.timeline.ready()
         # RL-16's test seam, inert without ``HERMES_SERVE_BOOT_FAULT``: after ``ready`` because every
         # arm needs a booted runtime with its recorder armed and its row on disk.
         _maybe_inject_boot_fault()
