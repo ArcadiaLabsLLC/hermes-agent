@@ -123,7 +123,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "AgentCreateOutcome": "agent_runtime.agents.create.agent_create.outcome",
     "AgentNotPlacedError": "agent_runtime.agents.identity.persona_assignments.errors",
     "AgentStore": "agent_runtime.agents.identity.agent_store",
-    "AVATAR_MAX_BYTES": "agent_runtime.agents.profiles.profile_avatar",
     "AVATAR_UPLOAD_MAX_BYTES": "agent_runtime.agents.profiles.profile_avatar",
     "AvatarRefusal": "agent_runtime.agents.profiles.profile_avatar",
     "CharacterAssignmentChange": "agent_runtime.agents.character_choice",

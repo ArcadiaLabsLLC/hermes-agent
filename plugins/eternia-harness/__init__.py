@@ -745,11 +745,18 @@ def _register_chat_owner_rpcs(ctx) -> None:
         ctx.register_rpc(f"chat_owner.{verb}", handler)
 
 
+def _computer_stands(computer_id: str) -> bool:
+    """Asked only of a message a computer left waiting, so what knows the computers loads only then."""
+    from agent_runtime.plugin_doors.harness import computer_stands
+
+    return computer_stands(computer_id)
+
+
 def _put_eternias_part_on_the_gateway() -> None:
     """Each holds for every chat of the process and takes hold once. Only a session owner has the gateway; it takes no
     chat before all of this is on (``owner_whole``)."""
     from agent_runtime.plugin_doors.harness import (
-        compress_local_chats_on_a_lent_model, computer_stands, fall_back_as_the_install,
+        compress_local_chats_on_a_lent_model, fall_back_as_the_install,
         hold_connections_to_their_account,
         keep_agents_on_the_installs_model, keep_what_a_removed_device_left_waiting, learn_eternias_model_picks,
         lent_local_model, make_agent_ready, mask_settled_inputs, pause_goals_of_removed_devices, reach_every_listed_helper,
@@ -757,7 +764,7 @@ def _put_eternias_part_on_the_gateway() -> None:
 
     # Eternia signed in as one account changes no chat of another's, and a new chat it opens has its agent built ahead.
     hold_connections_to_their_account(make_agent_ready)
-    keep_what_a_removed_device_left_waiting(computer_stands)  # its waiting messages start when a person lets them
+    keep_what_a_removed_device_left_waiting(_computer_stands)  # its waiting messages start when a person lets them
     pause_goals_of_removed_devices()  # and a goal it set stops after the round under way
     mask_settled_inputs()  # a message whose turn ended keeps no secret its sender typed
     learn_eternias_model_picks()

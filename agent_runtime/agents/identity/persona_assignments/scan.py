@@ -1,7 +1,5 @@
 """The decode of one stored instance row, and whole-roster reads that must say what they could not read: the scan results
-(``PersonaInstanceScan``), the typed refusal an arm
-spends when rows are unreadable, the process-wide unreadable-row ledger, and the
-session-presence probe the chat-binding repair reads.
+(``PersonaInstanceScan``).
 """
 
 from __future__ import annotations
@@ -13,7 +11,6 @@ from typing import Any, NamedTuple
 
 from agent_runtime.agents.locations import persona_instance_path
 from agent_runtime.vocabulary import PersonaInstance, from_jsonable
-from agent_runtime.agents.identity.persona_assignments.vocabulary import PERSONA_ROWS_UNREADABLE
 
 __layer__ = "stores"
 
@@ -21,7 +18,6 @@ __all__ = [
     "PersonaInstanceScan",
     "decode_stored_instance",
     "read_instance_row",
-    "PersonaScanRefusal",
 ]
 
 
@@ -59,31 +55,3 @@ class PersonaInstanceScan(NamedTuple):
     #: How many ``*.json`` rows in the instances directory existed and did not
     #: decode. NEVER folded into ``instances`` and never silently zero.
     unreadable: int
-
-
-class PersonaScanRefusal(NamedTuple):
-    """One persona-lane arm refusing rather than deciding on a short list.
-
-    Returned (never raised) by the REPORT-shaped arms — the repair sweeps, whose
-    contract is already "here is what I did and what I held". The raising arms
-    carry the same fact as a typed error instead; both spell the reason with
-    :data:`PERSONA_ROWS_UNREADABLE`, minted below, so the operator reads one
-    word for one condition however it reached them.
-    """
-
-    scope: str
-    unreadable: int
-    reason: str = PERSONA_ROWS_UNREADABLE
-
-    @classmethod
-    def for_scan(cls, scope: str, unreadable: int) -> PersonaScanRefusal | None:
-        """THE mint. ``None`` means the world was fully readable — so an arm can
-        neither report a refusal it did not earn nor default-construct one that
-        swallows the count."""
-
-        if not unreadable:
-            return None
-        return cls(scope=scope, unreadable=int(unreadable))
-
-    def as_dict(self) -> dict[str, Any]:
-        return {"scope": self.scope, "reason": self.reason, "unreadable": self.unreadable}
