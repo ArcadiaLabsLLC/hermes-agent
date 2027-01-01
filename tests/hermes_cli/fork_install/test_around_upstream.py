@@ -36,3 +36,12 @@ def test_nobody_holds_the_bare_function(tmp_path):
     said = subprocess.run([sys.executable, "-c", _CHILD], cwd=ROOT, capture_output=True, text=True, timeout=30, check=False, env={
         **os.environ, "PYTHONPATH": str(ROOT), "HERMES_HOME": str(tmp_path), "HOME": str(tmp_path)})
     assert said.returncode == 0, said.stderr[-2000:]
+
+
+def test_eternias_service_is_a_server_too(tmp_path):
+    """The C library's memory pools are capped in it as in upstream's servers, before a second thread runs."""
+    ask = ("import hermes_bootstrap; from hermes_cli.resource_limits import server_process_argv as s; "
+           "print([s(a.split()) for a in ('harness serve --ndjson', '--profile x harness serve', 'gateway run', 'harness providers', 'chat')])")
+    said = subprocess.run([sys.executable, "-c", ask], cwd=ROOT, capture_output=True, text=True, timeout=30, check=True, env={
+        **os.environ, "PYTHONPATH": str(ROOT), "HERMES_HOME": str(tmp_path), "HOME": str(tmp_path)})
+    assert said.stdout.split("\n")[-2] == "[True, True, True, False, False]"
