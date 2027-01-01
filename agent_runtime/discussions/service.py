@@ -103,7 +103,9 @@ class DiscussionService:
     def _wake_the_rooms(self) -> None:
         """The room worker runs from the first open discussion on, not before."""
         # MUTATION: do not start it and test_discussion_runtime's discussions never begin.
-        self.runtime.start()
+        # MUTATION: start it once closed and test_a_turn_that_ends_while_the_rooms_close_starts_no_new_worker reddens.
+        if not self._closed:
+            self.runtime.start()
         self.runtime.wakeup()
 
     def close(self) -> None:
