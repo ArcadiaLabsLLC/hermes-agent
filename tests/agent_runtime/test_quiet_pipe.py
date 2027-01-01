@@ -1,4 +1,4 @@
-"""The control pipe of a chat owner on Windows wakes for a client and for its stop, and for nothing else.
+"""The control pipe of a chat owner on Windows wakes for a client and for its stop, and its stop leaves nobody unread.
 
 ``_Windows`` plays the few calls of Windows the workers make, so that the order of things is tried on every computer.
 The last two tests ask the real ones.
@@ -13,33 +13,31 @@ import time
 import pytest
 
 from agent_runtime.serve.lifecycle import owner_news, owner_pipe
-from agent_runtime.store import rings_heard
+from agent_runtime.store import rings_heard, wait_for_a_ring
 from gateway import runtime_bootstrap_windows as native
 
 ABORTED, WENT = 995, 232
 
 
-class _Event:
+class _Place:
+    """One of the eight. A client can come to it while it is ``open``, waited at or not."""
+
     def __init__(self):
-        self.is_set = False
+        self.open, self.words, self.accept = True, None, None
 
 
 class _Accept:
     def __init__(self, windows):
-        self.windows, self.event, self.error = windows, _Event(), None
+        self.windows, self.event, self.error = windows, threading.Event(), None
 
     def end(self, error):
-        with self.windows.moved:
+        with self.windows.one_at_a_time:
             if self.error is None:
-                self.error, self.event.is_set = error, True
-                self.windows.moved.notify_all()
+                self.error = error
+                self.event.set()
 
     def cancel(self):
-        if self.windows.comes_late:
-            self.windows.comes_late = False
-            self.end(0)
         self.end(ABORTED)
-        self.windows.cancelled += 1
 
     def GetOverlappedResult(self, _wait):
         assert self.error is not None, "it was left to the system before it had ended"
@@ -47,62 +45,81 @@ class _Accept:
 
 
 class _Windows:
-    WAIT_OBJECT_0 = 0
+    WAIT_OBJECT_0 = NULL = 0
+    GENERIC_READ, GENERIC_WRITE, OPEN_EXISTING = 0x80000000, 0x40000000, 3
 
     def __init__(self):
-        self.moved = threading.Condition()
-        self.accepts, self.woke, self.cancelled, self.closed = [], 0, 0, []
-        self.comes_late = False
+        self.one_at_a_time = threading.RLock()
+        self.places, self.accepts, self.woke, self.served, self.left_open = [], [], 0, [], []
+        self.goes_to_wait = lambda _place: None
 
-    def ConnectNamedPipe(self, _handle, overlapped):
-        assert overlapped
-        self.accepts.append(made := _Accept(self))
+    def opens(self, *_args, **_how):
+        self.places.append(made := _Place())
         return made
 
-    def WaitForMultipleObjects(self, events, every, within):
-        assert not every
-        with self.moved:
-            self.moved.wait_for(lambda: any(each.is_set for each in events), min(within / 1000, 10))
-        self.woke += 1
-        return next((at for at, each in enumerate(events) if each.is_set), 258)
+    def ConnectNamedPipe(self, place, overlapped):
+        assert overlapped
+        self.goes_to_wait(place)
+        with self.one_at_a_time:
+            self.accepts.append(made := _Accept(self))
+            place.accept = made
+            if place.open and place.words is None:
+                return made
+            if not place.open and place.words is None:
+                place.open = True  # let go before, and waited at again
+                return made
+            made.end(0)  # somebody was there first
+            return made
+
+    def CreateFile(self, *_args, words=b""):
+        with self.one_at_a_time:
+            place = next((each for each in self.places if each.open), None)
+            if place is None:
+                raise OSError("all pipe instances are busy")
+            place.open, place.words = False, words
+            if place.accept is not None:
+                place.accept.end(0)
+            return object()
 
     def WaitForSingleObject(self, event, within):
-        with self.moved:
-            return 0 if self.moved.wait_for(lambda: event.is_set, within / 1000) else 258
-
-    def CreateEventW(self, _security, by_hand, already, _name):
-        assert by_hand and not already
-        return _Event()
-
-    def SetEvent(self, event):
-        with self.moved:
-            event.is_set = True
-            self.moved.notify_all()
+        came = event.wait(within / 1000)
+        self.woke += 1
+        return 0 if came else 258
 
     def CloseHandle(self, handle):
-        self.closed.append(handle)
+        with self.one_at_a_time:
+            if isinstance(handle, _Place):
+                self.left_open += [handle] if handle.open else []
+                handle.open = False
+
+    def reads(self, place, *_args):
+        if not place.words:
+            raise BrokenPipeError("it went again")
+        return place.words
+
+    def lets_go(self, place):
+        place.open, place.words, place.accept = False, None, None
 
 
 @pytest.fixture
 def quiet(monkeypatch):
     """Upstream's module with the eight workers asleep, for this test alone."""
-    server = native.NativeControlServer
-    for owner, name in ((server, "start"), (server, "_run"), (server, "close"), (native, "_accept")):
+    for owner, name in ((native.NativeControlServer, "close"), (native, "_accept")):
         monkeypatch.setattr(owner, name, getattr(owner, name))
-    owner_pipe.wait_at_the_pipe_until_somebody_comes(native)
+    for _ in range(2):  # each profile's registration asks for it
+        owner_pipe.wait_at_the_pipe_until_somebody_comes(native)
     return native
 
 
 @pytest.fixture
 def windows(quiet, monkeypatch):
-    windows, served = _Windows(), []
-    windows.served = served
+    windows = _Windows()
     monkeypatch.setattr(native, "_native", lambda: windows)
-    monkeypatch.setattr(native.NativeControlServer, "_create_pipe", lambda self, first=True: object())
-    monkeypatch.setattr(native, "_read_line", lambda *_a: b"hello")
+    monkeypatch.setattr(native.NativeControlServer, "_create_pipe", windows.opens)
+    monkeypatch.setattr(native, "_read_line", windows.reads)
     monkeypatch.setattr(native, "_peer_subject", lambda _handle, *, server: "sid:me")
-    monkeypatch.setattr(native, "_write", lambda _handle, answer, _deadline: served.append(answer))
-    monkeypatch.setattr(native, "_disconnect_pipe", lambda _handle: None)
+    monkeypatch.setattr(native, "_write", lambda _handle, answer, _deadline: windows.served.append(answer))
+    monkeypatch.setattr(native, "_disconnect_pipe", windows.lets_go)
     return windows
 
 
@@ -125,24 +142,49 @@ def test_nobody_wakes_the_workers_but_a_client_and_the_stop(tmp_path, windows):
     time.sleep(0.7)  # upstream's own would have looked again by now
     assert (len(windows.accepts), windows.woke) == (native._PIPE_INSTANCES, 0)
 
-    windows.accepts[3].end(0)
+    windows.CreateFile(words=b"hello")
     assert _until(lambda: windows.served == [b"hello sid:me"])
     assert _until(lambda: len(windows.accepts) == native._PIPE_INSTANCES + 1) and windows.woke == 1
 
-    began, before = time.monotonic(), rings_heard()
+    windows.CreateFile(words=b"late")
+    began = time.monotonic()
     server.close()
     assert time.monotonic() - began < 2 and server._error is None
-    assert windows.cancelled == native._PIPE_INSTANCES  # each accept that still waited, and it had ended
-    assert sum(isinstance(handle, _Event) for handle in windows.closed) == 1  # the event, once nobody asks for it
-    assert rings_heard() != before  # the serve's standing question lets its worker go
+    assert windows.served == [b"hello sid:me", b"late sid:me"]  # who came before the stop has an answer
+    # MUTATION: let upstream's own wait and stop run and all eight were open to a client when they went.
+    assert windows.left_open == []
     server.close()  # as an owner does whose start failed halfway
 
 
-def test_a_client_that_comes_while_the_owner_stops_is_served(tmp_path, windows):
-    server = _opened(tmp_path, windows)
-    windows.comes_late = True
+def test_a_worker_that_was_just_going_to_wait_hears_of_the_stop(tmp_path, windows):
+    server, goes, may = _opened(tmp_path, windows), threading.Event(), threading.Event()
+    windows.goes_to_wait = lambda _place: (goes.set(), may.wait(5))
+    windows.CreateFile(words=b"hello")
+    assert goes.wait(5)
+    stop = threading.Thread(target=server.close)
+    stop.start()
+    assert _until(lambda: sum(each.is_alive() for each in server._threads) == 1)
+    may.set()
+    stop.join(2)
+    assert not stop.is_alive() and not any(each.is_alive() for each in server._threads) and windows.left_open == []
+
+
+def test_the_serves_standing_question_lets_its_worker_go(tmp_path, windows):
+    server, asked = _opened(tmp_path, windows), threading.Event()
+
+    def waits(_raw, _subject):
+        heard = rings_heard()
+        asked.set()
+        wait_for_a_ring(heard, 4)
+        return b"rang"
+
+    server.handler = waits
+    windows.CreateFile(words=b"what rang?")
+    assert asked.wait(5)
+    began = time.monotonic()
     server.close()
-    assert windows.served == [b"hello sid:me"] and server._error is None
+    # MUTATION: ring nothing and the stop takes as long as the question.
+    assert time.monotonic() - began < 2 and windows.served == [b"rang"] and windows.left_open == []
 
 
 def test_a_client_that_came_and_went_leaves_the_worker_at_its_place(tmp_path, windows):
@@ -151,10 +193,6 @@ def test_a_client_that_came_and_went_leaves_the_worker_at_its_place(tmp_path, wi
     assert _until(lambda: len(windows.accepts) == native._PIPE_INSTANCES + 1)
     assert all(thread.is_alive() for thread in server._threads)
     server.close()
-
-
-def test_a_server_upstream_made_before_looks_as_it_did(windows):
-    assert native._accept(object(), 0.01) is False and windows.cancelled == 1
 
 
 @pytest.mark.parametrize("answer, heard", [
@@ -208,30 +246,25 @@ def test_on_windows_the_pipe_rests_serves_and_stops_at_once(quiet, tmp_path, mon
 
 
 @pytest.mark.platforms("windows")
-def test_on_windows_a_client_between_the_stop_and_the_cancel_is_served(quiet, tmp_path, monkeypatch):
-    real, answers, came = native._native(), [], threading.Event()
+def test_on_windows_a_client_of_a_stopping_owner_is_answered_or_finds_nobody(quiet, tmp_path):
+    ends = []
 
-    class AClientComes:
-        def __getattr__(self, name):
-            return getattr(real, name)
+    def asks(home):
+        try:
+            while True:
+                assert native.query_runtime_control(home, b"hello", 5) == b"hello\n"
+        except Exception as exc:
+            ends.append(exc)
 
-        def CreateFile(self, *args):
-            handle = real.CreateFile(*args)
-            came.set()
-            return handle
-
-        def WaitForMultipleObjects(self, *args):
-            at = real.WaitForMultipleObjects(*args)
-            if at != real.WAIT_OBJECT_0:
-                client.start()
-                assert came.wait(5)
-            return at
-
-    client = threading.Thread(target=lambda: answers.append(native.query_runtime_control(tmp_path, b"late", 5)))
-    monkeypatch.setattr(native, "_PIPE_INSTANCES", 1)  # the client can come to no other
-    monkeypatch.setattr(native, "_native", AClientComes)
-    server = native.NativeControlServer(tmp_path, lambda raw, _subject: raw + b"\n")
-    server.start()
-    server.close()
-    client.join(5)
-    assert answers == [b"late\n"] and server._error is None
+    for turn in range(40):
+        (home := tmp_path / str(turn)).mkdir()
+        server = native.NativeControlServer(home, lambda raw, _subject: raw + b"\n")
+        server.start()
+        clients = [threading.Thread(target=asks, args=(home,)) for _ in range(10)]
+        for client in clients:
+            client.start()
+        time.sleep(0.03)
+        server.close()
+        for client in clients:
+            client.join(10)
+    assert len(ends) == 400 and {type(each) for each in ends} == {FileNotFoundError}, [e for e in ends if type(e) is not FileNotFoundError]
