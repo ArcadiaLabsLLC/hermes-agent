@@ -9,7 +9,8 @@ agent.
 None of it is taken away. Each loop starts as upstream would have started it, all of them together, the moment one may be
 needed, and whoever makes that so tells it:
 
-- a window of hermes' own says who it is (``client.capabilities``, ``client.hello``; Eternia never does);
+- a window of hermes' own says who it is (``client.capabilities``, ``client.hello``). Eternia's window never does. What
+  the serve sends for a device, a schedule or another agent does, by a name of ours (:data:`_OURS`), and waits for none;
 - a ``/loop`` or ``/heartbeat`` is saved, a terminal's too, which does not say who it is;
 - one is found saved when the owner starts, or at the housekeeping's minute: another program saved it, and tells nobody.
 
@@ -40,6 +41,10 @@ logger = logging.getLogger(__name__)
 _HELD = frozenset({
     "hosted_room_worker", "kanban_notifier_watcher", "kanban_dispatcher_watcher", "handoff_watcher",
     "loop_wakeup_watcher", "session_stall_watcher", "platform_reconnect_watcher"})
+
+
+#: How every name begins that Eternia's own callers give themselves (``devices.left_waiting``, ``submit_alone``).
+_OURS = "eternia-"
 
 
 class _Waiting:
@@ -202,8 +207,9 @@ def _hear_a_window(module: Any) -> None:
     def make(apply):
         def applies(transport, params):
             answer = apply(transport, params)
-            # MUTATION: do not tell and test_a_window_of_hermes_own_gets_the_loops_it_lives_by reddens.
-            _start_all("a window of hermes attached")
+            # MUTATION: tell of every name, or of none, and test_only_a_window_of_hermes_own_starts_the_loops reddens.
+            if not str((params.get("client") or {}).get("name") or "").startswith(_OURS):
+                _start_all("a window of hermes attached")
             return answer
         return applies
 
