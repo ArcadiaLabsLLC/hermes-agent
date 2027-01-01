@@ -112,13 +112,17 @@ def on_import(module: str, key: Hashable, rebind: Rebind) -> None:
         finder.rows[module] = {**finder.rows.get(module, {}), key: rebind}
 
 
-def when_whole(module: str, key: Hashable, change: Rebind) -> None:
+def when_whole(module: str, key: Hashable, change: Rebind, *, wait: bool = False) -> None:
     """*change* the module once its import has ended: now, or then. It must bear being called twice.
 
     Another thread may be importing it at this moment. Then it is loaded in part, and what is read from it may not be
-    there yet."""
+    there yet. *wait*: return only when that import has ended and the change is made, for a rule that protects somebody;
+    only where the module's own import never waits for the caller."""
 
     on_import(module, key, change)
+    if wait:
+        # MUTATION: leave it out and test_the_approval_rules_are_hung_before_anyone_can_ask finds steps that are not ours.
+        importlib._bootstrap._lock_unlock_module(module)  # what the import statement itself waits with
     if (loaded := sys.modules.get(module)) is None:
         return
     # MUTATION: change it at once and test_a_module_another_thread_still_imports_is_changed_when_whole reddens.

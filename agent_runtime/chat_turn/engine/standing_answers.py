@@ -88,6 +88,6 @@ def keep_answers_where_they_were_given(*, ours: Callable[[], bool], mode_since: 
         return functools.wraps(enabled)(
             lambda session_key: enabled(session_key) and not (ours() and answers_another_agent()))
 
-    wrap_approval_answers(when_whole, _await_gateway_decision=asks, _present_with_selected_transport=presents,
+    wrap_approval_answers(functools.partial(when_whole, wait=True), _await_gateway_decision=asks, _present_with_selected_transport=presents,
                           _persist_choice=keeps, _permanent_set=lists, _session_grant_key=keyed,
                           is_session_yolo_enabled=yolo)

@@ -121,3 +121,60 @@ def test_the_tool_engine_loads_without_the_mcp_or_anthropic_library(tmp_path):
     said = _fresh("import gateway.run, run_agent\nprint(json.dumps(held(*WATCHED)))\n",
                   ("mcp", "anthropic"), tmp_path)
     assert said == {}
+
+
+def test_the_approval_rules_are_hung_before_anyone_can_ask(tmp_path):
+    """Eternia's plugin has registered and the gate is not loaded; whichever way it loads then, each step is ours.
+    An import under way in another thread: registration returns when it has ended and the steps are ours, both where
+    that thread has only found the file and where it is half through it. A step upstream dropped: the gate never loads."""
+    said = _fresh("""
+import importlib, threading
+from agent_runtime.plugin_doors import harness
+from agent_runtime.vocabulary import forget_rebind, on_import
+STEPS = ("_await_gateway_decision", "_present_with_selected_transport", "_persist_choice", "_permanent_set",
+         "_session_grant_key", "is_session_yolo_enabled")
+def theirs():
+    import approval.gate as gate, approval.gateway_wait as wait
+    return [name for name in STEPS if not hasattr(getattr(gate, name), "eternias")] + [
+        name for name in STEPS[:1] if not hasattr(getattr(wait, name), "eternias")] + [
+        "remote writes"] * (not hasattr(gate.detect_remote_writes, "asks_the_answer"))
+def unload():
+    for name in [name for name in sys.modules if name.split(".")[0] == "approval"]:
+        del sys.modules[name]
+def forget():
+    unload()
+    for module, key in (("approval.gate", "wrap_approval_answers"), ("approval.gateway_wait", "wrap_approval_answers"),
+                        ("approval.gate", "remote-writes")):
+        forget_rebind(module, key)
+def hang():
+    harness.leave_remote_writes_to_the_owners_answer()
+    harness.keep_answers_where_they_were_given(ours=lambda: True, mode_since=str)
+class Slow:
+    def __init__(self, name): self.name, self.at = name, threading.Event()
+    def find_spec(self, name, path=None, target=None):
+        if name == self.name and not self.at.is_set():
+            spec = importlib.machinery.PathFinder.find_spec(name, path)
+            self.at.set(); threading.Event().wait(.3)
+            return spec
+from hermes_cli.plugins import discover_plugins, get_plugin_manager
+discover_plugins()
+said = {"registered": get_plugin_manager()._plugins["eternia-harness"].enabled, "loaded": held("approval.gate", "approval.gateway_wait")}
+from approval.gate import is_session_yolo_enabled, _persist_choice
+said["gate"] = theirs() + [f.__name__ for f in (is_session_yolo_enabled, _persist_choice) if not hasattr(f, "eternias")]
+unload()
+from approval.gateway_wait import _await_gateway_decision
+said["wait first"] = [] if hasattr(_await_gateway_decision, "eternias") else ["the wait"]
+said["wait first"] += theirs()
+for name in ("approval.gate", "approval.gateway_wait", "approval.prompt"):
+    forget(); slow = Slow(name); sys.meta_path.insert(0, slow)
+    other = threading.Thread(target=importlib.import_module, args=("approval.gate",)); other.start(); slow.at.wait(10)
+    hang(); said["during " + name] = theirs(); other.join(); sys.meta_path.remove(slow)
+forget(); on_import("approval.gate", "dropped upstream", lambda gate: delattr(gate, "_persist_choice")); hang()
+said["dropped"] = []
+for _ in range(2):
+    try: import approval.gate
+    except AttributeError as gone: said["dropped"].append("_persist_choice" in str(gone) and "approval.gate" not in sys.modules)
+print(json.dumps(said))
+""", ("approval.gate", "approval.gateway_wait"), tmp_path)
+    assert said == {"registered": True, "loaded": {}, "gate": [], "wait first": [], "during approval.gate": [],
+                    "during approval.gateway_wait": [], "during approval.prompt": [], "dropped": [True, True]}

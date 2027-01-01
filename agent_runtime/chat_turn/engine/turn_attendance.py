@@ -130,7 +130,7 @@ def leave_remote_writes_to_the_owners_answer() -> None:
 
     from agent_runtime.vocabulary import when_whole
 
-    when_whole("approval.gate", "remote-writes", _ask_the_owners_answer)
+    when_whole("approval.gate", "remote-writes", _ask_the_owners_answer, wait=True)
 
 
 def _ask_the_owners_answer(gate) -> None:
