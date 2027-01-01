@@ -64,7 +64,7 @@ CHAT, MARK, TOKEN = "HERMES_SESSION_ID", "HERMES_TURN_LINEAGE", "HERMES_SESSION_
 
 @pytest.fixture
 def checked(monkeypatch, tmp_path):
-    """``checked(chat)``: what the check of *chat*'s goal was started with. ``checked.says``: a program it prints."""
+    """``checked(chat)``: what the check of *chat*'s goal was started with, or what *script* wrote instead."""
     from gateway import session_context
     from hermes_cli.goals import GoalManager, manager
 
