@@ -157,7 +157,7 @@ def test_the_serve_hears_an_owners_turn_and_its_approval(two_nekos, tmp_path, mo
     finally:
         CHAT_APPROVAL_SUBSCRIPTIONS.unwatch("watcher", chat[0])
 
-    # MUTATION: tell an ended turn as it is heard (no OwnerActivity.settle) and the last one still reads working.
+    # MUTATION: tell an ended turn as it is heard (``_once_let_go`` waits for nothing) and the last one still reads working.
     assert {(sid, agent) for sid, _change, agent, _working in heard} == {(chat[0], "personainst_neko_one")}
     changes = [change for _sid, change, _agent, _working in heard]
     assert changes[0] == "turn_started"  # a timed-out approval's settle may be told after the turn's end
@@ -192,7 +192,10 @@ def test_an_owners_turn_is_told_under_its_running_rows_id(two_nekos, submission_
     release.set()
     turn.join(60)
 
-    started, ended = (event.payload for event in newest_events(50) if event.type.startswith("persona_chat.turn_"))
+    def told():
+        return [event.payload for event in newest_events(50) if event.type.startswith("persona_chat.turn_")]
+
+    started, ended = wait_for(lambda: len(both := told()) == 2 and both, 10)  # the end once the chat is let go
     assert [(said["turn_id"], said["client_message_id"]) for said in (started, ended)] == [
         (row.turn_id, submission_id)] * 2
     # MUTATION: leave the failure out of owner_turn_ended and only the state says something went wrong.
@@ -258,6 +261,7 @@ def test_a_turn_that_reached_the_model_ends_once(two_nekos):
     refused = authority.turn()
 
     assert (answered.outcome, refused.outcome) == ("completed", "failed")
+    wait_for(lambda: _ends(answered.session_id) and _ends(refused.session_id), 10)
     assert [end["state"] for turn in (answered, refused) for end in _ends(turn.session_id)] == [
         "projected", "provider_refused"]
 
@@ -298,41 +302,6 @@ def test_a_chat_whose_agent_asked_reads_as_waiting_until_answered(two_nekos, mon
     monkeypatch.setattr("gateway.control_socket.query_gateway_control_checked", lambda *a, **k: (None, True))
     with pytest.raises(OSError):  # an owner that does not answer is not "no question open"
         open_clarify_tickets(strict=True)
-
-
-def test_a_turn_whose_owner_died_ends_for_its_listeners(monkeypatch):
-    from pathlib import Path
-    from types import SimpleNamespace
-
-    from agent_runtime.chats import FROM_OWNER, add_chat_activity_listener
-    from agent_runtime.running_work.running import owner_running
-    from agent_runtime.serve.socket import owner_activity
-    from agent_runtime.store import OwnerChat, OwnerWork
-
-    def running(*chats):
-        return OwnerWork(tuple(OwnerChat("neko", Path("/nowhere"), chat) for chat in chats))
-
-    monkeypatch.setattr(owner_activity, "LOOK_SECONDS", 0.0)
-    work, told = [running("before")], []
-    monkeypatch.setattr(owner_running, "owner_work", lambda: work[0])
-    add_chat_activity_listener(lambda sid, change, _agent: told.append((sid, str(change))))
-    follower = owner_activity.OwnerActivity()
-
-    def look(answer):
-        work[0] = answer
-        told.clear()
-        follower.settle()
-        return sorted(told)
-
-    assert look(running("before")) == []  # it replied when this follower started
-    follower.hear(SimpleNamespace(type="persona_chat.turn_started",
-                                  payload={FROM_OWNER: True, "root_chat_session_id": "heard"}))
-    assert look(running("before")) == []  # logged as begun, not named by the owner yet
-    assert look(running("before", "heard")) == []
-    assert look(OwnerWork(answered=False)) == look(OwnerWork(answered=False)) == []  # silent is not dead
-    assert look(OwnerWork()) == []
-    assert look(OwnerWork()) == [("before", "turn_ended"), ("heard", "turn_ended")]
-    assert look(OwnerWork()) == []
 
 
 def test_an_unattended_question_waits_until_the_person_moves_on(persona_turns, monkeypatch):  # noqa: F811

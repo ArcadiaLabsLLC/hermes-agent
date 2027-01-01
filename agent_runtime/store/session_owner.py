@@ -16,12 +16,11 @@ import logging
 from pathlib import Path
 from typing import Any, Callable, Iterable, NamedTuple, Protocol
 
-from agent_runtime.store.rings import RING_LOG, ring
 from agent_runtime.vocabulary import read_once, register_process_state, safe_assignment_token
 
 __layer__ = "models"
 __all__ = ["OwnerChat", "OwnerHere", "OwnerWork", "chat_of_session_key", "chats_run_here", "owner_homes", "owner_in_this_process",
-           "owner_is_not_known", "running_chat_store", "owner_profile_home", "owner_runs_chat", "owner_runs_here", "owner_speaks_again", "owner_work", "shown_work",
+           "running_chat_store", "owner_profile_home", "owner_runs_chat", "owner_runs_here", "owner_work", "shown_work",
            "turn_name"]
 
 logger = logging.getLogger(__name__)
@@ -80,16 +79,11 @@ def running_chat_store(home: Path) -> Any | None:
     return None if authority is None else authority.persistence
 
 
-_silent = False  # somebody was shown "not known" because the owner did not answer, and was not told better yet
-
-
 def _forget() -> None:
-    global _silent
     owner_runs_here(None)
-    _silent = False
 
 
-register_process_state(__name__, _forget, holds=("_here", "_silent"))
+register_process_state(__name__, _forget, holds=("_here",))
 
 
 class OwnerChat(NamedTuple):
@@ -121,31 +115,10 @@ class OwnerWork(NamedTuple):
 
 
 def shown_work() -> OwnerWork:
-    """:func:`owner_work` for a list or a light a person looks at: it does not wait for a silent owner, and what it
-    showed as not known is told again once the owner answers (:func:`owner_speaks_again`)."""
+    """:func:`owner_work` for a list or a light a person looks at: another Hermes that is silent is not waited for, and
+    reads "not known"."""
 
-    global _silent
-    work = owner_work(within=_SHOWN_WITHIN_S)
-    if not work.answered:
-        _silent = True
-        ring(RING_LOG)  # the follower asks until the owner answers
-    return work
-
-
-def owner_is_not_known() -> bool:
-    """Whether somebody still sees "not known" (:func:`shown_work`)."""
-
-    return _silent
-
-
-def owner_speaks_again() -> bool:
-    """Whether the owner answers now, asked only after :func:`shown_work` found it silent; true once."""
-
-    global _silent
-    if not _silent or not owner_work(within=_SHOWN_WITHIN_S).answered:
-        return False
-    _silent = False
-    return True
+    return owner_work(within=_SHOWN_WITHIN_S)
 
 
 def owner_work(root: Path | None = None, *, within: float = _ANSWER_WITHIN_S) -> OwnerWork:

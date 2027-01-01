@@ -768,13 +768,11 @@ owner_instance_id, revision}`. The follower reads the event log at least every h
 (`serve/socket/list_changes.py`), so another process's write is told too. Each connection hears only what its
 account may read. Read again after a reconnect.
 
-Hermes tells the end of an agent's turn; a client never polls for it. The session owner logs
-`persona_chat.turn_ended` whether the turn finished, failed or was interrupted
-(`chats/sessions/owner_events.py`). The serve then sends the `chats` notice with `change: turn_ended` for a
-listed chat, once the owner has let go of the chat or its next turn has begun, so a client that reads on the
-notice does not see the ended turn as still running (`serve/socket/owner_activity.py`). An owner that died logs
-no end; the serve asks every five seconds while a turn runs and tells the end once the turn is missing twice. A
-client that was away reads the logged ends it missed with `runtime.events.after`, from the cursor it kept.
+Hermes tells the end of an agent's turn; a client never polls for it. It logs `persona_chat.turn_ended` whether
+the turn finished, failed or was interrupted, once the chat is let go or its next turn begins
+(`chats/sessions/owner_events.py`), and then sends the `chats` notice with `change: turn_ended` for a listed chat
+(`serve/socket/owner_activity.py`): a client that reads on the notice does not see the ended turn as still running. A
+Hermes that died logs no end, and its own Eternia learns of that by the connection it lost. A client that was away reads the logged ends it missed with `runtime.events.after`, from the cursor it kept.
 
 The other subscriptions are `runtime.persona.instance.subscribe` (`runtime.persona.instance.changed`),
 `runtime.office.subscribe` (`runtime.office.patch`, [06](06-office-and-board.md)), and those named with their

@@ -110,7 +110,7 @@ from typing import Any
 from agent_runtime.chats import add_chat_activity_listener
 from agent_runtime.providers import ENGINES_CHANGED, tell_engine_changes
 from agent_runtime.running_work import CHAT_APPROVAL_SUBSCRIPTIONS
-from agent_runtime.serve.socket.owner_activity import OwnerActivity
+from agent_runtime.serve.socket.owner_activity import hear_turns
 from agent_runtime.serve.socket.serve_workspace_subscriptions import (
     LIST_PUSHES, LIST_SUBSCRIPTIONS, LIST_WATCH_KEY, OWNER_FACT, PERSONA_INSTANCE_SUBSCRIPTIONS, publish_office_change)
 from agent_runtime.store import RING_LOG, add_store_event_listener, wake_on
@@ -274,7 +274,6 @@ def _follow(offset: int) -> None:
     from agent_runtime.chat_binding import CHAT_MOVED_EVENT
     from agent_runtime.store import EventLog, event_rotation
 
-    activity = OwnerActivity()
     wake_on(RING_LOG, _written)
     _holders.clear()
     _own_office.clear()
@@ -298,8 +297,7 @@ def _follow(offset: int) -> None:
                 elif event is not None and event.type == CHAT_MOVED_EVENT:
                     # MUTATION: keep it and test_a_chat_changed_on_the_session_owner's moved chat names the agent it left.
                     _holders.pop(event.payload["session_id"], None)
-                activity.hear(event)
-            activity.settle()
+                hear_turns(event)
         except Exception:  # health: allow BLE001 -- a bad line or a moved log must not end the push
             # An unreadable line would stop every later read at it: skip to the log's end (a notice is a
             # hint to re-read, and the client's next read of the list is still whole).
@@ -310,7 +308,7 @@ def _follow(offset: int) -> None:
                 _follower = None
                 return
         # MUTATION: wait for FOLLOW_LOOK_SECONDS alone and test_lists_changed_push waits for its notices.
-        if _written.wait(activity.seconds_to_next_look() or FOLLOW_LOOK_SECONDS):
+        if _written.wait(FOLLOW_LOOK_SECONDS):
             time.sleep(0.05)  # a store names its own office write just after its line; and lines come in bursts
 
 

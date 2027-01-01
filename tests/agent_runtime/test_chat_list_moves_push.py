@@ -238,7 +238,7 @@ _HEARD = ["turn_started", "asked", "answered", "turn_ended"]
 def test_a_running_turn_reads_busy_and_only_its_account_hears_it(placed_agent, recorded_owner):  # noqa: F811
     """Row RT-PKG-THE-CHAT-LIST-SAYS-WHICH-CHATS-ARE-RUNNING-OR-WAITING-ON-A-QUESTION-AND-TELLS-WHEN-THAT-CHANGES.
     KILLING MUTATIONS (each seen red): ``LiveChats.mark_running`` doing nothing -> not busy mid-turn;
-    ``OwnerActivity.settle`` telling nothing -> no ``turn_ended``; ``list_changes._chat_activity`` publishing with no
+    ``owner_activity._TOLD`` without the end -> no ``turn_ended``; ``list_changes._chat_activity`` publishing with no
     owner -> the other account hears it."""
 
     chat = create(placed_agent, "running")

@@ -106,8 +106,6 @@ def start_owner(tmp_path, monkeypatch):
 def test_a_killed_owners_turn_is_never_run_again_and_only_a_persons_is_asked_about(
         start_owner, persona_turns, monkeypatch):  # noqa: F811
     """An owner in a process of its own, stopped in the middle of three replies, then killed, then started again."""
-    from agent_runtime.chats import add_chat_activity_listener
-    from agent_runtime.serve.socket import owner_activity
     from agent_runtime.store import OwnerWork, owner_work, session_owner
     from tests.agent_runtime.persona_instance_mint import mint_instance
 
@@ -129,26 +127,16 @@ def test_a_killed_owners_turn_is_never_run_again_and_only_a_persons_is_asked_abo
     chats = {chat for chat, _admission, _subject in sent.values()}
     wait_for(lambda: len(model.requests) == 3, 60)
 
-    monkeypatch.setattr(owner_activity, "LOOK_SECONDS", 0.0)
-    told, follower = [], owner_activity.OwnerActivity()
-    add_chat_activity_listener(lambda sid, change, about: told.append((sid, str(change), about)))
-    follower.settle()  # it finds the replies running
     owner.send_signal(signal.SIGSTOP)  # alive, and as slow as can be: however long it is asked, it does not answer
     with monkeypatch.context() as asked:
         asked.setattr(session_owner, "_ANSWER_WITHIN_S", 0.3)
         # MUTATION: read an owner that does not answer as one that runs nothing and a reply ends while it goes on.
         assert not owner_work().answered
-        for _ in range(3):
-            follower.settle()
-    assert told == []
     owner.send_signal(signal.SIGCONT)
     assert {at.session_id for at in wait_for(lambda: owner_work().chats, 30)} == chats
     owner.kill()
     owner.wait()
     assert wait_for(lambda: (work := owner_work()).answered and work, 30) == OwnerWork()  # none runs, not "no answer"
-    for _ in range(2):
-        follower.settle()
-    assert sorted(told) == sorted((chat, "turn_ended", agent) for chat in chats)
     start_owner()
 
     ended = _wait(client, home, sent["delivery:1"][0], sent["delivery:1"][1], "unknown", "terminal")
