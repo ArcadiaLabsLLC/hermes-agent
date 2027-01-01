@@ -10,7 +10,7 @@ Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 21 / 2,
 
 ## Dependencies
 
-Extraction: done (`RT-END-INSTALL-AND-UPDATE-SPLITS-INTO-COMMAND-START-HERMES-INSTALL-AND-HERMES-UPDATE`); wave 25 of the [extraction order](../fork-feature-map.md#extraction-order).
+Extraction: done (`RT-END-INSTALL-AND-UPDATE-SPLITS-INTO-COMMAND-START-HERMES-INSTALL-AND-HERMES-UPDATE`); wave 24 of the [extraction order](../fork-feature-map.md#extraction-order).
 
 - Waits on: build-identity, install-roots, observability, providers, secret-files, serve, upstream-doors, vocabulary.
 - Waited on by: harness-cli, serve-process.

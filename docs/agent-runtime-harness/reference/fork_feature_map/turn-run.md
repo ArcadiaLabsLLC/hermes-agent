@@ -10,11 +10,11 @@ Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 35 / 3,
 
 ## Dependencies
 
-Extraction: done (`RT-END-THE-TURN-PIPELINE-AND-AGENT-RUN-LEAVE-CHAT-TURN`); wave 19 of the [extraction order](../fork-feature-map.md#extraction-order).
+Extraction: done (`RT-END-THE-TURN-PIPELINE-AND-AGENT-RUN-LEAVE-CHAT-TURN`); wave 18 of the [extraction order](../fork-feature-map.md#extraction-order).
 
-- Waits on: agent-readiness, agents, app-functions, chat-binding, chat-history, chat-media, chat-settings, chat-start, chat-tools, chat-turn, chats, devices, install-roots, local-llm, mcp, observability, provider-connections, providers, runtime-config, skills, store, tool-guards, turn-context, turn-requests, upstream-doors, vocabulary, workspace-checkpoints, workspaces.
+- Waits on: agent-lifecycle, agent-readiness, agents, app-functions, chat-binding, chat-history, chat-media, chat-settings, chat-tools, chat-turn, chats, devices, install-roots, local-llm, mcp, observability, provider-connections, providers, runtime-config, skills, store, tool-guards, turn-context, turn-requests, upstream-doors, vocabulary, workspace-checkpoints, workspaces.
 - Waited on by: agent-requests, course, messaging, rpc-methods, running-work, serve, serve-methods, serve-process.
-- Uses (links): vocabulary (63), chat-turn (48), chat-tools (15), turn-context (13), agents (12), install-roots (12), local-llm (12), providers (11), skills (9), chats (8), upstream-doors (8), chat-settings (7), mcp (5), chat-binding (4), runtime-config (4), tool-guards (4), chat-media (3), store (3), devices (2), observability (2), workspace-checkpoints (2), workspaces (2), agent-readiness (1), app-functions (1), chat-history (1), chat-start (1), provider-connections (1), turn-requests (1).
+- Uses (links): vocabulary (63), chat-turn (48), chat-tools (15), turn-context (13), agents (12), install-roots (12), local-llm (12), providers (11), skills (9), chats (8), upstream-doors (8), chat-settings (7), mcp (5), chat-binding (4), runtime-config (4), tool-guards (4), chat-media (3), store (3), devices (2), observability (2), workspace-checkpoints (2), workspaces (2), agent-lifecycle (1), agent-readiness (1), app-functions (1), chat-history (1), provider-connections (1), turn-requests (1).
 - Used by (links): agent-requests (4), serve-process (4), rpc-methods (3), serve (2), serve-methods (2), course (1), messaging (1), running-work (1).
 
 ### Upward edges it owns

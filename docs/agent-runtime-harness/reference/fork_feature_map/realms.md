@@ -32,7 +32,7 @@ Commands it owns, with the Eternia entries that run each (`eternia-callers.json`
 
 ## Dependencies
 
-Extraction: done (`RT-PKG-REALMS-AND-SYNC-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 27 of the [extraction order](../fork-feature-map.md#extraction-order).
+Extraction: done (`RT-PKG-REALMS-AND-SYNC-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 26 of the [extraction order](../fork-feature-map.md#extraction-order).
 
 - Waits on: agent-actions, agents, install-roots, realm-git, realm-kit, realm-membership, realm-publishing, realm-rekey, realm-revert, realm-sync, shared-chats, skills, store, vocabulary, work, workspace-admin.
 - Waited on by: harness-cli, rpc-methods, serve-methods.
