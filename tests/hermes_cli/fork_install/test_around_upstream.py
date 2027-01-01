@@ -60,3 +60,25 @@ def test_eternias_service_is_a_server_too(tmp_path):
     said = subprocess.run([sys.executable, "-c", ask], cwd=ROOT, capture_output=True, text=True, timeout=30, check=True, env={
         **os.environ, "PYTHONPATH": str(ROOT), "HERMES_HOME": str(tmp_path), "HOME": str(tmp_path)})
     assert said.stdout.split("\n")[-2] == "[True, True, True, False, False]"
+
+
+def test_eternias_stores_keep_few_pages(tmp_path):
+    """In its programs alone, and a person's own setting stands."""
+    ask = """
+import hermes_bootstrap, sys
+from pathlib import Path
+from hermes_constants import get_hermes_home
+from persistence.sqlite._holder import StoreHolder
+home = Path(get_hermes_home()); said = []
+for own in ("", "database:\\n  cache_size: -900\\n"):
+    (home / "config.yaml").write_text(own)
+    with StoreHolder(home / "state.db") as store:
+        said.append(store._conn.execute("PRAGMA cache_size").fetchone()[0])
+        with store._read_ctx() as conn:
+            said.append(conn.execute("PRAGMA cache_size").fetchone()[0])
+print(said)
+"""
+    for argv, kept in ((["harness", "serve", "--ndjson"], -512), (["chat"], -2000)):
+        said = subprocess.run([sys.executable, "-c", ask, *argv], cwd=ROOT, capture_output=True, text=True, timeout=30, check=False, env={
+            **os.environ, "PYTHONPATH": str(ROOT), "HERMES_HOME": str(tmp_path), "HOME": str(tmp_path)})
+        assert said.stdout.split("\n")[-2:-1] == [str([kept, kept, -900, -900])], said.stderr[-1500:]

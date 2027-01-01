@@ -128,6 +128,22 @@ def _knows_eternias_service(long_lived):
     return server
 
 
+def _with_a_small_page_memory(apply):
+    """Each open chat store keeps what it read, 2 MB a connection by SQLite's own default and two to four connections an
+    agent, for as long as the program runs. The system keeps the file in its memory anyway: with a store of 44 MB a long
+    chat, a search and a write took the same with a quarter. A person's own ``database.cache_size`` stands."""
+
+    def applying(conn, **names):
+        from hermes_cli.fork_install.start_without_sweeps import starts_for_eternia
+
+        # MUTATION: leave it out and test_eternias_stores_keep_few_pages finds SQLite's default.
+        if starts_for_eternia(sys.argv):
+            conn.execute("PRAGMA cache_size=-512")
+        apply(conn, **names)
+
+    return applying
+
+
 def _knows_eternias_own(command):
     """``hermes gateway status | stop | restart``, where the gateway is one that Eternia runs inside its own program."""
 
@@ -154,6 +170,7 @@ def _knows_eternias_own(command):
 HELD = (
     ("hermes_cli.main_install_repair", "_recover_update_debts_on_startup", _without_a_warning_nobody_reads),
     ("hermes_cli.resource_limits", "server_process_argv", _knows_eternias_service),
+    ("persistence.sqlite._holder", "apply_database_pragmas", _with_a_small_page_memory),
     ("hermes_cli.gateway", "_gateway_command_inner", _knows_eternias_own),
     ("hermes_cli.backup_keep_host.policy", "_live", _reads_the_kept_file),
     ("hermes_cli.backup_keep_host.policy", "KeepHostImport.skips", _keeps_this_computers_store),
