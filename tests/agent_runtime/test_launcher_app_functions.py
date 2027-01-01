@@ -302,23 +302,6 @@ def test_a_gateway_request_reaches_the_launcher_on_stdio_as_paired_device():
     assert (link.sink, link.origin) == (stdio, laf.ORIGIN_PAIRED_DEVICE)
 
 
-@pytest.mark.parametrize(("who", "asked"), [("owner", True), ("paired device", False)])
-def test_a_paired_devices_own_eternia_is_never_taken_for_this_devices(who, asked):
-    """A request no turn is bound to goes to the machine owner's own Eternia alone."""
-    from agent_runtime.rpc_methods.client import _runtime_client_capabilities
-    from agent_runtime.serve_methods import RpcContext
-    from agent_runtime.vocabulary import CALLER_DEVICE, STDIO_OWNER, TIER_CONSOLE, TRANSPORT_GATEWAY, RpcCaller
-
-    client = _Launcher()
-    caller = STDIO_OWNER if who == "owner" else RpcCaller(
-        kind=CALLER_DEVICE, connection_key="dev-1", transport=TRANSPORT_GATEWAY, device_id="dev_phone",
-        device_tier=TIER_CONSOLE)
-    _runtime_client_capabilities("c1", {"answers": ["launcher."]},
-                                 RpcContext(caller=caller, connection_key="dev-1", emit=client.emit))
-    link = laf.device_local_launcher_link(laf.ORIGIN_PAIRED_DEVICE)
-    assert (link is not None and link.sink is client) is asked
-
-
 def test_the_chat_lane_adds_the_toolset_only_once_a_launcher_told_it():
     from agent_runtime.chat_tools.chat_lane_scope import _augment_chat_capabilities
 

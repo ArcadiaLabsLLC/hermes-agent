@@ -16,6 +16,14 @@ Params (every verb takes ``persona_instance_id``):
 * ``grep`` — ``pattern`` (1-256 characters: literal, or with ``wildcard: true`` a ``*`` spans any run
   within a line), ``path`` (absent: every root), ``glob`` (only files whose name matches), ``offset``.
 
+* ``virtual`` — ``verb`` (``tree`` | ``read`` | ``grep``) and ``args``: this device's virtual tree
+  (Eternia's generated documents), asked of this device's own Eternia with no turn bound (row
+  ``RT-PHONE-FILES-THE-ENGINE-ASKS-THIS-DEVICES-ETERNIA-FOR-A-VIRTUAL-TREE-WITH-NO-TURN``); refused
+  ``virtual_tree_unavailable`` when Eternia is not open here;
+* ``virtual.write`` — the same with ``verb`` ``patch`` | ``write`` | ``move``: Eternia's validated edit of
+  a generated document. A separate method so that a write is its own verb (row
+  ``RT-FU-A-COMPUTER-DRIVING-A-PHONE-READS-THE-PHONES-GENERATED-DOCUMENTS``, review w1122b.4).
+
 ``glob`` and a wildcard ``pattern`` are the rule spec's ``patterns`` dialects, never a regular
 expression: a remote caller's pattern is matched without backtracking (``project_files/patterns.py``),
 holds at most 16 ``*``, and a ``tree`` with a glob or a ``grep`` that has not finished within
@@ -31,7 +39,8 @@ agent this account may not read) or ``membership_unavailable`` (whether it may c
 The console tier admits the method. THE workspace access rule (``workspaces.AccessCheck``) checks the
 authenticated account before a root is enumerated: every paired account reads a local workspace's roots, a realm
 workspace's only its members; only this install's operator writes one no account owns (revision 24, the
-context-file save's ``context_project_roots(..., write=True)``).
+context-file save's ``context_project_roots(..., write=True)``). The virtual link
+carries no trusted workspace binding and is local-operator-only.
 """
 
 from __future__ import annotations
@@ -41,9 +50,12 @@ from typing import Any
 from agent_runtime.vocabulary import TIER_CONSOLE
 from agent_runtime.rpc_methods.artifact_readers import artifact_reader
 from agent_runtime.serve_methods import (
+    ERR_HANDLER_FAILED,
     ERR_INVALID_PARAMS,
+    ERR_NOT_FOUND,
     RpcContext,
     defer_or_inline,
+    err,
     ok,
 )
 from agent_runtime.vocabulary import Refusal
@@ -56,16 +68,29 @@ __all__ = [
     "_runtime_agent_files_grep",
     "_runtime_agent_files_read",
     "_runtime_agent_files_tree",
+    "_runtime_agent_files_virtual",
+    "_runtime_agent_files_virtual_write",
 ]
 
 TREE_METHOD = "runtime.agent.files.tree"
 READ_METHOD = "runtime.agent.files.read"
 GREP_METHOD = "runtime.agent.files.grep"
+VIRTUAL_METHOD = "runtime.agent.files.virtual"
+VIRTUAL_WRITE_METHOD = "runtime.agent.files.virtual.write"
+#: The virtual tree's verbs a caller may name, each Eternia's ``launcher.generated.<verb>``
+#: (plan ``PHONE_PROJECT_FOLDERS_FILE_TREE_2026-11-21`` §4 V1, §7: Eternia is the only writer, so
+#: a write is its validated edit, asked through the same lane). Reads and writes are two methods,
+#: because a computer grant is a method-name allowlist that ignores a verb's tier.
+VIRTUAL_READ_VERBS = ("tree", "read", "grep")
+VIRTUAL_WRITE_VERBS = ("patch", "write", "move")
+
 #: The honoured keys of each verb (the manifest's ``params``).
 AGENT_FILES_METHOD_PARAMS: dict[str, tuple[str, ...]] = {
     TREE_METHOD: ("client_scope", "persona_instance_id", "path", "depth", "glob", "offset"),
     READ_METHOD: ("client_scope", "persona_instance_id", "path", "offset", "expected_revision"),
     GREP_METHOD: ("client_scope", "persona_instance_id", "pattern", "path", "glob", "wildcard", "offset"),
+    VIRTUAL_METHOD: ("client_scope", "verb", "args"),
+    VIRTUAL_WRITE_METHOD: ("client_scope", "verb", "args"),
 }
 publish_params(AGENT_FILES_METHOD_PARAMS)
 
@@ -166,3 +191,69 @@ def _runtime_agent_files_grep(rid: Any, params: dict, context: RpcContext | None
                                offset=_whole_number_param(p, "offset", 0))
 
     return defer_or_inline(rid, GREP_METHOD, context, lambda: _file_rpc_answer(rid, params, run))
+
+
+def _ask_virtual(rid: Any, params: Any, context: RpcContext | None, name: str, verbs: tuple[str, ...]) -> dict:
+    """Ask this device's Eternia ``launcher.generated.<verb>`` for one of *verbs*, on the worker lane.
+
+    Row ``RT-PHONE-FILES-THE-ENGINE-ASKS-THIS-DEVICES-ETERNIA-FOR-A-VIRTUAL-TREE-WITH-NO-TURN``. ``args``
+    is that verb's own arguments, which Eternia validates (``document_id``, ``path``, ``read_version``…).
+    The device-local link belongs to the operator. There is no verified
+    remote project mapping for a generated document.
+    """
+
+    from agent_runtime.app_functions import ORIGIN_LOCAL, device_local_launcher_link
+    from agent_runtime.vocabulary import ClientRequestFailed
+
+    params = params if isinstance(params, dict) else {}
+    verb, args = params.get("verb"), params.get("args", {})
+    if verb not in verbs:
+        return err(rid, ERR_INVALID_PARAMS, f"verb must be one of {', '.join(verbs)}",
+                   {"reason": "bad_argument", "detail": "verb"})
+    if not isinstance(args, dict):
+        return err(rid, ERR_INVALID_PARAMS, "args must be an object", {"reason": "bad_argument", "detail": "args"})
+    # No trusted document-to-workspace binding exists on the device-local link.
+    if not artifact_reader(params, context).unbounded:
+        return err(rid, ERR_NOT_FOUND, "Document unavailable.", {"reason": "not_found"})
+    link = device_local_launcher_link(ORIGIN_LOCAL)
+    if link is None:
+        return err(rid, ERR_HANDLER_FAILED, "Eternia is not open on this device.",
+                   {"reason": "virtual_tree_unavailable"})
+
+    def run() -> dict:
+        try:
+            return ok(rid, link.request(f"launcher.generated.{verb}", args))
+        except ClientRequestFailed as failed:
+            data = failed.data if isinstance(failed.data, dict) else {}
+            reason = data.get("refusal") or ("no_reply" if failed.timed_out else "refused")
+            return err(rid, ERR_HANDLER_FAILED, failed.message, {"reason": str(reason)})
+
+    # It waits on Eternia's answer: the worker lane, never the reader's thread.
+    return defer_or_inline(rid, name, context, run)
+
+
+# This phone's generated documents, read through its own Eternia (tree / read / grep only;
+# RT-FU-A-COMPUTER-DRIVING-A-PHONE-READS-THE-PHONES-GENERATED-DOCUMENTS). Their writes are the
+# separate virtual.write below (review w1122b.4).
+@method(VIRTUAL_METHOD, tier=TIER_CONSOLE)
+def _runtime_agent_files_virtual(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
+    """Read this device's virtual tree (Eternia's generated documents): ``verb`` tree, read or grep.
+
+    **Security.** ``console`` tier, as the agent's real folders are (``runtime.agent.files.*``; plan §11:
+    an agent's files are read at the tier its chats are), so a caller below it is refused at the
+    dispatcher before anything is asked of Eternia. Reads only; not in the peer allowlist.
+    """
+
+    return _ask_virtual(rid, params, context, VIRTUAL_METHOD, VIRTUAL_READ_VERBS)
+
+
+@method(VIRTUAL_WRITE_METHOD, tier=TIER_CONSOLE)
+def _runtime_agent_files_virtual_write(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
+    """Change this device's virtual tree: ``verb`` patch, write or move, as Eternia's validated edit.
+
+    **Security.** ``console`` tier, and not in the peer allowlist (review w1122b.4); a computer on the
+    phone's own account reaches it through ``paired_device_answers``.
+    Hermes writes nothing itself: a write is Eternia's fenced, validated edit.
+    """
+
+    return _ask_virtual(rid, params, context, VIRTUAL_WRITE_METHOD, VIRTUAL_WRITE_VERBS)

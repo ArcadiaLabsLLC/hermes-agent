@@ -36,6 +36,8 @@
     "runtime.agent.files.grep",
     "runtime.agent.files.read",
     "runtime.agent.files.tree",
+    "runtime.agent.files.virtual",
+    "runtime.agent.files.virtual.write",
     "runtime.agent.place",
     "runtime.agent.retire",
     "runtime.agent.templates",
@@ -487,6 +489,16 @@
       "depth",
       "glob",
       "offset"
+    ],
+    "runtime.agent.files.virtual": [
+      "client_scope",
+      "verb",
+      "args"
+    ],
+    "runtime.agent.files.virtual.write": [
+      "client_scope",
+      "verb",
+      "args"
     ],
     "runtime.agent.place": [
       "persona_id",

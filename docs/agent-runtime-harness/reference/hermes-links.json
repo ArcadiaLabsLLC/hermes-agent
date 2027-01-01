@@ -172,6 +172,8 @@
     "runtime.agent.files.grep",
     "runtime.agent.files.read",
     "runtime.agent.files.tree",
+    "runtime.agent.files.virtual",
+    "runtime.agent.files.virtual.write",
     "runtime.persona.get",
     "runtime.persona.instance.detail",
     "runtime.persona.instance.list",
