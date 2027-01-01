@@ -181,6 +181,42 @@ print(found == len(METHODS) > 0, found)
 """
 
 
+_A_REQUEST_AS_THE_WARM_UP_BEGINS = """
+import asyncio, importlib, threading
+from types import SimpleNamespace
+import gateway.session_controls
+from agent_runtime.chat_binding.acting_account import _dispatched
+from agent_runtime.serve.lifecycle.owner_start import _A_FIRST_TURN_LOADS
+
+async def dispatch(connection, request):
+    return "answered"
+
+async def first_request():
+    together.wait()
+    return await _dispatched(dispatch, SimpleNamespace(), {"method": "session.create"})
+
+together = threading.Barrier(2)
+
+def warm_up():
+    together.wait()
+    for name in _A_FIRST_TURN_LOADS:
+        if name.startswith("tui_gateway."):
+            importlib.import_module(name)
+    print("warm")
+
+warming = threading.Thread(target=warm_up)
+warming.start()
+print(asyncio.run(first_request()))
+warming.join()
+"""
+
+
+def test_a_request_as_the_warm_up_begins_is_answered():
+    """MUTATION: warm ``tui_gateway.contracts.registry`` and the first new chat fails with a deadlock, or the warm-up does."""
+    ran = subprocess.run([sys.executable, "-c", _A_REQUEST_AS_THE_WARM_UP_BEGINS], capture_output=True, text=True, timeout=25)
+    assert sorted(ran.stdout.split()) == ["answered", "warm"], ran.stdout + ran.stderr
+
+
 def test_a_request_during_the_warm_up_finds_every_method_declared():
     ran = subprocess.run([sys.executable, "-c", _A_REQUEST_DURING_THE_WARM_UP], capture_output=True, text=True, timeout=20)
     assert ran.stdout.startswith("True"), ran.stdout + ran.stderr
