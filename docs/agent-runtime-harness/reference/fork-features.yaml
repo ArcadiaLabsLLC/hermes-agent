@@ -907,6 +907,7 @@ features:
           - agent_runtime/chat_tools/approval_surface_policy.py
           - agent_runtime/chat_tools/other_shells.py
           - agent_runtime/chat_tools/document_helper.py
+          - agent_runtime/chat_tools/program_surroundings.py
           - agent_runtime/chat_tools/approval_read_only_code.py
       - id: chat-tools.terminal
         name: The agent's terminal

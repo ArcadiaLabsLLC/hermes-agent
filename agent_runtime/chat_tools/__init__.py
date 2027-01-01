@@ -50,6 +50,7 @@ Tool permissions and approvals
 - ``refused_calls``: why a call did not run, said to the agent, the live chat and the stored chat alike.
 - ``tool_needs``: what a tool that cannot run here needs.
 - ``document_helper``: a document ``read_file`` turns into text is read by a short-lived helper program.
+- ``program_surroundings``: an agent's code and tool servers start with that agent's own temp folder and settings.
 - ``chat_chrome``: one chat's own Chrome, started when a person asks and reached by that chat's own turns alone.
 - ``tool_permissions``: a chat's permission mode, the tools each mode blocks, and the per-chat store.
 - ``permission_default``: the runtime-wide default chat permission mode, the one reader of its root-config knob.
@@ -72,6 +73,7 @@ __layer__ = "models"  # holds no code and imports nothing at load; each name's o
 # module itself.
 _LAZY_EXPORTS: dict[str, str] = {
     "read_documents_in_a_helper": "agent_runtime.chat_tools.document_helper",
+    "start_programs_in_their_agents_place": "agent_runtime.chat_tools.program_surroundings",
     "blocked_tool_names": "agent_runtime.chat_tools.personas",
     "blocked_tool_names_with_registry_hygiene": "agent_runtime.chat_tools.personas",
     "DeclarationIssueKind": "agent_runtime.chat_tools.personas",
