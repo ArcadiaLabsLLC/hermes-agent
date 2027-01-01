@@ -8,7 +8,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from agent_runtime.serve.lifecycle import owner_rest
+from agent_runtime.serve.lifecycle import files_replaced, owner_rest
 from tests.agent_runtime.one_owner import persona_turns, shared_owner
 
 pytestmark = pytest.mark.timeout(60)  # a real gateway start
@@ -69,6 +69,39 @@ def test_steady_work_gives_an_outdated_owner_its_rest(persona_turns, monkeypatch
     assert one_ended == ["completed"] and len(model.requests) == before, "its moment of rest: nothing runs, nothing starts"
     _until(lambda: three_ended == ["completed"])  # here it did not leave: the message was kept and is answered
     for thread in (one, two, three):
+        thread.join(5)
+
+
+def test_a_message_waits_for_the_restart_while_hermes_files_are_replaced(persona_turns, monkeypatch):
+    """A reply that runs goes on; a page of the docs holds nobody; and with no restart the chats go on by themselves."""
+    authority, model, _persona = persona_turns
+    chat, other = (authority.turn("hello").session_id for _ in range(2))
+    on_disk = {"commit": "1" * 40, "stale": False}
+    monkeypatch.setattr(files_replaced, "checkout_revision_fingerprint", lambda _root: f"git:refs/heads/main:{on_disk['commit']}")
+    monkeypatch.setattr(files_replaced, "running_build_status", lambda: SimpleNamespace(stale=on_disk["stale"]))
+    assert authority.turn("only the docs moved", session_id=chat).outcome == "completed"
+
+    slow, ends = threading.Event(), []
+
+    def sends(session, text):
+        said = threading.Thread(target=lambda: ends.append((text, authority.turn(text, session_id=session).outcome)))
+        said.start()
+        return said
+
+    model.script = [{"text": "a long answer", "until": slow}]
+    before = len(model.requests)
+    one = sends(other, "long")
+    _until(lambda: len(model.requests) > before)
+    on_disk.update(commit="2" * 40, stale=True)
+    before, two = len(model.requests), sends(chat, "waits")
+    slow.set()
+    _until(lambda: ends == [("long", "completed")])
+    time.sleep(0.4)
+    # MUTATION: leave ``hold_new_turns`` out and it is asked at once.
+    assert len(model.requests) == before
+    monkeypatch.setattr(files_replaced, "HOLDS_AT_MOST_S", 0.5)
+    _until(lambda: ends[1:] == [("waits", "completed")])
+    for thread in (one, two):
         thread.join(5)
 
 

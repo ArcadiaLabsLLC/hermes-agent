@@ -17,6 +17,7 @@ import time
 from agent_runtime.install_roots import runs_here
 from agent_runtime.providers import ask_vertex_only_where_it_is_named, hand_out_openais_names_when_asked
 from agent_runtime.reply_stream import one_writer_for_every_word
+from agent_runtime.serve.lifecycle.files_replaced import hold_new_turns
 from agent_runtime.serve.lifecycle.owner_loops import hold_what_eternia_has_not
 from agent_runtime.serve.lifecycle.owner_pipe import wait_at_the_pipe_until_somebody_comes
 from agent_runtime.serve.lifecycle.owner_rest import let_the_owner_rest
@@ -85,6 +86,7 @@ def shorten_the_gateways_start() -> None:
     take_chats_before_tool_servers(run)
     _take_chats_before_the_engine_is_warm(run_startup.GatewayStartupMixin)
     let_the_owner_rest()
+    hold_new_turns()
     if os.name == "nt":
         when_whole("gateway.runtime_bootstrap_windows", "quiet-pipe", wait_at_the_pipe_until_somebody_comes)
     if runs_here("agent_runtime.messaging.platforms"):  # no phone connects a bot

@@ -19,6 +19,7 @@
 - ``owner_pipe``: on Windows, that owner's control pipe waits until somebody comes, and its stop comes as somebody too.
 - ``owner_sleep``: that owner's listener, its housekeeping and the terminal's tidying sleep until they are told or due.
 - ``owner_rest``: an owner that was asked to leave leaves also when its chats are never all quiet at once.
+- ``files_replaced``: Hermes' files were replaced while it runs: the next turns wait for the restart.
 - ``last_answers``: Eternia was closed while agents answer: they end first, and what waits for the person stays open.
 - ``owner_whole``: puts Eternia's part on the gateway once that is whole, and has an owner without it leave.
 - ``owner_token_memo``: that owner remembers the count of a message's tokens by what it says, and keeps no text for it.
