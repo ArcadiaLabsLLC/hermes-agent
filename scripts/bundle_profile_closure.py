@@ -68,6 +68,7 @@ from scripts.bundles.closure_declarations import (  # re-exported: callers impor
     TARGET_ENV, _lock, _norm, _parsed_lock, _req, _wheel_size, declared,
     declared_anywhere, requested_extras, stale_against_lock,
 )
+from scripts.bundles.closure_doors import asked_of_doors
 from scripts.bundles.closure_platform import dead_for_target
 from scripts.bundles.closure_probes import boot_tops, stand_in_answered
 from scripts.bundles.closure_report import _mib, render_markdown
@@ -382,6 +383,8 @@ def _import_rows(source: str, module: str, is_pkg: bool, switched_off: tuple[str
             yield dynamic, False, safe, line
             for name in _literal_fromlist(node):
                 yield f"{dynamic}.{name}", False, safe, line
+    for asked, node in asked_of_doors(tree, dead):
+        yield asked, id(node) in top_level, id(node) in guarded, node.lineno
 
 
 def _owner(dotted: str, index: dict[str, Path]) -> str | None:
