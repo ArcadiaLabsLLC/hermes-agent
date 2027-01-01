@@ -130,6 +130,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "CharacterAssignmentRefused": "agent_runtime.agents.character_choice",
     "CharacterAssignmentReplication": "agent_runtime.agents.character_choice",
     "CHAT_BINDING_CLEARED_REASON_MOVED": "agent_runtime.agents.identity.persona_assignments.vocabulary",
+    "chats_agent_changed": "agent_runtime.agents.identity.persona_assignments.in_turn",
     "chat_session_owner_persona": "agent_runtime.agents.identity.persona_assignments.lookups",
     "DISPLAY_NAME_KEY": "agent_runtime.agents.identity.account_name",
     "account_said_to_be_out": "agent_runtime.agents.identity.account_name",

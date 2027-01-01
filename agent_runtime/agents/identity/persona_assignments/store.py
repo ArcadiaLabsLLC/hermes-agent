@@ -198,10 +198,10 @@ class PersonaInstanceStore:
         return self.scan_all().instances
 
     @staticmethod
-    def turn_in_flight(instance: PersonaInstance, *, but_in: str | None = None) -> bool:
+    def turn_in_flight(instance: PersonaInstance, *, but_in: str | None = None, offered: bool = False) -> bool:
         """Whether a chat turn of this agent is in flight, in a chat other than ``but_in``: the guard every retire,
-        delete, park, repair and move asks."""
-        return agent_in_turn(instance, but_in=but_in)
+        delete, park, repair and move asks. ``offered``: a list's offer of one, never the deed itself."""
+        return agent_in_turn(instance, but_in=but_in, offered=offered)
 
     #: The agents a list or a working light shows with a turn in flight, among those it is given.
     agents_in_turn = staticmethod(agents_in_turn)
