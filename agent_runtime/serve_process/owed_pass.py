@@ -1,12 +1,12 @@
-"""The serve's one-second pass over what is owed between chats: an agent request that ended is answered to its sender,
+"""The serve's pass, each second while something is owed, over what is owed between chats: an agent request that ended is answered to its sender,
 what a Work run left is settled, a realm re-key that waited for either runs, and parsed skill files are written back."""
 
 from __future__ import annotations
 
 import logging
 import threading
+import time
 from collections.abc import Callable
-from itertools import count
 from pathlib import Path
 from queue import SimpleQueue
 from typing import Any
@@ -17,8 +17,9 @@ __all__ = ["start_owed_pass"]
 logger = logging.getLogger(__name__)
 
 _TICK_SECONDS = 1.0
-#: Every this many passes, what this process parsed is written for the next one to read.
-_WRITE_BACK_EVERY = 15
+#: With nothing owed it sleeps until a note is written, here or by the chats' process, and no longer than this. As often,
+#: what this process parsed is written for the next one to read.
+_REST_SECONDS = 15.0
 #: Calls to paired installs that may be open at the same time; one may last as long as the far turn.
 _MAX_FAR_CALLS = 4
 
@@ -32,6 +33,13 @@ def _pass(in_background: Callable[..., Any]) -> None:
     settle_requests(in_background, build_running_work)
     settle_runs(**engine_hooks())
     retry_owed_rekeys(in_background)
+
+
+def _owed() -> bool:
+    from agent_runtime.realm_rekey import pending_rekeys
+    from agent_runtime.turn_requests import runs_noted
+
+    return runs_noted() or bool(pending_rekeys())
 
 
 def start_owed_pass(*, stop_event: threading.Event, home: Path | str, head_home: Path | str | None = None) -> threading.Thread:
@@ -63,16 +71,26 @@ def start_owed_pass(*, stop_event: threading.Event, home: Path | str, head_home:
             _guarded(call, *args, **kwargs)
 
     def _loop() -> None:
-        from agent_runtime.store import flush_disk_tiers
+        from agent_runtime.store import RING_LOG, RING_OWED, flush_disk_tiers, wake_on
 
+        noted, write_back = threading.Event(), time.monotonic() + _REST_SECONDS
+        wake_on(RING_OWED, noted)
+        wake_on(RING_LOG, noted)  # and the serve's end
         try:
-            for passes in count(1):
-                if stop_event.is_set():
-                    break
+            while not stop_event.is_set():
+                noted.clear()
                 _guarded(_pass, _in_background)
-                if passes % _WRITE_BACK_EVERY == 0:
+                if time.monotonic() >= write_back:
                     _guarded(flush_disk_tiers)
-                stop_event.wait(_TICK_SECONDS)
+                    write_back = time.monotonic() + _REST_SECONDS
+                rests = False
+                try:
+                    with process_home_scope(home, head_home=head_home):
+                        rests = not _owed()
+                except Exception:
+                    logger.warning("whether anything is owed could not be read", exc_info=True)
+                # MUTATION: rest although something is owed and test_an_owed_answer_is_looked_at_each_second_and_nothing_owed_is_not waits.
+                (noted if rests else stop_event).wait(_REST_SECONDS if rests else _TICK_SECONDS)
         finally:
             for _ in range(_MAX_FAR_CALLS):
                 calls.put(None)

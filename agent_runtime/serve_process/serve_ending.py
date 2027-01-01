@@ -14,7 +14,6 @@ from typing import Any
 from agent_runtime.serve_process.boot_records import unregister_row
 from agent_runtime.serve_process.constants import (
     _DRAIN_ABANDON_GRACE_SECONDS,
-    _SERVICE_PARK_POLL_SECONDS,
     DRAIN_TIMEOUT_EXIT_CODE,
     READER_STOP,
 )
@@ -27,6 +26,9 @@ from agent_runtime.serve_process.end_reason import (
 __layer__ = "lanes"
 
 __all__ = ["ServeEnding"]
+
+#: How long the ``--service`` park waits for its stop event at a time. On Windows a wait without an end lets no signal in.
+_SERVICE_PARK_SECONDS = 5.0 if os.name == "nt" else None
 
 
 class ServeEnding:
@@ -141,7 +143,7 @@ class ServeEnding:
         # OBSERVATION that the pipe closed. ``stdin_eof`` is unreachable under
         # ``--service`` by construction — there EOF parks instead of exiting —
         # so it is a word only a launcher's stdio child can ever write.
-        self.liveness_stop.set()
+        self._stop_the_clocks()
         self._note_end(EndReason.SHUTDOWN_OP if stdio_shutdown else EndReason.STDIN_EOF)
         shutdown_frame: dict[str, Any] = {"event": "shutdown", "pid": os.getpid()}
         if stdio_shutdown:
@@ -222,15 +224,11 @@ class ServeEnding:
         that used to be blocked on ``os.read`` is blocked here instead —
         so when it is released, the finalization below it runs exactly as
         it does for a stdio EOF. Nothing is skipped, nothing is duplicated.
-
-        The event is the mechanism; the poll is a bound. See
-        ``_SERVICE_PARK_POLL_SECONDS``.
         """
 
         saved = _install_service_stop_signal(self.service_stop, note=self._note_end)
         try:
-            while not self.service_stop.wait(_SERVICE_PARK_POLL_SECONDS):
-                if self.drain_terminal_published.is_set():
-                    break
+            while not self.service_stop.wait(_SERVICE_PARK_SECONDS):
+                pass
         finally:
             _restore_service_stop_signal(saved)

@@ -15,6 +15,7 @@ import threading
 import time
 from typing import Any
 
+from agent_runtime.serve import hear_the_owner
 from agent_runtime.serve_process.boot_steps import start_or_warn
 from agent_runtime.vocabulary import start_serve_thread
 
@@ -59,6 +60,7 @@ class BackgroundWorkers:
     def _start_background_workers(self) -> None:
         self.liveness_stop = threading.Event()
         start_serve_thread(self._liveness_pump, name="harness-serve-liveness")
+        start_serve_thread(hear_the_owner, args=(self.liveness_stop, self.serve_request_home), name="harness-serve-owner-news")
         if self._another_serve_owns_this_root():
             # What is owed is durable and the owner's pass settles it. A lock that could not be TAKEN for
             # another reason (``error:*``) proves no owner exists, so that serve settles it.
@@ -115,7 +117,7 @@ class BackgroundWorkers:
         """Set ``liveness_stop``, which the workers sleep on, and join them, bounded (RT-MESSAGING-TESTS-LEAVE-SERVE-AND-SIGNAL-THREADS-RUNNING). One deadline
         covers every join: a worker caught mid-pass finishes on its daemon thread."""
 
-        self.liveness_stop.set()
+        self._stop_the_clocks()
         if getattr(self, "scheduler_thread", None) is not None:
             from agent_runtime.work_schedules import wake_schedule_ticker
 

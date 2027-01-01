@@ -72,7 +72,8 @@ read off the event log, where every write announces it (the ``workspace.``, ``sl
 ``persona.updated`` store events, ``persona_instance.listing_changed``, ``persona_chat.deleted``,
 ``persona_chat.metadata_updated``), and from there only: one sender, so one notice per write whoever wrote it.
 :func:`follow_list_moves` tails the log from the first subscription until the last one leaves, every
-:data:`FOLLOW_POLL_SECONDS`, and at once when this serve's own store wrote
+time the log has another line (``store.rings``: this serve's, and the chats' process' by ``owner_news``), and every
+:data:`FOLLOW_LOOK_SECONDS` for a line nobody told of
 (rows RT-PKG-THE-CHATS-LIST-PUSH-ALSO-FIRES-WHEN-A-CHAT-IS-DELETED-RENAMED-OR-ARCHIVED,
 RT-PKG-AN-AGENT-RETIRED-FROM-THE-COMMAND-LINE-IS-PUSHED-TO-AN-OPEN-ETERNIA).
 
@@ -101,6 +102,7 @@ from __future__ import annotations
 
 import logging
 import threading
+import time
 from collections.abc import Mapping
 from enum import StrEnum
 from typing import Any
@@ -111,16 +113,17 @@ from agent_runtime.running_work import CHAT_APPROVAL_SUBSCRIPTIONS
 from agent_runtime.serve.socket.owner_activity import OwnerActivity
 from agent_runtime.serve.socket.serve_workspace_subscriptions import (
     LIST_PUSHES, LIST_SUBSCRIPTIONS, LIST_WATCH_KEY, OWNER_FACT, PERSONA_INSTANCE_SUBSCRIPTIONS, publish_office_change)
-from agent_runtime.store import add_store_event_listener
+from agent_runtime.store import RING_LOG, add_store_event_listener, wake_on
 
 __layer__ = "lanes"
 
-__all__ = ["FOLLOW_POLL_SECONDS", "ListKind", "follow_list_moves", "hear_store_writes", "publish_list_change"]
+__all__ = ["FOLLOW_LOOK_SECONDS", "ListKind", "follow_list_moves", "hear_store_writes", "publish_list_change"]
 
 logger = logging.getLogger(__name__)
 
-#: How often the follower reads the event log's new lines while anyone subscribes.
-FOLLOW_POLL_SECONDS = 0.5
+#: How long the follower waits for a ring while anyone subscribes: a command line tells nobody, and its line comes
+#: this late.
+FOLLOW_LOOK_SECONDS = 5.0
 
 
 class ListKind(StrEnum):
@@ -190,7 +193,6 @@ def _store_wrote(event_type: str, payload: Mapping[str, Any]) -> None:
     # MUTATION: drop this and test_an_office_write_of_the_serve_itself_is_told_once hears it twice.
     if event_type.startswith("office.") and _follower is not None:
         _own_office.add(_office_event(event_type, payload))
-    _written.set()
 
 
 def _tell_office_watchers(event: Any) -> None:
@@ -206,7 +208,7 @@ def _tell_office_watchers(event: Any) -> None:
 
 
 def hear_store_writes() -> None:
-    """Wake the follower on this serve's own store writes (its store bus, ``store.add_store_event_listener``). Kept
+    """Know this serve's own office writes (its store bus, ``store.add_store_event_listener``). Kept
     once per serve; called where a connection subscribes, inside the serve's scope."""
 
     add_store_event_listener(_store_wrote)
@@ -274,6 +276,7 @@ def _follow(offset: int) -> None:
     from agent_runtime.store import EventLog, event_rotation
 
     activity = OwnerActivity()
+    wake_on(RING_LOG, _written)
     _holders.clear()
     _own_office.clear()
     build = BuildWatch.of_running_build()
@@ -307,7 +310,9 @@ def _follow(offset: int) -> None:
             if not any(feed.has_subscribers() for feed in _FOLLOWED_FOR):
                 _follower = None
                 return
-        _written.wait(FOLLOW_POLL_SECONDS)
+        # MUTATION: wait for FOLLOW_LOOK_SECONDS alone and test_lists_changed_push waits for its notices.
+        if _written.wait(activity.seconds_to_next_look() or FOLLOW_LOOK_SECONDS):
+            time.sleep(0.05)  # a store names its own office write just after its line; and lines come in bursts
 
 
 def _chat_activity(session_id: str, change: Any, _persona_instance_id: str | None) -> None:

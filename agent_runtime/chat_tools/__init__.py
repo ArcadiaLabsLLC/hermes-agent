@@ -49,6 +49,7 @@ Tool permissions and approvals
 - ``tool_blocks``: a run's blocked tools, bound per session and enforced at construction, on the wire and at the call.
 - ``refused_calls``: why a call did not run, said to the agent, the live chat and the stored chat alike.
 - ``tool_needs``: what a tool that cannot run here needs.
+- ``document_helper``: a document ``read_file`` turns into text is read by a short-lived helper program.
 - ``chat_chrome``: one chat's own Chrome, started when a person asks and reached by that chat's own turns alone.
 - ``tool_permissions``: a chat's permission mode, the tools each mode blocks, and the per-chat store.
 - ``permission_default``: the runtime-wide default chat permission mode, the one reader of its root-config knob.
@@ -70,6 +71,7 @@ __layer__ = "models"  # holds no code and imports nothing at load; each name's o
 # the single source of truth for __all__ and __getattr__. A name equal to its module's last segment exports the
 # module itself.
 _LAZY_EXPORTS: dict[str, str] = {
+    "read_documents_in_a_helper": "agent_runtime.chat_tools.document_helper",
     "blocked_tool_names": "agent_runtime.chat_tools.personas",
     "blocked_tool_names_with_registry_hygiene": "agent_runtime.chat_tools.personas",
     "DeclarationIssueKind": "agent_runtime.chat_tools.personas",

@@ -96,8 +96,17 @@ class DiscussionService:
                 self.state.sweep()  # Before the room worker can bind a room.
             except Exception:
                 logger.warning("Discussion start-up clean-up failed", exc_info=True)
-            self.runtime.start()
+            if self.runs.owned():
+                self.runtime.start()
             self._started = True
+
+    def _wake_the_rooms(self) -> None:
+        """The room worker runs from the first open discussion on, not before."""
+        # MUTATION: do not start it and test_discussion_runtime's discussions never begin.
+        # MUTATION: start it once closed and test_a_turn_that_ends_while_the_rooms_close_starts_no_new_worker reddens.
+        if not self._closed:
+            self.runtime.start()
+        self.runtime.wakeup()
 
     def close(self) -> None:
         with self._lock:
@@ -168,7 +177,7 @@ class DiscussionService:
                 key=key, topic=topic, actor_id=actor_id, resolve=self.context.resolve, access=access)
             # Durable admission ACK; initialization runs on the existing worker.
             self.context.launcher.bind(run["run_id"], client_scope=client_scope)
-            self.runtime.wakeup()
+            self._wake_the_rooms()
         self.announce((run["run_id"],))
         return self.runs.get(run["run_id"])
 
@@ -188,7 +197,7 @@ class DiscussionService:
             run = self.runs.begin_room(workspace_id, spec, key=key, topic=topic,
                 actor_id=actor_id, resolve=resolve, client_scope=client_scope)
             self.context.launcher.bind(run["run_id"], client_scope=client_scope)
-            self.runtime.wakeup()
+            self._wake_the_rooms()
             self.announce((run["run_id"],))
             return self.runs.get(run["run_id"])
 
@@ -276,7 +285,7 @@ class DiscussionService:
 
     def published(self, binding: HostedRoomBinding, _task: Mapping[str, Any]) -> None:
         self.prepare(binding)
-        self.runtime.wakeup()
+        self._wake_the_rooms()
 
     def _stop_revoked(self, run):
         # Establish the hosted cancellation before the worker delivers its
@@ -284,7 +293,7 @@ class DiscussionService:
         with self._lock:
             self.runs.stop_revoked(run)
             self.commands.process(self.runs.get(run["run_id"]))
-            self.runtime.wakeup()
+            self._wake_the_rooms()
 
     def command(self, workspace_id: str, run_id: str, operation: str, *, key: str,
                 expect_revision: int, body: Mapping[str, Any], actor_id: str,
@@ -306,7 +315,7 @@ class DiscussionService:
                 self.context.launcher.admit(run_id, key,
                     client_scope=room_client_scope(run))
             self.commands.process(run)
-            self.runtime.wakeup()
+            self._wake_the_rooms()
             self.announce((run_id,))
             detail = self.view(workspace_id, run_id, client_scope=client_scope, account_access=account_access,
                                command_key=key)

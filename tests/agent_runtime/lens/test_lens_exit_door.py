@@ -526,6 +526,7 @@ def test_the_forge_thread_starts_only_where_lens_ships_and_stops_with_the_serve(
     import threading
 
     from agent_runtime.lens import poller, trigger
+    from agent_runtime.store import RING_LOG, ring
 
     stop = threading.Event()
     monkeypatch.setattr(poller, "lens_shipped", lambda: False)
@@ -536,6 +537,7 @@ def test_the_forge_thread_starts_only_where_lens_ships_and_stops_with_the_serve(
     thread = trigger.start_lens_forge(stop_event=stop, forge=session_episode_forge(None))
     assert thread is not None and thread.daemon and thread.name == "harness-serve-lens-forge"
     stop.set()
+    ring(RING_LOG)  # as the serve's end does: without a monitor it sleeps
     thread.join(timeout=5)
     assert not thread.is_alive()
 

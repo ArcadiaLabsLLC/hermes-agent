@@ -12,11 +12,16 @@ from __future__ import annotations
 
 from typing import Any
 
+from agent_runtime.store import RING_LOG, ring, wake_on
 from agent_runtime.serve import OwnerHold, busy_frame, idle_hold, pump_sends, quiet_request_frames, read_owner_hold
 
 __layer__ = "lanes"
 
 __all__ = ["LivenessPump"]
+
+#: With nothing going on the pump sleeps until the event log has another line, here or at the owner, or a request
+#: comes; and no longer than this, for a line nobody told of.
+_REST_SECONDS = 30.0
 
 
 class LivenessPump:
@@ -42,8 +47,23 @@ class LivenessPump:
                 # never take down the loop it describes.
                 pass
 
+    def _stop_the_clocks(self) -> None:
+        """End the background workers: those that sleep until something rings wake, and see it."""
+        self.liveness_stop.set()
+        ring(RING_LOG)
+
     def _liveness_pump(self) -> None:
-        while not self.liveness_stop.wait(self.liveness_pump_interval_seconds):
+        wake_on(RING_LOG, self.pump_bell)
+        quiet = 0
+        while True:
+            # Twice: a turn is logged as begun a moment before the owner names it.
+            if quiet >= 2:
+                # MUTATION: never rest and test_the_resting_pump_wakes_for_a_request_and_for_the_log counts the looks.
+                self.pump_bell.wait(_REST_SECONDS)
+                quiet = 0
+            self.pump_bell.clear()
+            if self.liveness_stop.wait(self.liveness_pump_interval_seconds):
+                return
             if getattr(self, "_suggestions", None) is not None:
                 self._suggestions.settings_read()
             with self.inflight_lock:
@@ -52,7 +72,9 @@ class LivenessPump:
             self.owner_hold = read_owner_hold(self.owner_hold)
             # MUTATION: drop owner_hold and test_a_reply_on_the_session_owner_keeps_the_busy_light_on reddens.
             if not pending and not announced and not self.owner_hold.holds:
+                quiet += 1
                 continue
+            quiet = 0
             frame = self._busy_frame()
             # Standing subscriptions are not work: the pump's silence rule is
             # `pump_sends` (busy frames, then one idle-edge frame); `ping` still gets every count.

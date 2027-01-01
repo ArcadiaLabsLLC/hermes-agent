@@ -73,6 +73,7 @@ __layer__ = "lanes"
 logger = logging.getLogger(__name__)
 
 TICK_SECONDS = 1.0
+REST_SECONDS = 30.0
 MAXIMUM_BACKOFF = 8
 RETENTION_EVERY = timedelta(minutes=10)
 #: A feed whose newest row is older than this many intervals was not watched.
@@ -147,6 +148,7 @@ class LensPoller:
     push_bound_since: Callable[[], datetime | None] = _no_push_door
     _clocks: dict[tuple[str, str], _FeedClock] = field(default_factory=dict)
     _last_retention: datetime | None = None
+    rests: bool = False  # the last pass found no monitor to watch
 
     # --- one pass -------------------------------------------------------------
 
@@ -177,7 +179,9 @@ class LensPoller:
 
         store, now, reads = self.store_factory(), self.clock(), 0
         wrote: dict[str, None] = {}  # the monitors this pass wrote a reading for, in order
-        for monitor_id, manifest in self._enabled(store):
+        enabled = self._enabled(store)
+        self.rests = not enabled
+        for monitor_id, manifest in enabled:
             deadline = self._deadline(store, monitor_id, manifest, now)
             # A rate feed is read before the feeds it converts, so one tick's total uses one tick's rate.
             for feed in sorted(manifest["feeds"], key=lambda f: not _is_rate_feed(manifest, f["id"])):
@@ -418,14 +422,31 @@ class LensPoller:
         WATCHER.running, WATCHER.since = True, self.clock()
         try:
             self.catch_up()
+            written = lens_writes()
             while not stop_event.is_set():
+                written.clear()
                 try:
                     self.tick()
                 except Exception:
                     logger.warning("lens poll pass failed", exc_info=True)
-                stop_event.wait(TICK_SECONDS)
+                wait_for_work(stop_event, written, self.rests)
         finally:
             WATCHER.running = False
+
+
+def lens_writes() -> threading.Event:
+    """Set at each line of the event log: every write of the Lens store appends one, and so does the serve's end."""
+    from agent_runtime.store import RING_LOG, wake_on
+
+    written = threading.Event()
+    wake_on(RING_LOG, written)
+    return written
+
+
+def wait_for_work(stop_event: threading.Event, written: threading.Event, rests: bool) -> None:
+    """Each second while there is a monitor to watch; without one, until the store is written."""
+    # MUTATION: wait for the stop alone and test_lens_without_a_monitor_sleeps_until_its_store_is_written takes 30 s.
+    (written if rests else stop_event).wait(REST_SECONDS if rests else TICK_SECONDS)
 
 
 def _announce_readings(store: LensStore, wrote: dict[str, None]) -> None:

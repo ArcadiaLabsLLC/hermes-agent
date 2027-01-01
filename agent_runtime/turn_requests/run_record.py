@@ -30,7 +30,7 @@ if TYPE_CHECKING:
 
 __layer__ = "lanes"
 __all__ = ["LentRun", "drop_run", "lead_of", "lent_runs", "lent_skills_prompt", "messaging_sends", "note_run", "relay_chain_of",
-           "run_arrived", "run_record_path", "scheduled_sends", "sent_runs", "settle_lent_runs", "stop_run", "submit_lent_run", "take_spent"]
+           "run_arrived", "run_record_path", "runs_noted", "scheduled_sends", "sent_runs", "settle_lent_runs", "stop_run", "submit_lent_run", "take_spent"]
 
 logger = logging.getLogger(__name__)
 
@@ -130,10 +130,13 @@ def note_run(submission_id: str, session_id: str, origin: dict[str, Any], **fact
 
     from utils.files import atomic_write_text
 
+    from agent_runtime.store import RING_OWED, ring
+
     path = run_record_path(submission_id).with_suffix(".run")
     path.parent.mkdir(parents=True, exist_ok=True)
     atomic_write_text(path, json.dumps({"root_session_id": session_id, "submission_id": submission_id, "origin": origin,
                                         **facts}, ensure_ascii=False))
+    ring(RING_OWED)
 
 
 def run_arrived(profile_home: Path, submission_id: str) -> bool:
@@ -302,6 +305,10 @@ def _goal_goes_on(db: Any, session_id: str) -> bool:
 
     sent = [row for row in db.admissions.list(session_id=session_id, pending_only=False) if row.outcome not in _NO_TURN]
     return bool(sent) and (sent[-1].status in ("queued", "started") or sent[-1].outcome == "completed")
+
+
+def runs_noted() -> bool:
+    return any(run_record_path("").parent.glob("*.run"))
 
 
 def _notes() -> list[tuple[Path, dict[str, Any]]]:

@@ -68,7 +68,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 from agent_runtime.turn_requests import SCHEDULE_ORIGIN_KEY
 from agent_runtime.observability import receipts
-from agent_runtime.store import owner_runs_chat, schedules_lock
+from agent_runtime.store import RING_SCHEDULES, owner_runs_chat, ring, schedules_lock, wake_on
 from agent_runtime.work import GoalMode, Reason, RowRef, WorkRefused, this_machine
 from agent_runtime.work_schedules import schedule_clock, schedule_store
 from agent_runtime.work_schedules.monitor_look import monitor_look
@@ -570,9 +570,10 @@ class ServeTickScheduler:
 
 
 def wake_schedule_ticker() -> None:
-    """Have the ticker of this process look at the schedules now."""
+    """Have the ticker look at the schedules now: this process' own, or the serve's when the chats' process asks."""
 
     _woken.set()
+    ring(RING_SCHEDULES)
 
 
 def start_schedule_ticker(*, stop_event: threading.Event, scheduler: ServeTickScheduler, home: Any = None) -> threading.Thread:
@@ -583,6 +584,8 @@ def start_schedule_ticker(*, stop_event: threading.Event, scheduler: ServeTickSc
     """
 
     from agent_runtime.work import home_scope
+
+    wake_on(RING_SCHEDULES, _woken)
 
     def _loop() -> None:
         while not stop_event.is_set():

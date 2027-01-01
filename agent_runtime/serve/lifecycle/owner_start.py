@@ -14,6 +14,7 @@ import threading
 import time
 
 from agent_runtime.install_roots import runs_here
+from agent_runtime.serve.lifecycle.owner_loops import hold_what_eternia_has_not
 from agent_runtime.serve.lifecycle.owner_rest import let_the_owner_rest
 from agent_runtime.serve.lifecycle.owner_tool_servers import take_chats_before_tool_servers
 from agent_runtime.vocabulary import when_whole
@@ -35,6 +36,7 @@ def shorten_the_gateways_start() -> None:
     from gateway import run, run_platform_reconcile, run_runtime, run_startup
 
     _leave_messaging_platforms_unread(run_platform_reconcile.GatewayPlatformReconcileMixin)
+    hold_what_eternia_has_not(run)
     take_chats_before_tool_servers(run)
     _take_chats_before_the_engine_is_warm(run_startup.GatewayStartupMixin, run_runtime)
     let_the_owner_rest()
@@ -96,7 +98,7 @@ _A_FIRST_TURN_LOADS = (
     "agent_runtime.turn_run.operator_turn_policy", "agent_runtime.turn_context.mission_chat_turn_context",
     "tui_gateway.contracts.registry", "gateway.stream_consumer", "agent.agent_init", "agent.conversation_loop",
     "agent.chat_completion_helpers", "agent.title_generator", "agent.subagent_lifecycle", "httpcore", "truststore",
-    "nemo_relay", "agent.anthropic_adapter")
+    "agent.anthropic_adapter")
 #: Loaded with them where an agent's model speaks its messages: 16 MB that other owners do without.
 _ANTHROPICS_LIBRARY = "anthropic.resources.messages"
 

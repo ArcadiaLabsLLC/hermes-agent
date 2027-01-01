@@ -15,10 +15,11 @@ import logging
 from pathlib import Path
 from typing import Any, Callable, Iterable, NamedTuple, Protocol
 
+from agent_runtime.store.rings import RING_LOG, ring
 from agent_runtime.vocabulary import register_process_state, safe_assignment_token
 
 __layer__ = "models"
-__all__ = ["OwnerChat", "OwnerHere", "OwnerWork", "chat_of_session_key", "owner_homes", "owner_in_this_process",
+__all__ = ["OwnerChat", "OwnerHere", "OwnerWork", "chat_of_session_key", "owner_homes", "owner_in_this_process", "owner_is_not_known",
            "owner_profile_home", "owner_runs_chat", "owner_runs_here", "owner_speaks_again", "owner_work", "shown_work",
            "turn_name"]
 
@@ -109,8 +110,16 @@ def shown_work() -> OwnerWork:
 
     global _silent
     work = owner_work(within=_SHOWN_WITHIN_S)
-    _silent = _silent or not work.answered
+    if not work.answered:
+        _silent = True
+        ring(RING_LOG)  # the follower asks until the owner answers
     return work
+
+
+def owner_is_not_known() -> bool:
+    """Whether somebody still sees "not known" (:func:`shown_work`)."""
+
+    return _silent
 
 
 def owner_speaks_again() -> bool:

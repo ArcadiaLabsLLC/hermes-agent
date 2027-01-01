@@ -169,6 +169,7 @@ class ServeSession(
         self.scope = ServeScope("serve", around=self.shell.around)
         self.dispatch = dispatch if dispatch is not None else self.argv_lane.dispatch
         self.liveness_pump_interval_seconds = liveness_pump_interval_seconds
+        self.pump_bell = threading.Event()  # a request came, or the event log has another line
         self.boot_timeline = boot_timeline
         self.skill_install = skill_install
         self.drain_deadline_seconds = drain_deadline_seconds

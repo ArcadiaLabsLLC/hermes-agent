@@ -18,9 +18,8 @@ def controlled_room(tmp_path, monkeypatch):
     """The worker stays asleep: only the test moves the room."""
     context = ExecutionContext(tmp_path)
     service = room_service(context, feed=DISCUSSION_PUSHES)
-    with monkeypatch.context() as patch:
-        patch.setattr(service.runtime, "start", lambda: None)
-        service.start()
+    monkeypatch.setattr(service.runtime, "start", lambda: None)  # asked at the start, and with each discussion
+    service.start()
     run = begin(service)
     binding, = service.bindings()
     try:
@@ -138,3 +137,12 @@ def test_progress_uses_durable_outcomes_even_when_tasks_and_transcript_page_are_
             if event["kind"] == "room.activity"] == [first_words, second_words]
     persisted = hosted_rooms.read_events(service.store, placement=service.state.placement, room_id=run_id)
     assert all("completion_detail" not in event for event in persisted["events"])
+
+
+def test_a_turn_that_ends_while_the_rooms_close_starts_no_new_worker(tmp_path, monkeypatch):
+    service = room_service(ExecutionContext(tmp_path), feed=DISCUSSION_PUSHES)
+    service.start()
+    monkeypatch.setattr(service, "prepare", lambda _binding: None)  # its stores are closed by then
+    service.close()
+    service.published(None, {})
+    assert not service.runtime.status()["running"]

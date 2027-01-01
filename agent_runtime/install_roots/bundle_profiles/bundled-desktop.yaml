@@ -75,7 +75,7 @@ config:
   # the runtime resolver, sign-in and the provider catalog. Qwen models stay
   # reachable through OpenRouter or an API-key provider.
   providers.qwen-oauth.enabled: false
-  # No shared metrics (nemo-relay is omitted; bundled runs NoopRelayRuntime).
+  # No shared metrics: their library (nemo-relay) is none of ours since 2026-12-31.
   telemetry.shared_metrics.enabled: false
   # Sign-ins live in the OS secure store (owner ruling 2026-09-28 item 4): DPAPI
   # on Windows, Keychain / Secret Service where the bundle has them, else the
@@ -154,9 +154,6 @@ packaging:
   # Base dependencies the bundle omits. Refused by the closure script unless
   # every import site in the kept modules is guarded (try/suppress ImportError).
   omitted_distributions:
-    - distribution: nemo-relay
-      imports: [nemo_relay]
-      degrades: bundled runs NoopRelayRuntime (owner ruling 2026-09-28) — no managed execution, no Relay plugins, no shared metrics
     - distribution: pillow-heif
       imports: [pillow_heif]
       degrades: (owner-confirmed 2026-09-28; the Launcher handles image formats) HEIC/HEIF images (iPhone photos) cannot be decoded — vision_analyze returns its no-decoder message and image routing skips the image; AVIF still decodes (native in Pillow 12)
@@ -195,6 +192,7 @@ packaging:
     - terminal_backends
     - agent.subagents.worktree
     - tools.discord_tool
+    - plugins.platforms.discord.onboarding   # ships all the same, without the tool above: see left_out
     # Hermes's own mic/speaker features (matrix: "—" on bundled desktop).
     - speech.voice.mode
     - speech.voice.live
@@ -325,6 +323,9 @@ packaging:
         - tools.computer_use.cua_backend_device
         - plugins/browser
         - plugins/computer_use
+    - why: "the agent's Discord tools, which are off: only upstream's set-up of a bot in a terminal (plugins.platforms.discord.onboarding) asks Discord with them, and here a bot is set up in Eternia"
+      names:
+        - tools.discord_tool
     - why: "every messaging adapter but Telegram, Discord and Slack, and the HTTP API server: gateway.platform_adapters is false, so the gateway starts none"
       names:
         - gateway.platforms._http_client_limits

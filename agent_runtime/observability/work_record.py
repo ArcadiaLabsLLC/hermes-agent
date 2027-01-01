@@ -8,17 +8,22 @@ ended: never words of a chat, a command, a path, a key or a name somebody else c
 
 from __future__ import annotations
 
+import asyncio
+import functools
 import threading
 import time
 from collections import deque
-from collections.abc import Iterator
+from collections.abc import Hashable, Iterator
 from contextlib import contextmanager
 from contextvars import ContextVar
 from typing import Any
 
+from agent_runtime.vocabulary import when_whole
+
 __layer__ = "models"
 __all__ = ["A_CHATS", "BEHIND", "CANCELLED", "FAILED", "FEATURE", "FINISHED", "PERSON_WAITS", "REQUEST", "TURN",
-           "work_inside", "work_opened", "record_work", "work_passed", "work_step"]
+           "call_ended", "helpers_turns_are_steps", "record_work", "work_inside", "work_opened", "work_passed",
+           "work_step"]
 
 #: Who waits for it, and what it is.
 PERSON_WAITS, A_CHATS, BEHIND = 0, 1, 2
@@ -28,6 +33,8 @@ FINISHED, CANCELLED, FAILED = 0, 1, 2
 #: Lines kept. The control socket carries 512 KB in one answer, a line takes up to 80 bytes.
 KEPT = 6000
 SILENT_S = 600.0
+#: What a person's stop raises in the code it stops.
+_STOPS = (InterruptedError, asyncio.CancelledError, KeyboardInterrupt)
 
 
 class Work:
@@ -57,6 +64,7 @@ class _Recording:
         self.names: dict[str, int] = {}
         self.threads: dict[int, int] = {}
         self.works: deque[Work] = deque(maxlen=KEPT)
+        self.calls: dict[Hashable, Work] = {}  # tool calls nobody said the outcome of yet
         self.noted, self.heard, self.lock = 0, time.monotonic(), threading.Lock()
 
     def thread(self) -> int:
@@ -121,21 +129,72 @@ def work_inside(work: Work | None) -> Iterator[None]:
 
 
 @contextmanager
-def work_step(name: str, rank: int | None = None, kind: int | None = None) -> Iterator[None]:
-    """A named step that runs on this thread, with what it computed. Of the job it is inside, else one of its own."""
+def work_step(name: str, rank: int | None = None, kind: int | None = None, *, call: Hashable = None) -> Iterator[None]:
+    """A named step that runs on this thread, with what it computed. Of the job it is inside, else one of its own.
+    *call* is what :func:`call_ended` finds it by; it is handed to nobody."""
 
     if _recording is None or (recording := _kept_for()) is None:
         yield
         return
     step = _step(recording, name, time.monotonic_ns() // 1000, rank, kind)
     step.began()
+    if call is not None:
+        recording.calls[call] = step
     how = FAILED
     try:
         with work_inside(step):
             yield
         how = FINISHED
+    except BaseException as broke:
+        # The plugin middleware wraps what the call itself raised, so a stop is the cause of what arrives here.
+        if isinstance(broke, _STOPS) or isinstance(broke.__cause__, _STOPS):
+            how = CANCELLED
+        raise
     finally:
+        if step.line[7] is not None:  # who ran it gave up on it before its thread came back
+            how = step.line[7]
         step.ended(how, cpu_ns=time.thread_time_ns() - (step.cpu_ns or 0))
+
+
+def call_ended(call: Hashable, status: str | None) -> None:
+    """A tool answers in words also where it failed or was stopped, and who ran it says so beside the step."""
+
+    recording = _recording
+    if recording is None or (step := recording.calls.pop(call, None)) is None or status in (None, "ok", "success"):
+        return
+    step.line[7] = CANCELLED if status == "cancelled" else FAILED
+
+
+def helpers_turns_are_steps() -> None:
+    """A helper agent's turn is a step of the tool that asked for it: its run carries that tool's context."""
+
+    when_whole("agent.subagents.child_run", "helper-turn", _step_around_a_helper)
+
+
+def _step_around_a_helper(child_run: Any) -> None:
+    awaiting = child_run._ChildRun.await_child
+    if hasattr(awaiting, "__wrapped__"):
+        return
+
+    @functools.wraps(awaiting)
+    def as_a_step(self: Any) -> Any:
+        # MUTATION: leave the step out and test_a_turn_holds_its_calls_and_a_tool_its_helpers_turn finds no helper turn.
+        work = work_opened("helper turn", A_CHATS, TURN)
+        if work is None:
+            return awaiting(self)
+        work.began()
+        how = FAILED
+        try:
+            with work_inside(work):
+                answer = awaiting(self)
+            result, wrong = answer[0] or {}, answer[1]  # what went wrong is handed back, not raised
+            how = (FAILED if wrong is not None or result.get("failed") and not result.get("interrupted")
+                   else CANCELLED if result.get("interrupted") else FINISHED)
+            return answer
+        finally:
+            work.ended(how)
+
+    child_run._ChildRun.await_child = as_a_step
 
 
 def work_passed(name: str, ran_ms: float, *, failed: bool = False) -> None:

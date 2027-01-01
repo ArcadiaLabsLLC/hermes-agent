@@ -95,6 +95,14 @@ class OwnerActivity:
             # MUTATION: keep only what was heard and the reply that ran before this follower never ends.
             self._running = {turn.session_id: turn.instance_id for turn in turns if turn.session_id} | self._running
 
+    def seconds_to_next_look(self) -> float | None:
+        """None: nothing to look for until the log has another line."""
+
+        from agent_runtime.store import owner_is_not_known
+
+        # Nobody tells when the owner lets go of a chat, a moment after its turn ended.
+        return 0.5 if self._ending else LOOK_SECONDS if self._running else 2.0 if owner_is_not_known() else None
+
     def _tell_ended(self, root: str) -> None:
         from agent_runtime.chats import tell_chat_activity
 

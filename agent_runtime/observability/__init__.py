@@ -52,7 +52,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "what_is_loaded": "agent_runtime.observability.loaded_code",
     **{name: "agent_runtime.observability.work_record" for name in (
         "A_CHATS", "BEHIND", "CANCELLED", "FAILED", "FEATURE", "FINISHED", "PERSON_WAITS", "REQUEST", "TURN",
-        "record_work", "work_inside", "work_opened", "work_passed", "work_step")},
+        "call_ended", "helpers_turns_are_steps", "record_work", "work_inside", "work_opened", "work_passed", "work_step")},
     "emit": "agent_runtime.observability.receipts",
     "receipts": "agent_runtime.observability.receipts",
 }

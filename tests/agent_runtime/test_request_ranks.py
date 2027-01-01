@@ -25,7 +25,7 @@ class _Client:
 
 
 def _serve(pool):
-    return SimpleNamespace(pool=pool, drain_state=None, inflight={}, inflight_lock=threading.Lock(),
+    return SimpleNamespace(pool=pool, drain_state=None, inflight={}, inflight_lock=threading.Lock(), pump_bell=threading.Event(),
                            _spawn_long_reply=None, _run_long_reply=None)
 
 

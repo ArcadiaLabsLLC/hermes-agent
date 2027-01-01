@@ -313,7 +313,6 @@ __all__ = [
     "_DRAIN_PROGRESS_INTERVAL_SECONDS",
     "_DRAIN_SOCKET_MINIMUM_DEADLINE_SECONDS",
     "_LONG_RUN_COMMANDS",
-    "_SERVICE_PARK_POLL_SECONDS",
 ]
 
 SERVE_SCHEMA_VERSION = 1
@@ -494,12 +493,6 @@ _DRAIN_EXIT_DEADLINE_SECONDS = 15.0
 #: is normally one poll interval away; past this bound the drain is declared
 #: abandoned IN A FRAME rather than exiting silently.
 _DRAIN_ABANDON_GRACE_SECONDS = 5.0
-#: How often the ``--service`` park re-checks the drain latch while waiting on
-#: its stop event. The event itself is what normally wakes it — this is a cheap
-#: safety net, not the mechanism: a missed wakeup would otherwise be a service
-#: that drained, published its terminal frame, and then sat there forever. Half
-#: a second of a sleeping thread costs nothing and bounds that class of bug.
-_SERVICE_PARK_POLL_SECONDS = 0.5
 
 # The verbs that legitimately run for MINUTES, and hold the drain deadline the
 # way a chat turn does. Same reason, different work: a character generation is
