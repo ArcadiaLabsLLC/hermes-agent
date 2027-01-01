@@ -1232,6 +1232,7 @@
     "runtime.gateway.attach",
     "runtime.gateway.listen.set",
     "runtime.gateway.listen.subscribe",
+    "runtime.jobs.record",
     "runtime.lists.subscribe",
     "runtime.loaded_code"
    ],

@@ -44,6 +44,7 @@ PETS_METHOD_PARAMS: dict[str, tuple[str, ...]] = {
 GATEWAY_ACTION_METHOD_PARAMS: dict[str, tuple[str, ...]] = {
     "runtime.gateway.attach": (),
     "runtime.loaded_code": (),
+    "runtime.jobs.record": ("record",),
     "runtime.gateway.turn_chat": ("token",),
     "runtime.gateway.turn_token": ("origin", "session_id"),
     "runtime.gateway.devices.list": (),

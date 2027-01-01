@@ -199,6 +199,7 @@ LOCAL_CONSOLE_METHODS: frozenset[str] = frozenset(
         "runtime.engines.in_use",
         # Which code this machine's programs hold: its own profiler's, nobody's from outside.
         "runtime.loaded_code",
+        "runtime.jobs.record",
         # Mints the token a turn's shell acts with: only this machine's own session owner asks for one.
         "runtime.gateway.turn_chat",
         "runtime.gateway.turn_token",

@@ -1,4 +1,4 @@
-"""``runtime.loaded_code``: what Eternia's profiler reads of both programs, and that nobody else is answered."""
+"""What of the engine is loaded. ``runtime.loaded_code``: what Eternia's profiler reads of both programs, and that nobody else is answered."""
 
 from __future__ import annotations
 
@@ -74,3 +74,17 @@ def test_both_programs_say_names_and_sizes_to_this_computers_user_alone(tmp_path
         assert set(row) == {"process", "modules", "bytes", "owners", "packages"} and row["modules"] > 100
         for package in row["packages"]:
             assert set(package) == {"name", "owner", "modules", "bytes"} and re.fullmatch(r"[\w.-]+", package["name"])
+
+
+def test_nothing_eternia_sends_starts_a_second_engine():
+    """Upstream runs a turn in a second Python for a chat made without the person's settings, for a card of its board and
+    for ``gateway.managed_workers``. Eternia and a device may ask for none of them; it switches the board's dispatcher off."""
+    from agent_runtime.chat_binding.acting_account import _SENDS
+    from agent_runtime.chat_tools.personas import REGISTRY_HYGIENE_BLOCKED_TOOLSETS
+    from agent_runtime.serve_process.gateway_verbs import DEVICE_VERBS
+    from gateway.session_policy import BYPASS_FIELDS
+
+    asked = [*_SENDS.values(), *(verb.params for verb in DEVICE_VERBS.values())]
+    # MUTATION: let ``session.create`` take ``safe_mode`` and this names it.
+    assert not {"kanban", *BYPASS_FIELDS} & set().union(*asked) and "kanban" in REGISTRY_HYGIENE_BLOCKED_TOOLSETS
+    assert not [verb for verb in (*_SENDS, *DEVICE_VERBS) if verb.startswith(("kanban.", "worker."))]
