@@ -10,7 +10,7 @@ The words and small helpers every other part uses: typed addresses and ids, erro
 - **events** (The event log's words): What an event is: the types the log accepts and the fields each carries, one line's record, and a cursor's text form.
 - **process** (Process helpers): Clocks, file locks, the memo for hot file loads, git and child-process pipes, the watch on a parent process and the requests a process sends its client, each with one owner.
 
-Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 48 / 7,514; not sorted yet 3 / 372.
+Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 48 / 7,514; not sorted yet 4 / 465.
 
 Fixed homes (outside the home for good, read as home for the done state):
 - `agent_runtime/__init__.py`: package root
@@ -78,6 +78,7 @@ Each file's job is its line in its package's docstring (`scripts/fork_feature_jo
 | `agent_runtime/vocabulary/serve_scope.py` | One serve's scope: the owner objects its features keep, made on first use, bound around the serve's requests and threads, and closed when the serve stops. | process | 151 | good | move whole | Small shared vocabulary leaves (address, clock, errors, states, locks, yaml door, git and host tool doors), each with one job and no upward import. |  |  |
 | `agent_runtime/vocabulary/skill_pointer.py` | Where one of an agent's skills lives: ``local/<skill>`` or ``realm/<realm>/<skill>`` (row ``RT-PKG-AN-AGENTS-SKILLS-POINT-AT-WHERE-EACH-SKILL-LIVES``). | words | 69 | good | move whole | New 2026-12-11 (RT-PKG-AN-AGENTS-SKILLS-POINT-AT-WHERE-EACH-SKILL-LIVES): the skill pointer word (local/<skill>, realm/<realm>/<skill>), printed and parsed in one leaf, standard library only. |  |  |
 | `agent_runtime/vocabulary/stage42_envelopes.py` | The stage-42 one-object and list envelopes every ``--json`` answer carries, and its ``--sort`` order. | words | 43 | good | move whole | Small shared vocabulary leaves (address, clock, errors, states, locks, yaml door, git and host tool doors), each with one job and no upward import. |  |  |
+| `agent_runtime/vocabulary/stand_back.py` |  | process | 93 | not sorted yet |  |  |  |  |
 | `agent_runtime/vocabulary/sync_merge.py` | The one three-way pull classifier (local, remote, baseline) and the archived-ledger merges every synced family shares. | words | 212 | good | move whole | Rebuilt 2026-12-19 (w1219am-hmowners): one exhaustive decision table keyed on typed side states (SideState), with the two equal-content cells converging; the string-compare ladders on the side states are gone |  |  |
 | `agent_runtime/vocabulary/sync_take.py` | Which side a sync conflict resolution takes. | words | 17 | good | move whole | Reached from the running fork, no other file does the same job, and no design signal shows; each realm-sync family, verb or re-key step is one job behind one door. |  |  |
 | `agent_runtime/vocabulary/sync_text.py` | Text bytes canonicalized for a sync hash (line endings), so CRLF and LF copies agree. | words | 40 | good | move whole | Reached from the running fork, no other file does the same job, and no design signal shows; each realm-sync family, verb or re-key step is one job behind one door. |  |  |
