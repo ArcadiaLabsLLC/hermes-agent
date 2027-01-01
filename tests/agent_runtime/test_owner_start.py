@@ -131,6 +131,34 @@ def test_a_module_another_thread_still_imports_is_changed_when_whole(monkeypatch
         sys.modules.pop("half_loaded_gateway", None)
 
 
+def test_a_module_loaded_at_the_same_moment_is_changed_too(monkeypatch, tmp_path):
+    """The other thread has looked for changes already, and the module is not there yet."""
+    (tmp_path / "just_begun_gateway.py").write_text("def search(): pass\n")
+    monkeypatch.syspath_prepend(tmp_path)
+    looked, go_on, changed = threading.Event(), threading.Event(), threading.Event()
+
+    class AfterTheLook:
+        def find_spec(self, name, path=None, target=None):
+            if name == "just_begun_gateway":
+                looked.set()
+                go_on.wait(5)
+
+    monkeypatch.setattr(sys, "meta_path", [*sys.meta_path[:-1], AfterTheLook(), sys.meta_path[-1]])
+    importing = threading.Thread(target=importlib.import_module, args=("just_begun_gateway",))
+    importing.start()
+    try:
+        assert looked.wait(5) and "just_begun_gateway" not in sys.modules
+        when_whole("just_begun_gateway", "test", lambda module: module.search and changed.set())
+        assert not changed.is_set()
+        go_on.set()
+        assert changed.wait(5)
+    finally:
+        go_on.set()
+        importing.join(5)
+        forget_rebind("just_begun_gateway", "test")
+        sys.modules.pop("just_begun_gateway", None)
+
+
 _A_REQUEST_DURING_THE_WARM_UP = """
 import asyncio, sys, threading, time
 from types import SimpleNamespace

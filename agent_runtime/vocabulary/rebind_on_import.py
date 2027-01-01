@@ -123,14 +123,30 @@ def when_whole(module: str, key: Hashable, change: Rebind, *, wait: bool = False
     if wait:
         # MUTATION: leave it out and test_the_approval_rules_are_hung_before_anyone_can_ask finds steps that are not ours.
         importlib._bootstrap._lock_unlock_module(module)  # what the import statement itself waits with
-    if (loaded := sys.modules.get(module)) is None:
-        return
+    # An import holds its module's lock from before it looks for rows until the module is whole. Looked at in this order,
+    # a free lock and no module mean that the import is still to begin, and will find the row.
+    # MUTATION: answer False and test_a_module_loaded_at_the_same_moment_is_changed_too reddens.
+    under_way = _import_under_way(module)
+    loaded = sys.modules.get(module)
     # MUTATION: change it at once and test_a_module_another_thread_still_imports_is_changed_when_whole reddens.
-    if getattr(getattr(loaded, "__spec__", None), "_initializing", False):
+    if loaded is not None and not getattr(getattr(loaded, "__spec__", None), "_initializing", False):
+        change(loaded)
+    elif loaded is not None or under_way:
         # The import statement waits for the other thread's to end. Not here: that one may be waiting for this one.
-        threading.Thread(target=lambda: change(importlib.import_module(module)), name=f"when-whole-{key}",
-                         daemon=True).start()
-    else:
+        threading.Thread(target=_change_once_over, args=(module, change), name=f"when-whole-{key}", daemon=True).start()
+
+
+def _import_under_way(module: str) -> bool:
+    """Whether a thread holds *module*'s import lock. A module nobody imports has none."""
+
+    held = importlib._bootstrap._module_locks.get(module)
+    lock = held() if held is not None else None
+    return lock is not None and lock.owner is not None
+
+
+def _change_once_over(module: str, change: Rebind) -> None:
+    importlib._bootstrap._lock_unlock_module(module)
+    if (loaded := sys.modules.get(module)) is not None:  # an import that failed leaves none; the next one finds the row
         change(loaded)
 
 
