@@ -7,6 +7,7 @@ Hook-PR rows (each door goes when upstream publishes its name):
 
 from __future__ import annotations
 
+import functools
 from pathlib import Path
 
 __layer__ = "models"
@@ -20,6 +21,7 @@ __all__ = [
     "file_tool_path_for_task",
     "guarded_lookup",
     "looks_like_help_or_version_command",
+    "note_who_waits_for_a_command",
     "private_addresses_allowed",
     "strip_quotes",
     "terminal_foreground_timeouts",
@@ -35,6 +37,24 @@ def looks_like_help_or_version_command(command: str) -> bool:
     from tools.terminal_tool_guards import _looks_like_help_or_version_command
 
     return _looks_like_help_or_version_command(command)
+
+
+def note_who_waits_for_a_command() -> None:
+    """Wraps ``tools.terminal_tool_background._register_completion_watcher``. Upstream writes a background command down as
+    it starts, before it knows that its agent waits for the end, and not again: the Hermes after a crash took the command
+    over and told nobody that it was done."""
+    from tools import terminal_tool_background as background
+
+    register = background._register_completion_watcher
+    if hasattr(register, "__wrapped__"):
+        return
+
+    @functools.wraps(register)
+    def and_write_it_down(process_registry, *args):
+        register(process_registry, *args)
+        process_registry._write_checkpoint()
+
+    background._register_completion_watcher = and_write_it_down
 
 
 def strip_quotes(text: str) -> str:

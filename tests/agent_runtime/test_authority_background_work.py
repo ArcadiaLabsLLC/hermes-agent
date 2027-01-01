@@ -64,6 +64,10 @@ def test_each_kind_of_background_work_tells_a_closed_chat_once(persona_turns, mo
         authority.run(_asked_and_left(authority, chat, text))
 
     asks("command", "terminal", command="sleep 2; echo the-command", background=True, notify_on_complete=True)
+    # Should Hermes crash now, the next one takes the command over by this note.
+    # MUTATION: leave ``note_who_waits_for_a_command`` out and the note says nobody waits for its end.
+    noted = [row for row in json.loads((authority.home / "processes.json").read_text(encoding="utf-8")) if "the-command" in row["command"]]
+    assert [(row["notify_on_complete"], row["watcher_interval"] > 0) for row in noted] == [(True, True)]
     _told(model, "Output:\\nthe-command")
     asks("helper", "delegate_task", goal="look around", context="x", background=True)
     _told(model, "ASYNC DELEGATION")
