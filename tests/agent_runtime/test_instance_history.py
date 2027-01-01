@@ -338,7 +338,7 @@ def test_a_stopped_answer_is_a_fact_of_the_row(placed_agent):
                            (unsaid, [before_a_word]),
                            (unsaid_after, [before_a_word, NewMessage(role="user", content="go on")])):
             db.messages.append_batch(chat, [*steps, *last])
-    rows = {row["session_id"]: (row["last_message_preview"], row.get("last_stopped"), row["visible_message_count"] > 0)
+    rows = {row["session_id"]: (row["last_message_preview"], row.get("last_stopped"), row["has_messages"])
             for row in read_history()["result"]["conversations"]}
     assert rows == {stopped: ("look", True, True), partly: ("I found", True, True), after: ("go on", None, True),
                     long: ("look", None, True), empty: ("No messages yet.", None, False),
