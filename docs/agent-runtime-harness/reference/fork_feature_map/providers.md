@@ -50,7 +50,7 @@ Extraction: done (`RT-PKG-MODEL-PROVIDERS-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); 
 - Waits on: install-roots, local-llm, provider-connections, runtime-config, secret-files, store, upstream-doors, vocabulary.
 - Waited on by: agent-edits, agent-readiness, agent-views, agents, chat-settings, chat-verbs, chats, command-start, harness-cli, rpc-methods, running-work, serve, serve-process, turn-run.
 - Uses (links): upstream-doors (53), vocabulary (20), install-roots (17), runtime-config (7), secret-files (6), local-llm (3), provider-connections (2), store (2).
-- Used by (links): rpc-methods (18), harness-cli (14), turn-run (11), serve (10), agent-readiness (9), chat-settings (6), chat-verbs (5), agents (3), agent-edits (1), agent-views (1), chats (1), command-start (1), running-work (1), serve-process (1).
+- Used by (links): rpc-methods (18), harness-cli (14), turn-run (11), agent-readiness (9), serve (7), chat-settings (6), chat-verbs (5), agents (3), agent-edits (1), agent-views (1), chats (1), command-start (1), running-work (1), serve-process (1).
 
 ### Upward edges it owns
 

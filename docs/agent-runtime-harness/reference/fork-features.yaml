@@ -1976,6 +1976,7 @@ features:
           serve on request, and says when the serve is busy or idle.
         calls:
           - runtime.gateway.attach
+          - runtime.gateway.stop_other
           - runtime.engines.in_use
           - runtime.loaded_code
           - runtime.jobs.record

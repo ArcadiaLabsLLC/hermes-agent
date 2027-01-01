@@ -299,10 +299,15 @@ answer. Work, a schedule, Lens and an agent's request call it in the same proces
 owner and starts none. The process's own home stays the agent's that Eternia named, for the keys around the process are
 that agent's: upstream reads them as belonging to whoever that home is (`embedded_authority.py::_fit_the_desktop`).
 
-**When another owner runs the root** (a terminal's, or an older Eternia's), it is asked to leave. While it works, or when
-a person or a service started it, it keeps the chats and the attach is refused in words, as while an update holds the
-install (`gateway_attach.py::make_room_for_the_owner`). One that is only starting, or has left and not ended yet, is waited
-for up to 15 s (`embedded_authority.TRY_AGAIN_AFTER`).
+**When another Hermes runs the root's chats**, one that a terminal's `hermes` or a service started keeps them, and the
+attach says who it is (`owner_not_ours`, [03](03-transport-and-wire.md#from-this-machine)). It ends only on the person's
+word, `runtime.gateway.stop_other` (`owner_change.py::stop_other_hermes`): a service through `hermes gateway stop`, or its
+manager would start it again. The chats' own process of an older Eternia is asked to leave once idle, and while an update
+holds the install nobody takes the chats (`gateway_attach.py::make_room_for_the_owner`). One that is only starting, or has
+left and not ended yet, is looked at again for up to 15 s (`embedded_authority.TRY_AGAIN_AFTER`).
+
+**In a terminal** `hermes gateway status` says that the gateway runs inside Eternia, and `stop` and `restart` say to close
+Eternia (`hermes_cli/fork_install/around_upstream.py`): upstream knows a gateway by its command line, and this is the serve's.
 
 **What upstream changes in the whole program** holds for the serve too. Its `tui_gateway.server` makes stdout the stderr
 as it is imported; the serve keeps its own, or no command would be answered (`frames.py::_KeepsTheServesOutput`).
@@ -322,7 +327,8 @@ Tried to start it sooner, measured and dropped (the branches stay on `origin` wi
 - Reading each plugin manifest once for all profiles (`lane/w1260-manifests`): no sooner start, at most about 0.4 s of
   processor time saved.
 
-**How it ends.** With its serve, which waits up to 20 s for it. `{"op":"stop_session_owner"}` ends it before this install's files are replaced: a working one is left alone and counted
+**How it ends.** With its serve, which waits up to 20 s for it. When the person closes Eternia while agents answer, those
+answers end first ([09](09-multi-device-runtime.md#the-runtime-outlives-the-launcher)). `{"op":"stop_session_owner"}` ends it before this install's files are replaced: a working one is left alone and counted
 unless `force`, and no new one can start until this serve ends or five minutes pass.
 
 ## Stage 6 — `ready`

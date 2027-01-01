@@ -276,8 +276,8 @@ SPAWN_STAND_INS: tuple[StandIn, ...] = (
     StandIn("hermes_cli.source_releases", "_probe", returns=None),
     StandIn("hermes_cli.update_cmd_commit", "_run_python", returns=None),
     StandIn("hermes_cli.version_info", "_git", returns=None),
-    # Two installs of one computer compare their commits in git; a phone holds one install and its own session owner.
-    StandIn("agent_runtime.serve.lifecycle.owner_change", "_commit_time", returns=None),
+    # No service runs Hermes on a phone, and no other program there holds its chats.
+    StandIn("agent_runtime.serve.lifecycle.owner_change", "_stop_its_service", returns=False),
     StandIn("hermes_cli.plugins_install_scan", "_reviewed_at_head", returns=()),
 )
 

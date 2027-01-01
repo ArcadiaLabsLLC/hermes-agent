@@ -70,4 +70,5 @@ The `booting` and `ready` frames (`ready` carries `boot_timeline`), the boot tim
 ## Tests
 
 `tests/agent_runtime/test_harness_serve.py`, `test_serve_*.py`; for the owner `test_owner_start.py`,
-`test_owner_change.py`, `test_owner_whole.py`.
+`test_owner_change.py`, `test_owner_whole.py`; the whole of it, as Eternia starts it, `test_one_program.py` and
+`test_closing_eternia.py`.

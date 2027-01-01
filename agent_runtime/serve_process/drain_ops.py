@@ -42,6 +42,10 @@ class DrainOps:
     def _op_drain(
         self, message: dict[str, Any], sink: Any, connection: Any
     ) -> str | None:
+        # Eternia asks for this as it closes. MUTATION: drain at once and test_eternia_closes_while_agents_answer is cut off.
+        if (connection is None or message.get("force") is True) and self._answers_end_first():
+            sink.emit({"event": "drain_deferred", "id": message.get("id"), "reason": "answers_end_first"})
+            return None
         return self._request_drain(message, sink, connection, only_if_idle=False)
 
     def _op_drain_if_idle(

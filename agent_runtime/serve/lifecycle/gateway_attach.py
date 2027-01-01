@@ -12,7 +12,7 @@ import logging
 from pathlib import Path
 from typing import Any
 
-from agent_runtime.serve.lifecycle.owner_change import OwnerRefused, stop_session_owner
+from agent_runtime.serve.lifecycle.owner_change import OtherHermes, OwnerRefused, other_hermes, stop_session_owner
 
 __layer__ = "lanes"
 __all__ = ["SessionOwnerUnavailable", "attach_session_owner", "make_room_for_the_owner"]
@@ -24,26 +24,27 @@ TICKET_EXPIRES_IN_SECONDS = 30
 
 
 class SessionOwnerUnavailable(RuntimeError):
-    """No owner to dial: ``state`` and ``reason`` are upstream's bounded verdict words, ``detail`` its repair hint."""
+    """No owner to dial: ``state`` and ``reason`` are upstream's bounded verdict words, ``detail`` its repair hint.
+    ``other``: who else runs these chats."""
 
-    def __init__(self, state: str, reason: str, detail: str | None = None):
+    def __init__(self, state: str, reason: str, detail: str | None = None, other: OtherHermes | None = None):
         super().__init__(f"gateway {state}: {reason}")
-        self.state, self.reason, self.detail = state, reason, detail
+        self.state, self.reason, self.detail, self.other = state, reason, detail, other
 
 
 def make_room_for_the_owner(root: Path) -> None:
-    """Before this program takes the chats of ``root``: one that a terminal's ``hermes`` or an older Eternia started is
-    asked to leave once idle. One that works, or that a person or a service runs, keeps them, and while an update holds the
-    install nobody takes them: :class:`OwnerRefused`."""
+    """Before this program takes the chats of ``root``: the chats' own process of an older Eternia leaves once idle. Any
+    other Hermes keeps them until the person says otherwise (``stop_other_hermes``), and while an update holds the install
+    nobody takes them: :class:`OwnerRefused`."""
     from hermes_cli.update_lock import MARKER_NAME, read_live_update
 
     if read_live_update(path=root / MARKER_NAME) is not None:
         raise OwnerRefused("update_paused", "the agents are being updated")
-    left = stop_session_owner(root)
-    if left.state != "gone":
-        # MUTATION: start all the same and test_an_owner_of_somebody_elses_keeps_the_chats is told nothing of why.
-        reason = "owner_not_ours" if left.reason == "owner_not_ours" else "owner_finishing"
-        raise OwnerRefused(reason, "another Hermes on this computer runs these chats")
+    # MUTATION: start all the same and test_an_attach_says_why_this_serve_has_no_chats takes the chats.
+    if (other := other_hermes(root)) is not None:
+        raise OwnerRefused("owner_not_ours", "another Hermes on this computer runs these chats", other)
+    if stop_session_owner(root).state != "gone":
+        raise OwnerRefused("owner_finishing", "an older Eternia's chats are still at work")
 
 
 def attach_session_owner(home: Path) -> dict[str, Any]:
@@ -61,7 +62,8 @@ def attach_session_owner(home: Path) -> dict[str, Any]:
     try:
         here.start()
     except GatewayUnavailableError as exc:
-        raise SessionOwnerUnavailable(exc.state, exc.reason_code or "not_ready", str(exc)) from exc
+        raise SessionOwnerUnavailable(exc.state, exc.reason_code or "not_ready", str(exc),
+                                      getattr(exc.__cause__, "other", None)) from exc
     _serve_every_profile(home)
     found = discover_gateway_endpoint(home)
     if not attachable(found):
