@@ -194,23 +194,16 @@ def test_eager_call_still_uses_the_single_dispatcher_and_honors_refusal():
 def test_the_hosts_guidance_line_renders_only_beside_a_present_tool():
     """The WHEN rule is the Launcher's, carried on the entry; the prompt section renders
     it for a session whose tool list holds that tool, and nothing for one that does not."""
-    import importlib.util
-    from pathlib import Path
-
-    spec = importlib.util.spec_from_file_location(
-        "eternia_harness_plugin", Path(__file__).resolve().parents[2] / "plugins" / "eternia-harness" / "__init__.py"
-    )
-    plugin = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(plugin)
+    from agent_runtime.turn_context import render_tool_guidance
 
     with linked(_Launcher(_CATALOG)):
         assert app.app_function_guidance_lines(["launcher_generated_list", "terminal"]) == [
             "Inline output: for comparisons and mockups call list then create in the first response."
         ]
         assert app.app_function_guidance_lines(["launcher_generated_create"]) == []  # carries none
-        present = plugin.render_tool_guidance({"tool_names": "launcher_generated_list,read_file"})
+        present = render_tool_guidance({"tool_names": "launcher_generated_list,read_file"})
         assert present == "Inline output: for comparisons and mockups call list then create in the first response."
-        absent = plugin.render_tool_guidance({"tool_names": "read_file,terminal"})
+        absent = render_tool_guidance({"tool_names": "read_file,terminal"})
         assert "Inline output" not in absent
     # A legacy entry (no key) and a non-string carry nothing.
     assert app.AppFunctionEntry.parse({k: v for k, v in _CATALOG[0].items() if k != "guidance"}).guidance == ""

@@ -47,154 +47,6 @@ def _cmd_postinstall(args):
         return cmd_postinstall(args)
 
 
-def _work_clause_gate() -> tuple[str, ...]:
-    from agent_runtime.plugin_doors.harness import WORK_SUBMIT_TOOLS
-
-    return ("delegate_task", "agent_chat_send", *sorted(WORK_SUBMIT_TOOLS))
-
-
-# (gate, guidance attribute, read through the plugin's door from ``agent_runtime.turn_context.prompt_guidance``), in render order. A gate
-# is one tool name or a tuple of them; the line renders when EVERY name is present.
-_TOOL_GUIDANCE = (
-    ("tool_describe", "TOOL_DESCRIBE_GUIDANCE"),
-    ("terminal", "SHELL_TOOL_PREFERENCE_GUIDANCE"),
-    ("clarify", "CLARIFY_CHOICES_GUIDANCE"),
-    ("skill_manage", "SKILL_MANAGE_CONFIRM_GUIDANCE"),
-    (("delegate_task", "agent_chat_send"), "DELEGATION_HANDOFF_GUIDANCE"),
-    (_work_clause_gate(), "DELEGATION_HANDOFF_WORK_CLAUSE"),
-)
-
-# clause attribute -> the line it extends, joined in place of that line's final period.
-_JOINED_CLAUSES = {"DELEGATION_HANDOFF_WORK_CLAUSE": "DELEGATION_HANDOFF_GUIDANCE"}
-
-
-def _gate_open(gate: str | tuple[str, ...], tools: set[str]) -> bool:
-    return all(name in tools for name in ((gate,) if isinstance(gate, str) else gate))
-
-
-def _fixed_guidance_lines(tools: set[str]) -> list[str]:
-    from agent_runtime.plugin_doors import harness as prompt_guidance
-
-    lines: dict[str, str] = {}
-    for gate, attr in _TOOL_GUIDANCE:
-        if not _gate_open(gate, tools):
-            continue
-        target = _JOINED_CLAUSES.get(attr)
-        if target is None:
-            lines[attr] = getattr(prompt_guidance, attr)
-        elif target in lines:
-            lines[target] = lines[target].removesuffix(".") + getattr(prompt_guidance, attr)
-    return list(lines.values())
-
-
-def render_tool_guidance(session_info) -> str:
-    """The harness's tool-conditional guidance: one line per tool present in the session.
-
-    ``session_info["tool_names"]`` is the comma-joined sorted tool set core renders
-    the prompt with. The fixed lines are the T6b policy moved OFF the brief wire
-    descriptions, so they render only in a session that runs that wire — one that
-    carries ``tool_describe`` — and then one line per gate whose every tool is present
-    (``_gate_open``; the hand-off line needs both hand-off tools). The
-    Launcher's app-function ``guidance`` lines render for any session whose list
-    holds the tool. Nothing present gets an empty section, which core skips.
-    """
-    from agent_runtime.plugin_doors.harness import app_function_guidance_lines
-
-    tools = set(str(session_info.get("tool_names") or "").split(","))
-    lines = _fixed_guidance_lines(tools) if "tool_describe" in tools else []
-    # The host's own WHEN rules (the Launcher's app-function ``guidance``), one
-    # line per offered tool present in this session: the rule, the tool brief
-    # and any skill then derive from one text the host owns.
-    lines.extend(app_function_guidance_lines(tools))
-    # RT-SAFETY-BLOCK-CLASS-FIELD: what each block_class asks of the model -- on the T6b wire only,
-    # like the fixed lines, so a session without `tool_describe` keeps upstream's exact prompt bytes.
-    if "terminal" in tools and "tool_describe" in tools:
-        from agent_runtime.plugin_doors.harness import SAFETY_BLOCK_GUIDANCE
-
-        lines.append(SAFETY_BLOCK_GUIDANCE)
-    return "\n".join(lines)
-
-
-def render_windows_tooling(session_info=None) -> str:
-    """The Windows-native tooling hint: a session carrying the ``terminal`` tool, on native
-    Windows (not WSL) with a local terminal backend — the host whose bash terminal can reach
-    ``powershell.exe`` / ``cmd.exe``. The hint is about invoking programs FROM that
-    terminal, so a session without it gets an empty section, which core skips."""
-    import sys
-
-    if "terminal" not in str((session_info or {}).get("tool_names") or "").split(","):
-        return ""
-    if sys.platform != "win32":
-        return ""
-    from hermes_constants import is_wsl
-    from agent_runtime.plugin_doors.harness import terminal_env
-
-    if is_wsl() or (terminal_env("TERMINAL_ENV", "local") or "local").strip().lower() != "local":
-        return ""
-    from agent_runtime.plugin_doors.harness import WINDOWS_NATIVE_TOOLING_HINT
-
-    return WINDOWS_NATIVE_TOOLING_HINT
-
-
-SKILL_SEARCH_SCHEMA = {
-    "name": "skill_search",
-    "description": "Search installed skills + the Hermes Skills Hub by query without loading SKILL.md bodies (compact ids/descriptions). Disambiguator: skill_view loads an installed match; `hermes skills install` fetches an external one.",
-    "parameters": {
-        "type": "object",
-        "properties": {
-            "query": {
-                "type": "string",
-                "description": "Search query, e.g. 'flutter qa', 'github review', or 'kubernetes'.",
-            },
-            "source": {
-                "type": "string",
-                "enum": [
-                    "all",
-                    "installed",
-                    "official",
-                    "hermes-index",
-                    "skills-sh",
-                    "well-known",
-                    "github",
-                    "clawhub",
-                    "claude-marketplace",
-                    "lobehub",
-                    "browse-sh",
-                ],
-                "description": "Optional source filter. Default 'all'. Use 'installed' to avoid remote hub search.",
-            },
-            "limit": {
-                "type": "integer",
-                "description": "Maximum results to return; capped at 50.",
-            },
-            "include_installed": {
-                "type": "boolean",
-                "description": "When true, include installed local/profile skills before hub results. Default true.",
-            },
-        },
-        "required": ["query"],
-    },
-}
-
-
-def _handle_skill_search(args, **kw):
-    from agent_runtime.plugin_doors.harness import skill_search
-
-    return skill_search(
-        query=args.get("query", ""),
-        source=args.get("source", "all"),
-        limit=args.get("limit", 10),
-        include_installed=args.get("include_installed", True),
-        task_id=kw.get("task_id"),
-    )
-
-
-def _check_skill_search() -> bool:
-    from agent_runtime.plugin_doors.harness import check_skills_requirements
-
-    return check_skills_requirements()
-
-
 def brief_tool_descriptions(request=None, **_context):
     """``llm_request`` middleware: the run's blocked tools off the wire, the fork's short tool
     descriptions on it, what Eternia lent the turn after the person's message
@@ -813,6 +665,8 @@ def register(ctx) -> None:
     # load happens wherever discovery first runs (a chat's close included); the process entry runs those.
     install_harness_globals()
     _put_eternias_rules_on_the_agents()
+    from agent_runtime.plugin_doors.harness import render_tool_guidance, render_windows_tooling
+
     ctx.register_system_prompt_section("eternia-harness.tool-guidance", render_tool_guidance)
     ctx.register_system_prompt_section("eternia-harness.windows-tooling", render_windows_tooling)
     ctx.register_middleware("llm_request", brief_tool_descriptions)
@@ -863,10 +717,10 @@ def register(ctx) -> None:
     # Joins the built-in `skills` toolset by registry membership: a platform bundle reaches it through
     # `skills` (hermes_cli.tools_config._get_platform_tools maps a bundle onto its member toolsets), and
     # stays in the direct tool list through the never-defer set in agent_runtime/chat_tools/never_defer.py.
-    ctx.register_tool(
-        "skill_search", toolset="skills", schema=SKILL_SEARCH_SCHEMA, handler=_handle_skill_search,
-        check_fn=_check_skill_search, emoji="🔎",
-    )
+    from agent_runtime.plugin_doors.harness import SKILL_SEARCH_SCHEMA, handle_skill_search, skill_search_works
+
+    ctx.register_tool("skill_search", toolset="skills", schema=SKILL_SEARCH_SCHEMA, handler=handle_skill_search,
+                      check_fn=skill_search_works, emoji="🔎")
     # The agent's row tool (owner ruling 2026-12-20): an agent marks its own claimed board row from its turn. It joins
     # the `board` toolset (in harness_core) by registry membership, so every persona has it where the board runs
     # (a phone's profile switches it off).
