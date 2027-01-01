@@ -15,7 +15,7 @@ Extraction: done (`RT-PKG-THE-CONSOLE-FEATURE-SPLITS-INTO-ITS-FIVE-JOBS`); wave 
 - Waits on: install-roots, vocabulary.
 - Waited on by: serve, serve-process.
 - Uses (links): vocabulary (10), install-roots (1).
-- Used by (links): serve-process (7), serve (1).
+- Used by (links): serve-process (7), serve (2).
 
 ### Upward edges it owns
 

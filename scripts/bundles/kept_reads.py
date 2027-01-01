@@ -19,7 +19,8 @@ from scripts import bundle_profile_closure as closure
 from scripts import bundle_profile_gate as gate
 from scripts.kept_facts import Kept, shared_folder
 
-_WALK = [closure.ROOT / rel for rel in ("scripts/bundle_profile_closure.py", "scripts/bundles/closure_platform.py")]
+_WALK = [closure.ROOT / rel for rel in ("scripts/bundle_profile_closure.py", "scripts/bundles/closure_platform.py",
+                                         "scripts/bundles/closure_doors.py")]
 _GATE = [closure.ROOT / "scripts/bundle_profile_gate.py", *_WALK]
 _OS, _NAME = re.compile(r"\bos\b"), re.compile(r"\bname\b")
 

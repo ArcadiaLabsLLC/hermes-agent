@@ -59,7 +59,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     **{name: "agent_runtime.observability.work_record" for name in (
         "A_CHATS", "BEHIND", "CANCELLED", "FAILED", "FEATURE", "FINISHED", "PERSON_WAITS", "REQUEST", "TURN",
         "call_ended", "helpers_turns_are_steps", "record_work", "work_inside", "work_opened", "work_passed",
-        "work_step")},
+        "work_step", "work_summed", "somebody_records", "FOLDERS")},
     "LIFE": "agent_runtime.observability.start_record",
     "command_began": "agent_runtime.observability.start_record",
     "import_marks_from": "agent_runtime.observability.start_record",

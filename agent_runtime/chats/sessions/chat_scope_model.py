@@ -243,7 +243,7 @@ class ChatSessionScope:
 
 
 def same_path(left: Path, right: Path) -> bool:
-    return _normalized(left) == _normalized(right)
+    return left == right or _normalized(left) == _normalized(right)
 
 
 def without_path(paths: Iterable[Path], left_out: Path) -> Iterator[Path]:

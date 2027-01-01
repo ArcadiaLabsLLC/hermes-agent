@@ -165,7 +165,9 @@ def read_persona_chat(session_id: str, *, client_scope: str | None = None) -> di
             row, = rows
             home = chat.scope.head_home
     # MUTATION: skip ``require_owner`` and test_a_chat_is_found_by_its_id_alone's other-account read answers its row.
-    except ConversationOwnerError:
+    except ConversationOwnerError as exc:
+        if exc.reason == "membership_unavailable":  # asked again, it may be there
+            raise
         return None
     except ChatNotFound as exc:
         if exc.reason == "session_not_found":

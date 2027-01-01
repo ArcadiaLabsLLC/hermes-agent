@@ -53,9 +53,9 @@ class AskedWatch:
     account: str
     #: Who asks, read afresh at each round; raises ``ConversationOwnerError`` once the watch may not go on.
     reader: Callable[[], Any]
-    #: ``(check, params) -> (Access, frame)``: the right to one push, with the frame when it is not the feed's own.
+    #: ``(check, params, facts) -> (Access, frame)``: the right to one push, with the frame when it is not the feed's own.
     #: None: the right to read the watched workspace.
-    hears: Callable[[Any, dict[str, Any]], tuple[Any, dict[str, Any] | None]] | None = None
+    hears: Callable[[Any, dict[str, Any], Mapping[str, Any]], tuple[Any, dict[str, Any] | None]] | None = None
     #: Whether a refusal ends the watch: it watches one workspace, not all its account reads.
     ends: bool = True
     #: Whether a push's facts concern this account at all; asks nobody.
@@ -63,7 +63,7 @@ class AskedWatch:
     #: This computer's own console: told in place whenever that needs no answer from the backend.
     console: bool = False
     #: Whether a push's right never needs the backend. Such pushes have a lane of their own, past an ask that hangs.
-    here: Callable[[dict[str, Any]], bool] | None = None
+    here: Callable[[dict[str, Any], Mapping[str, Any]], bool] | None = None
     #: subject -> the push whose right could not be asked.
     owed: dict[str, _Push] = field(default_factory=dict)
 
@@ -109,7 +109,7 @@ class AskedFeed:
         waiting = []
         # The console first: a lane's thread that starts must not come before it.
         for watch in sorted(asked, key=lambda watch: not watch.console):
-            push = _Push(self, watch, subject, params)
+            push = _Push(self, watch, subject, params, facts or {})
             if not (watch.console and _tell_in_place(push)):
                 waiting.append(push)
         _enqueue(waiting)
@@ -134,11 +134,13 @@ class _Push:
     subject: str
     #: None: read as it is when it is sent.
     params: dict[str, Any] | None
+    #: What the publisher said of it beside the push, whose thing it is among them.
+    facts: Mapping[str, Any]
 
     @property
     def lane(self) -> tuple[str, bool]:
         here = self.watch.here
-        return self.watch.account, here is not None and self.params is not None and here(self.params)
+        return self.watch.account, here is not None and self.params is not None and here(self.params, self.facts)
 
 
 class _Lane:
@@ -239,7 +241,7 @@ def _ask_and_tell(push: _Push, checks: dict[Any, tuple[Any, float]]) -> None:
     if watch.hears is None:
         answer, frame = check.workspace(watch.workspace_id), None
     else:
-        answer, frame = watch.hears(check, params)
+        answer, frame = watch.hears(check, params, push.facts)
     if answer is Access.ALLOWED:
         watch.owed.pop(push.subject, None)
         if params is None:

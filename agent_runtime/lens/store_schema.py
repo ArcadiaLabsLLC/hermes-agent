@@ -18,7 +18,7 @@ from .revision import bump_store_revision, install_visible_revisions
 
 __layer__ = "stores"
 
-__all__ = ["open_store_db"]
+__all__ = ["kept_open", "open_store_db"]
 
 # One writer per store file: a lock per file, so another home's store never waits on this one.
 _LOCKS: dict[str, threading.RLock] = {}
@@ -74,29 +74,66 @@ CREATE TABLE IF NOT EXISTS ingress_routes (
 """
 
 
+#: This thread's open stores by file, while it is inside :func:`kept_open`.
+_MINE = threading.local()
+
+
+@contextmanager
+def kept_open() -> Iterator[None]:
+    """Inside, this thread opens a store once and not for each thing it reads or writes. For one pass, never for a
+    program's life: a store that was cleared away is seen by the next pass. Each transaction still commits by itself."""
+
+    if getattr(_MINE, "kept", None) is not None:
+        yield
+        return
+    _MINE.kept = {}
+    try:
+        yield
+    finally:
+        kept, _MINE.kept = _MINE.kept, None
+        for conn in kept.values():
+            conn.close()
+
+
+def _opened(path: Path) -> sqlite3.Connection:
+    from .budget import add_budget_tables
+    from .store_actions import add_action_tables
+    from .undo import add_undo_tables
+
+    path.parent.mkdir(parents=True, exist_ok=True)
+    conn = sqlite3.connect(path)
+    try:
+        conn.execute("PRAGMA journal_mode=WAL")
+        conn.executescript(_SCHEMA)
+        add_budget_tables(conn)
+        add_action_tables(conn)
+        add_undo_tables(conn)
+        install_visible_revisions(conn)
+    except BaseException:
+        conn.close()
+        raise
+    return conn
+
+
 @contextmanager
 def open_store_db(path: Path) -> Iterator[sqlite3.Connection]:
     """THE commit point: every Lens write runs in one of these transactions, and a transaction
     that changed any row moves the store revision once, inside the same transaction (``RT-LENS-STORE-HAS-ONE-REVISION``)."""
 
-    from .budget import add_budget_tables
-    from .store_actions import add_action_tables
-    from .undo import add_undo_tables
-
+    kept, at = getattr(_MINE, "kept", None), str(Path(path).absolute())
     with _lock_for(path):
-        path.parent.mkdir(parents=True, exist_ok=True)
-        conn = sqlite3.connect(path)
+        # Taken out while it is in use: a transaction inside another one has a connection of its own.
+        # MUTATION: open anew each time and test_a_pass_opens_the_store_once counts one for each read.
+        conn = (kept.pop(at, None) if kept is not None else None) or _opened(path)
         try:
-            conn.execute("PRAGMA journal_mode=WAL")
-            conn.executescript(_SCHEMA)
-            add_budget_tables(conn)
-            add_action_tables(conn)
-            add_undo_tables(conn)
-            install_visible_revisions(conn)
             with conn:
                 before = conn.total_changes
                 yield conn
                 if conn.total_changes != before:
                     bump_store_revision(conn)
+            conn.row_factory = None  # some ask for rows by name
+            if kept is not None and at not in kept:
+                kept[at], conn = conn, None
         finally:
-            conn.close()
+            if conn is not None:
+                conn.close()

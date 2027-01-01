@@ -7,11 +7,11 @@ them from below. Binding a run to a profile (``persona_profile_context``) stays 
 
 from __future__ import annotations
 
+import os
 from contextlib import contextmanager
 from pathlib import Path
 from typing import Any, Iterator
 
-from hermes_constants import get_hermes_home
 from hermes_cli.profiles import get_profile_dir, normalize_profile_name, profile_exists
 
 from .profile_home import PersonaProfileBinding
@@ -26,7 +26,8 @@ def resolve_persona_profile(persona) -> PersonaProfileBinding:
 
     from agent_runtime.vocabulary import read_once
 
-    return read_once(("profile home", str(get_hermes_home()), persona.id, persona.hermes_profile),
+    # The profiles folder is the program's own, whatever profile is bound meanwhile (``get_default_hermes_root``).
+    return read_once(("profile home", os.environ.get("HERMES_HOME"), persona.id, persona.hermes_profile),
                      lambda: _resolved_profile(persona))
 
 

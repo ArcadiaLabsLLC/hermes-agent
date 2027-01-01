@@ -45,12 +45,14 @@ class ExistingChatSession:
 
 
 @contextmanager
-def existing_chat_session(*, session_id: str, client_scope: str | None = None) -> Iterator[ExistingChatSession]:
-    """One read-only, owner-checked door for transcript and session inspection (``chat_record.open_chat``)."""
+def existing_chat_session(*, session_id: str, client_scope: str | None = None,
+                          change: bool = False) -> Iterator[ExistingChatSession]:
+    """One read-only, owner-checked door for transcript and session inspection (``chat_record.open_chat``). ``change``:
+    the caller goes on to change what the agent may do in the chat (``ChatRecord.require_owner``)."""
     try:
         with open_chat(session_id) as (chat, db):
             try:
-                owner = chat.require_owner(client_scope)
+                owner = chat.require_owner(client_scope, change=change)
             except ConversationOwnerError as exc:
                 raise ChatSessionReadRefused({"ok": False, "error_kind": exc.reason}) from exc
             yield ExistingChatSession(db, chat.scope, chat.row, owner)

@@ -40,7 +40,7 @@ from agent_runtime.vocabulary import PersonaInstance
 from agent_runtime.agents import PersonaInstanceStore, RetiredPersonaInstanceError, personas_equal
 from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
 from agent_runtime.chats import record_chat_move, restore_chat_move
-from agent_runtime.agents import CHAT_BINDING_CLEARED_REASON_MOVED
+from agent_runtime.agents import CHAT_BINDING_CLEARED_REASON_MOVED, chats_agent_changed
 from agent_runtime.chat_binding.chat_bind import bind_chat
 from agent_runtime.chat_binding.chat_list_moves import announce_saved_chat_move
 from agent_runtime.chats import persona_chat_session_owner, stored_model_config
@@ -91,6 +91,8 @@ def _write_move_owner(session_db: Any, session_id: str, owner: dict[str, Any]) -
         before = {key: config.get(key) for key in owner}
         # The move's keys alone: the session owner writes others in the same row while the chat's turn runs.
         session_store(session_db).sessions.patch_model_config(session_id, owner)
+    # MUTATION: say nothing and test_a_chat_replying_on_the_session_owner_is_not_moved_to_another_agent's list shows the old agent.
+    chats_agent_changed()
     return before
 
 

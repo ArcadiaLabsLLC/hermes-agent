@@ -14,6 +14,7 @@ import time
 from collections.abc import Iterable, Iterator, Sequence
 from functools import cached_property, lru_cache
 
+from agent_runtime.observability import FOLDERS, work_summed
 from agent_runtime.upstream_doors import key_folders, key_names
 from agent_runtime.vocabulary import reading_of_its_own, real_path
 
@@ -92,7 +93,7 @@ class SavedKeys:
 
     @cached_property
     def _stores(self) -> tuple[frozenset[str], tuple[str, ...]]:
-        with reading_of_its_own():
+        with work_summed(FOLDERS), reading_of_its_own():
             return _stores_of(_homes(), int(time.monotonic() // 5))
 
     def names_one(self, word: str, folder: str) -> bool:

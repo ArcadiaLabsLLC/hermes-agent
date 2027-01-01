@@ -18,6 +18,7 @@ from agent_runtime.install_roots import runs_here
 from agent_runtime.providers import ask_vertex_only_where_it_is_named, hand_out_openais_names_when_asked
 from agent_runtime.reply_stream import one_writer_for_every_word
 from agent_runtime.serve.lifecycle.files_replaced import hold_new_turns
+from agent_runtime.serve.lifecycle.owner_folders import look_for_folders_once
 from agent_runtime.serve.lifecycle.owner_loops import hold_what_eternia_has_not
 from agent_runtime.serve.lifecycle.owner_pipe import wait_at_the_pipe_until_somebody_comes
 from agent_runtime.serve.lifecycle.owner_rest import let_the_owner_rest
@@ -25,6 +26,7 @@ from agent_runtime.serve.lifecycle.owner_token_memo import remember_counts_by_co
 from agent_runtime.serve.lifecycle.owner_sleep import sleep_until_told
 from agent_runtime.serve.lifecycle.owner_tool_servers import take_chats_before_tool_servers
 from agent_runtime.serve.lifecycle.turns_stand_back import turns_stand_back
+from agent_runtime.serve.lifecycle.turn_steps import name_a_turns_steps
 from agent_runtime.vocabulary import one_reading, read_once, when_whole
 from hermes_constants import hermes_home_key
 
@@ -44,7 +46,9 @@ def quicken_owner_start() -> None:
     when_whole("hermes_cli.model_switch_providers", "vertex-named", ask_vertex_only_where_it_is_named)
     when_whole("agent.model_metadata", "counts-by-contents", remember_counts_by_contents)
     when_whole("tui_gateway.transport", "one-writer", one_writer_for_every_word)
+    look_for_folders_once()
     turns_stand_back()
+    name_a_turns_steps()
 
 
 def _look_once_for_one_list_of_tools(schemas) -> None:
@@ -135,11 +139,12 @@ def _leave_messaging_platforms_unread(gateway) -> None:
 
 
 #: What the first turn of an owner loaded while its person waited, two seconds of it and more from a cold disk. Each
-#: brings the rest with it.
+#: brings the rest with it. ``tui_gateway.contracts`` as a whole, as a request loads it: asked for by one of its parts,
+#: this thread and the request each hold what the other waits for, and Python fails one of them.
 _A_FIRST_TURN_LOADS = (
     "agent_runtime.turn_run.authority_policy", "agent_runtime.turn_run.persona_runtime",
     "agent_runtime.turn_run.operator_turn_policy", "agent_runtime.turn_context.mission_chat_turn_context",
-    "tui_gateway.contracts.registry", "gateway.stream_consumer", "agent.agent_init", "agent.conversation_loop",
+    "tui_gateway.contracts", "gateway.stream_consumer", "agent.agent_init", "agent.conversation_loop",
     "agent.chat_completion_helpers", "agent.title_generator", "agent.subagent_lifecycle", "httpcore", "truststore",
     "agent.anthropic_adapter", "openai.resources.chat.chat")
 #: Loaded with them where an agent's model speaks that way: 16 MB and 230 modules that other owners do without.

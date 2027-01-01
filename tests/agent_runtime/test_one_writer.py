@@ -124,3 +124,22 @@ def test_a_reader_without_a_socket_is_written_as_before(loop):
     got = []
     upstream.FanoutTransport(SimpleNamespace(write=lambda frame: got.append(frame["params"]["n"]) or True)).write(_event(7))
     wait_until(lambda: got == [7], timeout=10, what="the word")
+
+
+def test_a_recording_says_what_the_words_took_and_their_order_stays(loop):
+    from agent_runtime.observability.work_record import record_work
+
+    record_work("start")
+    try:
+        slow, reader = _Socket(loop, shut=True), _Socket(loop)
+        fanout = upstream.FanoutTransport(slow, reader)
+        for n in range(50):
+            fanout.write(_event(n))
+        wait_until(lambda: len(reader.got) == 50)
+        loop.call_soon_threadsafe(slow.open.set)
+        wait_until(lambda: len(slow.got) == 50)
+    finally:
+        said = record_work("stop")
+    # MUTATION: measure across its waits and the slow reader's wait is counted as computing.
+    (line,) = [line for line in said["jobs"] if said["names"][line[0]] == "words sent to readers"]
+    assert slow.got == reader.got == list(range(50)) and 0 < line[6] < 500_000

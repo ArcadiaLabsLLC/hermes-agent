@@ -167,6 +167,76 @@ def test_a_killed_owners_turn_is_never_run_again_and_only_a_persons_is_asked_abo
     assert len(model.requests) == 4  # each lost turn was asked once, before the kill, whatever was sent again
 
 
+def test_agents_are_asked_where_another_hermes_runs_the_chats(start_owner, persona_turns):  # noqa: F811
+    """A terminal's ``hermes`` had the folder first: Eternia's service runs no chats until the person stops it."""
+    from agent_runtime.store import owner_runs_here, owner_work
+    from hermes_cli.gateway_client import GatewayUnavailableError
+    from tests.agent_runtime.persona_instance_mint import mint_instance
+
+    def refused():
+        raise GatewayUnavailableError("another Hermes runs these chats", "inaccessible", "owner_not_ours")
+
+    held, model, _persona = persona_turns
+    agent, home, answer = mint_instance("neko").id, held.home, threading.Event()
+    model.script = [{"held": answer, "text": "forty-two"}]
+    start_owner()
+    owner_runs_here(types.SimpleNamespace(phone_account_scope=None, running=lambda: None, start=refused))
+    try:
+        client = AuthorityClient()
+        chat = _answered(lambda: client.create_chat(home, agent, title="t", request_id="one", client_scope=None))
+        sent = _answered(lambda: client.submit(home, chat, "How many?", subject=host_owner_subject(), submission_id="test:1",
+                                               turn_author=WORK))
+        wait_for(lambda: model.requests, 60)
+        assert [at.session_id for at in owner_work().chats] == [chat]
+        answer.set()
+        assert _wait(client, home, chat, sent["admission_id"], "terminal")["result"]["final_response"] == "forty-two"
+    finally:
+        owner_runs_here(None)
+
+
+@pytest.mark.parametrize("it_ends", ["before it is reached", "with the message half said"])
+def test_a_message_sent_as_the_other_hermes_ends_is_taken_here_once(persona_turns, monkeypatch, it_ends):  # noqa: F811
+    """The service was told that another Hermes runs the chats, and that one ends before it answers."""
+    from contextlib import asynccontextmanager
+
+    from agent_runtime.store import owner_runs_here
+    from hermes_cli import gateway_client, gateway_runtime
+
+    authority, model, _persona = persona_turns
+    home, chat = authority.home, authority.turn("hello").session_id
+    there, asked = [True], []
+
+    def start():
+        if there.pop() if there else False:
+            raise gateway_client.GatewayUnavailableError("another Hermes runs these chats", "inaccessible", "owner_not_ours")
+        return authority.held["runner"], authority.loop
+
+    @asynccontextmanager
+    async def connected(_endpoint, subject=None):
+        async def rpc(method, **_params):
+            asked.append(method)
+            raise gateway_client.GatewayClientError(gateway_client.DISCONNECTED)
+
+        yield types.SimpleNamespace(rpc=rpc, events=None)
+
+    if it_ends == "with the message half said":
+        monkeypatch.setattr(gateway_runtime, "discover_gateway_endpoint", lambda *_a, **_k: types.SimpleNamespace(endpoint=None))
+        monkeypatch.setattr(gateway_runtime, "attachable", lambda _found: True)
+        monkeypatch.setattr(gateway_client, "connect_gateway", connected)
+    owner_runs_here(types.SimpleNamespace(phone_account_scope=None, running=lambda: None, start=start))
+    try:
+        client = AuthorityClient()
+        sent = client.submit(home, chat, "How many?", subject=host_owner_subject(), submission_id="test:1", turn_author=WORK)
+        assert _wait(client, home, chat, sent["admission_id"], "terminal")["outcome"] == "completed"
+        assert _asked(model) == ["hello", "How many?"] and bool(asked) == (it_ends == "with the message half said")
+        if asked:  # a room's member stays on its turn's line: what it said may not be said twice
+            there.append(True)
+            with pytest.raises(GatewayClientError, match="outcome is unknown"):
+                client.converse(home, lambda rpc, _next: rpc("session.create"))
+    finally:
+        owner_runs_here(None)
+
+
 def test_a_lent_run_gets_its_folder_and_skills_once_and_a_refused_one_leaves_no_record(persona_turns, tmp_path):  # noqa: F811
     from agent_runtime.turn_requests import lent_skills_prompt, submit_lent_run
     from agent_runtime.install_roots import roots

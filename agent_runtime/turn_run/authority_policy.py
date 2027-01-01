@@ -58,7 +58,7 @@ def authority_turn(turn_runner):
               _attendance(None if plain else turn_runner._approval_owner, submission_id, run) if ahead_for is None
               else _as_for_a_persons_message(),
               _lends(turn_runner) as lent, contextlib.ExitStack() as held,
-              contextlib.nullcontext() if plain else _policy(turn_runner, run, record, lent, seen, held)):
+              contextlib.nullcontext() if plain else _in_step("agent's rules", _policy(turn_runner, run, record, lent, seen, held))):
             yield
     except LendUnread as exc:
         seen["notice"] = exc.notice  # the reply's own text names no reason
@@ -296,6 +296,17 @@ def _offer_its_tools(turn, turn_runner, guest):
     # Union: what the authority already took away (a room's clarify) stays away.
     ctx.disabled_toolsets = sorted({*(ctx.disabled_toolsets or ()), *(request.disabled_toolsets or ())}) or None
     return blocked
+
+
+@contextmanager
+def _in_step(name, held):
+    """*held* entered as one named step of a recording; the turn it is held for is not."""
+    from agent_runtime.observability import work_step
+
+    with contextlib.ExitStack() as stack:
+        with work_step(name):
+            given = stack.enter_context(held)
+        yield given
 
 
 @contextmanager

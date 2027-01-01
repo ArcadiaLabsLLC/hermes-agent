@@ -30,6 +30,7 @@ __layer__ = "stores"
 
 # name -> module owning it. A name equal to its module's last segment exports the module itself.
 _LAZY_EXPORTS: dict[str, str] = {
+    "ask_once_per_question": "agent_runtime.agent_views.asked_once",
     "_agent_summary": "agent_runtime.agent_views.template_rows",
     "active_persona_instance_agent_summaries": "agent_runtime.agent_views.summary",
     "offered_persona_instances": "agent_runtime.agent_views.roster",
