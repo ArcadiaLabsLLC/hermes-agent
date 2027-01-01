@@ -13,10 +13,11 @@ import re
 from enum import StrEnum
 from pathlib import Path
 
-from agent_runtime.vocabulary import ERR_INVALID_PARAMS, HarnessLockUnavailable, Refusal
+from agent_runtime.vocabulary import ERR_INVALID_PARAMS, HarnessLockUnavailable, Refusal, read_once
 from agent_runtime.store import _file_lock
 from agent_runtime.chat_media import MEDIA_TYPES, handle_for_bytes
 from agent_runtime.agent_readiness import profile_home_for_token
+from hermes_constants import get_hermes_home
 
 __layer__ = "stores"
 
@@ -44,13 +45,14 @@ class ProfileAvatarRefused(Refusal, ValueError):
 
 def _avatar_file(home: Path, max_bytes: int) -> tuple[Path, str, os.stat_result] | str:
     """The file the existing precedence order names, or why there is none to show."""
-    root = home.resolve()
+    if not (home / "assets").is_dir():
+        return "not_found"
     for extension in AVATAR_EXTENSIONS:
         candidate = home / "assets" / f"avatar{extension}"
         if not candidate.is_file():
             continue
         real = candidate.resolve()
-        if not real.is_relative_to(root):
+        if not real.is_relative_to(home.resolve()):
             return "unavailable"
         found = real.stat()
         return (real, extension, found) if 0 < found.st_size <= max_bytes else "unavailable"
@@ -72,7 +74,11 @@ def read_profile_avatar(home: Path, *, max_bytes: int = AVATAR_MAX_BYTES) -> tup
 def profile_avatar_version(profile: str | None) -> str | None:
     """What a list row says of the picture ``runtime.profiles.avatar`` answers for *profile*: a short text that
     changes with its file (by time, size and kind; the picture is not read), None when there is none to show."""
-    home = profile_home_for_token(profile) if profile else None
+    return read_once(("picture", profile, str(get_hermes_home())), lambda: _avatar_version(profile)) if profile else None
+
+
+def _avatar_version(profile: str) -> str | None:
+    home = profile_home_for_token(profile)
     try:
         found = _avatar_file(Path(home), AVATAR_MAX_BYTES) if home is not None else "not_found"
     except OSError:

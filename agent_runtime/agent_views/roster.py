@@ -19,6 +19,7 @@ from agent_runtime.agents import (
     persona_profiles, profile_avatar_version, resolve_persona_instance_ids,
 )
 from agent_runtime.vocabulary import AgentPersona, PersonaInstance, looks_like_persona_instance_id
+from agent_runtime.agent_views.asked_once import ask_once_per_question
 from agent_runtime.agent_views.summary import persona_instance_list_row
 from agent_runtime.vocabulary import to_jsonable
 from agent_runtime.store import WorkspaceStore
@@ -73,6 +74,7 @@ def read_persona_instance_list(*, workspace_id: str | None = None, realm_id: str
     (``chats.readable_chat_ids``; *readable*: the caller asked it for these agents' chats already). With *admits* (``workspaces.Readable.admits``), only the agents placed in a
     workspace it admits are listed, before the unscoped cut."""
 
+    ask_once_per_question()
     # MUTATION: list ``(instance.id, instance)`` per stored record here and
     # test_a_rekeyed_agent_is_named_by_its_canonical_id_in_every_call reddens (it lists twice, once by its alias).
     agents = instances_by_identity(offered_persona_instances())

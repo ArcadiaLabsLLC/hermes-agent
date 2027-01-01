@@ -57,7 +57,7 @@ import hermes_bootstrap
 held, until = not gc.isenabled(), time.monotonic() + 5
 while not gc.isenabled() and time.monotonic() < until:
     time.sleep(0.01)
-print(held, gc.isenabled())
+print(held, gc.isenabled(), gc.get_freeze_count() > 10_000)
 """
 
 
@@ -70,4 +70,4 @@ def test_the_sweeps_come_back_by_themselves(argv, held):
     # MUTATION: do not call it in registry_write_fence.install and the first two start with sweeps.
     said = subprocess.run([sys.executable, "-c", _CHILD, *argv], cwd=ROOT, capture_output=True, text=True, timeout=20,
                           env={**os.environ, "PYTHONPATH": str(ROOT)})
-    assert said.stdout.split() == [str(held), "True"], said.stderr[-2000:]
+    assert said.stdout.split() == [str(held), "True", str(held)], said.stderr[-2000:]

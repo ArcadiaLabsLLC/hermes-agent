@@ -4,6 +4,7 @@ The door of the fork feature ``agent-views``: upstream code, the serve's RPC met
 import only the names in ``__all__``; the modules here import one another, never this door. It only reads: who an
 agent is and what may be done with it come through the door of ``agents``. Its modules:
 
+- ``asked_once``: the original's own answers about folders and the running gateway, each worked out once per question.
 - ``instance_catalog``: the client-neutral projection of the persona-instance directory.
 - ``roster``: the agent roster as Eternia reads it: every offered instance as its wire row, and an instance's
   steering.

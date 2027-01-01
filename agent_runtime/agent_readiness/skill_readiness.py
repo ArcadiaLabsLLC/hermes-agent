@@ -46,7 +46,7 @@ def resolve_skill_names(
     from agent_runtime.install_roots import CANONICAL_SHARED_SKILL_IDS, get_shared_skills_dir
     from agent_runtime.skills import resolve_skill_pointer
     from hermes_constants import get_skills_dir
-    from agent_runtime.vocabulary import read_once
+    from agent_runtime.vocabulary import read_once, real_path
 
     pointers = skill_pointers(skill_names)
     if not pointers:
@@ -62,8 +62,7 @@ def resolve_skill_names(
     # bound profile, whose own skills folder may be a link to it.
     # MUTATION: leave the kind out and test_a_profile_whose_skills_are_the_shared_ones_says_so reddens.
     shared = str(get_shared_skills_dir())
-    real = read_once(("real path", shared), lambda: os.path.realpath(os.path.expanduser(shared)))
-    where = shared, os.path.realpath(get_skills_dir()) == real
+    where = shared, real_path(get_skills_dir()) == real_path(os.path.expanduser(shared))
     return [dict(read_once(("skill row", pointer, *where), lambda pointer=pointer: row(pointer))) for pointer in pointers]
 
 
