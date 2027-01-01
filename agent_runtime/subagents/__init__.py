@@ -17,17 +17,14 @@ from agent_runtime.vocabulary import lazy_door
 
 __layer__ = "stores"
 
-# name -> module owning it. A name equal to its module's last segment exports the module itself; ``child_references``
-# is named apart from its module ``references`` so an import of that module cannot replace it.
+# name -> module owning it. A name equal to its module's last segment exports the module itself.
 _LAZY_EXPORTS: dict[str, str] = {
     "bounded_refs": "agent_runtime.subagents.child_events",
-    "child_references": "agent_runtime.subagents.references:references",
     "DELEGATION_FIELDS": "agent_runtime.subagents.settings",
     "handle_observe": "agent_runtime.subagents.compute",
     "inspect_settings": "agent_runtime.subagents.settings",
     "METHOD_PARAMS": "agent_runtime.subagents.params",
     "OPERATIONS": "agent_runtime.subagents.model",
-    "OPERATOR_IDENTITY_PARAMS": "agent_runtime.subagents.params",
     "reach_every_listed_helper": "agent_runtime.subagents.reach",
     "read_settings": "agent_runtime.subagents.settings",
     "Refusal": "agent_runtime.subagents.model",

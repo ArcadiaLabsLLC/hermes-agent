@@ -63,7 +63,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "build_shared_catalog": "agent_runtime.skills.inventory",
     "build_skills_inventory": "agent_runtime.skills.inventory",
     "cached_skill_frontmatter": "agent_runtime.skills.frontmatter",
-    "current_skill_pointers": "agent_runtime.skills.pointers",
     "current_skill_runtime_context": "agent_runtime.skills.policy",
     "external_links": "agent_runtime.skills.external_links",
     "format_report": "agent_runtime.skills.external_links",
@@ -135,7 +134,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "transform_skill_view_result": "agent_runtime.skills.view_result",
     "walk_pointed_folders": "agent_runtime.skills.pointers",
     "workspace_skills": "agent_runtime.skills.workspace",
-    "WorkspaceSkills": "agent_runtime.skills.workspace",
     "share_refusal": "agent_runtime.skills.publishability",
 }
 

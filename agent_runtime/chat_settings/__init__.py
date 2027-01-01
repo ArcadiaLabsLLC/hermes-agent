@@ -61,7 +61,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "CHAT_MODEL_OVERRIDE_CONFIG_KEY": "agent_runtime.chat_settings.persona_chat_session",
     "chat_model_override_from_config": "agent_runtime.chat_settings.persona_chat_session",
     "chat_session_model_config": "agent_runtime.chat_settings.persona_chat_session",
-    "effective_chat_config": "agent_runtime.chat_settings.persona_chat_session",
     "execute": "agent_runtime.chat_settings.chat_goal",
     "GoalOp": "agent_runtime.chat_settings.chat_goal",
     "log_model_selection": "agent_runtime.chat_settings.persona_chat_session",

@@ -36,7 +36,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "shared_sessions_of": "agent_runtime.shared_chats.workspace_chat_export",
     "SHARED_SOURCE": "agent_runtime.shared_chats.workspace_chat_fold",
     "shared_store_reader": "agent_runtime.shared_chats.workspace_chat_fold",
-    "UNIQUE_UID_INDEX": "agent_runtime.shared_chats.workspace_chat_fold",
     "workspace_chat_export": "agent_runtime.shared_chats.workspace_chat_export",
 }
 

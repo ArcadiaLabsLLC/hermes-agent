@@ -10,13 +10,12 @@ import threading
 import time
 
 from agent_runtime.chats import request_client_scope
+from agent_runtime.chat_history.method_params import MISSION_PARAMS
 from agent_runtime.chat_history.mission_goals import MissionRefused, Root, installation, roots
 from agent_runtime.store import OwnerWork, owner_work
 
 __layer__ = "lanes"
 
-MISSION_PARAMS = ("client_scope", "cursor", "expected_item_revision", "install_id", "limit",
-                  "mission_id", "mode", "workspace_id")
 _ORDER = ("awaiting_input", "failed", "blocked", "in_progress", "unknown", "ready")
 _ATTENTION = frozenset(_ORDER[:3])
 _KEY = secrets.token_bytes(32)
