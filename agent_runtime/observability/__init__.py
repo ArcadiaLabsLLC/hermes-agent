@@ -15,6 +15,9 @@ Receipts a turn writes
 Transport traces
 - ``transport_phase_trace``: The hook on a chat turn's httpx client: when its request left, for the send window and its listeners.
 
+Memory
+- ``loaded_code``: what this process has loaded, per package and whose it is, read when asked.
+
 The surface is served lazily (PEP 562): upstream's turn path imports this door at module load, and an eager load
 would pull every receipt, trace and census module into it; a name is imported on first read.
 """
@@ -43,6 +46,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "StreamGapReceipt": "agent_runtime.observability.stream_gap_receipt",
     "stream_observer_armed": "agent_runtime.observability.stream_observer",
     "trace_turn_context": "agent_runtime.observability.turn_context_timing",
+    "what_is_loaded": "agent_runtime.observability.loaded_code",
     "emit": "agent_runtime.observability.receipts",
     "receipts": "agent_runtime.observability.receipts",
 }
