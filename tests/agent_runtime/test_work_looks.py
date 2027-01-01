@@ -12,7 +12,7 @@ import time
 
 import pytest
 
-from agent_runtime.observability import work_looks as looks, work_record
+from agent_runtime.observability import loaded_code, work_looks as looks, work_record
 from agent_runtime.observability.work_record import record_work, work_step
 
 
@@ -88,7 +88,7 @@ def test_a_loop_that_answers_nobody_is_held_by_the_step_on_it():
 
 
 def test_what_computes_without_a_step_is_named_by_our_function_and_nothing_else(monkeypatch):
-    monkeypatch.setitem(looks._modules, __file__, __name__)  # this file counts as one of the program's own
+    monkeypatch.setitem(loaded_code._named, __file__, __name__)  # this file counts as one of the program's own
 
     def works():
         json.loads("[" + "1," * 300_000 + "1]")  # the library's time is that of who asked for it
@@ -147,8 +147,8 @@ def test_where_the_kernel_does_not_say_it_pythons_frames_do():
 
 def test_a_plugin_is_named_only_where_it_is_our_own():
     def called(name, lies):
-        looks._modules.clear()
-        return looks._ours(lies if lies.startswith("/") else looks._OURS + lies.replace("/", os.sep), {"__name__": name})
+        loaded_code._named.clear()
+        return loaded_code.named_module(lies if lies.startswith("/") else loaded_code._ROOT + lies.replace("/", os.sep), {"__name__": name})
 
     for name in ("hermes_plugins.eternia_harness__home_0a1b2c3d4e5f", "hermes_plugins.eternia_harness"):
         assert called(name, "plugins/eternia-harness/__init__.py") == "hermes_plugins.eternia_harness"
@@ -160,4 +160,4 @@ def test_a_plugin_is_named_only_where_it_is_our_own():
                        ("hermes_plugins.eternia_harness", "home/plugins/eternia-harness/__init__.py"),
                        ("a_hook", "home/hooks/a_hook.py"), ("somebody", "/home/somebody/somebody.py")):
         assert called(name, lies) is None, name
-    looks._modules.clear()
+    loaded_code._named.clear()

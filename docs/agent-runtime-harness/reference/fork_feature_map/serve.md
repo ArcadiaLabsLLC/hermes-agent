@@ -9,7 +9,7 @@ Carries Eternia's calls to the long-running Hermes process: its socket and pushe
 - **socket** (The socket): One durable socket per runtime root: its hello and connections, the CLI relay, request control, and its pushes and subscriptions.
 - **registry** (Which serves run): Which serves run on this root, who started them, their secret and boot timeline.
 - **lifecycle** (Local serve recovery and gateway listener): Reconciles the desktop gateway in place and reports its live address, recovers an authenticated serve on request, and says when the serve is busy or idle.
-Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 41 / 7,624; not sorted yet 16 / 2,354.
+Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 41 / 7,624; not sorted yet 16 / 2,358.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.engines.in_use`: hermes-connection.providers, hermes-connection.serve-session
@@ -30,7 +30,7 @@ Extraction: done (`RT-PKG-THE-SERVE-LIVES-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 
 
 - Waits on: agent-readiness, agent-views, agents, build-identity, chat-binding, chats, devices, discussions, install-roots, launcher-supervision, local-llm, mcp, messaging, observability, providers, running-work, store, turn-run, upstream-doors, vocabulary, workspace-access.
 - Waited on by: harness-cli, peer-calls, public-access, rpc-methods, serve-process.
-- Uses (links): vocabulary (46), devices (23), store (21), install-roots (20), chats (12), agents (9), observability (9), providers (9), running-work (4), build-identity (3), chat-binding (3), workspace-access (3), messaging (2), agent-readiness (1), agent-views (1), discussions (1), launcher-supervision (1), local-llm (1), mcp (1), turn-run (1), upstream-doors (1).
+- Uses (links): vocabulary (46), devices (23), store (21), install-roots (20), chats (12), observability (10), agents (9), providers (9), running-work (4), build-identity (3), chat-binding (3), workspace-access (3), messaging (2), agent-readiness (1), agent-views (1), discussions (1), launcher-supervision (1), local-llm (1), mcp (1), turn-run (1), upstream-doors (1).
 - Used by (links): serve-process (46), peer-calls (36), rpc-methods (32), harness-cli (30), public-access (2).
 
 ### Upward edges it owns
@@ -53,7 +53,7 @@ Each file's job is its line in its package's docstring (`scripts/fork_feature_jo
 | `agent_runtime/serve/lifecycle/gateway_listener/policy.py` | decides whether a running LAN listener may keep its address when the requested one changes, and names a bind failure (address in use, unavailable, socket error). | lifecycle | 23 | good | move whole | Root discovery has one reader. Device reports project a captured endpoint. One desktop session owns each listener, its revision, subscribers and recovery budget. |  |  |
 | `agent_runtime/serve/lifecycle/gateway_listener/publication.py` | publishes each listener generation to discovery, paired peers and local watchers, one ordered outbox per connection, and builds the gateway block. | lifecycle | 149 | good | move whole | Root discovery has one reader. Device reports project a captured endpoint. One desktop session owns each listener, its revision, subscribers and recovery budget. |  |  |
 | `agent_runtime/serve/lifecycle/gateway_listener/reconciler.py` | starts, re-binds and stops the desktop serve's LAN gateway listener to match the saved listen and access settings, retrying a failed bind. | lifecycle | 304 | good | move whole | Root discovery has one reader. Device reports project a captured endpoint. One desktop session owns each listener, its revision, subscribers and recovery budget. |  |  |
-| `agent_runtime/serve/lifecycle/loaded_report.py` | which packages this serve and the chats' process hold, by name and size (``runtime.loaded_code``), and what they work on while Eternia records (``runtime.jobs.record``). | lifecycle | 102 | not sorted yet |  |  |  |  |
+| `agent_runtime/serve/lifecycle/loaded_report.py` | which packages this serve and the chats' process hold, by name and size (``runtime.loaded_code``), and what they work on while Eternia records (``runtime.jobs.record``). | lifecycle | 106 | not sorted yet |  |  |  |  |
 | `agent_runtime/serve/lifecycle/owner_away.py` | no session owner in a data root that is emptied, removed or moved, and none may start there. | lifecycle | 114 | not sorted yet |  |  |  |  |
 | `agent_runtime/serve/lifecycle/owner_change.py` | which session owner may serve this root: an outdated one leaves before a new one starts, and the clean stop before an install's files are replaced. | lifecycle | 390 | not sorted yet |  |  | phone |  |
 | `agent_runtime/serve/lifecycle/owner_loops.py` | holds back that owner's loops for what Eternia has not, until something of theirs is there. | lifecycle | 228 | not sorted yet |  |  |  |  |

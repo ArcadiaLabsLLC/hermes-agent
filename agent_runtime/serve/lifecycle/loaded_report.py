@@ -12,7 +12,7 @@ import functools
 from pathlib import Path
 from typing import Any
 
-from agent_runtime.observability import LIFE, record_work, recording_now, what_is_loaded, what_it_did_at_the_start
+from agent_runtime.observability import LIFE, record_work, recording_now, what_is_kept, what_is_loaded, what_it_did_at_the_start
 from agent_runtime.serve.lifecycle.owner_news import NEWS_VERB, answer_when_something_rings, let_the_askers_go
 
 __layer__ = "lanes"
@@ -27,12 +27,16 @@ RECORD_WORDS = ("start", "clock", "stop")
 
 
 def loaded_code(home: Path) -> dict[str, Any]:
-    """``{contract, processes: [{process: serve | chats, modules, bytes, owners, packages}]}``
-    (``observability.what_is_loaded``). The chats' process is left out where none runs, where it does not answer, and
+    """``{contract, processes: [{process: serve | chats, modules, bytes, owners, packages, kept}]}``
+    (``observability.what_is_loaded``, ``what_is_kept``). The chats' process is left out where none runs, where it does not answer, and
     where the chats run in this one."""
-    chats = _ask_the_chats(home, LOADED_VERB)
-    rows = [{"process": "serve", **what_is_loaded()}, *([{"process": "chats", **chats}] if chats else [])]
+    chats = _ask_the_chats(home, LOADED_VERB, timeout=30.0)  # it weighs what it holds
+    rows = [{"process": "serve", **_loaded()}, *([{"process": "chats", **chats}] if chats else [])]
     return {"contract": LOADED_CONTRACT, "processes": rows}
+
+
+def _loaded() -> dict[str, Any]:
+    return {**what_is_loaded(), "kept": what_is_kept()}
 
 
 def jobs_record(home: Path, word: str, identity: str | None = None) -> dict[str, Any]:
@@ -69,14 +73,14 @@ def _said(word: str, identity: str | None) -> dict[str, Any]:
     return {"life": LIFE, **record_work(word, identity), **start}
 
 
-def _ask_the_chats(home: Path, verb: str, params: dict[str, Any] | None = None) -> dict[str, Any] | None:
+def _ask_the_chats(home: Path, verb: str, params: dict[str, Any] | None = None, *, timeout: float = 5.0) -> dict[str, Any] | None:
     from agent_runtime.store import owner_in_this_process
     from gateway.control_socket import query_gateway_control
     from hermes_constants import get_default_hermes_root
 
     if owner_in_this_process() is not None:
         return None
-    return query_gateway_control(get_default_hermes_root(home=home), verb, params=params, timeout=5.0)
+    return query_gateway_control(get_default_hermes_root(home=home), verb, params=params, timeout=timeout)
 
 
 def _record(params: dict[str, Any]) -> dict[str, Any]:
@@ -95,7 +99,7 @@ def say_what_is_loaded() -> None:
     @functools.wraps(made)
     def with_the_verbs(self: Any, home: Path | None = None, *, verb_handlers: Any = None) -> None:
         made(self, home, verb_handlers={
-            **(verb_handlers or {}), LOADED_VERB: what_is_loaded, JOBS_VERB: _record,
+            **(verb_handlers or {}), LOADED_VERB: _loaded, JOBS_VERB: _record,
             NEWS_VERB: answer_when_something_rings})
 
     GatewayControlServer.__init__ = with_the_verbs

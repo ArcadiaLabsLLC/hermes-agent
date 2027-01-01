@@ -19,6 +19,7 @@ from contextlib import contextmanager
 from contextvars import ContextVar
 from typing import Any
 
+from agent_runtime.observability.kept_memory import Growth
 from agent_runtime.observability.work_looks import LOOK_S, Looks
 from agent_runtime.vocabulary import when_whole
 
@@ -77,6 +78,7 @@ class Work:
 
 class _Recording:
     def __init__(self, identity: str | None = None) -> None:
+        self.growth = Growth()
         self.identity, self.since_ns = identity, time.monotonic_ns()
         self.others: dict[str, str] = {}  # the life of every other program that joined it here, and which it is
         self.names: dict[str, int] = {}
@@ -115,7 +117,7 @@ class _Recording:
             if inside:
                 lines.append([place[inside], BEHIND, began, 0, ran, len(lines) - 1, None, FINISHED, FEATURE, on])
         return {"lost": lost, "names": names, "jobs": lines, "look_ms": round(LOOK_S * 1000),
-                "left_out": self.looks.left_out, "look_cpu_us": self.looks.own_us,
+                "left_out": self.looks.left_out, "look_cpu_us": self.looks.own_us, "grown": self.growth.said(),
                 "parts": sorted(([name, us] for name, us in self.looks.parts.items()), key=lambda each: -each[1])[:200]}
 
 

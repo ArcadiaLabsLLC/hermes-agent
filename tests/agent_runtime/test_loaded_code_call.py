@@ -71,7 +71,7 @@ def test_both_programs_say_names_and_sizes_to_this_computers_user_alone(tmp_path
     assert [row["process"] for row in said["processes"]] == ["serve", "chats"]
     assert [row["process"] for row in alone["processes"]] == ["serve"]
     for row in said["processes"]:
-        assert set(row) == {"process", "modules", "bytes", "owners", "packages"} and row["modules"] > 100
+        assert set(row) == {"process", "modules", "bytes", "owners", "packages", "kept"} and row["modules"] > 100
         for package in row["packages"]:
             assert set(package) == {"name", "owner", "modules", "bytes"} and re.fullmatch(r"[\w.-]+", package["name"])
 

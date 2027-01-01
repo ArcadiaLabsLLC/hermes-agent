@@ -17,6 +17,7 @@ Transport traces
 
 Memory
 - ``loaded_code``: what this process has loaded, per package and whose it is, read when asked.
+- ``kept_memory``: what it keeps in memory by kind, read when asked, and what grew while Eternia's Insights records.
 
 Work
 - ``work_record``: what this process works on while Eternia's Insights records.
@@ -51,6 +52,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "StreamGapReceipt": "agent_runtime.observability.stream_gap_receipt",
     "stream_observer_armed": "agent_runtime.observability.stream_observer",
     "trace_turn_context": "agent_runtime.observability.turn_context_timing",
+    "what_is_kept": "agent_runtime.observability.kept_memory",
     "what_is_loaded": "agent_runtime.observability.loaded_code",
     **{name: "agent_runtime.observability.work_record" for name in (
         "A_CHATS", "BEHIND", "CANCELLED", "FAILED", "FEATURE", "FINISHED", "PERSON_WAITS", "REQUEST", "TURN",

@@ -18,8 +18,9 @@ import threading
 import time
 from collections import deque
 from collections.abc import Callable
-from pathlib import Path
 from typing import Any
+
+from agent_runtime.observability.loaded_code import named_module
 
 __layer__ = "models"
 __all__ = ["LOOK_S", "Looks"]
@@ -35,8 +36,6 @@ HELD_US = 50_000
 KEPT_LINES, KEPT_SWEEPS = 250, 200
 LOCK, OUTSIDE, UNKNOWN = 0, 1, 2
 _SWEEPS = ("memory.sweep.young", "memory.sweep.middle", "memory.sweep.full")
-_OURS = str(Path(__file__).resolve().parents[2]) + os.sep
-_OUR_PLUGINS = ("eternia_harness", "eternia_lens")
 #: What hands work to others: who works is above it.
 _HANDS_ON = frozenset(("_run_once", "_run", "_worker", "_bootstrap_inner", "run", "_work", "_runner", "_timed", "_take", "<module>"))
 #: Calls that wait for somebody, by the name of the frame that makes them.
@@ -236,30 +235,6 @@ class _Loop:
             self._asked = 0
 
 
-_modules: dict[str, str | None] = {}
-
-
-def _ours(file: str, names: dict[str, Any]) -> str | None:
-    """The name of this module if it came with the program, None for any other: a plugin's own name is a person's choice,
-    wherever it lies. The copy each agent's home has of a plugin counts under the one name."""
-
-    if file in _modules:
-        return _modules[file]
-    name = str(names.get("__name__") or "")
-    if name.startswith("hermes_plugins."):
-        # A copy for one home is ``hermes_plugins.<plugin>__home_<digest>``, its modules below that.
-        # MUTATION: keep the end of it and test_a_plugin_is_named_only_where_it_is_our_own finds the mark of a home.
-        plugin, *within = name.split(".")[1:]
-        plugin = plugin.partition("__home_")[0]
-        ours = plugin in _OUR_PLUGINS and file.startswith(f"{_OURS}plugins{os.sep}{plugin.replace('_', '-')}{os.sep}")
-        name = ".".join(("hermes_plugins", plugin, *within))
-    else:
-        place = file[len(_OURS):].removesuffix(".py").removesuffix(f"{os.sep}__init__").replace(os.sep, ".")
-        ours = file.startswith(_OURS) and not name.startswith("plugins.") and name in ("__main__", place)
-    _modules[file] = name if ours else None
-    return _modules[file]
-
-
 def _whose(frame: Any) -> tuple[str, str]:
     """The ``module:function`` of ours this thread is in, and the one it was given to do; where there is none, which part of
     Python's own library it is in, else ``other``."""
@@ -271,7 +246,7 @@ def _whose(frame: Any) -> tuple[str, str]:
         if code.co_name in _HANDS_ON:
             if given is not None:
                 break
-        elif (module := _ours(code.co_filename, frame.f_globals)) is not None:
+        elif (module := named_module(code.co_filename, frame.f_globals)) is not None:
             given = f"{module}:{code.co_name}"
             within = within or given
         frame = frame.f_back
