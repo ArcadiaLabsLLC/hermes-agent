@@ -207,3 +207,35 @@ def test_the_originals_own_answers_hold_for_one_question(tmp_path):
     with one_reading():
         assert [way(str(tmp_path / "home")) for way in ways] == [way(tmp_path / "two") for way in ways]
     assert ways[0](tmp_path / "home") == (tmp_path / "two").resolve()
+
+
+def test_the_root_of_each_home_is_worked_out_once(tmp_path, monkeypatch):
+    """The lists and the chats of other agents ask in one program, each about another home than the one before."""
+    import types
+    from agent_runtime.agent_views.asked_once import _keep_a_root_for_each_home
+
+    asked = []
+    constants = types.SimpleNamespace(_hermes_root_of=lambda native, env: asked.append(env) or native)
+    _keep_a_root_for_each_home(constants)
+    for _ in range(3):
+        for home in (tmp_path / "one", tmp_path / "two"):
+            assert constants._hermes_root_of(tmp_path, home) == tmp_path
+    assert asked == [tmp_path / "one", tmp_path / "two"]
+
+
+def test_a_busy_chats_agent_is_read_once_for_many_lists_and_each_time_for_a_guard(tmp_path, monkeypatch):
+    from agent_runtime.agents.identity.persona_assignments import in_turn
+    from agent_runtime.store import OwnerChat, OwnerWork
+    from agent_runtime.vocabulary import PersonaInstance
+
+    read, chat = [], OwnerChat("default", tmp_path, "a-chat")
+    agents = [PersonaInstance(id=f"personainst_neko_{name}", persona_id="neko", role="agent", display_name=name,
+                              runtime_root="", workspace_id="ws1") for name in ("one", "two")]
+    monkeypatch.setattr(in_turn, "_named_agent", lambda chat: read.append(chat) or agents[0].id)
+    monkeypatch.setattr(in_turn, "shown_work", lambda: OwnerWork((chat,)))
+    monkeypatch.setattr(in_turn, "owner_work", lambda: OwnerWork((chat,)))
+    for _ in range(3):
+        assert in_turn.agents_in_turn(agents) == {agents[0].id}
+    assert len(read) == 1
+    # MUTATION: let the guard go by what a list remembers and it counts one here.
+    assert [in_turn.agent_in_turn(agents[0]) for _ in range(2)] == [True, True] and len(read) == 3
