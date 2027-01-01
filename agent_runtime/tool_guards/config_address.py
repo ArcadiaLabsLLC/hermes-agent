@@ -11,7 +11,7 @@ from pathlib import Path
 
 from agent_runtime.tool_guards.execution_scope import terminal_folders, where_it_leads
 from agent_runtime.tool_guards.settings_reading import changes_read
-from agent_runtime.vocabulary import one_reading, real_path
+from agent_runtime.vocabulary import reading_of_its_own, real_path
 
 __layer__ = "models"
 
@@ -89,7 +89,7 @@ def _shared_homes() -> set[Path]:
     from hermes_constants import get_default_hermes_root
 
     root, head = get_default_hermes_root(), get_hermes_head_home()
-    with one_reading():  # each folder on the way is looked at once
+    with reading_of_its_own():  # each folder on the way is looked at once
         in_it = Path(real_path(head)).parent == Path(real_path(root)) / "profiles"
         homes = [root, *([head, root / "profiles" / head.name] if in_it else [])]
         return {spelled for home in homes for spelled in (home, Path(real_path(home)))}

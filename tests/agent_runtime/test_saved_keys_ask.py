@@ -168,3 +168,30 @@ def test_the_list_is_upstreams_own(homes, tmp_path, monkeypatch):
 
     ours, upstreams = homes.in_a_turn(lists)
     assert ours[0] == upstreams[0] and set(ours[1]) == set(upstreams[1]) and str(kept / "sign-ins") in ours[0] and len(ours[0]) > 40
+
+
+def test_a_link_changed_since_is_seen_inside_another_question(homes, tmp_path):
+    """Whoever asks may have read the same folders a moment ago and hold on to what it found."""
+    from agent_runtime.tool_guards import config_address, saved_keys
+    from agent_runtime.vocabulary import one_reading, real_path
+
+    before, after, own = tmp_path / "before", tmp_path / "after", homes.path["own"]
+    (before / "tokens").mkdir(parents=True)
+    (after / "tokens").mkdir(parents=True)
+    own.joinpath("mcp-tokens").symlink_to(before / "tokens")
+
+    def asked():
+        saved_keys._stores_of.cache_clear()  # as five seconds do
+        return [str(place / "tokens") in saved_keys.SavedKeys()._stores[1] for place in (before, after)], config_address._shared_homes()
+
+    def both():
+        # MUTATION: let the guards share the question they are asked in and the changed link is not seen.
+        with one_reading():
+            real_path(own / "mcp-tokens")
+            first = asked()
+            own.joinpath("mcp-tokens").unlink()
+            own.joinpath("mcp-tokens").symlink_to(after / "tokens")
+            return first, asked()
+
+    (led, homes_then), (leads, homes_now) = homes.in_a_turn(both)
+    assert led == [True, False] and leads == [False, True] and homes_then == homes_now

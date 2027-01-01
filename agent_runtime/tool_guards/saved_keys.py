@@ -15,7 +15,7 @@ from collections.abc import Iterable, Iterator, Sequence
 from functools import cached_property, lru_cache
 
 from agent_runtime.upstream_doors import key_folders, key_names
-from agent_runtime.vocabulary import one_reading, real_path
+from agent_runtime.vocabulary import reading_of_its_own, real_path
 
 __layer__ = "models"
 
@@ -75,7 +75,7 @@ def _stores_of(homes: tuple[str, ...], _moment: int) -> tuple[frozenset[str], tu
     function takes 6,500 (measured), and at each of them other threads come first."""
     from agent.file_safety import HOME_CREDENTIAL_DIRS, HOME_CREDENTIAL_FILES, deny_key
 
-    with one_reading():
+    with reading_of_its_own():
         others = {deny_key(real_path(os.path.join(home, *name.split("/")))) for home in key_folders()[2]
                   for name in (*HOME_CREDENTIAL_FILES, *HOME_CREDENTIAL_DIRS)}
         # MUTATION: leave real_path out and test_the_list_is_upstreams_own misses what a link leads to.
@@ -92,7 +92,7 @@ class SavedKeys:
 
     @cached_property
     def _stores(self) -> tuple[frozenset[str], tuple[str, ...]]:
-        with one_reading():
+        with reading_of_its_own():
             return _stores_of(_homes(), int(time.monotonic() // 5))
 
     def names_one(self, word: str, folder: str) -> bool:
