@@ -123,6 +123,10 @@ def hold_connections_to_their_account(make_agent_ready: Callable[[Any, str, Any]
 
 
 async def _dispatched(dispatch: Any, connection: Any, request: dict[str, Any]) -> Any:
+    # The owner's warm-up may be loading this package. Its registry reads as loaded, and is empty, until the last of it.
+    # MUTATION: leave it out and test_a_request_during_the_warm_up_finds_every_method_declared finds none.
+    import tui_gateway.contracts  # noqa: F401
+
     mark = _FOR_ETERNIA.set(request.get("method") if hasattr(connection, _ACCOUNT) else None)
     try:
         return await dispatch(connection, request)

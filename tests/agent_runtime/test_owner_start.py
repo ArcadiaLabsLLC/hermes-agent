@@ -5,6 +5,7 @@ import importlib
 import importlib.util
 import json
 import socket
+import subprocess
 import sys
 import threading
 import time
@@ -99,6 +100,33 @@ def test_a_module_another_thread_still_imports_is_changed_when_whole(monkeypatch
         importing.join(5)
         forget_rebind("half_loaded_gateway", "test")
         sys.modules.pop("half_loaded_gateway", None)
+
+
+_A_REQUEST_DURING_THE_WARM_UP = """
+import asyncio, sys, threading, time
+from types import SimpleNamespace
+from agent_runtime.chat_binding.acting_account import _dispatched
+
+async def dispatch(connection, request):
+    from tui_gateway.contracts.registry import METHODS
+    return len(METHODS)
+
+assert "tui_gateway.contracts" not in sys.modules
+warm_up = threading.Thread(target=__import__, args=("tui_gateway.contracts",))
+warm_up.start()
+registry = "tui_gateway.contracts.registry"
+while registry not in sys.modules or getattr(sys.modules[registry].__spec__, "_initializing", False):
+    time.sleep(0)
+found = asyncio.run(_dispatched(dispatch, SimpleNamespace(), {"method": "session.create"}))
+warm_up.join()
+from tui_gateway.contracts.registry import METHODS
+print(found == len(METHODS) > 0, found)
+"""
+
+
+def test_a_request_during_the_warm_up_finds_every_method_declared():
+    ran = subprocess.run([sys.executable, "-c", _A_REQUEST_DURING_THE_WARM_UP], capture_output=True, text=True, timeout=20)
+    assert ran.stdout.startswith("True"), ran.stdout + ran.stderr
 
 
 @pytest.mark.skipif(sys.platform != "linux", reason="other systems look in one call")
