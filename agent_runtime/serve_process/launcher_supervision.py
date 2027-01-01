@@ -89,16 +89,23 @@ class LauncherSupervision:
             self._arm_launcher_supervision()
 
     def _answers_end_first(self, reason: str = EndReason.LAUNCHER_QUIT) -> bool:
-        """Whether Eternia is closed and agents still answer: this runtime then ends when they have, by itself
-        (``serve.lifecycle.last_answers``), and not at all when Eternia is opened again before."""
+        """Whether Eternia is closed and this runtime does not end yet. Agents still answer: it ends when they have, by
+        itself (``serve.lifecycle.last_answers``), and not at all when Eternia is opened again before. An agent's bot is
+        set to keep answering: it stays, until Eternia was opened again and quits without one."""
 
         from agent_runtime.launcher_supervision import eternia_is_gone
+        from agent_runtime.messaging import one_keeps_answering
         from agent_runtime.serve import end_the_last_answers
         from agent_runtime.store import owner_work
 
         # A ``--service`` without a parent outlives Eternia anyway, and ends at once when somebody asks for that.
         if self.parent_pid is None or not self.service or self.drain_state is not None or not eternia_is_gone():
             return False
+        # MUTATION: leave this out and test_eternia_closes_while_agents_answer's bot is gone with Eternia.
+        if one_keeps_answering():
+            if self.end_reason is not None:
+                self.end_reason.forget()  # the Quit ends nothing here
+            return True
         authority = getattr(self, "authority", None)
         with _WATCHDOG_LOCK:
             if self._answers_end:

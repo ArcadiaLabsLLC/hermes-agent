@@ -21,7 +21,8 @@ from agent_runtime.vocabulary import hold_file_lock, read_json_dict, write_json_
 
 __layer__ = "stores"
 __all__ = ["BOTS_ON_FILE", "admits", "all_bots", "answers", "change_bot", "change_switches", "in_profile", "is_owner",
-           "note_refused", "note_whether_one_is_on", "read_bot", "read_switches", "refused_in_the_settings", "remove_bot"]
+           "note_refused", "note_whether_one_is_on", "one_keeps_answering", "read_bot",
+           "read_switches", "refused_in_the_settings", "remove_bot"]
 
 logger = logging.getLogger(__name__)
 
@@ -112,6 +113,11 @@ def change_bot(profile: str, platform: Platform, change: Callable[[dict[str, Any
 def remove_bot(profile: str, platform: Platform) -> None:
     _path(profile, platform).unlink(missing_ok=True)
     note_whether_one_is_on()
+
+
+def one_keeps_answering() -> bool:
+    """Whether a bot is to answer on without Eternia: the Hermes that Eternia started then stays when it quits."""
+    return any(answers(bot, lambda: False) for bot in all_bots())
 
 
 def _switches_path() -> Path:

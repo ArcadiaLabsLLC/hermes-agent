@@ -351,6 +351,10 @@ A turn that waits for the person is told that they left and ends. Its question s
 watches does ([05](05-chat-turn-lane.md)), with its choices, and counts as waiting. An approval is withdrawn, so nothing
 runs on it, and stays as such a question too; once the person says yes, the agent asks for the approval again.
 
+**An agent's bot is set to keep answering** (`messaging/platforms/bots.py`, `one_keeps_answering`): the same runtime does
+not end at all then. It answers the `drain` with the same `drain_deferred`, and its chats and bots go on. The next Eternia
+joins it, and its quit is judged anew. Signing out of the computer or switching it off ends it as any program.
+
 An Eternia that beats meanwhile joins this runtime, the gates open and nothing ends. A `drain` while Eternia is open (an
 update, a restart) and a `--service` without a parent are as before.
 

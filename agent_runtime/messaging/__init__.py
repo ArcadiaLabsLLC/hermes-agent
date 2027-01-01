@@ -41,6 +41,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "MESSAGING_VERBS": "agent_runtime.messaging.platforms.verbs",
     "Platform": "agent_runtime.messaging.platforms.models",
     "note_whether_one_is_on": "agent_runtime.messaging.platforms.bots",
+    "one_keeps_answering": "agent_runtime.messaging.platforms.bots",
     "posix_uid_or_zero": "agent_runtime.messaging.upstream_gateway.gateway_boot",
     "profile_name_of": "agent_runtime.messaging.upstream_gateway.gateway_home_receipt",
     "put_the_guard_on": "agent_runtime.messaging.platforms.guard",

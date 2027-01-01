@@ -45,9 +45,10 @@ def test_eternia_closes_while_agents_answer():
 
     def quits(owner):
         eternia("quitting", owner)
-        desktop.process.stdin.write(json.dumps({"op": "drain", "id": "quit"}) + "\n")
+        desktop.process.stdin.write(json.dumps({"op": "drain", "id": f"quit-{owner.pid}"}) + "\n")
         desktop.process.stdin.flush()
-        desktop.frame(lambda frame: frame.get("event") == "drain_deferred" and frame["reason"] == "answers_end_first")
+        desktop.frame(lambda frame: frame.get("event") == "drain_deferred" and frame["id"] == f"quit-{owner.pid}"
+                      and frame["reason"] == "answers_end_first")
         owner.kill()
         owner.wait(10)
 
@@ -73,12 +74,25 @@ def test_eternia_closes_while_agents_answer():
         desktop.frame(lambda frame: frame.get("event") == "ready")
         eternia("running", owners[0])
 
-        # Closed and opened again before the answer is over: the same Hermes, and the chat goes on.
-        chat = desktop.send("base", text="kiwi-one")
+        # A bot is to keep answering, and no agent is at work: this Hermes outlives Eternia, and the next one joins it.
+        saw = next(desktop.root.rglob("launcher_supervision/state.json"))
+        kept = saw.parents[1] / "messaging"
+        (kept / "bots").mkdir(parents=True, exist_ok=True)
+        (kept / "bots" / "neko.telegram.json").write_text(json.dumps({"people": {}, "refused": {}, "client_scope": "mine"}))
+        (kept / "switches.json").write_text(json.dumps({"mine": {"on": True, "keep_answering": True}}))
         quits(owners[0])
-        desktop.send("base", chat, "kiwi-then", until=("queued",))
+        wait_until(lambda: json.loads(saw.read_text())["watched_pid"] is None, timeout=20, what="Hermes to see Eternia gone")
+        desktop.send("base", text="kiwi-alone", until=("terminal",))
         owners.append(_owner())
         eternia("running", owners[1])
+        (kept / "switches.json").write_text(json.dumps({"mine": {"on": True, "keep_answering": False}}))
+
+        # Closed and opened again before the answer is over: the same Hermes, and the chat goes on.
+        chat = desktop.send("base", text="kiwi-one")
+        quits(owners[1])
+        desktop.send("base", chat, "kiwi-then", until=("queued",))
+        owners.append(_owner())
+        eternia("running", owners[2])
         first.set()
         # MUTATION: keep the gates closed when Eternia is back and this message is never answered.
         wait_until(lambda: asked_for("kiwi-then"), timeout=20, what="the message that waited")
@@ -90,8 +104,8 @@ def test_eternia_closes_while_agents_answer():
         desktop.send("base", chat, "kiwi-later", until=("queued",))
         wait_until(lambda: len(desktop.ask("runtime.gateway.attach")) and desktop.model.requests and len(
             [1 for text in ("kiwi-two", "kiwi-ask", "kiwi-delete") if asked_for(text)]) == 3, timeout=20, what="three answers that run")
-        owners[1].kill()  # gone without a word, as from the task list
-        owners[1].wait(10)
+        owners[2].kill()  # gone without a word, as from the task list
+        owners[2].wait(10)
         desktop.process.stdin.close()
         # MUTATION: let the two wait for the person and the last answer ends with Hermes still there.
         wait_until(lambda: any("closed Eternia" in told for told in last_words("kiwi-ask"))
