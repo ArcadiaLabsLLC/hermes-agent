@@ -13,7 +13,7 @@ from typing import Any
 
 from agent_runtime.vocabulary import TIER_CONSOLE
 
-from agent_runtime.serve_methods import RpcContext, err, ok
+from agent_runtime.serve_methods import RpcContext, defer_or_inline, err, ok
 from agent_runtime.serve_methods import method
 from agent_runtime.serve_methods import CHAT_VERB_METHOD_PARAMS
 
@@ -48,7 +48,7 @@ _RULE_SET_KEYS = frozenset(CHAT_VERB_METHOD_PARAMS["runtime.persona.chat.rule.se
 
 
 @method("runtime.persona.chat.rule.set", tier=TIER_CONSOLE)
-def set_chat_standing_rule_method(rid: Any, params: dict, _context: RpcContext | None = None) -> dict:
+def set_chat_standing_rule_method(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
     """Set or clear a chat's standing rule (``agent_runtime.chat_settings.set_chat_standing_rule``). Params, exactly:
     ``session_id`` (the chat root), ``text`` (a string, or null to clear), ``expected_revision`` (int >= 0; 0 =
     no rule set yet), ``client_scope`` (optional: a scoped caller sets its account's chat or an untagged one).
@@ -64,5 +64,6 @@ def set_chat_standing_rule_method(rid: Any, params: dict, _context: RpcContext |
         return row_reply(rid, {"ok": False, "error_kind": "invalid_params", "unknown_keys": unknown,
                                "error": "session_id, text and expected_revision are required; no other keys."},
                          "rule_set")
-    return ok(rid, set_chat_standing_rule(session_id=session_id, text=params["text"], expected_revision=expected,
-                                          client_scope=request_client_scope(params)))
+    scope = request_client_scope(params)
+    return defer_or_inline(rid, "runtime.persona.chat.rule.set", context, lambda: ok(rid, set_chat_standing_rule(
+        session_id=session_id, text=params["text"], expected_revision=expected, client_scope=scope)))

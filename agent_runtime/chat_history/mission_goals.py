@@ -10,7 +10,7 @@ from agent_runtime.agents import ExactInstances, PersonaInstanceStore, install_i
 from agent_runtime.chat_binding import chat_heads
 from agent_runtime.chats import agent_chat_sql, chat_holder, open_chat_stores
 from agent_runtime.chats import readable_chat_ids
-from agent_runtime.chats import owner_admits, session_client_scope
+from agent_runtime.chats import owner_admits, refused_for_its_agent, session_client_scope
 from agent_runtime.chats import mark_lens_episodes
 from agent_runtime.chats import PERSONA_CHAT_SESSION_SOURCE
 from agent_runtime.chats import persona_chat_native_tip
@@ -167,6 +167,9 @@ def _collect_roots(found, db, roster, scope, workspace, session):
             continue
         root = roster.mission(db, row, owner, workspace)
         if root is None:
+            continue
+        # MUTATION: skip it and test_its_mission_is_told_as_the_chat_is tells every account the goal.
+        if scope is not None and refused_for_its_agent(owner, root.holder):
             continue
         if root.session in found:
             raise MissionRefused()
