@@ -60,6 +60,7 @@ _STANDS = {
     "loop_heartbeat_forever": "proof of life, for that watchdog and other programs",
     "nous-auth-keepalive": "a sign-in that runs out", "nous-guest-handoff": "a guest's move to an account",
     "hermes-periodic-scheduler": "the shared clock: asleep until something is due",
+    "runtime-control-pipe": "Windows: asleep until somebody comes to the pipe or the owner stops",
     **dict.fromkeys((
         "gateway-runtime-status-writer", "_monitor", "session-db-token-writer", "hermes-sqlite-store", "active-lease-io",
         "hermes-gateway-metrics", "relay-scope-op", "plugin-stream-hook:on_stream_delta", "asyncio", "hermes-gateway",

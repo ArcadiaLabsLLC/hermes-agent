@@ -48,7 +48,7 @@ def _chat_of(authority: Any, policy: Any) -> str | None:
     from gateway.config import Platform
     from gateway.session_local_recovery import local_adapter_map
 
-    if policy is None or getattr(authority, "runner", None) is None:
+    if policy is None or getattr(getattr(authority, "runner", None), "adapters", None) is None:  # none runs a chat yet
         return None
     held = getattr(local_adapter_map(authority).get(Platform.LOCAL), "policies", {})
     # MUTATION: compare with ``==`` and test_an_agents_own_model_is_what_its_chats_ask_for's other copy runs on it.

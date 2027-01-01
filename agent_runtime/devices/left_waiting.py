@@ -67,7 +67,7 @@ def _sender_is_gone(row: dict[str, Any], computer_stands: Callable[[str], bool])
     from .gateway_targets import peer_store_root
     from .standing import credential_stands
 
-    provider, issuer, sender = parse_authenticated_subject(row["principal_id"]) or ("", "", "")
+    provider, issuer, sender = parse_authenticated_subject(row.get("principal_id")) or ("", "", "")
     if provider == DEVICE_SUBJECT_PROVIDER:
         return _is_gone((row["payload"].get("surface_v1") or {}).get("client"), computer_stands)
     if provider == CHANNEL_SUBJECT_PROVIDER:

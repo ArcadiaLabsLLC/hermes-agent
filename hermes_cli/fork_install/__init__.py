@@ -24,6 +24,7 @@ Modules:
 - ``shipped_plugins``: the bundled edition runs only the plugins and hooks that come with it.
 - ``starts_itself``: the bundled edition starts itself, never a ``hermes`` found on PATH.
 - ``start_without_sweeps``: a chat owner and the Eternia service start without Python's memory sweeps.
+- ``start_watch``: times what a chat owner's start does inside upstream's own functions, for Insights.
 - ``plugins_manifest_cli_commands``: the parser of a plugin manifest's ``cli_commands`` entries.
 - ``plugins_declared_cli_cache``: the fingerprint cache for the declared-command scan.
 - ``read_only_invocation``: whether this process is a read-only CLI invocation that must leave its

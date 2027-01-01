@@ -51,9 +51,9 @@ def _wrap(module: ModuleType, names: tuple[str, ...]) -> None:
 
 def _once(ask: Callable[..., Any]) -> Callable[..., Any]:
     @wraps(ask)
-    def asked(*about: Any) -> Any:
-        if not in_one_reading():
-            return ask(*about)
+    def asked(*about: Any, **named: Any) -> Any:
+        if named or not in_one_reading():
+            return ask(*about, **named)
         from hermes_constants import get_hermes_home
 
         look = _HOMES.get(ask.__name__, ask)

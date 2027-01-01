@@ -177,7 +177,10 @@ def _spellings(path: str) -> Iterator[str]:
 
 
 def _where_it_leads(path: str) -> str | None:
-    return os.path.realpath(path) if os.path.lexists(path) else None
+    from terminal_backends.hosted_scope import hosted_scope
+
+    # A hosted agent's path names a file of its sandbox: it is compared as written, and nothing here is looked up by it.
+    return os.path.realpath(path) if hosted_scope() is None and os.path.lexists(path) else None
 
 
 def _program(word: str) -> str:
