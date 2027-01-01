@@ -8,7 +8,7 @@ so a test that replaces the runtime function on its own module is what the hook 
 ``hermes_cli/data/plugin_api_fork.json``. The fork-only modules that sit in upstream packages
 (``hermes_cli.harness_*``, ``hermes_cli.fork_install``'s postinstall handler and flags,
 ``agent_runtime.chat_tools.downstream_schema``) and the upstream names the plugin reads (
-``tools.skills_tool.check_skills_requirements``, ``terminal_backends.terminal_scope.terminal_env``,
+``terminal_backends.terminal_scope.terminal_env``,
 ``agent.runtime_session_store.is_worker_process``) are reached here,
 in fork core, so no plugin file names them.
 """
@@ -27,16 +27,9 @@ DOOR: dict[str, str] = {
     "cmd_postinstall": "hermes_cli.fork_postinstall",
     "install_harness_globals": "hermes_cli.harness_parts.start_time_setup",
     # system-prompt sections
-    "WORK_SUBMIT_TOOLS": "agent_runtime.turn_context",
-    "TOOL_DESCRIBE_GUIDANCE": "agent_runtime.turn_context",
-    "SHELL_TOOL_PREFERENCE_GUIDANCE": "agent_runtime.turn_context",
-    "CLARIFY_CHOICES_GUIDANCE": "agent_runtime.turn_context",
-    "SKILL_MANAGE_CONFIRM_GUIDANCE": "agent_runtime.turn_context",
-    "DELEGATION_HANDOFF_GUIDANCE": "agent_runtime.turn_context",
-    "DELEGATION_HANDOFF_WORK_CLAUSE": "agent_runtime.turn_context",
-    "WINDOWS_NATIVE_TOOLING_HINT": "agent_runtime.turn_context",
+    "render_tool_guidance": "agent_runtime.turn_context",
+    "render_windows_tooling": "agent_runtime.turn_context",
     "rewrite_request_safety_sentence": "agent_runtime.turn_context",
-    "app_function_guidance_lines": "agent_runtime.app_functions",
     "offered_to_bound_link": "agent_runtime.app_functions",
     "settle_lost_automation": "agent_runtime.turn_run",
     "hold_connections_to_their_account": "agent_runtime.chat_binding",
@@ -77,13 +70,13 @@ DOOR: dict[str, str] = {
     "stamp_chat_owner": "agent_runtime.chat_binding",
     "lent_local_model": "agent_runtime.serve",
     "lent_turn_token": "agent_runtime.serve",
-    "SAFETY_BLOCK_GUIDANCE": "agent_runtime.tool_guards",
     "classify_terminal_block": "agent_runtime.tool_guards",
     "windows_timeout_result": "agent_runtime.tool_guards",
     "terminal_env": "terminal_backends.terminal_scope",
     # tools
-    "skill_search": "agent_runtime.skills",
-    "check_skills_requirements": "tools.skills_tool",
+    "SKILL_SEARCH_SCHEMA": "agent_runtime.skills",
+    "handle_skill_search": "agent_runtime.skills",
+    "skill_search_works": "agent_runtime.skills",
     "SCHEDULE_MANAGE_SCHEMA": "agent_runtime.work_schedules",
     "SCHEDULE_TOOLSET": "agent_runtime.work_schedules",
     "handle_schedule_manage": "agent_runtime.work_schedules",

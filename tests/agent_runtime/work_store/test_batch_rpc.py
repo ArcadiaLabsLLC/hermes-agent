@@ -27,7 +27,7 @@ from agent_runtime.work.boards.batch.lane_git import Clone, landing_site
 
 def test_three_console_methods_deferred(monkeypatch):
     calls, replies = [], []
-    monkeypatch.setattr(batch_rpc, "batch_request", lambda operation, params, caller, reads=None: calls.append(operation) or {"v": 1})
+    monkeypatch.setattr("agent_runtime.work.batch_request", lambda operation, params, caller, reads=None: calls.append(operation) or {"v": 1})
     assert BATCH_OPERATIONS == ("status", "land", "approve")
     for operation in BATCH_OPERATIONS:
         name = "runtime.batch." + operation
@@ -42,7 +42,7 @@ def test_three_console_methods_deferred(monkeypatch):
 def test_a_refusal_carries_its_reason(monkeypatch):
     def refuse(*_args, **_kwargs):
         raise WorkRefused(Reason.LANDING_IN_PROGRESS, "TASK-A")
-    monkeypatch.setattr(batch_rpc, "batch_request", refuse)
+    monkeypatch.setattr("agent_runtime.work.batch_request", refuse)
     with pytest.raises(WorkRefused) as refused:
         batch_rpc._batch_reply("r", "land", {}, RpcContext(caller=STDIO_OWNER))
     assert refused.value.wire_code == 4090

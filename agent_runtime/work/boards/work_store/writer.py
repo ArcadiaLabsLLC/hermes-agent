@@ -225,7 +225,6 @@ class Writer(WorktreeKeeper, NoteCommitTimes):
         run: Callable[..., subprocess.CompletedProcess[str]] | None = None,
         now: Callable[[], datetime] | None = None,
         local_zone: tzinfo | None = None,
-        replay_budget: int = REPLAY_BUDGET,
         to_write: Callable[[Board], Board] | None = None,
     ) -> None:
         if run is None:
@@ -240,7 +239,6 @@ class Writer(WorktreeKeeper, NoteCommitTimes):
         self._now = now or (lambda: datetime.now(UTC))
         #: The zone a row's day is stamped in; None is this machine's own (a check pins one portably).
         self._zone = local_zone
-        self._budget = replay_budget
         #: Asked before each write which board it goes to now (``left_board.board_to_write``); None keeps ``board``.
         self._to_write = to_write
         self._tip_sha: str | None = None
@@ -700,7 +698,7 @@ class Writer(WorktreeKeeper, NoteCommitTimes):
 
     def _apply(self, op: RowOp, later: bool) -> Receipt:
         tips: list[str] = []
-        for replays in range(self._budget):
+        for replays in range(REPLAY_BUDGET):
             self.sync(ask=not (later or self.asked))
             self.asked = False  # a push the remote refuses asks it again
             hit = self._replayed(op.request_id, op.intent) if op.intent else self._replayed(op.request_id)

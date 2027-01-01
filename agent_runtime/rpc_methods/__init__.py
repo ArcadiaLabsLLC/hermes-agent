@@ -25,6 +25,7 @@ Modules (verb families and their shared helpers):
   lists templates and the agent directory.
 - ``chat_send_params``: reads ``peer.agent_chat.execute`` and channel message params into the chat turn's typed
   sends.
+- ``chat_refusal_codes``: the wire code of a chat verb's refusal, by its reason.
 - ``chat_verbs``: a chat's standing rule and its turns' audit.
 - ``chat_goal``: ``runtime.chat.goal.*``: sets, reads, pauses, resumes and clears upstream's goal engine on a chat.
 - ``artifact_readers``: who reads what a chat or a workspace holds, taken from the request's connection.
@@ -119,6 +120,8 @@ Modules (verb families and their shared helpers):
 - ``journal_cursor``: an event-log cursor as text, ``<journal id>:<logical offset>``, written and read back.
 - ``discussion``: ``runtime.discussion.*``: the discussions feature's calls and its change feed.
 - ``messaging``: ``runtime.messaging.*``: the agents' bots on chat apps, who may write to them and their tokens.
+- ``first_call``: a feature's function named to a family and loaded when it is first called, so the greeting's list of
+  calls loads no feature.
 - ``lazy_families``: registers the families that load on first ask, where the profile ships them (local LLM,
   discussions, Work tasks, batch, messaging).
 

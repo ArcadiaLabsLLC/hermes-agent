@@ -119,6 +119,7 @@ def test_profile_prompt_observability_uses_profile_skills_and_chat_title(
     isolate_agent_runtime_root,
 ):
     from agent_runtime import prompt_observability
+    from agent_runtime.prompt_observability import context_files, skills_resolver
 
     profile_dir = tmp_path / "alice"
     profile_dir.mkdir()
@@ -133,8 +134,8 @@ def test_profile_prompt_observability_uses_profile_skills_and_chat_title(
         ),
         encoding="utf-8",
     )
-    monkeypatch.setattr(prompt_observability.skills_resolver, "get_profile_dir", lambda profile: profile_dir)
-    monkeypatch.setattr(prompt_observability.context_files, "get_profile_dir", lambda profile: profile_dir)
+    monkeypatch.setattr(skills_resolver, "get_profile_dir", lambda profile: profile_dir)
+    monkeypatch.setattr(context_files, "get_profile_dir", lambda profile: profile_dir)
     db = _TranscriptDB()
     db.sessions.create(NewSession(session_id="persona_chat_alice", source="agent_runtime_persona_chat"))
     db.sessions.set_title("persona_chat_alice", "Alice Agent chat")

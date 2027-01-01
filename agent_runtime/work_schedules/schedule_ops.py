@@ -28,11 +28,12 @@ from typing import Any
 
 from agent_runtime.work import Reason, WorkRefused
 from agent_runtime.work_schedules import schedule_store
+from agent_runtime.work_schedules.schedule_verbs import SCHEDULE_VERBS
 from agent_runtime.work_schedules.scheduler import Trigger
 from agent_runtime.work_schedules.serve_scheduler import ServeTickScheduler
 
 __layer__ = "lanes"
-__all__ = ["OPS", "SUPPORTS", "execute"]
+__all__ = ["SUPPORTS", "execute"]
 
 #: What this scheduler serves, as ``runtime.schedule.list`` says it: ``run_task`` (the action), ``replace``
 #: (``arm``'s overwrite), ``pause`` (the pause and resume verbs), ``ends`` and ``skip_while_running`` (``arm``'s
@@ -92,20 +93,15 @@ def _list(scheduler: ServeTickScheduler, _params: Mapping[str, Any], _armed_by: 
             "supports": list(SUPPORTS)}
 
 
-OPS: dict[str, Callable[[ServeTickScheduler, Mapping[str, Any], str], dict[str, Any]]] = {
-    "arm": _arm,
-    "disarm": _disarm,
-    "list": _list,
-    "pause": _pause,
-    "resume": _resume,
-}
+_OPS: dict[str, Callable[[ServeTickScheduler, Mapping[str, Any], str], dict[str, Any]]] = dict(
+    zip(SCHEDULE_VERBS, (_arm, _disarm, _list, _pause, _resume), strict=True))
 
 
 def execute(op: str, params: Mapping[str, Any] | None, *, armed_by: str,
             scheduler: ServeTickScheduler | None = None, device: Mapping[str, str] | None = None) -> dict[str, Any]:
     """``device`` (``devices.device_note``): the paired device that asks, whose the schedule it arms or resumes is."""
 
-    verb = OPS.get(op)
+    verb = _OPS.get(op)
     if verb is None:
         raise WorkRefused(Reason.INVALID, f"unknown schedule verb {op!r}")
     scheduler = scheduler or ServeTickScheduler()

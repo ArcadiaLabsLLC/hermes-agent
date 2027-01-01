@@ -27,7 +27,6 @@ from __future__ import annotations
 from typing import Any
 
 from agent_runtime.vocabulary import TIER_CONSOLE, TIER_READ
-from agent_runtime.agents import AVATAR_MAX_BYTES, profile_avatar_for_token
 from agent_runtime.serve_methods import read_text
 from agent_runtime.serve_methods import ParamRefused
 from agent_runtime.serve_methods import ok
@@ -37,10 +36,7 @@ from agent_runtime.serve_methods import method
 
 __layer__ = "lanes"
 
-__all__ = [
-    "AVATAR_MAX_BYTES",
-    "_runtime_profiles_avatar",
-]
+__all__ = ["_runtime_profiles_avatar"]
 
 
 def _param_refused(key: str, sentence: str) -> ParamRefused:
@@ -53,9 +49,11 @@ def _param_refused(key: str, sentence: str) -> ParamRefused:
 def _runtime_profiles_avatar(rid: Any, params: dict, context=None) -> dict:
     """Params: ``profile`` (required) — the profile token, e.g. ``base`` or ``alice``."""
 
+    from agent_runtime.agents import profile_avatar_for_token
+
     params = params if isinstance(params, dict) else {}
     profile = read_text(params, "profile", refuse=_param_refused, required=True)
-    return ok(rid, profile_avatar_for_token(profile, max_bytes=AVATAR_MAX_BYTES))
+    return ok(rid, profile_avatar_for_token(profile))
 
 
 @method("runtime.profiles.avatar.set", tier=TIER_CONSOLE)

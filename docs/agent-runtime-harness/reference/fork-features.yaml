@@ -120,7 +120,6 @@ order:
   - agent-views
   - agent-lifecycle
   - agent-edits
-  - chat-start
   - devices
   - device-media
   - console
@@ -561,7 +560,7 @@ features:
   - id: agent-lifecycle
     name: Which agents exist
     does: >-
-      Changes which agents exist: makes one, gives one a seat, copies, deletes or retires one.
+      Changes which agents exist: makes one, gives one a seat (an idle one first), copies, deletes or retires one.
     layer: L2
     home: agent_runtime/agent_lifecycle/
     door: agent_runtime/agent_lifecycle/__init__.py
@@ -696,19 +695,6 @@ features:
     extraction: RT-END-CHATS-AND-CHARACTERS-MOVE-TO-THEIR-FINAL-FEATURES
     paths:
       - agent_runtime/chat_settings/
-    rows: [TASK-HERMES-EVERY-FEATURE-DOES-ONE-JOB-BEHIND-ONE-DOOR]
-
-  - id: chat-start
-    name: Starting a chat
-    does: >-
-      Seats the instances of an agent a chat needs, idle ones first, and says why a chat verb was refused.
-    layer: L2
-    home: agent_runtime/chat_start/
-    door: agent_runtime/chat_start/__init__.py
-    truth: hermes
-    extraction: RT-END-CHATS-AND-CHARACTERS-MOVE-TO-THEIR-FINAL-FEATURES
-    paths:
-      - agent_runtime/chat_start/
     rows: [TASK-HERMES-EVERY-FEATURE-DOES-ONE-JOB-BEHIND-ONE-DOOR]
 
   - id: old-chats

@@ -15,12 +15,14 @@ from typing import Any
 from agent_runtime.rpc_methods.account_fence import workspace_reader
 from agent_runtime.vocabulary import TIER_CONSOLE
 from agent_runtime.serve_methods import defer_or_refuse, err, ok
-from agent_runtime.work import BATCH_OPERATIONS, Reason, WorkRefused, batch_request
+from agent_runtime.work import BATCH_OPERATIONS, Reason, WorkRefused
 
 __layer__ = "lanes"
 __all__ = ["register"]
 
 def _batch_reply(rid: Any, operation: str, params: Mapping[str, Any], context: Any) -> dict[str, Any]:
+    from agent_runtime.work import batch_request
+
     try:
         return ok(rid, batch_request(operation, params, context.authority, reads=workspace_reader(context)))
     except WorkRefused:

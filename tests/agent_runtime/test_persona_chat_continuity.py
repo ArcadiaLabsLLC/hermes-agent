@@ -1,16 +1,14 @@
 from __future__ import annotations
 from agent_runtime.chat_binding import bind_chat
 
-from persistence.conversation.sessions import NewSession
 
 import json
 
 import pytest
 
 from agent_runtime.agents import PersonaInstanceStore
-from agent_runtime.chats import PersonaChatBusyError, native_lineage_summary, persona_chat_root_lease, native_wire_row
+from agent_runtime.chats import PersonaChatBusyError, persona_chat_root_lease, native_wire_row
 from agent_runtime.tool_guards import current_tool_execution_scope, tool_execution_scope
-from tests._downstream.state_db_scope import open_test_store
 
 
 def _stored(message: dict) -> dict:
@@ -115,17 +113,6 @@ def test_27_json_shaped_tool_secret_is_redacted():
     arguments = row["tool_calls"][0]["function"]["arguments"]
     assert "topsecret" not in arguments
     assert json.loads(arguments) == {"token": "[redacted]", "command": "ok"}
-
-
-def test_29_lineage_depth_is_compression_depth_not_turn_count(tmp_path):
-    db = open_test_store(tmp_path / "state.db")
-    db.sessions.create(NewSession(session_id="root", source="agent_runtime_persona_chat"))
-    db.sessions.end("root", "compression")
-    db.sessions.create(NewSession(session_id="tip", source="agent_runtime_persona_chat", parent_session_id="root"))
-    assert native_lineage_summary(db, "root") == {
-        "active_session_id": "tip",
-        "continuation_depth": 1,
-    }
 
 
 # ── a mint for a target that can never be served writes nothing ─────────────
