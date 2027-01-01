@@ -1203,7 +1203,7 @@ changes it, and a paused one stays paused. `enabled` says otherwise: true turns 
 | Trigger `kind` | Fires |
 | --- | --- |
 | `manual`, `at`, `every`, `cron` | never by itself; once; every `minutes`; by `expr` in `tz` |
-| `when_idle` | when `root` was idle for `settle_ticks` ticks; gives up after 15 minutes |
+| `when_idle` | when `root` was idle for `settle_seconds` (60); gives up after 15 minutes |
 
 | Action `type` | Does |
 | --- | --- |
@@ -1211,7 +1211,8 @@ changes it, and a paused one stays paused. `enabled` says otherwise: true turns 
 | `run_task` | claims a task and works it, built from the task as it reads at that moment |
 | `run_assignment` | the same for a fixed assignment |
 
-- The serve looks once a minute, fires only what its own machine armed, and at most four turns at a time
+- The serve fires a schedule when it is due; one an agent's tool armed for the next minute may start up to a minute
+  late. It fires only what its own machine armed, and at most four turns at a time
   (`agent_runtime.scheduler.max_parallel`). An `every` or `cron` that was due while no serve ran fires once,
   and `last_result.missed` counts the rest.
 - `ends {after_fires, until}` removes a schedule when it is spent; only fires that started a run count.

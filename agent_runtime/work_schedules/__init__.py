@@ -26,6 +26,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "SCHEDULE_TOOLSET": "agent_runtime.work_schedules.schedule_tool",
     "ServeTickScheduler": "agent_runtime.work_schedules.serve_scheduler",
     "start_schedule_ticker": "agent_runtime.work_schedules.serve_scheduler",
+    "wake_schedule_ticker": "agent_runtime.work_schedules.serve_scheduler",
 }
 
 __all__ = sorted(_LAZY_EXPORTS)

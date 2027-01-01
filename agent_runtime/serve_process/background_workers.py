@@ -116,6 +116,10 @@ class BackgroundWorkers:
         covers every join: a worker caught mid-pass finishes on its daemon thread."""
 
         self.liveness_stop.set()
+        if getattr(self, "scheduler_thread", None) is not None:
+            from agent_runtime.work_schedules import wake_schedule_ticker
+
+            wake_schedule_ticker()
         threads = [getattr(self, "scheduler_thread", None), getattr(self, "owed_pass_thread", None)]
         deadline = time.monotonic() + timeout
         for thread in threads:

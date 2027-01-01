@@ -163,6 +163,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "realms_dir": "agent_runtime.store.locations",
     "RealmStore": "agent_runtime.store.realms",
     "record_deleted_workspace": "agent_runtime.store.ledgers",
+    "schedules_lock": "agent_runtime.store.locks",
     "slot_worktrees_lock": "agent_runtime.store.locks",
     "store_events": "agent_runtime.store.store_events",
     "validate_skill_slug": "agent_runtime.store.ledgers",
