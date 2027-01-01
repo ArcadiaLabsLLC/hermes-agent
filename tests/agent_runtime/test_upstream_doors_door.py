@@ -100,7 +100,7 @@ def test_operation_reaches_the_live_dependency_with_its_native_signature(operati
         assert call() == 431
         return
     if operation in ("valid_approval_modes", "openai_tool_aliases", "hygiene_agent_build", "fallback_models_read",
-                     "fallback_baseline_model"):
+                     "fallback_baseline_model", "chat_env_names"):
         modes = ("test-mode",)
         monkeypatch.setattr(owner, name, modes)
         assert call() is modes

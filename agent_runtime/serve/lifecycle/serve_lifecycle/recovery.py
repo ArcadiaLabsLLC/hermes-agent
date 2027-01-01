@@ -19,6 +19,7 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
+from agent_runtime.chat_turn import environ_of_no_chat
 from agent_runtime.vocabulary import process_alive
 from agent_runtime.serve.registry.serve_auth import read_token
 from agent_runtime.serve.registry.serve_liveness import CLASSIFICATION_STALE_DEAD_PID, pid_alive
@@ -212,4 +213,5 @@ def _spawn_replacement_serve(prefix: Sequence[str], *, parent_pid: int | None) -
     if parent_pid is not None:
         argv.extend(("--parent-pid", str(parent_pid)))
     detach = {"creationflags": subprocess.DETACHED_PROCESS} if os.name == "nt" else {"start_new_session": True}
-    subprocess.Popen(argv, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, **detach)
+    subprocess.Popen(argv, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                     env=environ_of_no_chat(os.environ), **detach)

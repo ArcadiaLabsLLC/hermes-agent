@@ -46,6 +46,7 @@ OPERATIONS = {
     "private_addresses_allowed": Operation("tool_guards", "utils.url_safety", "_global_allow_private_urls"),
     "guarded_lookup": Operation("tool_guards", "utils.url_safety", "_getaddrinfo"),
     "tool_registry_generation": Operation("tool_guards", "tools.registry", "generation", "registry"),
+    "chat_env_names": Operation("gateway_state", "gateway.session_context", "_VAR_MAP"),
     "scan_bundled_platform_names": Operation("gateway_state", "gateway.config", "_scan_bundled_plugin_platforms", "Platform"),
     "fallback_baseline_model": Operation("gateway_state", "gateway.run_agent_cache", "_fallback_baseline_model", "GatewayAgentCacheMixin"),
     "fallback_models_read": Operation("gateway_state", "gateway.run_config_loaders", "_refresh_fallback_model", "GatewayConfigLoadersMixin"),

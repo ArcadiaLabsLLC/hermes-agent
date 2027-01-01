@@ -81,6 +81,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "turn_submission": "agent_runtime.chat_turn.engine.run_context",
     "turn_requester": "agent_runtime.chat_turn.engine.run_context",
     "TURN_AUTHORITY_ENV": "agent_runtime.chat_turn.engine.run_context",
+    "environ_of_no_chat": "agent_runtime.chat_turn.engine.run_context",
     "RunBudgetExceeded": "agent_runtime.chat_turn.engine.run_errors",
     "RunWorkdirRefused": "agent_runtime.chat_turn.engine.mission_chat_workdir",
     "safe_plan_progress": "agent_runtime.chat_turn.record.plan_fields",
