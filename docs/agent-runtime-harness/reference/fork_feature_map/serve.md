@@ -9,7 +9,7 @@ Carries Eternia's calls to the long-running Hermes process: its socket and pushe
 - **socket** (The socket): One durable socket per runtime root: its hello and connections, the CLI relay, request control, and its pushes and subscriptions.
 - **registry** (Which serves run): Which serves run on this root, who started them, their secret and boot timeline.
 - **lifecycle** (Local serve recovery and gateway listener): Reconciles the desktop gateway in place and reports its live address, recovers an authenticated serve on request, and says when the serve is busy or idle.
-Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 41 / 7,600; not sorted yet 12 / 1,817.
+Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 41 / 7,601; not sorted yet 13 / 1,832.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.engines.in_use`: hermes-connection.providers, hermes-connection.serve-session
@@ -26,12 +26,12 @@ Commands it owns, with the Eternia entries that run each (`eternia-callers.json`
 
 ## Dependencies
 
-Extraction: done (`RT-PKG-THE-SERVE-LIVES-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 24 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
+Extraction: done (`RT-PKG-THE-SERVE-LIVES-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 24 of the [extraction order](../fork-feature-map.md#extraction-order).
 
 - Waits on: agent-readiness, agent-views, agents, build-identity, chat-binding, chats, devices, discussions, install-roots, launcher-supervision, local-llm, mcp, messaging, observability, providers, running-work, store, turn-run, upstream-doors, vocabulary, workspace-access.
 - Waited on by: harness-cli, peer-calls, public-access, rpc-methods, serve-process.
-- Uses (links): vocabulary (42), devices (23), install-roots (18), chats (12), store (10), agents (9), providers (9), running-work (4), build-identity (3), chat-binding (3), workspace-access (3), launcher-supervision (2), messaging (2), observability (2), agent-readiness (1), agent-views (1), discussions (1), local-llm (1), mcp (1), turn-run (1), upstream-doors (1).
-- Used by (links): serve-process (45), peer-calls (36), rpc-methods (32), harness-cli (30), public-access (2), launcher-supervision (1, up).
+- Uses (links): vocabulary (42), devices (23), install-roots (19), chats (12), store (10), agents (9), providers (9), running-work (4), build-identity (3), chat-binding (3), workspace-access (3), messaging (2), observability (2), agent-readiness (1), agent-views (1), discussions (1), launcher-supervision (1), local-llm (1), mcp (1), turn-run (1), upstream-doors (1).
+- Used by (links): serve-process (45), peer-calls (36), rpc-methods (32), harness-cli (30), public-access (2).
 
 ### Upward edges it owns
 
@@ -44,9 +44,10 @@ Each file's job is its line in its package's docstring (`scripts/fork_feature_jo
 | file | job | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---|---:|---|---|---|---|---|
 | `agent_runtime/serve/__init__.py` |  |  | 175 | good | move whole | w1219am-hmowners: a behaviour-free door, a docstring over a lazy name table (or a docstring-only inner folder note); the agents, console and serve doors still list private names for the CLI and tests, and the agents/identity and workspaces docstrings miss modules, trimmed when each feature next moves | harness-cli, peer-calls, plugin-doors, public-access, rpc-methods, serve-process |  |
-| `agent_runtime/serve/lifecycle/__init__.py` |  | lifecycle | 27 | good | move whole | Part folder docstrings and the two per-call pushes (lane w1127m-hmdoors-serve). |  |  |
+| `agent_runtime/serve/lifecycle/__init__.py` |  | lifecycle | 28 | good | move whole | Part folder docstrings and the two per-call pushes (lane w1127m-hmdoors-serve). |  |  |
 | `agent_runtime/serve/lifecycle/account_left.py` | asked before each turn and tool call: may this process still work in its account's folder. | lifecycle | 60 | not sorted yet |  |  |  |  |
 | `agent_runtime/serve/lifecycle/engine_report.py` | which engine folders this serve and the chats' process really import from (``runtime.engines.in_use``). | lifecycle | 54 | not sorted yet |  |  |  |  |
+| `agent_runtime/serve/lifecycle/eternia_open.py` | whether Eternia is open, for whoever acts only while it is. | lifecycle | 15 | not sorted yet |  |  |  |  |
 | `agent_runtime/serve/lifecycle/gateway_attach.py` | ensures this root's sessions-only session owner and mints a host ticket to dial it (``runtime.gateway.attach``). | lifecycle | 195 | not sorted yet |  |  |  |  |
 | `agent_runtime/serve/lifecycle/gateway_listener/__init__.py` |  | lifecycle | 14 | good | move whole | Root discovery has one reader. Device reports project a captured endpoint. One desktop session owns each listener, its revision, subscribers and recovery budget. |  |  |
 | `agent_runtime/serve/lifecycle/gateway_listener/policy.py` | decides whether a running LAN listener may keep its address when the requested one changes, and names a bind failure (address in use, unavailable, socket error). | lifecycle | 23 | good | move whole | Root discovery has one reader. Device reports project a captured endpoint. One desktop session owns each listener, its revision, subscribers and recovery budget. |  |  |
@@ -72,7 +73,7 @@ Each file's job is its line in its package's docstring (`scripts/fork_feature_jo
 | `agent_runtime/serve/registry/serve_auth.py` | the per-root shared secret for the serve transport, minted at boot. | registry | 204 | good | move whole | Rebuilt 2026-12-13 (lane w1127m-hmdoors-serve): the registry's 1112-line file is split by job (the row, liveness, listing, the boot prune, the end records); another_serve_is_live takes its read-fault answer and serve_rows_in is its row form; serve_auth says what its token is and who reads it, and creates the file through vocabulary.create_exclusive instead of a private _mint. |  |  |
 | `agent_runtime/serve/registry/serve_discovery.py` | the published serve record discovery and the owning socket lock read. | registry | 49 | good | move whole | Root discovery has one reader. Device reports project a captured endpoint. One desktop session owns each listener, its revision, subscribers and recovery budget. |  |  |
 | `agent_runtime/serve/registry/serve_files.py` | the names of the files a serve leaves in its store root, and its registry folder's file tails. | registry | 47 | good | move whole | Moved out of paths.py (RT-PKG-EACH-STORES-FILE-LOCATIONS-LIVE-WITH-THE-FEATURE-THAT-OWNS-THE-STORE slice 5, lane w1219ah-hmstores): the names of the files a serve leaves in its store root, so discovery and the listing name them without the daemon shell. |  |  |
-| `agent_runtime/serve/registry/serve_listing.py` | which serves are registered on a store root, each row read and classified at read time; ``another_serve_is_live``. | registry | 134 | good | move whole | Rebuilt 2026-12-13 (lane w1127m-hmdoors-serve): the registry's 1112-line file is split by job (the row, liveness, listing, the boot prune, the end records); another_serve_is_live takes its read-fault answer and serve_rows_in is its row form; serve_auth says what its token is and who reads it, and creates the file through vocabulary.create_exclusive instead of a private _mint. | launcher-supervision |  |
+| `agent_runtime/serve/registry/serve_listing.py` | which serves are registered on a store root, each row read and classified at read time; ``another_serve_is_live``. | registry | 134 | good | move whole | Rebuilt 2026-12-13 (lane w1127m-hmdoors-serve): the registry's 1112-line file is split by job (the row, liveness, listing, the boot prune, the end records); another_serve_is_live takes its read-fault answer and serve_rows_in is its row form; serve_auth says what its token is and who reads it, and creates the file through vocabulary.create_exclusive instead of a private _mint. |  |  |
 | `agent_runtime/serve/registry/serve_liveness.py` | whether the process behind a serve's registry row is still that serve (the four classifications), read at read time through an injectable process probe. | registry | 163 | good | move whole | Rebuilt 2026-12-13 (lane w1127m-hmdoors-serve): the registry's 1112-line file is split by job (the row, liveness, listing, the boot prune, the end records); another_serve_is_live takes its read-fault answer and serve_rows_in is its row form; serve_auth says what its token is and who reads it, and creates the file through vocabulary.create_exclusive instead of a private _mint. |  |  |
 | `agent_runtime/serve/registry/serve_starter.py` | who started this serve, read once at boot, never the process that merely adopted it. | registry | 47 | good | move whole | One method family or one socket-lane piece each, behind the registry or the lane's own door, all reached by the running serve, no copy found, no per-account global (the two registry dicts are the method table itself). |  |  |
 | `agent_runtime/serve/socket/__init__.py` |  | socket | 15 | good | move whole | Part folder docstrings and the two per-call pushes (lane w1127m-hmdoors-serve). |  |  |
