@@ -97,7 +97,30 @@ def _spares_the_shared_account(skips):
 
 
 #: Module, function, and what goes around it.
+def _knows_eternias_own(command):
+    """``hermes gateway status | stop | restart``, where the gateway is one that Eternia runs inside its own program."""
+
+    def runs(args):
+        word = getattr(args, "gateway_command", None)
+        if word not in ("status", "stop", "restart"):
+            return command(args)
+        from agent_runtime.serve import hermes_inside_eternia
+        from hermes_constants import get_default_hermes_root
+
+        if (pid := hermes_inside_eternia(get_default_hermes_root())) is None:
+            return command(args)
+        if word == "status":
+            print(f"\u2713 Gateway is running inside Eternia (PID: {pid})")
+            print("  It answers Eternia's chats and this terminal's, and ends when Eternia is closed.")
+            return None
+        # MUTATION: hand it on and ``stop`` says that no gateway runs, and ``restart`` starts one that is refused.
+        raise SystemExit(f"Eternia runs this gateway inside its own program (PID: {pid}). Close Eternia to {word} it.")
+
+    return runs
+
+
 HELD = (
+    ("hermes_cli.gateway", "_gateway_command_inner", _knows_eternias_own),
     ("hermes_cli.backup_keep_host.policy", "_live", _reads_the_kept_file),
     ("hermes_cli.backup_keep_host.policy", "KeepHostImport.skips", _keeps_this_computers_store),
     ("hermes_cli.profile_provision", "_pool_providers_with_rows", _reads_the_kept_file),

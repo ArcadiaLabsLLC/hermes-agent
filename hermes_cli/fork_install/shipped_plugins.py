@@ -44,7 +44,7 @@ _NO_SHELL = ("This job runs a script, and its agent has no shell on this compute
              "code for this agent to run it.")
 _said: set[str] = set()
 #: Upstream's limit is for a plugin that hangs, and counts time in which a busy computer let this one do nothing: a chat
-#: owner then started without Eternia's part. As long as an attach waits for an owner (``owner_change.ATTACH_SECONDS``).
+#: owner then started without Eternia's part. Less than an attach waits for the chats to start.
 _OWN_LOADS_WITHIN_S = 90.0
 _loads_our_own: contextvars.ContextVar[bool] = contextvars.ContextVar("eternia_loads_its_own", default=False)
 

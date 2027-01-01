@@ -17,6 +17,7 @@ import time
 import uuid
 from pathlib import Path
 
+import psutil
 import pytest
 
 from tests.agent_runtime._no_window import no_window
@@ -223,12 +224,40 @@ class _Desktop:
 
 @pytest.fixture(scope="module")
 def desktop():
-    made = _Desktop(in_memory()).start()
+    made = _Desktop(in_memory())
+    theirs = made.terminal(
+        "import json\nfrom hermes_cli.gateway_runtime import ensure_gateway_runtime\nfrom hermes_constants import get_hermes_home\n"
+        "print(json.dumps(ensure_gateway_runtime(get_hermes_home(), idle_exit=True).state))", HERMES_LAUNCHER_SPAWNED="")
+    assert theirs == "ready"
+    made.start()
+    made.kept = made.ask("runtime.gateway.attach")["error"]["data"]
+    made.alive = psutil.pid_exists(made.kept["owner"]["pid"])
+    made.stopped = made.ask("runtime.gateway.stop_other", **{key: made.kept["owner"][key] for key in ("pid", "started_at")})["result"]
     yield made
     made.process.stdin.close()
     # MUTATION: leave its chats out of the serve's end and the root still names an owner.
     assert made.process.wait(40) == 0 and not (made.root / "gateway.pid").exists()
     made.model.close()
+
+
+@pytest.mark.timeout(120)
+def test_a_hermes_that_a_terminal_started_keeps_the_chats_until_the_person_stops_it(desktop):
+    """MUTATION: ask it to leave, as an older Eternia's own, and the terminal loses its gateway without a word."""
+    assert (desktop.kept["reason"], desktop.kept["owner"]["kind"], desktop.kept["owner"]["chats"]) == ("owner_not_ours", "terminal", 0)
+    assert desktop.alive and desktop.stopped["state"] == "gone" and not psutil.pid_exists(desktop.kept["owner"]["pid"])
+    assert desktop.ask("runtime.gateway.attach")["result"]["url"]
+
+
+@pytest.mark.timeout(90)
+def test_a_terminals_gateway_commands_know_that_eternia_runs_it(desktop):
+    desktop.ask("runtime.gateway.attach")
+    said = desktop.terminal(
+        "import contextlib, io, json, types\nimport hermes_bootstrap\nfrom hermes_cli import gateway\nsaid = []\n"
+        "for word in ('status', 'stop', 'restart'):\n    with contextlib.redirect_stdout(io.StringIO()) as out:\n        try:\n"
+        "            gateway.gateway_command(types.SimpleNamespace(gateway_command=word))\n        except SystemExit as no:\n"
+        "            print(no)\n    said.append(out.getvalue())\nprint(json.dumps(said))")
+    assert all("Eternia" in each and str(desktop.process.pid) in each for each in said), said
+    assert "is running inside Eternia" in said[0] and "Close Eternia to stop" in said[1] and desktop.process.poll() is None
 
 
 @pytest.mark.timeout(90)

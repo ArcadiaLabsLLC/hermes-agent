@@ -40,6 +40,7 @@ METHODS = (
     "runtime.gateway.devices.list",
     "runtime.gateway.devices.remove",
     "runtime.gateway.attach",
+    "runtime.gateway.stop_other",
 )
 
 
@@ -215,28 +216,37 @@ def test_only_this_installs_console_may_call_them(method):
 def test_an_attach_says_why_this_serve_has_no_chats(monkeypatch, tmp_path, why, reason):
     """Another serve of this root has them, its own gateway ended, or somebody else keeps them from it: then none starts."""
     from agent_runtime.serve import no_new_owner
-    from agent_runtime.serve.lifecycle.owner_change import OwnerStop
+    from agent_runtime.serve.lifecycle.owner_change import OtherHermes, OwnerStop
     from agent_runtime.serve_process.embedded_authority import EmbeddedAuthority
     from agent_runtime.store import owner_runs_here
 
-    left = {"a person's own": OwnerStop("still_here", reason="owner_not_ours"), "another that works": OwnerStop("replying", 1)}
-
     def prepare(_ready):
-        if why in left or why == "an update":
+        if why in ("a person's own", "another that works", "an update"):
             gateway_attach.make_room_for_the_owner(tmp_path)
             pytest.fail("it took the chats")
         raise RuntimeError(why)
 
     monkeypatch.setenv("HERMES_HOME", str(tmp_path))
-    monkeypatch.setattr(gateway_attach, "stop_session_owner", lambda _root: left[why])
+    person = OtherHermes("terminal", 42, 50.5, 1)
+    monkeypatch.setattr(gateway_attach, "other_hermes", lambda _root: person if why == "a person's own" else None)
+    monkeypatch.setattr(gateway_attach, "stop_session_owner", lambda _root: OwnerStop("replying", 1))
     with no_new_owner(tmp_path) if why == "an update" else contextlib.nullcontext():
         owner_runs_here(why and EmbeddedAuthority(None, prepare))
         error = _rpc("runtime.gateway.attach")["error"]
     assert (error["code"], error["data"]["reason"]) == (serve_rpc.ERR_CONFLICT, reason)
+    # MUTATION: drop it on the way and Eternia cannot say who keeps the chats, nor stop it.
+    assert error["data"].get("owner") == (person._asdict() if why == "a person's own" else None)
 
 
-def test_a_terminals_hermes_that_starts_in_the_same_moment_makes_room(monkeypatch, tmp_path):
-    """Upstream's gateway gives up with a word when another holds the lock; that one is asked to leave on the next try."""
+@pytest.mark.parametrize("params", [{}, {"pid": "7", "started_at": 1.0}, {"pid": 7, "started_at": 1.0, "force": 1},
+                                    {"pid": 7, "started_at": 1.0, "root": "/"}])
+def test_a_stop_that_names_no_hermes_stops_none(monkeypatch, params):
+    monkeypatch.setattr("agent_runtime.serve.stop_other_hermes", lambda *a, **k: pytest.fail("it was stopped"))
+    assert _rpc("runtime.gateway.stop_other", **params)["error"]["code"] == serve_rpc.ERR_INVALID_PARAMS
+
+
+def test_a_terminals_hermes_that_starts_in_the_same_moment_is_looked_at_again(monkeypatch, tmp_path):
+    """Upstream's gateway gives up with a word when another holds the lock; the next try finds out who."""
     from agent_runtime.serve_process import embedded_authority
     from gateway import run_bootstrap
 

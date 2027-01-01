@@ -9,8 +9,8 @@
   (``runtime.engines.in_use``).
 - ``loaded_report``: which packages this program holds, by name and size (``runtime.loaded_code``), and what it works on
   while Eternia records (``runtime.jobs.record``).
-- ``owner_change``: which session owner may serve this root: an outdated one leaves before a new one starts, and the
-  clean stop before an install's files are replaced.
+- ``owner_change``: the other Hermes programs that may hold this root, which of them leaves for Eternia and how the
+  person stops one, and the clean stop before an install's files are replaced.
 - ``account_left``: asked before each turn and tool call: may this process still work in its account's folder.
 - ``eternia_open``: whether Eternia is open, for whoever acts only while it is.
 - ``owner_away``: no session owner in a data root that is emptied, removed or moved, and none may start there.

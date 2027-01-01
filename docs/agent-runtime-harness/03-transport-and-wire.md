@@ -389,8 +389,21 @@ line opens the door; it does not carry the chat.
 ```
 
 The client opens the WebSocket itself, with the ticket, within 30 seconds; a new connection needs a new
-ticket. An owner that cannot be reached is 4090 with `{state, reason, detail}`. On that connection it speaks
-upstream's session calls (`session.*`, `prompt.*`, `approval.respond`, `clarify.respond`, `subagent.*`).
+ticket. An owner that cannot be reached is 4090 with `{state, reason, detail}`.
+
+With the reason `owner_not_ours` another Hermes keeps these chats and the answer also holds `owner`: `{kind: service |
+terminal, pid, started_at, chats}`, `chats` being how many of them answer now. Nothing stops it by itself. Once the person
+agreed, `runtime.gateway.stop_other {pid, started_at, force}` (this computer only) ends that one and no other. It answers
+`{state, chats, reason}`:
+
+| `state` | What it means |
+| --- | --- |
+| `gone` | it ended: attach again |
+| `replying` | it answers in `chats` chats and nothing was done; `force` cuts them off |
+| `changed` | another one is there now: attach again and ask the person about that one |
+| `still_here` | it did not leave: `owner_did_not_leave`, or `owner_silent` (it does not say what it does) |
+
+On that connection the client speaks upstream's session calls (`session.*`, `prompt.*`, `approval.respond`, `clarify.respond`, `subagent.*`).
 
 The harness plugin adds these there, all under `plugin.eternia-harness.`:
 

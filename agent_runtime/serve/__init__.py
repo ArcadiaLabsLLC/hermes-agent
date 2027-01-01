@@ -101,6 +101,8 @@ _LAZY_EXPORTS: dict[str, str] = {
     "loaded_code": "agent_runtime.serve.lifecycle.loaded_report",
     "make_room_for_the_owner": "agent_runtime.serve.lifecycle.gateway_attach",
     "stop_session_owner": "agent_runtime.serve.lifecycle.owner_change",
+    "stop_other_hermes": "agent_runtime.serve.lifecycle.owner_change",
+    "hermes_inside_eternia": "agent_runtime.serve.lifecycle.owner_change",
     "no_new_owner": "agent_runtime.serve.lifecycle.owner_change",
     "owners_away": "agent_runtime.serve.lifecycle.owner_away",
     "owners_busy": "agent_runtime.serve.lifecycle.owner_away",
