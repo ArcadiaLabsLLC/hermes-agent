@@ -56,6 +56,7 @@ class DeleteInventory:
     scan: Any
     realms: list
     workspaces: list
+    offered: bool = False  # for a list of offers; a single review and the deed read each chat's row now
 
 
 def _realm_hold(persona: AgentPersona, instances: list[PersonaInstance], *,
@@ -139,7 +140,8 @@ def _delete_plan(persona_id: str, inventory: DeleteInventory | None = None) -> D
             persona_id=persona_id, **hold,
         )
     store = PersonaInstanceStore()
-    busy = next((i for i in mine if store.turn_in_flight(i)), None)
+    busy = next((i for i in mine if store.turn_in_flight(i, offered=inventory is not None and inventory.offered)),
+                None)
     if busy is not None:
         raise AgentDeleteRefused(
             "instance_active", f"{persona.display_name} is working; stop its run first.",

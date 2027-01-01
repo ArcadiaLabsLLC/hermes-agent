@@ -3,9 +3,8 @@
 The door of the fork feature ``local-inference``: the serve's RPC methods and every other fork feature import only
 the names in ``__all__``.
 
-``runtime.embed.texts`` (bge-small-en-v1.5, int8). Contract: ``docs/agent-runtime-harness/runtime-local-inference-methods.md``. Plans: launcher
-``docs/messaging/planned/LOCAL_SEMANTIC_INDEX_2026-10-27.md`` S2 and
-``docs/posts/planned/CLIENT_TAGGER_OPTIONAL_2026-10-27.md`` S0.
+``runtime.embed.texts`` (bge-small-en-v1.5, int8). Contract: ``docs/agent-runtime-harness/runtime-local-inference-methods.md``. Plan: launcher
+``docs/messaging/planned/LOCAL_SEMANTIC_INDEX_2026-10-27.md`` S2.
 
 - ``models``: the local-inference model table (files, dimensions), the typed refusal, and model-folder lookup and
   inspection; no loader, no network.

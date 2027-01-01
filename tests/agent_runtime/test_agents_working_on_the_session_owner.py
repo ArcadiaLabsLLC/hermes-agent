@@ -485,7 +485,15 @@ def test_a_chat_replying_on_the_session_owner_is_not_moved_to_another_agent(two_
         # MUTATION: answer False from store.owner_runs_chat and the chat lands on the other agent's instance.
         with pytest.raises(PersonaChatBusyError):
             move()
+    from agent_runtime.agents.identity.persona_assignments import in_turn
+    from agent_runtime.store import OwnerChat, OwnerWork
+
+    _authority, _model, store = two_nekos
+    monkeypatch.setattr(in_turn, "owner_work", lambda: OwnerWork((OwnerChat("default", two_nekos[0].home, chat),)))
+    offered = lambda: [store.turn_in_flight(store.get(f"personainst_neko_{name}"), offered=True) for name in ("one", "two")]
+    assert offered() == [True, False]
     assert move() == "personainst_neko_two"
+    assert offered() == [False, True]
 
 
 def test_what_the_old_engine_left_open_holds_nothing_on_the_session_owner(two_nekos, monkeypatch):

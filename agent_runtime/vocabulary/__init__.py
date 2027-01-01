@@ -22,6 +22,7 @@ Words
 - ``operation_result``: How a verb hands its result to the caller: one payload and its human line, given to the
   sink the caller set (the CLI prints it, a serve method answers with it).
 - ``question_scope``: inside one question, a fact asked for twice is read once.
+- ``stand_back``: while a person waits for an answer, work that can lets go of the processor for a moment.
 - ``redaction``: What a display, log or transport line hides: secret values, local paths and secret-named fields, on
   top of upstream's agent.redact.
 - ``key_lines``: which line of a text that is about to leave this computer holds a password or a key.
@@ -225,6 +226,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "HEX_DIGITS": "agent_runtime.vocabulary.serde",
     "in_one_reading": "agent_runtime.vocabulary.question_scope",
     "one_reading": "agent_runtime.vocabulary.question_scope",
+    "reading_of_its_own": "agent_runtime.vocabulary.question_scope",
     "read_once": "agent_runtime.vocabulary.question_scope",
     "real_path": "agent_runtime.vocabulary.question_scope",
     "hold_file_lock": "agent_runtime.vocabulary.file_locks",

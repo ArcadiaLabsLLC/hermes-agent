@@ -259,6 +259,7 @@ features:
           - agent_runtime/vocabulary/process_state.py
           - agent_runtime/vocabulary/serve_scope.py
           - agent_runtime/vocabulary/question_scope.py
+          - agent_runtime/vocabulary/stand_back.py
           - agent_runtime/vocabulary/lazy_doors.py
           - agent_runtime/vocabulary/process_start.py
           - agent_runtime/vocabulary/process_identity.py

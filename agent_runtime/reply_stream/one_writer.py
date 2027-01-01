@@ -29,7 +29,7 @@ class _Writer:
         self._at_work: set[asyncio.Task[None]] = set()
 
     def take(self, fanout: Any, peer: Any) -> None:
-        """*peer* has something queued and nobody writes for it. Raises where the loop has ended."""
+        """*peer* has something queued and nobody writes for it. Where the loop has ended, the reader is let go."""
         with self._lock:
             self._new.append((fanout, peer))
             # MUTATION: wake it each time and test_many_chats_wake_the_loop_once counts one for each.
