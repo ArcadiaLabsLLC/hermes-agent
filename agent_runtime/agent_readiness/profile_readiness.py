@@ -2,15 +2,16 @@
 
 from __future__ import annotations
 
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 from enum import Enum
-from typing import Any, Callable
+from typing import Any, Callable, Iterator
 
 from agent_runtime.providers import runtime_package_scope
 
 from agent_runtime.install_roots import contains_path_tokens, path_token_issues
 from agent_runtime.mcp import mcp_server_issues
-from agent_runtime.vocabulary import cached_yaml_file
+from agent_runtime.vocabulary import cached_yaml_file, one_reading
 from agent_runtime.mcp import configured_mcp_server_names, configured_mcp_servers, effective_required_mcp_servers
 from agent_runtime.agent_readiness.profile_context import persona_profile_context
 from agent_runtime.install_roots import resolve_persona_profile
@@ -79,15 +80,18 @@ _SEVERITY = {
 # separately and reported on the ``snapshot_agents_readiness`` receipt in
 # ``agent.log`` (``snapshot._log_agents_readiness_split``), and it is what
 # W2-H1's grace-window backoff addresses.
-def readiness_walk_scope():
-    """The width of one readiness walk: package answers are read once inside it.
+@contextmanager
+def readiness_walk_scope() -> Iterator[None]:
+    """The width of one readiness walk: package answers are read once inside it, and so is each skill, profile and
+    record more than one agent names.
 
     Every walk (the snapshot's roster walk, one agent's live ``persona`` row) asks the
     same interpreter the same package question per agent; this scope answers it once
     (the providers feature's ``runtime_package_scope``). Never wrap a span that installs packages.
     """
 
-    return runtime_package_scope()
+    with runtime_package_scope(), one_reading():
+        yield
 
 
 @dataclass

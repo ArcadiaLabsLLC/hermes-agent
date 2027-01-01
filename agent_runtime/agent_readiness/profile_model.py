@@ -23,6 +23,7 @@ provider logins): a shared agent runs on the member machine's default until it i
 from __future__ import annotations
 
 import logging
+from contextlib import nullcontext
 from typing import TYPE_CHECKING, Any
 
 from agent_runtime.agent_readiness.profile_context import persona_profile_context
@@ -87,12 +88,24 @@ def _binding_model(binding: PersonaProfileBinding) -> ModelChoice:
 
     if binding.readiness != "ready":
         return ModelChoice()
-    from hermes_constants import get_config_path
+    from hermes_constants import get_hermes_home
+
+    from agent_runtime.vocabulary import read_once
+
+    home = binding.profile_home or get_hermes_home()
+    return read_once(("profile model", str(home)), lambda: _read_binding_model(binding))
+
+
+def _read_binding_model(binding: PersonaProfileBinding) -> ModelChoice:
+    from agent_runtime.vocabulary import ModelChoice
+    from hermes_constants import get_config_path, get_hermes_home
 
     from agent_runtime.runtime_config import load_agent_runtime_config
     from agent_runtime.vocabulary import cached_yaml_file
 
-    with persona_profile_context(binding):
+    # A walk that reads this profile has it bound already.
+    bound = binding.profile_home is not None and str(get_hermes_home()) == str(binding.profile_home)
+    with nullcontext() if bound else persona_profile_context(binding):
         cfg = load_agent_runtime_config()
         raw = cached_yaml_file(get_config_path(), default=None)
     block = raw.get("model") if isinstance(raw, dict) else None

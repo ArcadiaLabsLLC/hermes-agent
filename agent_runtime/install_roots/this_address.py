@@ -8,7 +8,7 @@ prefix is minted here (moved up from ``agent_runtime/vocabulary/address.py``, la
 
 from __future__ import annotations
 
-from agent_runtime.vocabulary import Address, AddressError, Kind
+from agent_runtime.vocabulary import Address, AddressError, Kind, read_once
 
 from . import machine_identity  # read through the module, so a test can stand in for the machine id
 from .namespace_layout import BASE_ID, namespace_stamp
@@ -20,6 +20,10 @@ __all__ = ["here", "persona_instance_address", "persona_instance_address_field",
 def here() -> Address | None:
     """``machine:<id>/namespace:<id>`` for this process, minting the machine id once; ``None`` when unavailable."""
 
+    return read_once("this address", _here)
+
+
+def _here() -> Address | None:
     try:
         machine = machine_identity.ensure_machine_id()
     except machine_identity.MachineIdentityUnavailable:
