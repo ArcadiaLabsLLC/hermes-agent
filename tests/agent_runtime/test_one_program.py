@@ -113,7 +113,7 @@ class _Desktop:
 
         self.model.script[:], self.model.requests[:], self.bearers[:] = [*script, {"text": "done"}], [], []
         asyncio.run(asyncio.wait_for(sent(), 60))
-        return "\n".join(map(str, self.model.tool_results()))
+        return "\n".join(dict.fromkeys(map(str, self.model.tool_results())))
 
     def terminal(self, code, **env):
         """What a program of a terminal in the root gets."""
