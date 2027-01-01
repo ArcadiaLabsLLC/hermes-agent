@@ -20,6 +20,7 @@ from contextvars import ContextVar
 from typing import Any
 
 from agent_runtime.observability.kept_memory import Growth
+from agent_runtime.observability.processor_time import computed_here
 from agent_runtime.observability.work_looks import LOOK_S, Looks
 from agent_runtime.vocabulary import when_whole
 
@@ -56,7 +57,7 @@ class Work:
 
     def began(self, *, here: bool = False) -> None:
         """*here*: on this thread until it ends, so what the thread waits for is what the job waits for."""
-        self.began_us, self.cpu_ns = time.monotonic_ns() // 1000, time.thread_time_ns()
+        self.began_us, self.cpu_ns = time.monotonic_ns() // 1000, computed_here()
         self.line[3], self.line[9] = self.began_us - self.line[2], self.of.thread()
         if here:
             self.stands, self.ident = threading.get_native_id(), threading.get_ident()
@@ -187,7 +188,7 @@ def work_step(name: str, rank: int | None = None, kind: int | None = None, *, ca
     finally:
         if step.line[7] is not None:  # who ran it gave up on it before its thread came back
             how = step.line[7]
-        step.ended(how, cpu_ns=time.thread_time_ns() - (step.cpu_ns or 0))
+        step.ended(how, cpu_ns=computed_here() - (step.cpu_ns or 0))
 
 
 def call_ended(call: Hashable, status: str | None) -> None:

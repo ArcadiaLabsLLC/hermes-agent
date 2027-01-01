@@ -57,7 +57,7 @@ def test_a_look_says_what_a_step_waits_for():
     assert outer[10][1] > 0 and max(outer[10]) == outer[10][1] and abs(outer[10][1] - inner[10][1]) < 20_000
     assert sum(outer[10]) <= outer[4] and sum(inner[10]) <= inner[4]
     if sys.platform == "linux":
-        assert inner[10][0] == inner[10][2] == 0
+        assert inner[10][2] == 0  # for the lock it may wait a moment as it begins and ends
         # Three that want to compute and one that may: two of them wait for the lock at each look.
         # MUTATION: look for the lock at address 0 and all of it is "outside".
         computed = [_lines(said, f"computes{n}")[0] for n in range(3)]
@@ -69,7 +69,7 @@ def test_a_late_look_stands_for_the_time_nobody_looked(monkeypatch):
     record_work("start")
     record = looks.Looks(lambda: False)
     monkeypatch.setattr(record, "_why", lambda _native, frame: looks._why_by_its_frame(frame))
-    monkeypatch.setattr(looks, "_computed_ns", lambda _native: None)
+    monkeypatch.setattr(looks, "computed_by", lambda _native: None)
     done = threading.Event()
 
     def waits():
@@ -91,6 +91,17 @@ def test_a_late_look_stands_for_the_time_nobody_looked(monkeypatch):
     thread.join(5)
     record.end()
     assert step.stood == [0, 430_000, 0, 0]
+
+
+def test_a_short_step_has_its_own_computing_time():
+    def steps():
+        for _ in range(20):
+            with work_step("short"):
+                sum(range(100_000))
+
+    computed = [job[6] for job in _lines(_recorded(threading.Thread(target=steps)), "short")]
+    # One to three milliseconds each. A clock that moves by 15.6 ms says 0 for most.
+    assert len(computed) == 20 and all(0 < each < 15_000 for each in computed)
 
 
 def test_a_memory_sweep_is_a_line_and_takes_no_lock():

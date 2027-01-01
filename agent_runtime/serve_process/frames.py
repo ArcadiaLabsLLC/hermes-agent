@@ -11,6 +11,8 @@ import threading
 import time
 from typing import Any, TextIO
 
+from agent_runtime.observability import computed_here
+
 __layer__ = "stores"
 
 __all__ = [
@@ -240,7 +242,7 @@ def _emit_deferred_reply(build: Any, sink: Any) -> None:
         frame = build()
     except BaseException:  # pragma: no cover - deferred_reply already caught it
         return
-    _job.made = time.monotonic(), time.thread_time_ns(), "error" in frame
+    _job.made = time.monotonic(), computed_here(), "error" in frame
     try:
         sink.emit(frame)
     except Exception:

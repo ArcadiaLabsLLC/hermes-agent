@@ -10,7 +10,6 @@ is not known. Names are those of our own modules and functions; whatever is not 
 from __future__ import annotations
 
 import ctypes
-import functools
 import gc
 import os
 import sys
@@ -21,6 +20,7 @@ from collections.abc import Callable
 from typing import Any
 
 from agent_runtime.observability.loaded_code import named_module
+from agent_runtime.observability.processor_time import computed_by, computed_here
 
 __layer__ = "models"
 __all__ = ["LOOK_S", "Looks"]
@@ -105,7 +105,7 @@ class Looks:
                 for native in list(self._says):
                     self._let_go(native)
             last, count = now, count + 1
-            self.own_us = time.thread_time_ns() // 1000
+            self.own_us = computed_here() // 1000
         self.end()
         for native in list(self._says):
             self._let_go(native)
@@ -118,7 +118,7 @@ class Looks:
             if loop is not None and (frame := frames.get(self._idents[native])) is not None:
                 loop.look(frame, self.standing.get(native), now_ns // 1000, self._held, native)
         for native, step in list(self.standing.items()):
-            computed = _computed_ns(native)
+            computed = computed_by(native)
             before, self._stood_at[native] = self._stood_at.get(native), (step, computed)
             if computed is not None and before is not None and before[0] is step and (computed - before[1]) * 2 > passed_ns:
                 why = RUNNING
@@ -164,7 +164,7 @@ class Looks:
                 continue
             if native not in self._loops:
                 self._idents[native], self._loops[native] = thread.ident, _Loop.of(frame)
-            computed = _computed_ns(native)
+            computed = computed_by(native)
             before, self._computed[native] = self._computed.get(native), computed
             if computed is None or before is None or computed - before < 1_000_000:
                 continue
@@ -292,43 +292,3 @@ def _interpreters_state() -> tuple[int, int]:
 
 
 _INTERPRETER = _interpreters_state() if sys.platform == "linux" else (0, 0)
-
-
-def _computed_ns(native: int) -> int | None:
-    """The processor time of a thread of this process, None where it is not told."""
-
-    try:
-        if sys.platform == "linux":
-            return time.clock_gettime_ns((~native << 3) | 6)  # the kernel's name for it, safe for one that ended
-        return _cycles_ns(native) if sys.platform == "win32" else None
-    except OSError:
-        return None
-
-
-@functools.cache
-def _windows() -> Any:
-    # MUTATION: ctypes.windll here, whose calls let the lock go, and on Windows nobody looks while threads compute.
-    return ctypes.PyDLL("kernel32")
-
-
-def _cycles_ns(native: int) -> int | None:
-    """Windows counts a thread's time by its clock tick of 16 ms, and its cycles exactly: those, at what this process
-    used of each so far. The calls keep the interpreter's lock: each that let it go cost the looks their turn, three for
-    every thread, and with three threads at work one look came in 0.6 s."""
-
-    kernel, cycles = _windows(), ctypes.c_uint64()
-    if not (thread := kernel.OpenThread(0x0800, False, native)):  # to ask about it, nothing else
-        return None
-    try:
-        if not kernel.QueryThreadCycleTime(ctypes.c_void_p(thread), ctypes.byref(cycles)):
-            return None
-    finally:
-        kernel.CloseHandle(ctypes.c_void_p(thread))
-    return int(cycles.value * _ns_a_cycle())
-
-
-@functools.cache
-def _ns_a_cycle() -> float:
-    cycles = ctypes.c_uint64()
-    _windows().QueryProcessCycleTime(ctypes.c_void_p(-1), ctypes.byref(cycles))
-    return time.process_time_ns() / max(1, cycles.value)
