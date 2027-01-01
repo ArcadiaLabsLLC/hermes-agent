@@ -1,8 +1,8 @@
 {
-  "measured_at": "2026-12-31",
+  "measured_at": "2027-01-01",
   "base": "364f658202",
   "files": 237,
-  "deleted_lines": 802,
+  "deleted_lines": 835,
   "heavy": 1,
   "reasons": [
     {
@@ -2200,6 +2200,21 @@
       },
       "reason": "The MCP sign-in is imported where a sign-in runs, so a chat owner that has no MCP server does not load the MCP library (about 27 MB). Upstream keeps that library lazy everywhere else; belongs in a pull request",
       "owner_ruling": "2026-12-31 · coordinator session: \"first we slim them down\""
+    },
+    {
+      "change": "lane w1231-no-idle-loops: nemo-relay is no requirement of Hermes any more (pyproject.toml, uv.lock, agent/relay_runtime.py)",
+      "before": {
+        "files": 237,
+        "deleted_lines": 802,
+        "heavy": 1
+      },
+      "after": {
+        "files": 237,
+        "deleted_lines": 835,
+        "heavy": 1
+      },
+      "reason": "Nothing Eternia uses needs the tracing package, and a chat owner no longer loads it. A requirement is dropped only by taking its lines out of upstream's own project file and lock; the code that asks for it stays upstream's and runs without it",
+      "owner_ruling": "2027-01-01 · coordinator session: yes to removing the tracing package if nothing we need breaks"
     }
   ]
 }
