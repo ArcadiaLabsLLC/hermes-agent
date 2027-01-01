@@ -6,6 +6,8 @@ Hook-PR rows (each door goes when upstream publishes its name):
 
 from __future__ import annotations
 
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 
 __layer__ = "models"
@@ -104,16 +106,23 @@ def session_store_replaced(store: object) -> bool:
     return session_store_holder(store)._db_file_was_replaced()
 
 
-def read_through(store: object):
-    """A handle of its own, for reading, on the store *store* holds open; None when that one is closed or its file was
-    replaced. What is set on it or closes it leaves *store* as it is."""
-    from persistence_assembly import Persistence
+@contextmanager
+def read_through(store: object) -> Iterator[object | None]:
+    """A reader over one of the read connections *store* holds open, lent until the block ends. None where none is free
+    (``StoreHolder._read_ctx(pooled_only=True)``, which never waits), the store is closed or its file was replaced."""
+    from agent_runtime.upstream_doors.plain_reader import LentConnection
+    from persistence.sqlite._backend import SQLiteBackend
 
     try:
-        bound = store._bound_store()
-    except (AttributeError, RuntimeError):
-        return None
-    return None if session_store_replaced(store) else Persistence(store.scope, read_only=True, bind=lambda: bound, release=lambda: None)
+        holder = None if session_store_replaced(store) else session_store_holder(store)
+    except RuntimeError:
+        holder = None
+    if holder is None:
+        yield None
+        return
+    with holder._read_ctx(pooled_only=True) as conn:
+        yield None if conn is None else SQLiteBackend.lending(
+            store.scope.hermes_home_key, LentConnection(holder, conn)).open(store.scope)
 
 
 def is_session_store(store: object) -> bool:

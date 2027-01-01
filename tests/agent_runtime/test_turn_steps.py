@@ -4,7 +4,9 @@
 from __future__ import annotations
 
 import importlib
+import sqlite3
 import types
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
 
 import pytest
@@ -45,38 +47,79 @@ def test_a_sign_in_is_asked_for_once_in_one_question_and_anew_in_the_next(monkey
     assert asked() and not answers
 
 
-def test_a_running_store_is_read_through(tmp_path, monkeypatch):
-    """Nothing is opened for a profile whose chats run here; another profile's store is, and a replaced file's."""
+def _stored(home):
     import persistence_assembly
-    from agent_runtime.chats import chat_store_reader
-    from agent_runtime.store import session_owner
     from tests.agent_runtime.chat_seed import stored_chat
 
-    homes = [tmp_path / name for name in ("here", "elsewhere")]
-    for home in homes:
-        home.mkdir()
-        with closing(persistence_assembly.open_persistence(persistence_assembly.profile_scope(home=home), eager=True)) as db:
-            stored_chat(db, f"chat_of_{home.name}", "neko_supervisor", messages=[("user", "hi")])
-    opened, really = [], persistence_assembly.open_persistence_reader
-    monkeypatch.setattr(persistence_assembly, "open_persistence_reader", lambda home, **how: (opened.append(home), really(home, **how))[1])
-    with closing(persistence_assembly.open_persistence(persistence_assembly.profile_scope(home=homes[0]), eager=True)) as held:
+    home.mkdir()
+    with closing(persistence_assembly.open_persistence(persistence_assembly.profile_scope(home=home), eager=True)) as db:
+        stored_chat(db, f"chat_of_{home.name}", "neko_supervisor", messages=[("user", "hi")])
+    return home
+
+
+@pytest.fixture
+def running(tmp_path, monkeypatch):
+    """A home whose chats run here, the store they hold open, and the homes a reader of its own was opened for."""
+    import persistence_assembly
+    from agent_runtime.store import session_owner
+
+    home, opened, really = _stored(tmp_path / "here"), [], persistence_assembly.open_persistence_reader
+    monkeypatch.setattr(persistence_assembly, "open_persistence_reader",
+                        lambda home, **how: (opened.append(home), really(home, **how))[1])
+    with closing(persistence_assembly.open_persistence(persistence_assembly.profile_scope(home=home), eager=True)) as held:
         authority = types.SimpleNamespace(persistence=held)
-        runner = types.SimpleNamespace(session_authorities=types.SimpleNamespace(for_home={homes[0]: authority}.get))
+        runner = types.SimpleNamespace(session_authorities=types.SimpleNamespace(for_home={home: authority}.get))
         monkeypatch.setattr(session_owner, "_here", types.SimpleNamespace(running=lambda: (runner, None)))
+        yield home, held, opened
 
-        def reads(home):
-            with chat_store_reader(home) as db:
-                found = db.sessions.get(f"chat_of_{home.name}")
-                db.close()
-            return found is not None
 
-        for _again in range(2):  # the reader that was closed is not the chats' own
-            assert reads(homes[0]) and not opened
-        held.sessions.set_title("chat_of_here", "Written a moment ago")
-        with chat_store_reader(homes[0]) as db:
-            assert db.sessions.get("chat_of_here").title == "Written a moment ago"
-        # MUTATION: pass any home's store on and the other agent's chats are looked for in this one's.
-        assert reads(homes[1]) and opened == [homes[1]]
-        # MUTATION: leave the question of the file out and a restored store is not read.
-        monkeypatch.setattr("agent_runtime.upstream_doors.sessions.session_store_replaced", lambda _store: True)
-        assert reads(homes[0]) and opened == homes[::-1]
+def _reads(home):
+    from agent_runtime.chats import chat_store_reader
+
+    with chat_store_reader(home) as db:
+        return db.sessions.get(f"chat_of_{home.name}") is not None
+
+
+def test_a_running_store_is_read_through(tmp_path, running, monkeypatch):
+    """Nothing is opened for a profile whose chats run here; another profile's store is, and a replaced file's."""
+    from agent_runtime.chats import chat_store_reader
+
+    home, held, opened = running
+    elsewhere = _stored(tmp_path / "elsewhere")
+    for _again in range(2):
+        assert _reads(home) and not opened
+    held.sessions.set_title("chat_of_here", "Written a moment ago")
+    with chat_store_reader(home) as db:
+        assert db.sessions.get("chat_of_here").title == "Written a moment ago"
+        # MUTATION: hand out the chats' own store and a reader writes.
+        with pytest.raises(RuntimeError, match="takes no write"):
+            db.sessions.set_title("chat_of_here", "By a reader")
+    # MUTATION: pass any home's store on and the other agent's chats are looked for in this one's.
+    assert _reads(elsewhere) and opened == [elsewhere]
+    # MUTATION: leave the question of the file out and a restored store is not read.
+    monkeypatch.setattr("agent_runtime.upstream_doors.sessions.session_store_replaced", lambda _store: True)
+    assert _reads(home) and opened == [elsewhere, home]
+
+
+def test_a_read_waits_for_no_writer(running, monkeypatch):
+    """Another connection writes, this store's writer is taken, token counts wait to be written and, the second time,
+    no read connection is free."""
+    from agent_runtime.upstream_doors import session_store_holder
+
+    home, held, opened = running
+    assert _reads(home)
+    holder, other = session_store_holder(held), sqlite3.connect(home / "state.db", isolation_level=None)
+    monkeypatch.setattr(holder, "_token_writer_busy", True)
+    other.execute("BEGIN IMMEDIATE")
+    with closing(other), ThreadPoolExecutor(1) as person, holder._lock:
+        assert person.submit(_reads, home).result(3) and not opened
+        taken, holder._thread_read_conn.no_wait = [], True
+        while (conn := holder._checkout_read_conn()) is not None:
+            taken.append(conn)
+        try:
+            # MUTATION: read through the store all the same and this waits for the writer.
+            assert taken and person.submit(_reads, home).result(3) and opened == [home]
+        finally:
+            for conn in taken:
+                holder._read_pool.put_nowait(conn)
+            holder._thread_read_conn.no_wait = holder._token_writer_busy = False
