@@ -46,7 +46,7 @@ STANDS = {
     "harness-serve-lens-poller": "looks each second for a feed that is due: to become a wait",
     "harness-serve-liveness": "asks every 5 s who is replying: to become a wait",
     "harness-serve-owed": "looks each second for an answer owed between agents: to become a wait",
-    "harness-serve-parent-watch": "notices that Eternia died: to wait for the system's word",
+    "harness-serve-parent-watch": "waits for the system to say that Eternia ended",
     "harness-serve-read": "answers requests", "harness-serve": "answers requests",
     "harness-serve-scheduler": "fires schedules, one look a minute",
     "harness-serve-socket-accept": "Eternia's line",

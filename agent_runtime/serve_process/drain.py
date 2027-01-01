@@ -200,6 +200,14 @@ class DrainLane:
             return
 
     def _finish_drain(self, code: int, frame: dict[str, Any]) -> None:
+        try:
+            self._end_drain(code, frame)
+        finally:
+            # The parked service looks at nothing else: a drain that fails on its way out ends it as well.
+            # MUTATION: drop this and test_a_drain_that_fails_on_its_way_out_still_ends_the_service hangs.
+            self.service_stop.set()
+
+    def _end_drain(self, code: int, frame: dict[str, Any]) -> None:
         """Emit the drain's terminal frame, then get the process out.
 
         Order is the contract: the frame is written and flushed BEFORE any

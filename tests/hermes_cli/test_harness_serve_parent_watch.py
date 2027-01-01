@@ -158,6 +158,29 @@ def test_an_owner_already_gone_at_boot_drains_at_once():
     watch.stop.set()
 
 
+@pytest.mark.skipif(sys.platform != "linux", reason="a pidfd is Linux'; Windows waits on a handle, a Mac looks")
+def test_the_watch_sleeps_until_its_owner_ends(monkeypatch):
+    looks, alive = [], parent_watch.process_alive
+    monkeypatch.setattr(parent_watch, "process_alive", lambda pid: looks.append(pid) or alive(pid))
+    owner = _owner()
+    try:
+        let_go, fired = threading.Event(), threading.Event()
+        disarmed = parent_watch.start_parent_watch(owner.pid, let_go.set, poll_seconds=0.01)
+        watch = parent_watch.start_parent_watch(owner.pid, fired.set, poll_seconds=0.01)
+        time.sleep(0.3)
+        assert looks == [owner.pid] * 2 and not fired.is_set()
+        disarmed.disarm()
+        # MUTATION: wake nothing in ``disarm`` and its thread waits for an owner nobody watches any more.
+        disarmed._thread.join(5)
+        assert not disarmed._thread.is_alive()
+    finally:
+        owner.kill()
+    assert fired.wait(5)  # before anyone collects its exit
+    owner.wait(10)
+    watch._thread.join(5)
+    assert not let_go.is_set()
+
+
 def test_a_non_positive_parent_pid_is_refused(capsys):
     from types import SimpleNamespace
 
