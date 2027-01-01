@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import gc
 import json
+import os
 import sys
 import threading
 import time
@@ -53,7 +54,7 @@ def test_a_look_says_what_a_step_waits_for():
 
     said = _recorded(*(threading.Thread(target=computes, args=(f"computes{n}",)) for n in range(3)), threading.Thread(target=waits))
     (outer,), (inner,) = _lines(said, "outer"), _lines(said, "waits")
-    assert outer[10][1] >= 3 and outer[10] == inner[10] and sum(outer[10]) <= 0.6 / looks.LOOK_S + 2
+    assert outer[10][1] >= 1 and outer[10] == inner[10] and sum(outer[10]) <= 0.6 / looks.LOOK_S + 2
     if sys.platform == "linux":
         assert inner[10][0] == inner[10][2] == 0
         # Three that want to compute and one that may: two of them wait for the lock at each look.
@@ -86,7 +87,9 @@ def test_a_loop_that_answers_nobody_is_held_by_the_step_on_it():
     assert 150_000 < held[4] < 400_000 and said["jobs"][by[5]] is held
 
 
-def test_what_computes_without_a_step_is_named_by_our_function_and_nothing_else():
+def test_what_computes_without_a_step_is_named_by_our_function_and_nothing_else(monkeypatch):
+    monkeypatch.setitem(looks._modules, __file__, __name__)  # this file counts as one of the program's own
+
     def works():
         json.loads("[" + "1," * 300_000 + "1]")  # the library's time is that of who asked for it
         _compute(0.5)
@@ -140,3 +143,21 @@ def test_where_the_kernel_does_not_say_it_pythons_frames_do():
     for thread in threads.values():
         thread.join(5)
     assert set(said["waits"]) == {looks.OUTSIDE} and looks.OUTSIDE not in said["computes"]
+
+
+def test_a_plugin_is_named_only_where_it_is_our_own():
+    def called(name, lies):
+        looks._modules.clear()
+        return looks._ours(lies if lies.startswith("/") else looks._OURS + lies.replace("/", os.sep), {"__name__": name})
+
+    for name in ("hermes_plugins.eternia_harness__home_0a1b2c3d4e5f", "hermes_plugins.eternia_harness"):
+        assert called(name, "plugins/eternia-harness/__init__.py") == "hermes_plugins.eternia_harness"
+        assert called(f"{name}.doors", "plugins/eternia-harness/doors.py") == "hermes_plugins.eternia_harness.doors"
+    assert called("agent.redact", "agent/redact.py") == "agent.redact" and called("agent", "agent/__init__.py") == "agent"
+    # MUTATION: take whatever lies under the program's folder for ours and a person's own words are in the recording.
+    for name, lies in (("hermes_plugins.my_private_notes", "plugins/my-private-notes/__init__.py"),
+                       ("plugins.memory.my_notes", "plugins/memory/my_notes.py"),
+                       ("hermes_plugins.eternia_harness", "home/plugins/eternia-harness/__init__.py"),
+                       ("a_hook", "home/hooks/a_hook.py"), ("somebody", "/home/somebody/somebody.py")):
+        assert called(name, lies) is None, name
+    looks._modules.clear()

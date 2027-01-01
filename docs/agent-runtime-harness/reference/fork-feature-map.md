@@ -8,14 +8,14 @@ Each fork feature is one folder (its home) whose `__init__.py` is its door: the 
 
 | | files | lines |
 |---|---:|---:|
-| Mapped fork files | 1697 | 287,605 |
-| ... owned by a feature | 1697 | 287,605 |
+| Mapped fork files | 1697 | 287,630 |
+| ... owned by a feature | 1697 | 287,630 |
 | ... unowned | 0 | 0 |
 | dead | 0 | 0 |
 | copy | 0 | 0 |
 | needs rewrite | 0 | 0 |
 | good | 1537 | 263,929 |
-| not sorted yet | 160 | 23,676 |
+| not sorted yet | 160 | 23,701 |
 
 Not reached by the import graph from the entry points and not yet sorted: 0 files (0 lines). Registered calls: 407, 407 claimed by a feature. Fork commands: 133, each owned by a feature (`--check` reds an unowned file, call or command).
 
@@ -94,7 +94,7 @@ Counts are files / lines.
 | <a id="speech"></a>[Speech](fork_feature_map/speech.md) `speech` | L2 | Turns speech into text and text into speech on this device, and prepares a chat turn's spoken reply. | `agent_runtime/speech/`, door `agent_runtime/speech/__init__.py` (exists) | machine | 16 / 2,517 | 0 / 0 | 0 / 0 | 0 / 0 | 15 / 2,443 | 1 / 74 | no | 10 |  |
 | <a id="mcp"></a>[MCP servers](fork_feature_map/mcp.md) `mcp` | L2 | Which MCP servers an agent's run may use, their templates and environment. | `agent_runtime/mcp/`, door `agent_runtime/mcp/__init__.py` (exists) | upstream | 15 / 3,409 | 0 / 0 | 0 / 0 | 0 / 0 | 14 / 3,267 | 1 / 142 | no | 0 |  |
 | <a id="prompt-observability"></a>[What the model was sent](fork_feature_map/prompt-observability.md) `prompt-observability` | L3 | What each turn sent the model, what it cost and where a reader finds it. | `agent_runtime/prompt_observability/`, door `agent_runtime/prompt_observability/__init__.py` (exists) | hermes | 15 / 2,571 | 0 / 0 | 0 / 0 | 0 / 0 | 14 / 2,484 | 1 / 87 | no | 3 | `RT-PKG-ETERNIA-LISTS-AN-AGENTS-LOGS-WITH-ONE-CALL` |
-| <a id="observability"></a>[Timing and receipts](fork_feature_map/observability.md) `observability` | L1 | Measures where a turn's time goes: writes its timing receipts, reads them back. | `agent_runtime/observability/`, door `agent_runtime/observability/__init__.py` (exists) | hermes | 12 / 2,000 | 0 / 0 | 0 / 0 | 0 / 0 | 8 / 1,248 | 4 / 752 | no | 0 |  |
+| <a id="observability"></a>[Timing and receipts](fork_feature_map/observability.md) `observability` | L1 | Measures where a turn's time goes: writes its timing receipts, reads them back. | `agent_runtime/observability/`, door `agent_runtime/observability/__init__.py` (exists) | hermes | 12 / 2,025 | 0 / 0 | 0 / 0 | 0 / 0 | 8 / 1,248 | 4 / 777 | no | 0 |  |
 | <a id="console"></a>[Console helpers](fork_feature_map/console.md) `console` | L2 | Draft suggestions and one-shot text summaries. | `agent_runtime/console/`, door `agent_runtime/console/__init__.py` (exists) | none | 7 / 656 | 0 / 0 | 0 / 0 | 0 / 0 | 7 / 656 | 0 / 0 | no | 6 | `TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES` |
 | <a id="launcher-supervision"></a>[Hermes supervises Eternia](fork_feature_map/launcher-supervision.md) `launcher-supervision` | L2 | The bundled Hermes keeps Eternia running: it reads Eternia's beats, tells a quit from a crash or a hang, relaunches Eternia within a restart budget, and watches a game Eternia handed over until its play session is handed back. | `agent_runtime/launcher_supervision/`, door `agent_runtime/launcher_supervision/__init__.py` (exists) | machine | 9 / 1,673 | 0 / 0 | 0 / 0 | 0 / 0 | 8 / 1,633 | 1 / 40 | no | 0 | `TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES` |
 | <a id="peer-calls"></a>[Calls between your devices](fork_feature_map/peer-calls.md) `peer-calls` | L4 | Keeps the call between two devices' engines and a phone's grant of its agents to a computer, dials a paired install, and checks the credential each gateway hello carries. | `agent_runtime/peer_calls/`, door `agent_runtime/peer_calls/__init__.py` (exists) | hermes | 17 / 3,549 | 0 / 0 | 0 / 0 | 0 / 0 | 16 / 3,393 | 1 / 156 | no | 16 | `TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES` |
@@ -1247,7 +1247,7 @@ Features in dependency order, lowest first (Eternia's runbook, "Lower layers fir
 | 4 | [launcher-supervision](fork_feature_map/launcher-supervision.md) | L2 | done | install-roots, vocabulary | serve, serve-process | 9 / 1,673 | 0 | 2 | 2 | 0 (0) |  |
 | 4 | [long-tool-calls](fork_feature_map/long-tool-calls.md) | L2 | done | install-roots, vocabulary | running-work, turn-requests | 4 / 1,036 | 0 | 2 | 2 | 0 (0) |  |
 | 4 | [namespace-admin](fork_feature_map/namespace-admin.md) | L1 | done | install-roots, upstream-doors, vocabulary | harness-cli, project-files, serve-process, skill-review | 8 / 1,495 | 0 | 4 | 3 | 0 (0) |  |
-| 4 | [observability](fork_feature_map/observability.md) | L1 | done | install-roots, vocabulary | chat-turn, chats, command-start, course, messaging, realm-git, serve, serve-process, shared-chats, turn-run, work, work-schedules | 12 / 2,000 | 0 | 12 | 2 | 0 (0) |  |
+| 4 | [observability](fork_feature_map/observability.md) | L1 | done | install-roots, vocabulary | chat-turn, chats, command-start, course, messaging, realm-git, serve, serve-process, shared-chats, turn-run, work, work-schedules | 12 / 2,025 | 0 | 12 | 2 | 0 (0) |  |
 | 4 | [provider-connections](fork_feature_map/provider-connections.md) | L2 | done | install-roots, upstream-doors, vocabulary | phone, plugin-doors, providers, turn-run | 13 / 2,503 | 0 | 4 | 3 | 0 (0) |  |
 | 4 | [runtime-config](fork_feature_map/runtime-config.md) | L1 | done | install-roots, vocabulary | agent-actions, agent-edits, agent-lifecycle, agent-readiness, agent-requests, agent-views, agents, characters, chat-history, chat-start, chat-tools, chat-undo, chat-verbs, console, devices, discussions, harness-cli, lens, local-llm, mcp, old-chats, providers, realm-families, realm-sync, rpc-methods, serve-process, store, tool-guards, turn-context, turn-requests, turn-run, work-schedules | 9 / 1,876 | 0 | 32 | 2 | 0 (0) |  |
 | 5 | [characters](fork_feature_map/characters.md) | L2 | done | chat-media, install-roots, runtime-config, upstream-doors, vocabulary | harness-cli, rpc-methods | 42 / 9,269 | 0 | 2 | 5 | 0 (0) |  |
