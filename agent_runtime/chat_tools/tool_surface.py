@@ -286,7 +286,7 @@ class ToolSurface:
         """The surface of a list nobody re-assembled (the fault path): what stands, eager, recorded."""
 
         from agent_runtime.chat_tools.downstream_schema import wire_tool_tokens
-        from tools.tool_search_catalog import BRIDGE_TOOL_NAMES
+        from tools.tool_labels import BRIDGE_TOOL_NAMES
 
         tool_defs = list(tool_defs)
         names = [_def_name(td) for td in tool_defs]

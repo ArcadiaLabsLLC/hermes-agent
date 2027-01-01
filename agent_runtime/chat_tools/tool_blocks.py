@@ -166,7 +166,7 @@ def own_tool_name(entry: Any) -> str:
     name = tool_definition_name(entry)
     if name.startswith("mcp__"):
         from agent_runtime.upstream_doors import claude_own_tool_name
-        from tools.tool_search_catalog import BRIDGE_TOOL_NAMES
+        from tools.tool_labels import BRIDGE_TOOL_NAMES
 
         return claude_own_tool_name(name, BRIDGE_TOOL_NAMES)
     if name.startswith("hermes_"):

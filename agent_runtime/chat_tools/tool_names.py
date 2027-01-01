@@ -104,7 +104,7 @@ def reading_tools() -> frozenset[str]:
 
     from agent_runtime.app_functions import reading_app_function_tools
     from agent_runtime.mcp import reading_mcp_tools
-    from tools.tool_search_catalog import BRIDGE_TOOL_NAMES
+    from tools.tool_labels import BRIDGE_TOOL_NAMES
 
     return READING_TOOLS | BRIDGE_TOOL_NAMES | reading_app_function_tools() | reading_mcp_tools()
 
