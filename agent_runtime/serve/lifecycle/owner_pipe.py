@@ -65,8 +65,9 @@ def _knock(native: Any, home: Any) -> bool:
 
     win = native._native()
     try:
+        # As upstream's own clients: whoever holds the pipe may know this process, never act as it.
         handle = win.CreateFile(windows_pipe_name(home), win.GENERIC_READ | win.GENERIC_WRITE, 0, win.NULL,
-                                win.OPEN_EXISTING, 0, win.NULL)
+                                win.OPEN_EXISTING, native._PIPE_CLIENT_SQOS, win.NULL)
     except OSError:
         return False
     win.CloseHandle(handle)
