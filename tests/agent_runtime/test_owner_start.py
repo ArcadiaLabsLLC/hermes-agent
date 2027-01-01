@@ -53,6 +53,17 @@ def test_a_full_gateway_warms_before_it_opens(monkeypatch):
         assert order == expected
 
 
+def test_one_list_of_tools_asks_for_the_account_once():
+    """Each list asks anew, and a fresh answer is never one from before."""
+    asked = []
+    account = SimpleNamespace(get_nous_portal_account_info=lambda **how: asked.append(how) or len(asked))
+    owner_start._ask_for_the_account_once(account)
+    ask = account.get_nous_portal_account_info
+    schemas = SimpleNamespace(_compute_tool_definitions=lambda: [ask(), ask(), ask(force_fresh=True), ask()])
+    owner_start._look_once_for_one_list_of_tools(schemas)
+    assert schemas._compute_tool_definitions() == [1, 1, 2, 1] and schemas._compute_tool_definitions() == [3, 3, 4, 3]
+
+
 def test_what_a_first_turn_needs_is_loaded_before_a_person_waits_for_it(monkeypatch, tmp_path):
     (tmp_path / "a_first_turn_needs_this.py").write_text("")
     monkeypatch.syspath_prepend(tmp_path)

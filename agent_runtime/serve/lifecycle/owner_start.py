@@ -17,7 +17,8 @@ from agent_runtime.install_roots import runs_here
 from agent_runtime.serve.lifecycle.owner_loops import hold_what_eternia_has_not
 from agent_runtime.serve.lifecycle.owner_rest import let_the_owner_rest
 from agent_runtime.serve.lifecycle.owner_tool_servers import take_chats_before_tool_servers
-from agent_runtime.vocabulary import when_whole
+from agent_runtime.vocabulary import one_reading, read_once, when_whole
+from hermes_constants import hermes_home_key
 
 __layer__ = "lanes"
 __all__ = ["quicken_owner_start", "shorten_the_gateways_start"]
@@ -29,6 +30,33 @@ def quicken_owner_start() -> None:
     """Called at each profile's registration; each half takes hold once a process."""
     when_whole("agent.bedrock_adapter", "amazon-metadata", _ask_amazon_only_where_it_answers)
     when_whole("persistence.sqlite._state.dbfile", "one-look-at-a-time", _look_for_lost_logs_in_turn)
+    when_whole("tools.schemas", "one-look-at-what-is-there", _look_once_for_one_list_of_tools)
+    when_whole("hermes_cli.nous_account", "asked-once", _ask_for_the_account_once)
+
+
+def _look_once_for_one_list_of_tools(schemas) -> None:
+    """One list of an agent's tools is one question (``question_scope``): its checks share what they read."""
+    compute = schemas._compute_tool_definitions
+
+    @functools.wraps(compute)
+    def in_one_reading(*args, **kwargs):
+        with one_reading():
+            return compute(*args, **kwargs)
+
+    schemas._compute_tool_definitions = in_one_reading
+
+
+def _ask_for_the_account_once(nous_account) -> None:
+    """Whether web search may run is asked per way to search, each of which reads the whole store of sign-ins for the
+    same account: fourteen times for one list of tools, a second of computing while a person waits for a chat."""
+    ask = nous_account.get_nous_portal_account_info
+
+    @functools.wraps(ask)
+    def once(**how):
+        # A fresh answer is a fresh one. MUTATION: ask each time and test_one_list_of_tools_asks_for_the_account_once counts five.
+        return ask(**how) if how else read_once(("nous account", hermes_home_key()), ask)
+
+    nous_account.get_nous_portal_account_info = once
 
 
 def shorten_the_gateways_start() -> None:
