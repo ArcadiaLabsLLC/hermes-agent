@@ -185,7 +185,6 @@ def announce_in_background(
     eventually wait on it.
     """
 
-    
     def _run() -> None:
         try:
             announce_to_peers(store_root, payload, **kwargs)

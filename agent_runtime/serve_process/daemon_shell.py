@@ -29,9 +29,9 @@ class DaemonShell:
     @staticmethod
     def around() -> AbstractContextManager[None]:
         """Its secrets are the process's own, also once the chats of every agent run beside it."""
-        from agent_runtime.serve_process.shell import EmbeddedShell
+        from tui_gateway.launch_profile_policy import launch_body
 
-        return EmbeddedShell.around()
+        return launch_body()
 
     def refuse_levers(self, *, socket_lane: bool, service: bool, record_end_reason: bool,
                       parent_pid: int | None) -> None:

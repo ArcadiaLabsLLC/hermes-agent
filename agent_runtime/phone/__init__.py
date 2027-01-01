@@ -35,7 +35,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "ensure_spawn_stand_ins": "agent_runtime.phone.spawn_stand_ins",
     "ensure_terminal_ui_stand_in": "agent_runtime.phone.terminal_ui_stand_in",
     "file_tools": "agent_runtime.phone.file_tools",
-    "fit_the_phone": "agent_runtime.phone.authority_stand_ins",
     "install_authority_stand_ins": "agent_runtime.phone.authority_stand_ins",
     "install_spawn_stand_ins": "agent_runtime.phone.spawn_stand_ins",
     "is_shim": "agent_runtime.phone.provider_sdk_shim",

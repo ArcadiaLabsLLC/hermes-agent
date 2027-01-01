@@ -199,6 +199,8 @@ class DrainOps:
                            "chats": ended.chats, "other_accounts_chats": ended.other_accounts, "reason": ended.reason})
                 if ended.state == "gone":
                     self.drain_finished.wait(_NO_NEW_OWNER_SECONDS)
+            if not self.drain_finished.is_set():  # nothing was replaced after all: this serve goes on, and so do its chats
+                self._start_session_owner()
 
         start_serve_thread(stop, name="harness-serve-owner-stop")
         return None
