@@ -16,7 +16,7 @@ from agent_runtime.chat_verbs import (
     respond_operator_approval,
 )
 from agent_runtime.skills import SkillInspectionError
-from agent_runtime.serve_methods import RpcContext, defer_or_inline, defer_read, err, is_machine_owner, ok
+from agent_runtime.serve_methods import RpcContext, defer_answer, defer_or_inline, defer_read, err, is_machine_owner, ok
 from agent_runtime.serve_methods import method
 from agent_runtime.rpc_methods.account_fence import InstancePlaces, access_check, changes, refusal
 
@@ -149,7 +149,8 @@ def approvals(rid, params: dict, context: RpcContext | None = None):
             raise OperatorConversationRefused("conversation_owner_changed")
         return result
 
-    return _inspect_off_reader(rid, params, context, "runtime.operator.conversation.approvals", read)
+    return _inspect_off_reader(rid, params, context, "runtime.operator.conversation.approvals", read,
+                               read_lane=True)
 
 
 @method("runtime.operator.conversation.approvals.subscribe", tier=TIER_CONSOLE)
@@ -178,9 +179,11 @@ def watch_approvals(rid, params: dict, context: RpcContext | None = None):
             CHAT_APPROVAL_SUBSCRIPTIONS.unwatch(context.connection_key, session_id)
         return {"subscribed": watching, "session_id": session_id}
 
-    return _inspect_off_reader(rid, params, context, "runtime.operator.conversation.approvals.subscribe", watch)
+    return _inspect_off_reader(rid, params, context, "runtime.operator.conversation.approvals.subscribe", watch,
+                               read_lane=True)
 
 
 @method("runtime.operator.conversation.approval.respond", tier=TIER_CONSOLE)
 def respond_approval(rid, params: dict, context: RpcContext | None = None):
-    return _inspect_off_reader(rid, params, context, "runtime.operator.conversation.approval.respond", respond_operator_approval)
+    return defer_answer(rid, "runtime.operator.conversation.approval.respond", context,
+                        lambda: _inspect_reply(rid, params, respond_operator_approval))
