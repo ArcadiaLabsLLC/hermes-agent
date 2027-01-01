@@ -22,7 +22,6 @@ from approval.prompt import request_elicitation_consent
 from hermes_cli.config import load_config, require_env_writable, save_config, save_env_value
 from hermes_cli.mcp_config import _get_mcp_servers, _probe_single_server, _remove_mcp_server, _save_mcp_server
 from hermes_cli.plugins import discover_plugins, get_plugin_manager
-from hermes_cli.web_routers._common import config_write_scope
 from hermes_constants import get_hermes_home
 from tools.connectors.mcp_launch import launch_target
 from tools.connectors.mcp_oauth import fence_server_mutation, server_mutation_guard
@@ -177,6 +176,7 @@ def probe_and_commit_plain_install(server_name: str, cfg: dict[str, Any], submit
         probed = tuple(t for t, _ in _probe_single_server(server_name, cfg, connect_timeout=login_connect_timeout(cfg)))
 
     commit_env_secrets(cleaned_env)
+    from hermes_cli.web_routers._common import config_write_scope
     with config_write_scope(None):
         if not _save_mcp_server(server_name, cfg):
             raise _ConfigRejected(f"'{server_name}' was rejected: suspicious command/args configuration")
@@ -190,6 +190,7 @@ def set_plain_server_enabled(server_name: str, *, enabled: bool) -> None:
     from tools.mcp.models import write_mcp_server_enabled  # health: allow PLC0415 -- avoid connectors<->mcp startup import
 
     def mutate() -> None:
+        from hermes_cli.web_routers._common import config_write_scope
         with config_write_scope(None):
             config = load_config()
             servers = config.get("mcp_servers")
@@ -213,6 +214,7 @@ def remove_plain_server(server_name: str) -> None:
     home_str = str(Path(get_hermes_home()).expanduser().resolve(strict=False))
 
     def mutate() -> None:
+        from hermes_cli.web_routers._common import config_write_scope
         with config_write_scope(None):
             if not _remove_mcp_server(server_name):
                 raise ValueError(f"'{server_name}' is not a configured MCP server")

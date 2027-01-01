@@ -14,8 +14,6 @@ import asyncio
 from contextlib import suppress
 from typing import Any, Optional
 
-from aiohttp import web
-
 # How long a fire may spend in the handler (token verify included) before a still-starting gateway is
 # refused as retryable. Kept under the dashboard forwarder's 10s timeout: past it NAS sees a 503 while
 # this handler still runs the job, and the retry would run it twice.
@@ -56,6 +54,7 @@ async def refuse_until_started(runner: Any, job_id: str, *, received_at: float) 
         if verdict:
             return None
         if verdict is False or loop.time() >= deadline:
+            from aiohttp import web
             return web.json_response(
                 {"error": "gateway unreachable; retry", "job_id": job_id}, status=503, headers={"Retry-After": "60"})
         await asyncio.sleep(_POLL_SECONDS)
