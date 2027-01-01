@@ -148,6 +148,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "kept_launcher_interpreter": "agent_runtime.upstream_doors.install_and_update",
     "launcher_bootstrap_script": "agent_runtime.upstream_doors.install_and_update",
     "load_auth_store": "agent_runtime.upstream_doors.credentials",
+    "hear_of_commands_with_no_known_end": "agent_runtime.upstream_doors.tool_guards",
     "note_who_waits_for_a_command": "agent_runtime.upstream_doors.tool_guards",
     "looks_like_help_or_version_command": "agent_runtime.upstream_doors.tool_guards",
     "main_model_and_provider": "agent_runtime.upstream_doors.agent_loop",

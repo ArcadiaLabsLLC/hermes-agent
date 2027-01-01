@@ -611,8 +611,9 @@ def _put_eternias_part_on_the_gateway() -> None:
         compress_local_chats_on_a_lent_model, fall_back_as_the_install,
         hold_connections_to_their_account,
         keep_agents_on_the_installs_model, keep_what_a_removed_device_left_waiting, learn_eternias_model_picks,
-        lent_local_model, make_agent_ready, mask_settled_inputs, note_who_waits_for_a_command, pause_goals_of_removed_devices,
-        reach_every_listed_helper, settle_lost_automation, shorten_the_gateways_start, start_programs_in_their_agents_place, tell_chat_moves)
+        lent_local_model, make_agent_ready, mask_settled_inputs, pause_goals_of_removed_devices, reach_every_listed_helper,
+        settle_lost_automation, shorten_the_gateways_start, start_programs_in_their_agents_place, tell_chat_moves,
+        tell_of_commands_a_crash_hid)
 
     # Eternia signed in as one account changes no chat of another's, and a new chat it opens has its agent built ahead.
     hold_connections_to_their_account(make_agent_ready)
@@ -621,7 +622,7 @@ def _put_eternias_part_on_the_gateway() -> None:
     mask_settled_inputs()  # a message whose turn ended keeps no secret its sender typed
     learn_eternias_model_picks()
     settle_lost_automation()  # a chat owner's start ends the automated messages the last one lost, so their chats go on
-    note_who_waits_for_a_command()  # and one that takes over a command left running tells its chat when that ends
+    tell_of_commands_a_crash_hid()  # and a background command that outlived it tells its chat that it ended
     fall_back_as_the_install()  # an agent whose profile names no fallback models has the person's
     keep_agents_on_the_installs_model()  # an agent on its install's model is not built again for every turn
     reach_every_listed_helper()  # a helper that outlives its agent's turn can still be steered and stopped

@@ -53,6 +53,7 @@
   "agent_runtime/upstream_doors/subagents.py|agent.subagents.config|_get_worktree_isolation",
   "agent_runtime/upstream_doors/subagents.py|agent.subagents.config|_load_config",
   "agent_runtime/upstream_doors/subagents.py|agent.subagents.spawn|_child_compression_cap_tokens",
+  "agent_runtime/upstream_doors/tool_guards.py|terminal_backends.process_registry.ProcessRegistry|_prune_uncollected_detached",
   "agent_runtime/upstream_doors/tool_guards.py|tools.terminal_tool_background|_register_completion_watcher"
  ],
  "private_upstream_imports": [

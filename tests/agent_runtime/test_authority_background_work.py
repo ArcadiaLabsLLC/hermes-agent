@@ -5,6 +5,8 @@ from __future__ import annotations
 
 import asyncio
 import json
+import subprocess
+import sys
 import threading
 import time
 import types
@@ -125,6 +127,35 @@ def test_each_kind_of_background_work_tells_a_closed_chat_once(persona_turns, mo
     assert all(words in automatic for words in idle), automatic
     assert not [row for path in (long_tool_calls.CHECKPOINT_FILENAME, mcp_job_wake.CHECKPOINT_FILENAME)
                 for row in json.loads((authority.home / path).read_text(encoding="utf-8"))]  # nothing left to tell
+
+
+@pytest.mark.timeout(120)  # a real gateway start and three turns
+def test_a_command_whose_end_a_crash_hid_tells_its_chat_so(persona_turns):  # noqa: F811
+    """One ended before the next Hermes was there, one after; whoever did not wait for its end hears nothing."""
+    from agent_runtime.install_roots import process_checkpoint_path, process_home_scope
+    from gateway.status import get_process_start_time
+    from terminal_backends.process_registry import process_registry
+
+    authority, model, _persona = persona_turns
+    chat = authority.turn("hello").session_id
+    lives = subprocess.Popen([sys.executable, "-c", "input()"], stdin=subprocess.PIPE)
+    noted = {"session_key": authority.held["authority"].sessions[chat].route, "parent_session_id": chat, "task_id": chat,
+             "started_at": time.time() - 60, "pid_scope": "host", "watcher_interval": 0, "notify_on_complete": True,
+             "pid": 4194303 + 78, "host_start_time": 1}  # a pid no host hands out
+    with process_home_scope(authority.home):
+        process_checkpoint_path().write_text(json.dumps([
+            {**noted, "session_id": "proc_before", "command": "ended-before"},
+            {**noted, "session_id": "proc_unheard", "command": "nobody-waits", "notify_on_complete": False},
+            {**noted, "session_id": "proc_after", "command": "ends-after", "pid": lives.pid,
+             "host_start_time": get_process_start_time(lives.pid)}]), encoding="utf-8")
+        process_registry.recover_from_checkpoint()
+        # MUTATION: leave ``tell_of_commands_a_crash_hid`` out and neither is ever told.
+        _told(model, "ended-before")
+        assert not _heard(model, "ends-after")
+        lives.communicate(b"\n", 10)
+        process_registry.get("proc_after")  # as its watcher looks every few seconds
+    _told_once(model, "ended-before", "ends-after")
+    assert not _heard(model, "nobody-waits")
 
 
 @pytest.mark.timeout(180)  # a real gateway start and three turns

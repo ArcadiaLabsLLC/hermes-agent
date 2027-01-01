@@ -8,7 +8,10 @@ Hook-PR rows (each door goes when upstream publishes its name):
 from __future__ import annotations
 
 import functools
+import json
+from collections.abc import Callable
 from pathlib import Path
+from typing import Any
 
 __layer__ = "models"
 __all__ = [
@@ -20,6 +23,7 @@ __all__ = [
     "ensure_terminal_env_bridged",
     "file_tool_path_for_task",
     "guarded_lookup",
+    "hear_of_commands_with_no_known_end",
     "looks_like_help_or_version_command",
     "note_who_waits_for_a_command",
     "private_addresses_allowed",
@@ -55,6 +59,39 @@ def note_who_waits_for_a_command() -> None:
         process_registry._write_checkpoint()
 
     background._register_completion_watcher = and_write_it_down
+
+
+def hear_of_commands_with_no_known_end(noted_in: Callable[[], Path], heard: Callable[[dict[str, Any]], None]) -> None:
+    """Wraps ``ProcessRegistry.recover_from_checkpoint`` and ``._prune_uncollected_detached``: ``heard`` gets each command
+    somebody waits for that a crash left running and that is gone by the next start, or goes after it. ``noted_in``: the
+    file the commands of the home at hand are written down in."""
+    from terminal_backends.process_registry import ProcessRegistry
+
+    recover, prune = ProcessRegistry.recover_from_checkpoint, ProcessRegistry._prune_uncollected_detached
+    if hasattr(recover, "__wrapped__"):
+        return
+    names = ("session_id", "command", "session_key", "task_id", "owner_task_id", "parent_session_id")
+
+    @functools.wraps(recover)
+    def recover_and_say(self) -> int:
+        try:
+            noted = json.loads(noted_in().read_text(encoding="utf-8-sig"))
+        except (OSError, ValueError):
+            noted = []
+        recovered = recover(self)
+        for row in noted if isinstance(noted, list) else ():
+            if isinstance(row, dict) and row.get("notify_on_complete") and self.get(row.get("session_id")) is None:
+                heard({name: str(row.get(name) or "") for name in names})
+        return recovered
+
+    @functools.wraps(prune)
+    def prune_and_say(self, session):
+        left = prune(self, session)
+        if session.notify_on_complete:
+            heard({"session_id": session.id, **{name: str(getattr(session, name, "") or "") for name in names[1:]}})
+        return left
+
+    ProcessRegistry.recover_from_checkpoint, ProcessRegistry._prune_uncollected_detached = recover_and_say, prune_and_say
 
 
 def strip_quotes(text: str) -> str:
