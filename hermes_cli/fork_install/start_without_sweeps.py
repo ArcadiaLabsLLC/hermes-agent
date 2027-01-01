@@ -22,7 +22,7 @@ import types
 SWEEPS_BACK_AFTER_S = 30.0
 
 
-def _starts_for_eternia(argv: list[str]) -> bool:
+def starts_for_eternia(argv: list[str]) -> bool:
     return "--sessions-only" in argv or ("harness", "serve") in zip(argv, argv[1:])
 
 
@@ -34,7 +34,7 @@ def _sweeps_back() -> None:
 
 def start_without_sweeps(argv: list[str] | None = None) -> bool:
     """Whether this process is one of the two and its sweeps wait."""
-    if not _starts_for_eternia(sys.argv if argv is None else argv):
+    if not starts_for_eternia(sys.argv if argv is None else argv):
         return False
     _without_httpx_command_line()
     _one_language_of_the_stemmer()
