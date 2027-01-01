@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import pytest
 
-from tests.agent_runtime.recorded_owner import recorded_owner  # noqa: F401  (test_lens_exit_door.door stands on it)
+from tests.agent_runtime.recorded_owner import recorded_owner
 
 
 @pytest.fixture
@@ -78,3 +78,19 @@ def resolve_to(public_dns, monkeypatch):
         monkeypatch.setattr(url_safety, "_getaddrinfo", resolve)
 
     return answer
+
+
+@pytest.fixture(autouse=True)
+def _the_lens_store_waits_for_no_disk(monkeypatch):
+    """Hundreds of commits in a row stood in the line of whatever else writes to this disk. The same SQL and the same
+    file, without the wait: no test here is about a power cut."""
+    from agent_runtime.lens import store_schema
+
+    really = store_schema._opened
+
+    def opened(path):
+        conn = really(path)
+        conn.execute("PRAGMA synchronous=OFF")
+        return conn
+
+    monkeypatch.setattr(store_schema, "_opened", opened)

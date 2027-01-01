@@ -32,6 +32,7 @@ DOOR: dict[str, str] = {
     "rewrite_request_safety_sentence": "agent_runtime.turn_context",
     "offered_to_bound_link": "agent_runtime.app_functions",
     "settle_lost_automation": "agent_runtime.turn_run",
+    "tell_of_commands_a_crash_hid": "agent_runtime.long_tool_calls",
     "hold_connections_to_their_account": "agent_runtime.chat_binding",
     "make_agent_ready": "agent_runtime.turn_run",
     "keep_what_a_removed_device_left_waiting": "agent_runtime.devices",

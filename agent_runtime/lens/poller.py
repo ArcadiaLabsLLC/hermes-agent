@@ -65,6 +65,7 @@ from .rules import CLOCK_FORMS, DEADLINE_FORMS, RuleForm, Verdict, continuity_li
 from .sources import read_feed_source
 from .sources.transport import ReadReason, ReadResult, Validators
 from .store import LensStore
+from .store_schema import kept_open
 from .store_values import MonitorState, from_ms, to_ms
 from .store_shapes import drift_verdict, record_shape, repaired_since
 from agent_runtime.vocabulary import start_serve_thread
@@ -427,7 +428,8 @@ class LensPoller:
             while not stop_event.is_set():
                 written.clear()
                 try:
-                    self.tick()
+                    with kept_open():
+                        self.tick()
                 except Exception:
                     logger.warning("lens poll pass failed", exc_info=True)
                 wait_for_work(stop_event, written, self.rests)

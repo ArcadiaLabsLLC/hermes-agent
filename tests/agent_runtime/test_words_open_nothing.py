@@ -204,7 +204,7 @@ def test_an_agent_on_another_computer_opens_nothing_here_nor_does_the_reply_ther
     script.on("Forty-two.", text="thanks")
     code, output = a.python(_TELL, "neko", "ask Mika")
     assert code == 0, output
-    wait_until(lambda: script.heard("Forty-two."), 150)
+    wait_until(lambda: script.heard("Forty-two."), 60)
     for words in ("How many?", "Forty-two."):
         assert "diary.txt" in json.dumps(script.heard(words)[0]["messages"][-1])
     assert _opened(script.model.requests) == set()

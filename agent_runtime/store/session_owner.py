@@ -13,6 +13,7 @@ command in a terminal, and another data root.
 from __future__ import annotations
 
 import logging
+import os
 from pathlib import Path
 from typing import Any, Callable, Iterable, NamedTuple, Protocol
 
@@ -144,8 +145,11 @@ def _owner_work(root: Path | None, within: float) -> OwnerWork:
             # MUTATION: ask the control socket and a phone's list, approvals and idle read an owner that never answers.
             from gateway.run_active_work_verb import active_work_verb  # the engine: only where its chats run here
 
-            running = _here.running()
-            return OwnerWork() if running is None else _read(root, active_work_verb(*running)({})["active_work"])
+            if (running := _here.running()) is not None:
+                return _read(root, active_work_verb(*running)({})["active_work"])
+            # MUTATION: answer "nothing" and test_agents_are_asked_where_another_hermes_runs_the_chats reads a busy agent idle.
+            if not _another_runs_them(root):
+                return OwnerWork()
         if not (root / "gateway.lock").exists():  # no owner ever started here
             return OwnerWork()
         answer, reached = query_gateway_control_checked(root, "active-work", timeout=within)
@@ -156,6 +160,13 @@ def _owner_work(root: Path | None, within: float) -> OwnerWork:
     except Exception:
         logger.warning("the session owner's work could not be read; counted as busy", exc_info=True)
     return OwnerWork(answered=False)
+
+
+def _another_runs_them(root: Path) -> bool:
+    """Whether another Hermes keeps the chats of ``root`` (``serve``'s ``other_hermes``), while this process runs none."""
+    from gateway.runtime_ownership import live_runtime_owner
+
+    return (root / "gateway.lock").exists() and live_runtime_owner(root) not in (None, os.getpid())
 
 
 def turn_name(messages: Iterable[tuple[str, str]]) -> tuple[str, str]:
