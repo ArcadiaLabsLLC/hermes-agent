@@ -34,20 +34,6 @@ class InstanceHistoryRefused(Refusal, ValueError):
         return str(self)
 
 
-#: The keys ``runtime.operator.conversation.list`` honours, published in the serve
-#: manifest's ``params`` block (``serve_rpc.method_manifest.manifest``) so a client can tell
-#: an honoured ``persona_instance_id`` / ``persona_id`` filter from a runtime that
-#: would ignore it.
-#: Pinned by ``tests/agent_runtime/serve_rpc_manifest.expected.json`` and
-#: ``tests/agent_runtime/test_instance_history.py``. MUTATION: drop ``"query"`` and
-#: ``test_serve_rpc_office.py``'s whole-manifest pins redden (a client would send a search an older
-#: runtime ignores).
-CONVERSATION_LIST_METHOD = "runtime.operator.conversation.list"
-CONVERSATION_LIST_METHOD_PARAMS = (
-    "all_accounts", "archived_only", "before", "client_scope", "include_archived", "install_id", "limit", "persona_id",
-    "persona_instance_id", "query",
-)
-
 _INSTANCE_ID_LIMIT = 200
 #: The most running or waiting chats added to a first page.
 _LIVE_ROWS_MAX = 50

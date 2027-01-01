@@ -1,8 +1,8 @@
 """The prompt-observability package: what the model was sent, what it cost, and where a reader finds it.
 
-Owner doc: ``docs/agent-runtime-harness/07-observability.md``. This file re-exports
-the names production importers take (the serve's reads, the harness CLI); import anything else from the module that owns it, and patch a
-name in the module that LOOKS IT UP.
+Owner doc: ``docs/agent-runtime-harness/07-observability.md``. This file serves, each when it is first read, the names
+production importers take (the serve's reads, the harness CLI); import anything else from the module that owns it, and
+patch a name in the module that LOOKS IT UP.
 
 Entry points (lanes): ``mission_chat`` (one chat's row), ``agent_section`` (one
 agent's section, built on demand).
@@ -47,38 +47,26 @@ module here imports a layer above its own (W0-G6).
 
 from __future__ import annotations
 
-from .agent_files import live_context_frames
-from .agent_section import (
-    materialize_prompt_skills_catalogs, own_chats_skills_catalog, prompt_observability_for_instance)
-from .catalog_store import skills_catalog_by_hash
-from .context_store import (
-    load_persisted_context_row,
-)
-from .installed_skills import read_installed_skill_list
-from .locations import (
-    prompt_observability_archive_dir,
-    prompt_observability_catalogs_dir,
-    prompt_observability_dir,
-)
-from .mission_chat import mission_chat_prompt_observability
-from .skills_resolver import _SkillObservabilityResolver
-from .turn_resolvers import chat_turn_resolvers
-from .workspace_agents import load_workspace_agents_context
+from agent_runtime.vocabulary import lazy_door
 
 __layer__ = "lanes"
-__all__ = [
-    "_SkillObservabilityResolver",
-    "chat_turn_resolvers",
-    "live_context_frames",
-    "load_persisted_context_row",
-    "load_workspace_agents_context",
-    "materialize_prompt_skills_catalogs",
-    "mission_chat_prompt_observability",
-    "own_chats_skills_catalog",
-    "prompt_observability_archive_dir",
-    "prompt_observability_catalogs_dir",
-    "prompt_observability_dir",
-    "prompt_observability_for_instance",
-    "read_installed_skill_list",
-    "skills_catalog_by_hash",
-]
+
+_LAZY_EXPORTS: dict[str, str] = {
+    "_SkillObservabilityResolver": "agent_runtime.prompt_observability.skills_resolver",
+    "chat_turn_resolvers": "agent_runtime.prompt_observability.turn_resolvers",
+    "live_context_frames": "agent_runtime.prompt_observability.agent_files",
+    "load_persisted_context_row": "agent_runtime.prompt_observability.context_store",
+    "load_workspace_agents_context": "agent_runtime.prompt_observability.workspace_agents",
+    "materialize_prompt_skills_catalogs": "agent_runtime.prompt_observability.agent_section",
+    "mission_chat_prompt_observability": "agent_runtime.prompt_observability.mission_chat",
+    "own_chats_skills_catalog": "agent_runtime.prompt_observability.agent_section",
+    "prompt_observability_archive_dir": "agent_runtime.prompt_observability.locations",
+    "prompt_observability_dir": "agent_runtime.prompt_observability.locations",
+    "prompt_observability_for_instance": "agent_runtime.prompt_observability.agent_section",
+    "read_installed_skill_list": "agent_runtime.prompt_observability.installed_skills",
+    "skills_catalog_by_hash": "agent_runtime.prompt_observability.catalog_store",
+}
+
+__all__ = sorted(_LAZY_EXPORTS)
+
+__getattr__ = lazy_door(__name__, _LAZY_EXPORTS)

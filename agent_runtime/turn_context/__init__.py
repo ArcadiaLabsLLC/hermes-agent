@@ -22,6 +22,7 @@ block. Its modules:
 - ``repo_context``: Repo labels and the repo workdir alias a turn's repo context uses.
 - ``surface_prompt_note``: A changed surface prompt reaches the model on its own turn (RT-SURFACE-INSTRUCTIONS-FROZEN-
   AT-A-CHATS-FIRST-TURN).
+- ``tool_guidance``: The harness's two system-prompt sections: a line for each tool a session has, and the Windows hint.
 """
 
 from agent_runtime.vocabulary import lazy_door
@@ -60,6 +61,8 @@ _LAZY_EXPORTS: dict[str, str] = {
     "refresh_changed_instructions": "agent_runtime.turn_context.authority_given",
     "render_capability_block": "agent_runtime.turn_context.hud.capability",
     "render_situational_hud_block": "agent_runtime.turn_context.hud.hud",
+    "render_tool_guidance": "agent_runtime.turn_context.tool_guidance",
+    "render_windows_tooling": "agent_runtime.turn_context.tool_guidance",
     "repo_context": "agent_runtime.turn_context.repo_context",
     "resolve_affected_repo_workdir": "agent_runtime.turn_context.repo_context",
     "resolve_situational_hud": "agent_runtime.turn_context.hud.hud",

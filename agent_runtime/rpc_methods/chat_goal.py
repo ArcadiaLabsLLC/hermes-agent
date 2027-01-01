@@ -41,7 +41,7 @@ def note_who_asked(context: Any, session_id: str) -> None:
 def _goal_reply(rid: Any, op: str, params: dict, context: Any = None) -> dict:
     from agent_runtime.chat_settings import execute
     from agent_runtime.chats import request_client_scope
-    from agent_runtime.chat_start import chat_refusal_code
+    from agent_runtime.rpc_methods.chat_refusal_codes import chat_refusal_code
     from agent_runtime.chat_history import existing_chat
 
     session_id = str(params.get("session_id") or "").strip()

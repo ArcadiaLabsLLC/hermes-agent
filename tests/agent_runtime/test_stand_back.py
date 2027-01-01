@@ -1,0 +1,128 @@
+"""While somebody waits for an answer, agents' turns stand back for a moment, and go on all the same."""
+
+from __future__ import annotations
+
+import asyncio
+import importlib
+import threading
+import time
+import types
+
+import pytest
+
+from agent_runtime.vocabulary import give_way, somebody_waits, stand_back
+
+pytestmark = pytest.mark.timeout(20)
+
+
+def _in_a_thread(work):
+    said = []
+    thread = threading.Thread(target=lambda: said.append(work()))
+    thread.start()
+    thread.join(10)
+    return said[0]
+
+
+def _stood(times=1):
+    begun = time.monotonic()
+    for _ in range(times):
+        give_way()
+    return time.monotonic() - begun
+
+
+def test_a_turn_stands_back_while_somebody_waits_and_no_longer():
+    assert _in_a_thread(_stood) < stand_back.AT_ONCE_S / 2
+    with somebody_waits():
+        assert _in_a_thread(_stood) >= stand_back.AT_ONCE_S * .9
+    with somebody_waits():
+        threading.Timer(.005, stand_back._open.less).start()  # answered
+        assert _in_a_thread(_stood) < stand_back.AT_ONCE_S
+        stand_back._open.more()
+    assert stand_back._open.none.is_set()
+
+
+def test_their_own_work_never_stands_back():
+    with somebody_waits():
+        assert _stood() < stand_back.AT_ONCE_S / 2
+        assert asyncio.run(asyncio.to_thread(_stood)) < stand_back.AT_ONCE_S / 2  # a thread it asks
+
+
+def test_the_loop_never_stands_back():
+    async def on_it():
+        return _stood()
+
+    with somebody_waits():
+        assert _in_a_thread(lambda: asyncio.run(on_it())) < stand_back.AT_ONCE_S / 2
+
+
+def test_a_turn_goes_on_while_lists_are_always_asked():
+    """However often it comes by: over time at most a quarter of its time, and what it had saved."""
+    def turn():
+        begun, stood = time.monotonic(), 0.0
+        while time.monotonic() - begun < 1.5:
+            once = _stood()
+            stood += once if once > stand_back.AT_ONCE_S / 2 else 0.0
+        return stood
+
+    with somebody_waits():
+        stood = _in_a_thread(turn)
+    assert .2 < stood < 1.5 * stand_back.SHARE + stand_back._SAVED_AT_MOST_S + .1
+
+
+def test_only_what_somebody_waits_for_is_waited_for():
+    from agent_runtime.serve_process.request_pool import RequestPool
+
+    pool, go = RequestPool(1), threading.Event()
+    try:
+        waits = lambda: not stand_back._open.none.is_set()
+        ahead = pool.submit_read(go.wait, 5, origin="eternia/launch_read_ahead")
+        work = pool.submit(go.wait, 5)
+        assert not waits()
+        read, answer = pool.submit_read(go.wait, 5), pool.submit_answer(go.wait, 5)
+        assert waits()
+        go.set()
+        for job in (ahead, work, read, answer):
+            job.result(5)
+        for _ in range(100):  # a callback runs just after the result is there
+            if not waits():
+                break
+            time.sleep(.01)
+        assert not waits()
+    finally:
+        pool.shutdown()
+    with pytest.raises(RuntimeError):
+        pool.submit_read(go.wait)
+    assert not waits()
+
+
+def test_a_press_is_waited_for(monkeypatch):
+    from agent_runtime.chat_binding import acting_account
+    from gateway.session_controls import AuthorityConnection
+
+    seen = []
+
+    async def dispatch(self, request):
+        seen.append((request["method"], stand_back._open.none.is_set()))
+        return {}
+
+    monkeypatch.setattr(AuthorityConnection, "dispatch", dispatch)
+    monkeypatch.setattr(acting_account, "_leave_the_banner_out_for_eternia", lambda: None)
+    acting_account.hold_connections_to_their_account(lambda *_: None)
+    for method in ("approval.respond", "session.interrupt", "session.list"):
+        asyncio.run(AuthorityConnection.dispatch(types.SimpleNamespace(), {"method": method, "params": {}}))
+    assert seen == [("approval.respond", False), ("session.interrupt", False), ("session.list", True)]
+
+
+def test_each_place_still_does_its_work():
+    from agent_runtime.serve.lifecycle.turns_stand_back import _HERE, _PLACES, turns_stand_back
+    from agent_runtime.vocabulary import function_in
+
+    loaded = [importlib.import_module(module) for module, _ in _PLACES]
+    for _profile in range(2):
+        turns_stand_back()
+    for module, (_, name) in zip(loaded, _PLACES):
+        function = function_in(module, name)[2]
+        assert hasattr(function, _HERE) and not hasattr(function.__wrapped__, _HERE)
+    from hermes_cli.plugins import PluginManager
+
+    assert PluginManager()._invoke_hook_callback(lambda said, **_: said, {"said": "here"}) == "here"

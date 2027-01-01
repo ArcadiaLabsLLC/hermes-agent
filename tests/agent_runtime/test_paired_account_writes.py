@@ -10,7 +10,6 @@ from __future__ import annotations
 
 import dataclasses
 import subprocess
-from contextlib import closing
 
 import pytest
 
@@ -18,8 +17,6 @@ from agent_runtime.realm_membership import realm_membership
 from agent_runtime.serve_methods import RpcContext, serve_rpc
 from agent_runtime.serve_methods.serve_rpc import caller_scope
 from agent_runtime.vocabulary import CALLER_COMPUTER, CALLER_DEVICE, COMPUTER_GRANT_ACCOUNT, RpcCaller
-from persistence.conversation.sessions import NewSession
-from tests.agent_runtime.chat_seed import chat_store
 from tests.agent_runtime.test_read_accounts import (  # noqa: F401 - the fixtures
     MEMBER, STRANGER, TEAM, _context, call, dev_persona, qa_persona, result, world)
 from tests.agent_runtime.test_serve_rpc_agent_create import WORKSPACE
@@ -32,11 +29,9 @@ W, R, A = {"workspace_id": TEAM}, {"realm_id": "<realm>"}, {"persona_instance_id
 WRITES = {
     "runtime.persona.instance.set_model": {**A, "model": "m", "provider": "openrouter"},
     "runtime.persona.instance.update_profile": {**A, "current_chat_goal": "taken"},
-    "runtime.persona.permission.set": {"persona_id": "dev", "session_id": "sess_team", "mode": "unrestricted"},
     "runtime.persona.toolset.approve": {"persona_id": "dev", "toolset": "web", "mode": "revoke"},
     "runtime.persona.instance.slots.set": A,
     "runtime.persona.instance.recall.set": {**A, "enabled": True},
-    "runtime.operator.conversation.model.select": {**A, "scope": "agent_default"},
     "runtime.character.appearance.set": {"kind": "instance", "id": "<team>"},
     "runtime.character.assignment.set": {"kind": "instance", "id": "<team>"},
     "runtime.character.assignment.restore_previous": {"kind": "instance", "id": "<team>"},
@@ -326,12 +321,6 @@ def account(world, monkeypatch):  # noqa: F811
     return world
 
 
-def _saved(chat):
-    """The chat's row, which names no account: any account's to use."""
-    with closing(chat_store()) as db:
-        db.sessions.create(NewSession(session_id=chat, source="mission_chat"))
-
-
 def _rename(context, **more):
     return serve_rpc.handle_request({"jsonrpc": "2.0", "id": 1, "method": "runtime.workspace.rename",
                                      "params": {"workspace_id": TEAM, "name": "Mine", **more}}, context)
@@ -341,12 +330,7 @@ def _rename(context, **more):
 def test_the_accounts_own_device_changes_a_shared_realm_as_its_computer_does(account, monkeypatch, namespace):
     _in_namespace(monkeypatch, namespace)
     device = _paired(MEMBER)
-    _saved("sess_team")
     assert _rename(device)["result"]["name"] == "Mine"
-    allowed = serve_rpc.handle_request({
-        "jsonrpc": "2.0", "id": 1, "method": "runtime.persona.permission.set",
-        "params": {"persona_id": "dev", "session_id": "sess_team", "mode": "read_only", "reason": "mine"}}, device)
-    assert allowed["result"]["permission"]["mode"] == "read_only"
 
 
 def test_a_device_not_proven_on_the_namespaces_account_is_still_asked(account, monkeypatch):
@@ -382,10 +366,3 @@ def test_a_computer_on_the_phones_own_account_changes_it_only_while_the_grant_is
     assert _rename(computer)["result"]["name"] == "Mine"
     live["now"] = False
     assert "error" in _rename(computer)
-
-
-def test_a_local_agents_chat_permission_stays_open_to_a_paired_device(world):  # noqa: F811
-    _saved("sess_local")
-    set_ = result(STRANGER, "runtime.persona.permission.set", persona_id="dev", session_id="sess_local",
-                  mode="read_only", reason="x")
-    assert set_["permission"]["mode"] == "read_only"

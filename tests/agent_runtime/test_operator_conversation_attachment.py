@@ -10,7 +10,7 @@ def test_a_chats_calls_refuse_retargeting_or_missing_sessions_without_mint(tmp_p
     compare, or answer an unknown chat, and its row reddens."""
     target = fixture(tmp_path / "home", monkeypatch, "Amelia")
     AgentStore().save(AgentPersona(id="builder", display_name="Amelia", role="builder"))
-    assert "result" in call("permissions", target)
+    assert "result" in call("level", target)
     for mutation, reason in [
         ({"install_id": "other"}, "installation_changed"),
         ({"workspace_id": "other"}, "workspace_changed"),
@@ -19,6 +19,6 @@ def test_a_chats_calls_refuse_retargeting_or_missing_sessions_without_mint(tmp_p
         ({"session_id": "persona_chat_personainst_builder_abcdef123456"}, "session_not_found"),
         ({"persona_instance_id": "../../outside"}, "conversation_identity_invalid"),
     ]:
-        result = call("permissions", {**target, **mutation})
+        result = call("level", {**target, **mutation})
         assert result["error"]["data"]["reason"] == reason, result
     assert PersonaInstanceStore().get(target["persona_instance_id"]).default_chat_session_id == target["session_id"]

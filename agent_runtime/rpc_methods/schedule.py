@@ -1,7 +1,7 @@
 """``runtime.schedule.arm | disarm | list | pause | resume`` — the desktop runtime's scheduler (``ServeTickScheduler``).
 
 Dispatcher plan ``docs/agent-runtime-harness/archive/dispatcher-and-libraries-2026-10-18.md`` §2.3, §4
-(B4, ``RT-DISPATCH-B4-SCHEDULER``). Each verb is one row of ``work_schedules.schedule_ops.OPS`` and runs off
+(B4, ``RT-DISPATCH-B4-SCHEDULER``). Each verb is one row of ``work_schedules.SCHEDULE_VERBS`` and runs off
 the reader lane (``spawn_reply``), as every Work verb does. ``console`` tier: an armed schedule starts
 agent turns on a clock. The Launcher arms a hermes schedule only through ``arm`` (plan §4). Refusals:
 ``invalid_request`` / ``schedule_invalid`` (-32602), ``schedule_not_found`` (4001, ``pause`` / ``resume`` of a
@@ -18,13 +18,12 @@ from agent_runtime.vocabulary import TIER_CONSOLE
 from agent_runtime.serve_methods import ERR_CONFLICT, defer_or_refuse, err, ok
 from agent_runtime.serve_methods import method
 from agent_runtime.rpc_methods.account_fence import on_this_account
-from agent_runtime.work_schedules import OPS
+from agent_runtime.work_schedules import SCHEDULE_VERBS
 
 __layer__ = "lanes"
-__all__ = ["SCHEDULE_METHOD_PREFIX", "SCHEDULE_OPS"]
+__all__ = ["SCHEDULE_METHOD_PREFIX"]
 
 SCHEDULE_METHOD_PREFIX = "runtime.schedule."
-SCHEDULE_OPS = tuple(OPS)
 
 
 def _schedule_reply(rid: Any, op: str, params: dict, context: Any) -> dict:
@@ -57,7 +56,7 @@ def _schedule_method(op: str):
 
 
 def _register() -> None:
-    for op in SCHEDULE_OPS:
+    for op in SCHEDULE_VERBS:
         method(SCHEDULE_METHOD_PREFIX + op, tier=TIER_CONSOLE)(_schedule_method(op))
 
 

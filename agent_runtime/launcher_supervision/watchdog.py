@@ -70,7 +70,8 @@ RELAUNCH_RECEIPT = "launcher_supervision event=%s reason=%s pid=%s new_pid=%s de
 class SupervisionEffects(Protocol):
     def note_end(self, word: str) -> None: ...
 
-    def drain(self, word: str, pid: int | None) -> None: ...
+    def drain(self, word: str, pid: int | None) -> bool | None:
+        """True: not yet, and not at all if a launcher beats before (agents still answer)."""
 
     def may_relaunch(self) -> bool:
         """``False`` once anything is ending this runtime (a drain, a stop, the OS logging off)."""
@@ -375,5 +376,6 @@ class LauncherWatchdog:
             if decision.note_end is not None:
                 self._effects.note_end(decision.note_end)
             if decision.drain is not None:
-                self.stop()
-                self._effects.drain(decision.drain, beat.pid if beat else None)
+                # MUTATION: stop all the same and in test_eternia_closes_while_agents_answer nobody watches the second Eternia.
+                if not self._effects.drain(decision.drain, beat.pid if beat else None):
+                    self.stop()

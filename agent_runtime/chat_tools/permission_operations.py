@@ -1,7 +1,6 @@
 """An operator's permission verbs: preview what a persona's chat may use under a mode, and set a chat's mode.
 
-The answers the harness CLI prints (``persona tool-diff`` / ``persona permission set``) and the serve's
-``runtime.persona.permission.preview`` / ``.set`` methods send. The caller resolves the persona; a profile
+The answers the harness CLI prints (``persona tool-diff`` / ``persona permission set``). The caller resolves the persona; a profile
 conversation (``profile:<name>``) has no persona and previews only its mode and the names that mode blocks.
 """
 

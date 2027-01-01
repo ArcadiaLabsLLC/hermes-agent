@@ -28,7 +28,7 @@ Which tools ride a turn
   committed manifest without importing tool code; ``toolset_manifest.json`` is that generated manifest
   (``scripts/dump_toolset_manifest.py``).
 - ``toolset_census``: toolsets a loaded plugin registered that no persona's declaration names.
-- ``plugin_uses``: which plugins a readied agent uses, so a process loads only those, each once; what each registers
+- ``plugin_uses``: each plugin once for each agent, a provider's when somebody asks for one; what each registers
   is written down by the process that first loads it.
 - ``loop_tool_lifecycles``: stand-ins for the loop's desktop tool lifecycles an install does not ship.
 - ``generated_tree_teach``: a generated-document path handed to a host file tool is taught, never routed.
@@ -49,6 +49,7 @@ Tool permissions and approvals
 - ``tool_blocks``: a run's blocked tools, bound per session and enforced at construction, on the wire and at the call.
 - ``refused_calls``: why a call did not run, said to the agent, the live chat and the stored chat alike.
 - ``tool_needs``: what a tool that cannot run here needs.
+- ``browser_to_open``: the browser tool is ready only where there is a browser it can open.
 - ``document_helper``: a document ``read_file`` turns into text is read by a short-lived helper program.
 - ``program_surroundings``: an agent's code and tool servers start with that agent's own temp folder and settings.
 - ``chat_chrome``: one chat's own Chrome, started when a person asks and reached by that chat's own turns alone.
@@ -92,7 +93,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "TOOLSET_SOURCE_PROFILE_UNRESOLVED": "agent_runtime.chat_tools.personas",
     "ToolsetDeclaration": "agent_runtime.chat_tools.personas",
     "validate_toolsets": "agent_runtime.chat_tools.personas",
-    "admit_for_toolsets": "agent_runtime.chat_tools.plugin_uses",
     "enable_selective_load": "agent_runtime.chat_tools.plugin_uses",
     "plugin_uses": "agent_runtime.chat_tools.plugin_uses",
     "registered_tool_tokens": "agent_runtime.chat_tools.tool_names",
@@ -165,7 +165,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "permission_options_for_subject": "agent_runtime.chat_tools.tool_permissions",
     "permission_state_for_chat": "agent_runtime.chat_tools.tool_permissions",
     "permission_state_for_persona": "agent_runtime.chat_tools.tool_visibility",
-    "permission_state_for_subject": "agent_runtime.chat_tools.tool_permissions",
     "persona_tool_diff": "agent_runtime.chat_tools.permission_operations",
     "say_why_a_call_is_refused": "agent_runtime.chat_tools.refused_calls",
     "show_refused_call": "agent_runtime.chat_tools.refused_calls",
@@ -184,7 +183,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "resolve_capability_block": "agent_runtime.chat_tools.capability_block",
     "resolve_chat_lane_bundle": "agent_runtime.chat_tools.chat_lane_bundle:chat_lane_bundle",
     "resolve_tool_visibility": "agent_runtime.chat_tools.tool_visibility",
-    "RUN_TOOL_BLOCKS": "agent_runtime.chat_tools.tool_blocks",
     "scope_chat_lane_toolsets": "agent_runtime.chat_tools.chat_lane_toolsets",
     "scoped_approval_policy": "agent_runtime.chat_tools.approval_surface_policy",
     "scoped_turn_defer": "agent_runtime.chat_tools.turn_defer",
@@ -196,7 +194,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "surface_answers_since": "agent_runtime.chat_tools.approval_surface_policy",
     "surface_gateway_session": "agent_runtime.chat_tools.approval_surface_policy",
     "surface_mode": "agent_runtime.chat_tools.approval_surface_policy",
-    "tool_definition_name": "agent_runtime.chat_tools.tool_blocks",
     "tool_describe_schema": "agent_runtime.chat_tools.tool_describe",
     "TOOLSET_APPROVAL_MODES": "agent_runtime.chat_tools.bundled_toolsets:APPROVAL_MODES",
     "ToolVisibilityOptions": "agent_runtime.chat_tools.tool_visibility",

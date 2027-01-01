@@ -37,12 +37,12 @@ def _call(mode: str, toolset: str = "terminal") -> dict:
     return rpc.toolset_approve("r", {"persona_id": "neko", "toolset": toolset, "mode": mode, "reason": "site"})
 
 
-def test_grant_then_revoke_reports_the_persona_s_approvals(home, monkeypatch):
+def test_grant_then_revoke_reports_the_switch(home, monkeypatch):
     _edition(monkeypatch, True)
     granted = _call("grant")
-    assert granted["result"]["toolset_approvals"] == ["terminal"], granted
+    assert granted["result"]["on"] is True, granted
     assert "terminal" not in bt.bundled_disabled_toolsets(_persona())
-    assert _call("revoke")["result"]["toolset_approvals"] == []
+    assert _call("revoke")["result"]["on"] is False
     assert method_tier("runtime.persona.toolset.approve") == "console"
 
 
@@ -99,7 +99,7 @@ def test_list_reports_a_granted_toolset(home, monkeypatch):
     _edition(monkeypatch, True)
     _call("grant")
     reply = _list()
-    assert reply["result"]["edition_not_bundled"] is False and reply["result"]["persona_id"] == "neko"
+    assert reply["result"]["persona_id"] == "neko"
     assert _offer(reply) == {"toolset": "terminal", "on": True, "granted": True, "off_by": None, "locked": None,
                              "tools": ["process_manage", "terminal"]}
     assert method_tier("runtime.persona.toolset.list") == "console"

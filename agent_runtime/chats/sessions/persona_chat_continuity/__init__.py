@@ -66,7 +66,6 @@ from agent_runtime.chats.sessions.persona_chat_continuity.wire import (
     WIRE_ROLE_TOOL,
     WIRE_ROLE_USER,
     WireBoundaryRow,
-    native_lineage_summary,
     native_wire_row,
     record_wire_boundary_drift,
 )
@@ -93,7 +92,6 @@ __all__ = [
     "bounds",
     "chat_root_session_key_scope",
     "lease",
-    "native_lineage_summary",
     "native_wire_row",
     "chat_at_rest",
     "persona_chat_root_lease",

@@ -279,7 +279,8 @@ class LensForge:
         """ONE turn in the Episode's chat with the approved call pre-admitted; the rest of the
         turn is judged like any act turn. Its spend adds to the Episode's."""
 
-        from .act import ActTurn, armed_act_turn
+        from .act import ActTurn
+        from .act_gate import armed_act_turn
         from .budget import add_spend, episode_limits
         from .guidance import effective_guidance
 
@@ -505,7 +506,8 @@ class LensForge:
 
         if not acts:
             return nullcontext()
-        from .act import ActTurn, armed_act_turn
+        from .act import ActTurn
+        from .act_gate import armed_act_turn
         from .guidance import effective_guidance
 
         leader = windows[0][0]

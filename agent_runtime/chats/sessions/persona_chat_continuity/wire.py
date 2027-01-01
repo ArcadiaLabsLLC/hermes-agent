@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from agent_runtime.upstream_doors import session_record_row
 
 import logging
 from dataclasses import dataclass
@@ -237,29 +236,3 @@ def native_wire_row(message: dict[str, Any]) -> WireBoundaryRow:
         redacted_chars=bounded.source_chars if bounded is not None else content_text_chars(content),
         wire_chars=content_text_chars(content),
     )
-
-
-def native_lineage_summary(session_db: Any, root_session_id: str) -> dict[str, Any]:
-    """Resolve a root's current native tip and validated compression depth."""
-
-    from agent_runtime.upstream_doors import session_store
-
-    root = safe_assignment_text(root_session_id, limit=240)
-    tip = session_store(session_db).lineage.resolve_resume_target(root)
-    current = tip
-    depth = 0
-    seen: set[str] = set()
-    while current and current != root:
-        if current in seen:
-            raise ValueError(f"cyclic persona chat lineage for {root}")
-        seen.add(current)
-        row = session_record_row(session_db, current)
-        if not isinstance(row, dict):
-            raise ValueError(f"missing persona chat lineage node {current}")
-        parent = safe_assignment_text(row.get("parent_session_id"), limit=240)
-        if not parent:
-            raise ValueError(f"persona chat tip {tip} does not descend from {root}")
-        current = parent
-        depth += 1
-    return {"active_session_id": tip, "continuation_depth": depth}
-

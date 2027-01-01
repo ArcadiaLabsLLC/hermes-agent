@@ -98,6 +98,7 @@ Acting on an Episode (the exit door):
 - ``artifacts``: what an Episode's turn left behind: its folder, the receipt's file and image lists, and the read
   door.
 - ``act``: judges each mutating tool call of an act turn against the monitor's rules: run, refuse or ask the owner.
+- ``act_gate``: answers every tool call whether its turn is an act turn, and hands it to ``act`` only then.
 - ``act_tools``: lists an act monitor's actions its persona's chat cannot reach, so the gap is shown instead of
   silent.
 - ``undo``: captures a file's before image ahead of an act write and restores it when the owner undoes that action.
@@ -128,11 +129,11 @@ __layer__ = "models"
 # name -> module owning it (the single source of truth for __all__ and __getattr__); "<module>:<attr>" renames at
 # the door. A name equal to its module's last segment exports the module itself.
 _LAZY_EXPORTS: dict[str, str] = {
-    "finish_tool_call": "agent_runtime.lens.act",
-    "act_gate_armed": "agent_runtime.lens.act",
-    "armed_act": "agent_runtime.lens.act",
+    "finish_tool_call": "agent_runtime.lens.act_gate",
+    "act_gate_armed": "agent_runtime.lens.act_gate",
+    "armed_act": "agent_runtime.lens.act_gate",
     "lent_lens_turn": "agent_runtime.lens.act",
-    "gate_tool_call": "agent_runtime.lens.act",
+    "gate_tool_call": "agent_runtime.lens.act_gate",
     "action_page": "agent_runtime.lens.store_actions",
     "active_workspace_id": "agent_runtime.lens.store_scope",
     "add_lens_change_listener": "agent_runtime.lens.changes",

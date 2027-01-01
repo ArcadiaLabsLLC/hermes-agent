@@ -86,6 +86,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "MAX_CHOICES": "agent_runtime.turn_run.mission_chat_clarify",
     "mission_chat_surface_message": "agent_runtime.turn_run.persona_runtime",
     "MissionChatClarifyCapture": "agent_runtime.turn_run.mission_chat_clarify",
+    "leave_question_open": "agent_runtime.turn_run.authority_turn_facts",
     "note_plan_call": "agent_runtime.turn_run.authority_turn_facts",
     "guests_reply": "agent_runtime.turn_run.guest_turn",
     "operator_turn_agent": "agent_runtime.turn_run.operator_turn_agent",

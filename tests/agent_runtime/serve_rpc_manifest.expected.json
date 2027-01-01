@@ -152,6 +152,7 @@
     "runtime.gateway.reverse.reoffer",
     "runtime.gateway.reverse.revoke",
     "runtime.gateway.reverse.withdraw",
+    "runtime.gateway.stop_other",
     "runtime.gateway.turn_chat",
     "runtime.gateway.turn_token",
     "runtime.harness.skills.sync",
@@ -260,9 +261,7 @@
     "runtime.operator.conversation.level",
     "runtime.operator.conversation.level.set",
     "runtime.operator.conversation.list",
-    "runtime.operator.conversation.model.select",
     "runtime.operator.conversation.models",
-    "runtime.operator.conversation.permissions",
     "runtime.operator.conversation.redo.apply",
     "runtime.operator.conversation.redo.available",
     "runtime.operator.conversation.redo.preview",
@@ -290,8 +289,6 @@
     "runtime.persona.instance.subscribe",
     "runtime.persona.instance.update_profile",
     "runtime.persona.list",
-    "runtime.persona.permission.preview",
-    "runtime.persona.permission.set",
     "runtime.persona.set_context",
     "runtime.persona.set_model",
     "runtime.persona.set_skills",
@@ -865,6 +862,11 @@
       "payload",
       "port"
     ],
+    "runtime.gateway.stop_other": [
+      "force",
+      "pid",
+      "started_at"
+    ],
     "runtime.gateway.turn_chat": [
       "token"
     ],
@@ -953,13 +955,8 @@
     ],
     "runtime.mission.list": [
       "client_scope",
-      "cursor",
-      "expected_item_revision",
       "install_id",
-      "limit",
-      "mission_id",
-      "mode",
-      "workspace_id"
+      "limit"
     ],
     "runtime.operator.conversation.list": [
       "all_accounts",

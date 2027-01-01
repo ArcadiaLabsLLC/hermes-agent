@@ -463,14 +463,6 @@ groups:
     goes:
       - "agent_runtime/agent_views/instance_catalog.py: prepare_instance_catalog's raw row loop (no canonical ids, no readable-chat check, a legacy canonical False key)"
     rec: The directory adds its use facts over the one list read; check Eternia's two callers first.
-  - id: chat-model-override-builder
-    side: fork
-    sort: twice
-    job: Build the chat model-override record a chat pick writes.
-    keeps: agent_runtime/chat_settings/chat_model_override.py (requested_chat_model_override, with an effort argument)
-    goes:
-      - "agent_runtime/chat_verbs/operator_session_models.py: _with_chat_effort's hand-built record"
-    rec: One builder.
   - id: turn-token-call-ceilings
     side: fork
     sort: overlap

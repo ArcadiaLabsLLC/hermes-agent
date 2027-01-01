@@ -12,12 +12,12 @@ def test_work_family_private_deferred_and_execution_guarded(monkeypatch):
     def execute(operation, params, caller, **_):
         calls.append(operation)
         return {"version": 1}
-    monkeypatch.setattr(work, "work_request", execute)
+    monkeypatch.setattr("agent_runtime.work.work_request", execute)
     assert work.OPERATIONS == ("capabilities", "context", "list", "inspect", "start", "edit", "assign", "claim",
                                "release", "set_status", "move", "answer", "pull", "done", "close", "create_brain",
                                "lend_skills",
                                "unsent.retry", "unsent.dismiss", "board_links", "link_board", "unlink_board", "copy_spec")
-    monkeypatch.setattr(work, "conversation_targets", lambda params, caller, **_: execute("targets", params, caller))
+    monkeypatch.setattr("agent_runtime.work.conversation_targets", lambda params, caller, **_: execute("targets", params, caller))
     for operation in (*work.OPERATIONS, "targets"):
         name = "runtime.operator.conversation.targets" if operation == "targets" else "runtime.work." + operation
         request = {"jsonrpc": "2.0", "id": operation, "method": name, "params": {}}
@@ -38,7 +38,7 @@ def test_work_family_private_deferred_and_execution_guarded(monkeypatch):
 def test_work_refusal_carries_reason_and_detail(monkeypatch):
     def refuse(*args, **_):
         raise WorkRefused(Reason.ALREADY_TAKEN, "persona:pi_alice_01")
-    monkeypatch.setattr(work, "work_request", refuse)
+    monkeypatch.setattr("agent_runtime.work.work_request", refuse)
     with pytest.raises(WorkRefused) as refused:
         work._work_reply("r", "claim", {}, STDIO_OWNER)
     assert refused.value.wire_code == 4090

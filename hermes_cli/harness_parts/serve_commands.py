@@ -150,9 +150,8 @@ def _cmd_serve(args, *, harness: ServeHarness | None = None) -> int:
 
     bind_desktop_host_store_or_exit()
     keep_the_key_files(nobody_in_here)
-    # This process loads only the plugins its readied agents use, each once
-    # (owner 2026-11-23): installed before anything discovers, widened by every
-    # tool list and persona prewarm. Production wiring only, like the warmups.
+    # This process loads only the plugins its agents use, each once (owner 2026-11-23): installed before anything
+    # discovers. Production wiring only, like the warmups.
     from agent_runtime.chat_tools import enable_selective_load
 
     enable_selective_load()

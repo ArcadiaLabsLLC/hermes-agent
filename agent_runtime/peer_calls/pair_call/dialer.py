@@ -41,8 +41,6 @@ def failure_word(text: str | None) -> str | None:
 
 _BACKOFF_FIRST = 1.0
 _BACKOFF_MAX = 30.0
-#: How often a dialer waiting on a held call looks at its stop flag.
-_HELD_POLL = 0.5
 
 
 class CallDialer:
@@ -58,6 +56,7 @@ class CallDialer:
         self._max = float(_BACKOFF_MAX if backoff_max is None else backoff_max)
         self._jitter = jitter
         self._stop = threading.Event()
+        self._moved = threading.Event()  # the call it waits on closed, or it was stopped
         self._state = "dialing"
         self.stopped_reason: str | None = None
         self.calls_made = 0
@@ -71,6 +70,7 @@ class CallDialer:
         if not self._stop.is_set():
             self.stopped_reason = reason
         self._stop.set()
+        self._moved.set()
 
     @property
     def state(self) -> str:
@@ -125,8 +125,11 @@ class CallDialer:
                 held = self._registry.get(self.far_install)
                 if held is not None:
                     self.state = "connected"
+                    held.on_close(lambda _call: self._moved.set())
                     while held.is_open and not self._stop.is_set():
-                        held.wait_closed(_HELD_POLL)
+                        # MUTATION: stop without a word and test_a_dialer_sleeps_on_its_call_and_a_stop_wakes_it waits for good.
+                        self._moved.wait()
+                        self._moved.clear()
                     if self._stop.is_set():
                         break
                     # MUTATION: ``break`` here when ``not held.outbound`` (the side that accepted the

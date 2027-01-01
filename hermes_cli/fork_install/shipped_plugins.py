@@ -45,7 +45,7 @@ _NO_SHELL = ("This job runs a script, and its agent has no shell on this compute
              "code for this agent to run it.")
 _said: set[str] = set()
 #: Upstream's limit is for a plugin that hangs, and counts time in which a busy computer let this one do nothing: a chat
-#: owner then started without Eternia's part. As long as an attach waits for an owner (``owner_change.ATTACH_SECONDS``).
+#: owner then started without Eternia's part. Less than an attach waits for the chats to start.
 _OWN_LOADS_WITHIN_S = 90.0
 _loads_our_own: contextvars.ContextVar[bool] = contextvars.ContextVar("eternia_loads_its_own", default=False)
 
@@ -202,12 +202,6 @@ def _hold(qualname: str, hold, module) -> None:
         setattr(owner, name, held)
 
 
-def _hold_back_what_nobody_uses(plugins) -> None:
-    from agent_runtime.chat_tools.plugin_uses import select_in_the_chats_program
-
-    select_in_the_chats_program(plugins)
-
-
 def hold_to_shipped_plugins() -> None:
     """Once a process, before upstream's loaders are imported."""
 
@@ -216,5 +210,4 @@ def hold_to_shipped_plugins() -> None:
         if module in sys.modules:
             rebind(sys.modules[module])
         on_import(module, ("shipped", qualname), rebind)
-    on_import("hermes_cli.plugins", "only-what-is-used", _hold_back_what_nobody_uses)
     watch_the_start()

@@ -121,7 +121,6 @@ order:
   - agent-views
   - agent-lifecycle
   - agent-edits
-  - chat-start
   - devices
   - device-media
   - console
@@ -562,7 +561,7 @@ features:
   - id: agent-lifecycle
     name: Which agents exist
     does: >-
-      Changes which agents exist: makes one, gives one a seat, copies, deletes or retires one.
+      Changes which agents exist: makes one, gives one a seat (an idle one first), copies, deletes or retires one.
     layer: L2
     home: agent_runtime/agent_lifecycle/
     door: agent_runtime/agent_lifecycle/__init__.py
@@ -697,19 +696,6 @@ features:
     extraction: RT-END-CHATS-AND-CHARACTERS-MOVE-TO-THEIR-FINAL-FEATURES
     paths:
       - agent_runtime/chat_settings/
-    rows: [TASK-HERMES-EVERY-FEATURE-DOES-ONE-JOB-BEHIND-ONE-DOOR]
-
-  - id: chat-start
-    name: Starting a chat
-    does: >-
-      Seats the instances of an agent a chat needs, idle ones first, and says why a chat verb was refused.
-    layer: L2
-    home: agent_runtime/chat_start/
-    door: agent_runtime/chat_start/__init__.py
-    truth: hermes
-    extraction: RT-END-CHATS-AND-CHARACTERS-MOVE-TO-THEIR-FINAL-FEATURES
-    paths:
-      - agent_runtime/chat_start/
     rows: [TASK-HERMES-EVERY-FEATURE-DOES-ONE-JOB-BEHIND-ONE-DOOR]
 
   - id: old-chats
@@ -892,8 +878,6 @@ features:
         name: Tool permissions and approvals
         does: >-
           What a chat may do without asking and what it must ask, its blocked tools, and a coordinator's budget.
-        calls:
-          - runtime.persona.permission.*
         commands:
           - harness persona permission *
         paths:
@@ -904,6 +888,7 @@ features:
           - agent_runtime/chat_tools/tool_blocks.py
           - agent_runtime/chat_tools/refused_calls.py
           - agent_runtime/chat_tools/tool_needs.py
+          - agent_runtime/chat_tools/browser_to_open.py
           - agent_runtime/chat_tools/chat_chrome.py
           - agent_runtime/chat_tools/approval_surface_policy.py
           - agent_runtime/chat_tools/other_shells.py
@@ -1617,7 +1602,6 @@ features:
       - runtime.operator.conversation.chrome.connect
       - runtime.operator.conversation.level
       - runtime.operator.conversation.level.set
-      - runtime.operator.conversation.permissions
       - runtime.operator.conversation.skills
       - runtime.operator.conversation.subagents.*
     paths:
@@ -1989,6 +1973,7 @@ features:
           serve on request, and says when the serve is busy or idle.
         calls:
           - runtime.gateway.attach
+          - runtime.gateway.stop_other
           - runtime.engines.in_use
           - runtime.loaded_code
           - runtime.jobs.record
@@ -2120,7 +2105,6 @@ features:
       - harness health
       - harness verify
       - harness config *
-      - harness contracts *
       - harness query
       - harness init
       - harness install-harness-skills

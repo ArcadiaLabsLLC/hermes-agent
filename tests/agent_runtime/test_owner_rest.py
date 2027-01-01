@@ -88,8 +88,8 @@ def test_a_gate_that_is_not_free_at_once_holds_up_nothing(monkeypatch):
         rest = owner_rest._Rest(-owner_rest.FIRST_AFTER_S)
         async with asyncio.timeout(1):
             await rest.goes_on(None, 0.0)
-        assert compression.done() and rest.gates == [other]
-        rest.open()
+        assert compression.done() and rest.gates._held == [other]
+        rest.gates.open()
         assert gate.locked() and not other.locked(), "it opens its own alone"
 
     asyncio.run(closes())

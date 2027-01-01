@@ -47,6 +47,8 @@ def chrome(tmp_path, monkeypatch, persona_turns):
     monkeypatch.setattr("hermes_cli.browser_connect.get_chrome_debug_candidates", lambda _system: [str(program)])
     monkeypatch.setattr(chat_chrome, "has_the_browser_program", lambda: True)
     monkeypatch.setattr("tools.browser_use_cli.browser_exec_available", lambda: True)
+    monkeypatch.setattr("tools.browser_use_cli._find_cli", lambda: ["harness"])
+    monkeypatch.setattr("hermes_cli.browser_runtime.chromium_executable", lambda *, allow_override=True: None)
     monkeypatch.setattr(chat_chrome, "_LOOK_EVERY_SECONDS", 0.2)
     authority = persona_turns[0]
     here = (authority.held["runner"], authority.loop)
@@ -107,6 +109,8 @@ def _listed(target, caller=None):
             "instance_id": target["persona_instance_id"], "session_id": target["session_id"], "client_scope": MINE}},
         context=serve_rpc.RpcContext(caller=caller or LOCAL_CONSOLE))
     surface = answer["result"]["turn_tool_context"]["tool_surface"]
+    # MUTATION: leave ``browser_exec`` out of ``_hold_page_tools`` and one chat's Chrome makes it ready in another.
+    assert ("browser_exec" in surface["unavailable"]) is ("browser_cdp" in surface["unavailable"])
     return surface["chrome"], "browser_cdp" not in surface["unavailable"], json.dumps(answer)
 
 

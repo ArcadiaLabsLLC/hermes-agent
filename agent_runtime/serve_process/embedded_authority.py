@@ -227,18 +227,19 @@ class EmbeddedAuthority:
         # process's own home is its first agent's, so this thread alone, and every task and thread of its, runs there.
         # MUTATION: start it in the process's home and test_every_agent_of_the_account finds the first agent alone.
         set_hermes_home_override(get_default_hermes_root())
-        reason, refused = "the chat engine stopped", None
+        reason, refused, other = "the chat engine stopped", None, None
         try:
             asyncio.run(self._serve_gateway())
         except BaseException as exc:  # health: allow BLE001 -- the thread's boundary: logged, and every waiting call answered
             logger.exception("the embedded session authority ended")
             reason, refused = f"the chat engine could not run: {type(exc).__name__}: {exc}", getattr(exc, "reason", None)
+            other = getattr(exc, "other", None)
         with self._lock:
             self._running, self._wake, self._stop = False, None, None
             unanswered, self._waiting = self._waiting, deque()
             if not self._gateway.done():
                 failed = RuntimeError(reason)
-                failed.reason = refused or "authority_unavailable"
+                failed.reason, failed.other = refused or "authority_unavailable", other
                 self._gateway.set_exception(failed)
         for frame in unanswered:
             self._refuse(frame, reason)
@@ -254,7 +255,7 @@ class EmbeddedAuthority:
         from hermes_constants import get_default_hermes_root
 
         # Upstream gives up with a word and no exception when another gateway holds the root's lock.
-        # MUTATION: try once and test_a_terminals_hermes_that_starts_in_the_same_moment_makes_room is told that no chats run.
+        # MUTATION: try once and test_a_terminals_hermes_that_starts_in_the_same_moment_is_looked_at_again is told that no chats run.
         for wait in (*(TRY_AGAIN_AFTER if self._write_line is None else ()), None):
             ready: asyncio.Future[Any] = asyncio.get_running_loop().create_future()
             self._prepare(ready.set_result)
@@ -335,7 +336,6 @@ def _fit_the_desktop(on_ready: Callable[[Any], None]) -> None:
     process's own, for upstream counts those keys as its agent's and no other's. But upstream keeps the gateway's lock,
     control socket and records there too, where a terminal's ``hermes`` would not look: here they are the root's, as of a
     gateway that runs alone."""
-    from agent_runtime.chat_tools import admit_for_toolsets
     from agent_runtime.serve import make_room_for_the_owner
     from hermes_cli.gateway_runtime_start import SUPERVISOR_MARKER_ENV
     from hermes_constants import get_default_hermes_root
@@ -345,7 +345,6 @@ def _fit_the_desktop(on_ready: Callable[[Any], None]) -> None:
     root = get_default_hermes_root()
     make_room_for_the_owner(root)
     _work_in_the_roots_temp_folder(root)
-    admit_for_toolsets(None)  # a chat may use any plugin; the serve alone held most back
     for module, name in _WHERE_ITS_RECORDS_LIE:
         owner, last, _function, _wrapper = function_in(importlib.import_module(module), name)
         # MUTATION: leave one and test_one_program finds the lock in the agent's home.

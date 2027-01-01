@@ -210,7 +210,7 @@ def test_accessible_skill_receipt_preserves_instance_policy_and_load_state(
     monkeypatch, tmp_path
 ):
     from agent import skill_utils
-    from agent_runtime import prompt_observability as po
+    from agent_runtime.prompt_observability import skills_resolver
 
     shared = tmp_path / "shared"
     manifest = shared / "instance-skill" / "SKILL.md"
@@ -225,7 +225,7 @@ def test_accessible_skill_receipt_preserves_instance_policy_and_load_state(
     monkeypatch.setattr("agent_runtime.install_roots.get_shared_skills_dir", lambda: shared)
     monkeypatch.setattr(skill_utils, "get_all_skills_dirs", lambda: [shared])
 
-    rows = po.skills_resolver._accessible_skills_context(
+    rows = skills_resolver._accessible_skills_context(
         SimpleNamespace(id="dev", hermes_profile="dev", skills=["local/instance-skill"]),
         "dev",
         instance_override_names={"instance-skill"},

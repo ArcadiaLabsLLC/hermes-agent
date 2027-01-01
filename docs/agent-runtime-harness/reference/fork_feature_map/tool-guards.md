@@ -15,7 +15,7 @@ Extraction: done (`RT-END-TOOL-FILES-AGENT-READINESS-AND-THE-METHOD-LANE-GO-HOME
 - Waits on: install-roots, runtime-config, upstream-doors, vocabulary.
 - Waited on by: chat-tools, turn-context, turn-run.
 - Uses (links): vocabulary (11), install-roots (10), upstream-doors (4), runtime-config (2).
-- Used by (links): chat-tools (14), turn-run (4), turn-context (1).
+- Used by (links): chat-tools (14), turn-run (4), turn-context (2).
 
 ### Upward edges it owns
 

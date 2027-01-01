@@ -233,6 +233,12 @@ class _ServeEndReason:
         except Exception:  # pragma: no cover - defensive
             pass
 
+    def forget(self) -> None:
+        """What was ending this runtime did not: Eternia was opened again before its last answer was over."""
+
+        with self._lock:
+            self._reason = None
+
     def write(self, reason: str | None = None) -> bool:
         """Put the record on disk. True the one time it lands."""
 

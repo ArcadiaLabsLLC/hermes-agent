@@ -190,6 +190,61 @@ def test_a_connection_that_names_its_account_changes_no_other_accounts_chat(pers
 
 
 @pytest.mark.timeout(90)
+def test_a_press_is_checked_on_the_open_store_each_time(persona_turns, seat, monkeypatch):  # noqa: F811
+    """The open store answers a yes at once; whatever it does not say yes to gets the full check's answer."""
+    from agent_runtime.chat_binding import whose_chat
+    from agent_runtime.observability import record_work
+
+    authority, _model, _persona = persona_turns
+    in_full, full_check = [], whose_chat._in_full
+    monkeypatch.setattr(whose_chat, "_in_full", lambda chat, *a, **kw: (in_full.append(chat), full_check(chat, *a, **kw))[1])
+
+    async def pressed():
+        operator, _ = await authority.client()
+        own, theirs = [(await operator("session.create", request_id=uuid.uuid4().hex, source="gui"))["session_id"]
+                       for _ in range(2)]
+        for chat, account in ((own, OTHER), (theirs, MINE)):
+            await operator(STAMP, session_id=chat, persona_instance_id=seat, client_scope=account)
+        rpc, _ = await authority.client()
+        await rpc("plugin.eternia-harness.chat_owner.acting", client_scope=OTHER)
+
+        async def reason(verb, chat, **params):
+            return (await rpc(verb, refused=True, session_id=chat, execution_generation=1, **params))["data"]["reason"]
+
+        async def refused(chat):
+            assert await reason("session.interrupt", chat) == "conversation_owner_changed"
+            for choice in ("once", "deny"):
+                assert await reason("approval.respond", chat, prompt_id="p", choice=choice) == "conversation_owner_changed"
+
+        record_work("start", "a-press")
+        await rpc("session.resume", session_id=own, omit_messages=True)
+        # MUTATION: leave the step out and a recording does not say what the question cost.
+        assert record_work("stop", "a-press")["names"].count(whose_chat.STEP) == 1
+        for _again in range(2):
+            await rpc("session.resume", session_id=own, omit_messages=True)
+            # MUTATION: answer False from the open store and the full check is asked for the person's own chat.
+            assert own not in in_full
+            # MUTATION: answer True for any chat it holds and the other account's turn is stopped.
+            await refused(theirs)
+        assert await reason("session.interrupt", "gone") == "not_found"
+
+        # Its own new chat is open to it until another account takes it.
+        new = (await rpc("session.create", request_id=uuid.uuid4().hex, source="gui"))["session_id"]
+        await rpc("session.resume", session_id=new, omit_messages=True)
+        await operator(STAMP, session_id=new, persona_instance_id=seat, client_scope=MINE)
+        # MUTATION: remember the yes and this chat still opens.
+        await refused(new)
+
+        # MUTATION: leave the question of the file out and the full check is not asked.
+        monkeypatch.setattr("agent_runtime.upstream_doors.sessions.session_store_replaced", lambda _store: True)
+        await rpc("session.resume", session_id=own, omit_messages=True)
+        assert own in in_full
+        await refused(theirs)
+
+    authority.run(pressed())
+
+
+@pytest.mark.timeout(90)
 @pytest.mark.parametrize("persona_turns", ["compression:\n  in_place: false\n"], indirect=True)
 def test_a_continuation_stays_its_accounts(persona_turns, seat):  # noqa: F811
     """A branch, a compressed continuation and a reset write no owner of their own."""

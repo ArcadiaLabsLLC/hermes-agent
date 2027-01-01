@@ -27,8 +27,7 @@ Policy:
 Stores:
 
 - ``visibility``: scans the complete instance roster, archived identities included, for one sharing decision.
-- ``scan``: the decode of one stored row, whole-roster scans that report what they could not read, the
-  unreadable-row ledger and the session-presence probe.
+- ``scan``: the decode of one stored row, whole-roster scans that report what they could not read.
 - ``in_turn``: which agents have a chat turn in flight, in the turn journal or on the session owner.
 - ``retire_archive``: the ``*_retire`` batch layout and the move that puts a live instance row into a batch.
 - ``retired_ids``: which instance ids are retired, the tombstone check, and the row a retired instance had.
@@ -59,7 +58,7 @@ The names below are the package's own; the door re-exports nothing from another 
 
 from __future__ import annotations
 
-from agent_runtime.agents.identity.persona_assignments.vocabulary import CHAT_BINDING_CLEARED_REASON_DELETED, PERSONA_ROWS_UNREADABLE
+from agent_runtime.agents.identity.persona_assignments.vocabulary import CHAT_BINDING_CLEARED_REASON_DELETED
 
 from agent_runtime.agents.identity.persona_assignments.errors import AgentNotPlacedError, PersonaInstanceRetireError, RetiredPersonaInstanceError, StaleModelOverrideWrite
 
@@ -80,7 +79,7 @@ from agent_runtime.vocabulary import (
 
 from agent_runtime.vocabulary import InstanceKind, is_machine_local_instance
 
-from agent_runtime.agents.identity.persona_assignments.scan import PersonaInstanceScan, PersonaScanRefusal
+from agent_runtime.agents.identity.persona_assignments.scan import PersonaInstanceScan
 
 from agent_runtime.agents.identity.persona_assignments.retire_receipt import retire_receipt_path, RETIRE_RECEIPTS_DIRNAME
 
@@ -94,14 +93,12 @@ __layer__ = "stores"
 
 __all__ = [
     "CHAT_BINDING_CLEARED_REASON_DELETED",
-    "PERSONA_ROWS_UNREADABLE",
     "RETIRE_RECEIPTS_DIRNAME",
     "AgentNotPlacedError",
     "InstanceKind",
     "PersonaInstanceRetireError",
     "PersonaInstanceScan",
     "PersonaInstanceStore",
-    "PersonaScanRefusal",
     "RetiredPersonaInstanceError",
     "StaleModelOverrideWrite",
     "display_name_for_profile",

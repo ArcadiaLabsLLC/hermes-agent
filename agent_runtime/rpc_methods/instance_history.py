@@ -2,9 +2,7 @@
 from agent_runtime.serve_methods import authorize_call
 from agent_runtime.vocabulary import TIER_CONSOLE
 from agent_runtime.chats import ConversationOwnerError
-from agent_runtime.chat_history import (
-    CONVERSATION_LIST_METHOD, list_instance_conversations, list_missions, MissionRefused,
-)
+from agent_runtime.chat_history import CONVERSATION_LIST_METHOD
 from agent_runtime.serve_methods import RpcContext, defer_read, ok
 from agent_runtime.serve_methods import method, method_tier
 
@@ -24,6 +22,8 @@ def list_conversations(rid, params: dict, context: RpcContext | None = None):
 
 
 def _list_reply(rid, params, caller=None):
+    from agent_runtime.chat_history import list_instance_conversations
+
     return ok(rid, _for_caller(list_instance_conversations(params), caller))
 
 
@@ -32,6 +32,8 @@ def missions(rid, params: dict, context: RpcContext | None = None):
     caller = context.caller if context else None
 
     def read():
+        from agent_runtime.chat_history import MissionRefused, list_missions
+
         if not row_readable_by(caller):
             raise MissionRefused("scope_denied")
         result = list_missions(params)

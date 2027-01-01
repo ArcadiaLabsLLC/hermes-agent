@@ -23,11 +23,6 @@ sorts:
     why: "New 2026-12-23 (TASK-HERMES-EVERY-FEATURE-DOES-ONE-JOB-BEHIND-ONE-DOOR): the door of which agents exist, a lazy table and no behaviour."
     by: lane hmagents2
   - paths:
-      - agent_runtime/chat_start/__init__.py
-    kind: good
-    why: "New 2026-12-23 (TASK-HERMES-EVERY-FEATURE-DOES-ONE-JOB-BEHIND-ONE-DOOR): the door of starting a chat, a lazy table and no behaviour."
-    by: lane w1237-hmreaches
-  - paths:
       - agent_runtime/chat_settings/__init__.py
     kind: good
     why: "New 2026-12-22 (TASK-HERMES-EVERY-FEATURE-DOES-ONE-JOB-BEHIND-ONE-DOOR): the door of a chat's own settings, a lazy table and no behaviour."
@@ -929,7 +924,7 @@ sorts:
       - agent_runtime/agents/create/agent_create/outcome.py
       - agent_runtime/agent_lifecycle/phases.py
       - agent_runtime/agent_lifecycle/seat.py
-      - agent_runtime/chat_start/staff.py
+      - agent_runtime/agent_lifecycle/staff.py
       - agent_runtime/agent_lifecycle/agent_create_phases.py
       - agent_runtime/agent_lifecycle/agent_create_reservations.py
       - agent_runtime/agent_lifecycle/agent_duplicate.py
@@ -1251,13 +1246,14 @@ sorts:
       - agent_runtime/chat_tools/tool_blocks.py
       - agent_runtime/chat_tools/refused_calls.py
       - agent_runtime/chat_tools/tool_needs.py
+      - agent_runtime/chat_tools/browser_to_open.py
     kind: good
     why: "Rebuilt: every run's blocked-tool set lives in one owned ToolBlockStore (its lock, session map and context variable), declared with its reset."
     by: rebuild (w1127m-hmdoors-chat-tools-2)
   - paths:
       - agent_runtime/chat_tools/permission_operations.py
     kind: good
-    why: "New: the operator's permission verbs (the tool-diff preview, a profile conversation's preview, setting a chat's mode) behind the door, moved out of the harness CLI so the CLI prints and the runtime.persona.permission.* methods only check, resolve the persona and call it."
+    why: "New: the operator's permission verbs (the tool-diff preview, a profile conversation's preview, setting a chat's mode) behind the door, moved out of the harness CLI so the CLI only prints."
     by: rebuild (w1127m-hmdoors-chat-tools-4)
   - paths:
       - agent_runtime/chat_tools/never_defer.py
@@ -2195,7 +2191,6 @@ sorts:
       - hermes_cli/harness_parts/persona/instance_commands.py
       - hermes_cli/harness_parts/persona/lifecycle_commands.py
       - hermes_cli/harness_parts/persona/model_and_skills_commands.py
-      - hermes_cli/harness_parts/persona/slots_commands.py
       - hermes_cli/harness_parts/prompt_context_commands.py
       - hermes_cli/harness_parts/providers_commands.py
       - hermes_cli/harness_parts/query_commands.py

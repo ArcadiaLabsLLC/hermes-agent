@@ -16,7 +16,7 @@ __layer__ = "stores"
 
 logger = logging.getLogger("model_tools")
 
-def ensure_plugin_tools_discovered(enabled_toolsets=None) -> bool:
+def ensure_plugin_tools_discovered(_enabled_toolsets=None) -> bool:
     """Discover plugins for the ACTIVE home before a schema recomputation walks the registry.
 
     ``model_tools`` discovers once at import, but plugin managers are per resolved home: a
@@ -28,20 +28,15 @@ def ensure_plugin_tools_discovered(enabled_toolsets=None) -> bool:
     Returns True when this call changed the registry generation — a first discovery registers
     the plugin's tools — so the caller re-keys its memo AFTER it; keyed before, the first list
     of a home was stored under a generation that no longer exists and built a second time.
-
-    In a process that loads only the plugins its agents use (``agent_runtime.chat_tools.plugin_uses``:
-    the serve), ``enabled_toolsets`` are admitted first (``None`` =
-    every toolset), so the list never misses a plugin it asks for; elsewhere a no-op.
     """
     try:
-        from agent_runtime.chat_tools.plugin_uses import admit_for_toolsets
+        from agent_runtime.chat_tools.browser_to_open import ask_for_a_browser_to_open
         from agent_runtime.upstream_doors import tool_registry_generation
         from hermes_cli.plugins import discover_plugins
 
+        # MUTATION: drop it and test_a_browser_tool_is_ready_only_with_a_browser_to_open has it ready with none.
+        ask_for_a_browser_to_open()
         before = tool_registry_generation()
-        # MUTATION: drop this admission and test_plugin_uses' "a tool list
-        # admits the plugins of the toolsets it asks for" reddens.
-        admit_for_toolsets(enabled_toolsets)
         discover_plugins()
         return tool_registry_generation() != before
     except Exception as exc:  # pragma: no cover — never break tool loading

@@ -72,7 +72,7 @@ def _provider_visibility_catalog() -> list[dict]:
     "configured and dead", because both render as an absence of usable models.
     """
     from agent_runtime.providers import provider_login_catalog
-    from agent_runtime.providers import supports_browser_login, browser_login_methods
+    from agent_runtime.providers.browser_login import browser_login_methods, supports_browser_login
 
     # The machine sign-in methods are the transport's to advertise, so they are
     # decorated here, on the one producer the Launcher reads, not in the catalog.
