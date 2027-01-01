@@ -19,7 +19,6 @@ from pathlib import Path
 from typing import Any, NamedTuple
 
 from agent_runtime.serve.registry.serve_liveness import pid_alive
-from agent_runtime.vocabulary import parent_watch
 
 __layer__ = "lanes"
 __all__ = ["OtherHermes", "OwnerRefused", "OwnerStop", "hermes_inside_eternia", "no_new_owner", "other_hermes",
@@ -71,6 +70,7 @@ def other_hermes(root: Path) -> OtherHermes | None:
     from gateway.control_socket import query_gateway_control
 
     from agent_runtime.store import owner_work
+    from agent_runtime.vocabulary import parent_watch  # no phone ships it, nor has another Hermes
 
     if (pid := _owner_pid(root, any_install=True)) is None:
         return None

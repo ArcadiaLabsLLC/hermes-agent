@@ -85,7 +85,7 @@ def there(tmp_path, monkeypatch):
 
     monkeypatch.setattr(owner_change, "_owner_pid", lambda home, any_install: box.pid)
     monkeypatch.setattr(owner_change, "_process", lambda pid: (box.argv, box.env, None))
-    monkeypatch.setattr(owner_change.parent_watch, "process_create_time", lambda pid: box.born)
+    monkeypatch.setattr("agent_runtime.vocabulary.parent_watch.process_create_time", lambda pid: box.born)
     monkeypatch.setattr("gateway.control_socket.query_gateway_control", lambda *a, **k: {"launch_supervisor": box.by})
     monkeypatch.setattr(store, "owner_work", lambda home: box.work)
     monkeypatch.setattr(owner_change, "_end_owner_now", ends)
