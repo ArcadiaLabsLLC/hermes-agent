@@ -61,7 +61,7 @@ def attach_session_owner(home: Path) -> dict[str, Any]:
     try:
         here.start()
     except GatewayUnavailableError as exc:
-        raise SessionOwnerUnavailable(exc.state, exc.reason, str(exc)) from exc
+        raise SessionOwnerUnavailable(exc.state, exc.reason_code or "not_ready", str(exc)) from exc
     _serve_every_profile(home)
     found = discover_gateway_endpoint(home)
     if not attachable(found):

@@ -1,6 +1,6 @@
 # 05 — The chat turn lane: one turn, end to end
 
-Every chat's turn runs on upstream's session owner (`gateway/`): one process per runtime root, serving every profile in
+Every chat's turn runs on upstream's session owner (`gateway/`): one per runtime root, serving every profile in
 it (`agent_runtime/serve/lifecycle/gateway_attach.py`). Hermes adds its own rules at one seam: `gateway/run_turn_runner.py::TurnRunner.run_sync` enters
 `agent_runtime/turn_run/authority_policy.py::authority_turn`, which binds the agent's tools, MCP servers, approvals,
 prompt, folder and limits, or refuses the turn before a model call. No rule is skipped with a warning.

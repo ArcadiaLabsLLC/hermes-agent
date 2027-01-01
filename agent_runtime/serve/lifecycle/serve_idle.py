@@ -13,7 +13,7 @@ sees it (upstream's gateway drain reads the same set). The refusal
 names WHICH hold answered, so the launcher reads the reason and never guesses
 at idleness from a ``work`` count.
 
-A reply on the session owner runs in another process, so the owner is asked (:func:`read_owner_hold`): one that runs
+A reply runs on the session owner, so that is asked (:func:`read_owner_hold`): one that runs
 a chat, or gives no answer, holds as ``chat_turn``. A person's restart is held by a silent owner for
 :data:`SILENT_OWNER_HOLDS_S` only; then it goes through, and the drain says a reply may be cut off.
 """

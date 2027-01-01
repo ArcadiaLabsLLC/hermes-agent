@@ -17,7 +17,7 @@ __all__ = ["start_owed_pass"]
 logger = logging.getLogger(__name__)
 
 _TICK_SECONDS = 1.0
-#: With nothing owed it sleeps until a note is written, here or by the chats' process, and no longer than this. As often,
+#: With nothing owed it sleeps until a note is written, by anyone, and no longer than this. As often,
 #: what this process parsed is written for the next one to read.
 _REST_SECONDS = 15.0
 #: Calls to paired installs that may be open at the same time; one may last as long as the far turn.

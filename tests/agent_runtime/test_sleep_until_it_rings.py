@@ -1,4 +1,4 @@
-"""What sleeps in the serve wakes when something is written, here or in the chats' process, and not before."""
+"""What sleeps in the serve wakes when something is written, here or in another program, and not before."""
 
 from __future__ import annotations
 

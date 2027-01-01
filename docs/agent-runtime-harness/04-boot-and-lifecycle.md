@@ -139,14 +139,12 @@ facts). Eternia installs, repairs and removes the folders; Hermes only reads the
 
 **One copy of a pack per process.** Each install of a pack has its own folder, so a repaired one stands beside the old.
 A process keeps the folder it has: another copy of the same pack is refused `pack_copy_in_use`, and a start that was
-handed two takes the first and passes only that one on. The way to a repaired copy is a restart of the serve; the
-session owner then follows by itself once idle (below). `runtime.engines.in_use` (this machine's console alone) answers, for
-the serve and for the chats' process, the folder each really uses a pack from, and in `problems` each pack it was handed
+handed two takes the first and passes only that one on. The way to a repaired copy is a restart of the serve.
+`runtime.engines.in_use` (this machine's console alone) answers the folder it really uses a pack from, and in `problems` each pack it was handed
 and leaves out (`agent_runtime/serve/lifecycle/engine_report.py`). `ran` names the folders whose pack finished real
 work in that process: a sound made, a take transcribed, a token given out, a reply received. Held, checked or imported is
 not enough, and work that fails does not count (`engine_door.did_work`). When that answer changes, a subscriber of
-`runtime.lists.subscribe` hears `engines` once; also when another process of the chats has taken over with engines of its
-own, as soon as that one is whole and can be asked.
+`runtime.lists.subscribe` hears `engines` once.
 
 **An owner that should leave gets its moment.** One that was asked to restart leaves when nothing runs in it. Under steady
 work that moment may never come, so after two minutes a new reply first waits 15 s, then 30, 60 and at most 120, two
@@ -285,35 +283,25 @@ No sweep repairs a broken turn: the session owner settles what its last process 
 Right after the sweeps the serve starts the **session owner** on a thread of its own, and does not wait for it
 (next section).
 
-## The session owner — the process the chats run in
+## The session owner — what the chats run in
 
-Every chat runs on upstream's gateway in sessions-only form, `gateway run --idle-exit --sessions-only`: no cron
-ticker, and no messaging platform but the agents' own bots (below). One owner serves a Hermes root and every agent
-profile in it; on a phone it lives in the app's own process
-(`agent_runtime/serve_process/embedded_authority.py`). It is no child of the serve: it goes on when the serve or
-Eternia ends.
+Every chat runs on upstream's gateway in sessions-only form: no cron ticker, and no messaging platform but the agents'
+own bots (below). One owner serves a Hermes root and every agent profile in it, on a thread of the serve
+(`agent_runtime/serve_process/embedded_authority.py`), on a computer as on a phone. It ends with the serve.
 
 **Who starts it.** The serve that holds its root's socket lock, beside its own start, when Eternia set
 `HERMES_SESSION_OWNER_CHATS=1` (`background_workers.py::_start_session_owner`). Otherwise the first
-`runtime.gateway.attach` or a paired device's first chat frame does (`agent_runtime/serve/lifecycle/gateway_attach.py`); an
-attach during a start waits for that start and gives its answer, and a start that failed is told by the next attach. Work,
-a schedule, Lens and an agent's request start one through upstream's own client, without the check below
-(`agent_runtime/turn_requests/authority_client.py`). Upstream's lock keeps it to one owner per root.
+`runtime.gateway.attach` or a paired device's first chat frame does; each waits for a start under way and gets its
+answer. Work, a schedule, Lens and an agent's request call it in the same process
+(`agent_runtime/turn_requests/authority_client.py`). A second serve of the root runs no chats.
 
-**What an attach checks** (`owner_change.py::current_owner`), before it hands out a ticket:
+**Where its records lie.** Its lock, control socket and status are the root's, so a terminal's `hermes` attaches to this
+owner and starts none. The process's own home stays the agent's that Eternia named, for the keys around the process are
+that agent's: upstream then refuses them to every other agent's turn (`embedded_authority.py::_fit_the_desktop`).
 
-| the running owner | what happens |
-|---|---|
-| works on another data folder, or is from before every chat ran on the owner | asked to leave; while it still works the attach is refused in words |
-| lacks a part of Eternia's plugin (it does not answer `eternia_whole`, `owner_whole.py`) | the same |
-| runs another version | asked to leave; until it is idle it goes on answering |
-| was started from this install on other engine folders | the same; an engine turned on in a running serve causes the same look a second later |
-| belongs to a newer install on this computer | stays, and this one attaches |
-| was started by a person or a service (no `--idle-exit`) | never stopped by us |
-
-A busy owner is asked once and leaves when nothing runs and nothing is queued. Outside the engines' case no owner is
-replaced within a minute of the last, so two installs do not take turns. The record of this is `session-owner.json` in
-the root.
+**When another owner runs the root** (a terminal's, or an older Eternia's), it is asked to leave. While it works, or when
+a person or a service started it, it keeps the chats and the attach is refused in words, as while an update holds the
+install (`gateway_attach.py::make_room_for_the_owner`).
 
 **How it starts quickly.** It takes chats first and looks for its agents' tool servers (MCP) beside that, three profiles
 at a time, the agent that gets a message first (`owner_tool_servers.py`, `agent_runtime/mcp/admission/start_search.py`).
@@ -330,8 +318,7 @@ Tried to start it sooner, measured and dropped (the branches stay on `origin` wi
 - Reading each plugin manifest once for all profiles (`lane/w1260-manifests`): no sooner start, at most about 0.4 s of
   processor time saved.
 
-**How it ends.** By itself, after `gateway.unmanaged_idle_exit_seconds` (600 by default) with no client, ticket or work.
-`{"op":"stop_session_owner"}` ends it before this install's files are replaced: a working one is left alone and counted
+**How it ends.** With its serve, which waits up to 20 s for it. `{"op":"stop_session_owner"}` ends it before this install's files are replaced: a working one is left alone and counted
 unless `force`, and no new one can start until this serve ends or five minutes pass.
 
 ## Stage 6 — `ready`

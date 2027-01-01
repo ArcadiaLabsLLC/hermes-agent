@@ -77,10 +77,10 @@ time the log has another line (``store.rings``), and every
 (rows RT-PKG-THE-CHATS-LIST-PUSH-ALSO-FIRES-WHEN-A-CHAT-IS-DELETED-RENAMED-OR-ARCHIVED,
 RT-PKG-AN-AGENT-RETIRED-FROM-THE-COMMAND-LINE-IS-PUSHED-TO-AN-OPEN-ETERNIA).
 
-A turn on the session owner is another process's too: the owner logs its start, end, questions and approvals, and the
+A turn runs on the session owner: that logs its start, end, questions and approvals, and the
 same follower tells them on (``owner_activity``), also while only an agent or approvals watcher listens.
 
-An office is another process's to write too (an agent that adds an agent runs in the chats' process), and the office
+An office is another process's to write too (a command line), and the office
 tells its watchers only inside the process that wrote: the follower tells them of the ``office.`` events this serve did
 not write. Who may watch a workspace's office is asked at ``runtime.office.subscribe``.
 
@@ -259,7 +259,7 @@ def follow_list_moves() -> None:
     global _follower
     from agent_runtime.store import event_rotation
 
-    tell_engine_changes()  # the serve's own; the chats' process tells its own, its start too
+    tell_engine_changes()
     # MUTATION: drop this and test_chat_list_moves_push hears no turn start.
     add_chat_activity_listener(_chat_activity)
     with _FOLLOW_LOCK:

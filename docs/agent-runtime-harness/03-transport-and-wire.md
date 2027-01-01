@@ -373,9 +373,9 @@ What a persona may be admitted to is in [05](05-chat-turn-lane.md).
 
 ## The engine door
 
-The chats, their turns and their events live in the **session owner**, a second process
-([04](04-boot-and-lifecycle.md)). A client that shows a chat talks to that process directly. The serve opens
-the door; it does not carry the chat.
+The chats, their turns and their events live in the **session owner**, upstream's gateway on a thread of the serve
+([04](04-boot-and-lifecycle.md)). A client that shows a chat talks to it directly, on a socket of its own. The serve's
+line opens the door; it does not carry the chat.
 
 ### From this machine
 

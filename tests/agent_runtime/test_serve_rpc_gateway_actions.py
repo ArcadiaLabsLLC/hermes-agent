@@ -246,7 +246,7 @@ def test_only_the_serve_that_holds_its_root_runs_the_chats(monkeypatch, tmp_path
     begun = []
     monkeypatch.setenv("HERMES_HOME", str(tmp_path))
     monkeypatch.setenv("HERMES_SESSION_OWNER_CHATS", chats)
-    monkeypatch.setattr(EmbeddedAuthority, "begin", begun.append)
+    monkeypatch.setattr(EmbeddedAuthority, "begin", lambda self: begun.append(self))
     serve = SimpleNamespace(socket_lock=lock, socket_server=socket, shell=SimpleNamespace(kind="daemon"))
     BackgroundWorkers._start_session_owner(serve)
     assert (owner_in_this_process() is not None, bool(begun)) == (runs, begins)

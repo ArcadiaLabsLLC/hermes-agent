@@ -13,7 +13,7 @@ What must not be broken, one line each, with where it is explained or checked. T
 1. **A home is read when it is needed, never when a module loads.** Pytest imports before a test moves `HERMES_HOME`, so a
    module-level `get_hermes_home()` writes test data into the real store. Checked by
    `tests/test_no_frozen_hermes_home.py`, whose list only shrinks.
-2. **Every chat's turn runs on upstream's session owner**, one process per runtime root, and ours meets it at one door,
+2. **Every chat's turn runs on upstream's session owner**, one per runtime root, in the serve, and ours meets it at one door,
    `agent_runtime/turn_run/authority_policy.py::authority_turn`. No second turn engine. [[Touching a chat turn]].
 3. **Chat is the only lane.** Work, a schedule, Lens and another agent all send one message to a chat.
    [[0008 — Chat is the only lane]].
