@@ -221,7 +221,7 @@ class _Door:
 
     def submit(self, home, session_id, text, *, submission_id, **sent):
         from agent_runtime.turn_requests.run_record import run_record_path
-        from agent_runtime.lens import act
+        from agent_runtime.lens import armed_act, lent_lens_turn
 
         turn = SimpleNamespace(message=text, session_id=session_id, client_message_id=submission_id.removeprefix("lens:"),
                                **sent)
@@ -229,8 +229,8 @@ class _Door:
         admission = self.owner.submit(home, session_id, text, submission_id=submission_id, **sent)["admission_id"]
         self.owner.take(session_id, home)
         record = run_record_path(submission_id)
-        with act.lent_lens_turn(json.loads(record.read_text(encoding="utf-8"))["lens"], turn.client_message_id) as budget:
-            if (gate := act._ARMED.get(turn.client_message_id)) is not None:
+        with lent_lens_turn(json.loads(record.read_text(encoding="utf-8"))["lens"], turn.client_message_id) as budget:
+            if (gate := armed_act(turn.client_message_id)) is not None:
                 gate.clock = lambda: T0
             if self.during is not None:
                 self.during(turn)

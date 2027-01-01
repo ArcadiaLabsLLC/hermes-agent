@@ -197,7 +197,7 @@ def test_an_episode_carrying_source_text_never_acts_alone(guardian):
 
 
 def test_read_only_calls_and_unarmed_turns_pass_untouched(door, hooks, guardian, monkeypatch):
-    from agent_runtime.lens.act import gate_tool_call
+    from agent_runtime.lens import gate_tool_call
 
     _armed(_act())
     seen = _calls(door, hooks, monkeypatch, ("read_file", {"path": "x"}, "ok"), ("lens_read", {"monitor": "s"}, "ok"))

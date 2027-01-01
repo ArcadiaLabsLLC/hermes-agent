@@ -63,6 +63,10 @@ _LAZY_EXPORTS: dict[str, str] = {
     "resolve_dispatch_session_decision": "agent_runtime.agent_requests.dispatch_session_policy",
     "resolve_send_target": "agent_runtime.agent_requests.agent_chat.addressing",
     "retired_persona_instance_payload": "agent_runtime.agent_requests.chat_turn_target",
+    # Read off this door as an object: it is the route ``owner_route.install_owner_route`` is handed.
+    "chain_of_the_turn": "agent_runtime.agent_requests.on_owner",
+    "note_far_request": "agent_runtime.agent_requests.on_owner",
+    "owner_requests": "agent_runtime.agent_requests.on_owner",
     "send_request": "agent_runtime.agent_requests.on_owner",
     "sender_persona": "agent_runtime.agent_requests.delivery_turn",
     "SendRefused": "agent_runtime.agent_requests.owner_route",
