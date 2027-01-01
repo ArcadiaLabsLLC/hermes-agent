@@ -14,7 +14,7 @@ from agent_runtime.serve import OwnerHold
 from agent_runtime.serve.lifecycle import owner_news
 from agent_runtime.serve.lifecycle.loaded_report import say_what_is_loaded
 from agent_runtime.serve_process import liveness, owed_pass
-from agent_runtime.store import RING_LOG, RING_OWED, ring
+from agent_runtime.store import RING_LOG, RING_OWED, ring, rings_heard
 
 
 def _until(true, seconds=5):
@@ -42,6 +42,7 @@ def test_what_the_chats_process_writes_rings_in_the_serve_and_its_end_is_known_a
     say_what_is_loaded()
     heard = []
     monkeypatch.setattr(owner_news, "ring", heard.append)  # both programs are this one here
+    monkeypatch.setattr(owner_news, "_said_here", lambda said: False)
 
     async def owner_lives():
         server = GatewayControlServer(tmp_path)
@@ -61,6 +62,22 @@ def test_what_the_chats_process_writes_rings_in_the_serve_and_its_end_is_known_a
     # The end of the process waits for the thread an open question holds: ``asyncio.run`` does too.
     began = asyncio.run(owner_lives())
     assert time.monotonic() - began < 5 and _until(lambda: len(heard) == 7)
+
+
+def test_an_owner_in_the_serve_itself_is_not_rung_after(tmp_path, monkeypatch, stop):
+    asked = []
+
+    def owner(_root, _verb, *, params, timeout):
+        asked.append(params)
+        if params:
+            stop.wait(0.05)
+        return rings_heard(), True
+
+    monkeypatch.setattr("gateway.control_socket.query_gateway_control_checked", owner)
+    before = rings_heard()
+    threading.Thread(target=owner_news.hear_the_owner, args=(stop, tmp_path), daemon=True).start()
+    assert _until(lambda: len(asked) >= 3)
+    assert rings_heard() == before
 
 
 def test_the_resting_pump_wakes_for_a_request_and_for_the_log(monkeypatch, stop):

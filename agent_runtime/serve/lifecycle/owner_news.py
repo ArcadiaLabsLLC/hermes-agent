@@ -68,9 +68,16 @@ def hear_the_owner(stop: threading.Event, home: Path) -> None:
             heard = None
             stop.wait(LOOK_SECONDS)
             continue
-        same_life = heard is not None and heard.get("life") == said.get("life")
-        _ring(what for what in _ALL if not same_life or heard.get(what) != said.get(what))
+        if not _said_here(said):
+            same_life = heard is not None and heard.get("life") == said.get("life")
+            _ring(what for what in _ALL if not same_life or heard.get(what) != said.get(what))
         heard = said
+
+
+def _said_here(said: dict[str, Any]) -> bool:
+    """An owner inside the serve: what it says has rung here already, and rung again it would be said again, for ever."""
+    # MUTATION: answer no and test_an_owner_in_the_serve_itself_is_not_rung_after reddens.
+    return said.get("life") == rings_heard()["life"]
 
 
 def _ring(what: Any) -> None:
