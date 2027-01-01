@@ -15,6 +15,7 @@ from concurrent.futures import Future
 from pathlib import Path
 from typing import Any
 
+from agent_runtime.serve.lifecycle.loaded_report import join_the_recording
 from agent_runtime.serve.lifecycle.owner_change import OwnerRefused, answering_owner, current_owner
 from agent_runtime.vocabulary import register_process_state, start_serve_thread
 from hermes_constants import get_default_hermes_root
@@ -151,7 +152,9 @@ def _owner_for(home: Path) -> tuple[Path | None, Any]:
     with lock_decision(home):
         owner_home = gateway_profile_home(home)
         try:
-            return owner_home, current_owner(owner_home)
+            found = current_owner(owner_home)
+            join_the_recording(home)
+            return owner_home, found
         except OwnerRefused as exc:
             raise SessionOwnerUnavailable("draining", exc.reason, str(exc)) from exc
 

@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import json
 import time
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -79,7 +80,7 @@ def test_a_recording_holds_requests_and_turns_with_their_steps_and_no_word_of_an
     try:
         started = _ask(LOCAL_CONSOLE, "start")
         assert "result" in started, started
-        assert set(started["result"]["programs"][0]) == {"program", "now_ns"}
+        assert set(started["result"]["programs"][0]) == {"program", "life", "now_ns", "since_ns"}
         began = time.monotonic_ns() // 1000
         pool.submit_read(_emit_deferred_reply, lambda: {"result": "secret words"}, sink, label="runtime.agent.directory").result(5)
         pool.submit(_emit_deferred_reply, lambda: {"error": {}}, sink, label="argv:workspace.open./home/somebody").result(5)
@@ -122,6 +123,46 @@ def test_a_helpers_turn_ends_as_its_result_says(handed_back, end):
     record.record_work("start")
     assert child_run._ChildRun().await_child() == handed_back
     assert [job[7] for job in record.record_work("stop")["jobs"]] == [end]
+
+
+def test_a_recording_goes_on_when_it_is_started_again():
+    def work(name):
+        with record.work_step(name):
+            pass
+
+    began = record.record_work("start", "aaaaaaaa")["since_ns"]
+    work("first")
+    assert record.record_work("start", "aaaaaaaa")["since_ns"] == record.record_work("clock", "aaaaaaaa")["since_ns"] == began
+    # Another recording's word neither ends this one nor is told that it is kept.
+    assert record.record_work("clock", "bbbbbbbb")["since_ns"] is record.record_work("stop", "bbbbbbbb")["since_ns"] is None
+    work("second")
+    assert record.record_work("stop", "aaaaaaaa")["names"] == ["first", "second"]
+    # A program that came later has missed the start: the next word is one.
+    assert record.record_work("clock", "aaaaaaaa")["since_ns"] > began
+    work("third")
+    assert record.record_work("start", "bbbbbbbb")["since_ns"] and record.record_work("stop", "bbbbbbbb")["names"] == []
+
+
+def test_a_chat_process_that_comes_later_joins_and_one_that_ended_is_said_to_be_gone(monkeypatch):
+    chats: dict = {}
+
+    def asked(_home, _verb, params=None, **_):
+        return {"now_ns": 1, "since_ns": 1, **chats, "told": params} if chats else None
+
+    monkeypatch.setattr("gateway.control_socket.query_gateway_control", asked)
+
+    def programs(word):
+        answer = loaded_report.jobs_record(Path("."), word, "aaaaaaaa")["programs"]
+        return [(each["program"], each.get("gone", False)) for each in answer]
+
+    loaded_report.join_the_recording(Path("."))  # nobody records: nobody is told
+    assert programs("start") == [("serve", False)]
+    chats["life"] = "one"
+    loaded_report.join_the_recording(Path("."))
+    chats["life"] = "two"
+    loaded_report.join_the_recording(Path("."))
+    assert programs("stop") == [("serve", False), ("chats", False), ("chats", True)]
+    assert programs("stop") == [("serve", False), ("chats", False)]
 
 
 def test_it_keeps_nothing_unasked_loses_the_oldest_and_ends_by_itself_when_its_recorder_is_gone(monkeypatch):

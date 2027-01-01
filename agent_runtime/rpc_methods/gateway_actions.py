@@ -36,6 +36,7 @@ Each runs on the worker lane (``defer_or_inline``): ``join`` dials another machi
 from __future__ import annotations
 
 import json
+import re
 from typing import Any, Callable
 
 from agent_runtime.vocabulary import (
@@ -74,6 +75,7 @@ __all__ = [
 #: carries it); anything near this is not one.
 _PAYLOAD_LIMIT = 16 * 1024
 _TEXT_LIMIT = 512
+_RECORDING = re.compile("[0-9a-f]{8,32}")
 
 def _refuse(key: str, sentence: str) -> ParamRefused:
     return ParamRefused(f"invalid params: {sentence}", RpcRefusal.PARAM_TYPE_INVALID)
@@ -264,16 +266,19 @@ def _runtime_loaded_code(rid: Any, params: dict, context: RpcContext | None = No
 @method("runtime.jobs.record", tier=TIER_READ)
 def _runtime_jobs_record(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
     """What this serve and the chats' process work on, kept while Eternia's Insights records. Params: ``record``
-    (``start`` | ``clock`` | ``stop``). Local-console only."""
+    (``start`` | ``clock`` | ``stop``) and ``recording``, the identity whoever records gave it. Local-console only."""
 
     def record():
         from agent_runtime.serve import jobs_record
         from hermes_constants import get_hermes_home
 
-        return ok(rid, jobs_record(get_hermes_home(), params["record"]))
+        return ok(rid, jobs_record(get_hermes_home(), params["record"], identity))
 
+    identity = params.get("recording")
     if params.get("record") not in ("start", "clock", "stop"):
         return err(rid, ERR_INVALID_PARAMS, "record is start, clock or stop")
+    if identity is not None and not (isinstance(identity, str) and _RECORDING.fullmatch(identity)):
+        return err(rid, ERR_INVALID_PARAMS, "recording is 8 to 32 digits and letters a to f")
     return defer_or_inline(rid, "runtime.jobs.record", context, record)
 
 
