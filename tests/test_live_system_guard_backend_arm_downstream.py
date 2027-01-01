@@ -13,6 +13,7 @@ from __future__ import annotations
 import os
 import subprocess
 import sys
+from types import SimpleNamespace
 
 import pytest
 
@@ -350,6 +351,25 @@ def test_a_serve_the_sandbox_does_not_cover_is_refused(tmp_path, argv, env):
     with pytest.raises(RuntimeError, match="would START a hermes backend"):
         subprocess.Popen([str(tmp_path / "python3"), *argv(tmp_path)], env=env(tmp_path),
                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+@pytest.mark.platforms("linux")
+@pytest.mark.parametrize("argv", [_ISOLATED_SERVE, ["-m", "gateway.run"]], ids=["serve", "gateway"])
+def test_a_scratch_home_leaves_the_accounts_own_folder_guarded(tmp_path, monkeypatch, argv):
+    """The run's HOME is not the account's. A stand-in is the account here, and the interpreter does not exist."""
+    import pwd
+    account = tmp_path / "account"
+    monkeypatch.setattr(pwd, "getpwuid", lambda _uid: SimpleNamespace(pw_dir=str(account)))
+
+    def starts(hermes_home):
+        subprocess.Popen([str(tmp_path / "python3"), *argv], env=_rehomed(tmp_path, HERMES_HOME=str(hermes_home)),
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+    for inside in (account / ".hermes", account / ".hermes" / "profiles" / "work"):
+        with pytest.raises(RuntimeError, match="in the account's own Hermes folder"):
+            starts(inside)
+    with pytest.raises(FileNotFoundError):  # a home of the test reaches the exec
+        starts(account / "elsewhere")
 
 
 # A carve-out answers only for the command it reads: a chained second start after an allowed
