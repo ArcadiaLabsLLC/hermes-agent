@@ -203,9 +203,6 @@ def resolve_tool_visibility(
         "final_model_tools": final_tools,
         "callable_tools": [_tool_entry(name, mutating) for name in final_tools],
         "final_tool_count": len(final_tools),
-        # Nobody reads these two; they go once Eternia's two dead fields are gone.
-        "model_tool_tokens": 0,
-        "model_tool_token_estimate": None,
         "blocked_tool_names": [entry["name"] for entry in blocked_entries],
         "blocked_tools": blocked_entries,
         "withheld_tools": withheld_tools,
