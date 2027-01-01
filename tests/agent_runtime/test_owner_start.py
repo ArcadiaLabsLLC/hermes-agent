@@ -94,7 +94,7 @@ def test_anthropics_library_waits_for_an_agent_that_uses_it(monkeypatch, tmp_pat
     (tmp_path / "library_of_anthropic.py").write_text("")
     monkeypatch.syspath_prepend(tmp_path)
     monkeypatch.setattr(owner_start, "_A_FIRST_TURN_LOADS", ())
-    monkeypatch.setattr(owner_start, "_ANTHROPICS_LIBRARY", "library_of_anthropic")
+    monkeypatch.setattr(owner_start, "_BY_THE_WAY_A_MODEL_SPEAKS", {"anthropic_messages": "library_of_anthropic"})
     bootstrap = SimpleNamespace(warm_openai_sdk=lambda: None)
     owner_start._load_what_a_first_turn_needs(bootstrap)
     try:
