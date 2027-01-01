@@ -239,3 +239,26 @@ def test_a_busy_chats_agent_is_read_once_for_many_lists_and_each_time_for_a_guar
     assert len(read) == 1
     # MUTATION: let the guard go by what a list remembers and it counts one here.
     assert [in_turn.agent_in_turn(agents[0]) for _ in range(2)] == [True, True] and len(read) == 3
+
+
+def test_a_profile_whose_chats_run_here_is_running_without_a_look(tmp_path, monkeypatch):
+    import types
+    from agent_runtime.agent_views import template_listing
+    from agent_runtime.store import owner_runs_here
+
+    here, looked = tmp_path / "here", []
+    monkeypatch.setattr(template_listing, "resolve_persona_profile",
+                        lambda owner: types.SimpleNamespace(readiness="ready", profile_home=owner))
+    monkeypatch.setattr("gateway.status.resolve_gateway_liveness",
+                        lambda **how: looked.append(how["profile_dir"]) or types.SimpleNamespace(running=False))
+    gateway = types.SimpleNamespace(session_authorities=types.SimpleNamespace(
+        for_home=lambda home: gateway if home == here else None))
+    try:
+        for running, said in (((gateway, None), True), (None, False)):
+            owner_runs_here(types.SimpleNamespace(running=lambda running=running: running))
+            assert template_listing._gateway_running(here, {}) is said
+        owner_runs_here(types.SimpleNamespace(running=lambda: (gateway, None)))
+        assert template_listing._gateway_running(tmp_path / "other", {}) is False
+    finally:
+        owner_runs_here(None)
+    assert looked == [here, tmp_path / "other"]
