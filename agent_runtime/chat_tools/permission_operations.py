@@ -111,6 +111,7 @@ def preview_tool_surface(persona: Any, session_id: str | None, permission_mode: 
     """
 
     from agent_runtime.agent_readiness import persona_profile_context
+    from agent_runtime.app_functions import app_functions_of_chat
     from agent_runtime.install_roots import resolve_persona_profile
     from agent_runtime.mcp import admission_strips
     from agent_runtime.chat_tools.chat_chrome import chrome_facts, shown_chat
@@ -118,7 +119,7 @@ def preview_tool_surface(persona: Any, session_id: str | None, permission_mode: 
     try:
         # In the agent's own home, as its turn runs: which web, vision or browser tool can run hangs on that
         # home's sign-ins and settings.
-        with persona_profile_context(resolve_persona_profile(persona)), shown_chat(session_id):
+        with persona_profile_context(resolve_persona_profile(persona)), shown_chat(session_id), app_functions_of_chat(session_id):
             # Looked up on their modules per call, so a patched bundle or surface is the one this preview reads.
             bundle = lane_bundles.chat_lane_bundle(persona, session_id=session_id)
             if bundle.permission_mode == permission_mode:

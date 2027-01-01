@@ -19,6 +19,8 @@ __layer__ = "models"
 # name -> module owning it: the single source of truth for __all__ and __getattr__.
 _LAZY_EXPORTS: dict[str, str] = {
     "always_loaded_app_function_tools": "agent_runtime.app_functions.launcher_app_functions",
+    "app_functions_of_chat": "agent_runtime.app_functions.authority_answerers",
+    "chat_answerers": "agent_runtime.app_functions.authority_answerers",
     "answers_launcher_requests": "agent_runtime.app_functions.launcher_app_functions",
     "app_function_guidance_lines": "agent_runtime.app_functions.launcher_app_functions",
     "app_function_tool_scope": "agent_runtime.app_functions.launcher_app_functions",

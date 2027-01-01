@@ -562,9 +562,9 @@ def _author_scopes(turn_runner):
 
 def _answerers():
     """The eternia-harness plugin's ``AuthorityAnswerers``; None with the plugin off."""
-    from hermes_cli.plugin_rpc import plugin_rpc_handler
+    from agent_runtime.app_functions import chat_answerers
 
-    return getattr(plugin_rpc_handler("plugin.eternia-harness.app_functions.declare"), "__self__", None)
+    return chat_answerers()
 
 
 @contextmanager

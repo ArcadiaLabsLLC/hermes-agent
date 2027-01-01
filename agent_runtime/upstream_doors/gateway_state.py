@@ -29,6 +29,7 @@ __all__ = [
     "the_turns_profile_read",
     "ask_which_tools_answer",
     "chat_env_names",
+    "chat_is_watched",
     "fallback_baseline_model",
     "fallback_models_read",
     "hold_queued_messages",
@@ -127,6 +128,16 @@ def running_authorities() -> list[Any]:
     from gateway.session_authorities import all_authorities
 
     return all_authorities(run_api._ACTIVE_RUNNER)
+
+
+def chat_is_watched(session_id: str) -> bool:
+    """Whether a window has the chat open now, under the profile that asks."""
+    from gateway import run_api
+    from gateway.session_authorities import active_authority
+    from gateway.session_presence import viewers
+
+    owner = active_authority(run_api._ACTIVE_RUNNER) if run_api._ACTIVE_RUNNER is not None else None
+    return owner is not None and bool(viewers(owner, session_id))
 
 
 def prompts_waiting_in(session_id: str) -> list[dict[str, Any]]:

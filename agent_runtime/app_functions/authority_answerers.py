@@ -25,15 +25,17 @@ import hmac
 import logging
 import secrets
 import threading
+from collections.abc import Iterator
 from contextlib import contextmanager
 
 from agent_runtime.app_functions.launcher_app_functions import (
-    LIST_METHOD, LauncherLink, app_function_entries, bind_launcher_link, forget_launcher_connection, hold_app_functions,
+    LIST_METHOD, LauncherLink, app_function_entries, app_functions_shown, bind_launcher_link, forget_launcher_connection, hold_app_functions,
     reset_launcher_link)
+from agent_runtime.upstream_doors import chat_is_watched
 from agent_runtime.vocabulary import CLIENT_REQUESTS, ClientRequestFailed, is_response_frame
 
 __layer__ = "stores"
-__all__ = ["AuthorityAnswerers", "REQUEST_EVENT", "WITHDRAWN_EVENT"]
+__all__ = ["AuthorityAnswerers", "REQUEST_EVENT", "WITHDRAWN_EVENT", "app_functions_of_chat", "chat_answerers"]
 
 logger = logging.getLogger(__name__)
 
@@ -50,6 +52,7 @@ class _Answerer:
         self.ctx, self.session_id, self.token = ctx, session_id, secrets.token_urlsafe(32)
         #: The answerer declared after this one, and how many running turns began with this one.
         self.successor, self.turns = None, 0
+        self.offer = object()  # these entries, in what a list that is only read is remembered by
 
     def emit(self, frame: dict) -> None:
         if not self.ctx.emit_to_session(self.session_id, REQUEST_EVENT, frame):
@@ -60,6 +63,27 @@ class _Answerer:
         """Nobody waits for this answer any more: its Eternia takes the approval card away."""
         # MUTATION: say nothing and test_an_app_function_reaches_only_the_eternia_that_declared_it reddens.
         self.ctx.emit_to_session(self.session_id, WITHDRAWN_EVENT, {"id": request_id})
+
+
+def chat_answerers() -> AuthorityAnswerers | None:
+    """The eternia-harness plugin's, of the profile at hand; None with the plugin off."""
+    from hermes_cli.plugin_rpc import plugin_rpc_handler
+
+    return getattr(plugin_rpc_handler("plugin.eternia-harness.app_functions.declare"), "__self__", None)
+
+
+@contextmanager
+def app_functions_of_chat(session_id: str | None) -> Iterator[None]:
+    """The tools listed inside are that chat's: what the Eternia that has it open offers counts as there. What a turn is
+    offered and may call is :meth:`AuthorityAnswerers.turn_link`'s alone."""
+    answerer = None
+    if session_id and chat_is_watched(session_id) and (answerers := chat_answerers()) is not None:
+        answerer = answerers.of(session_id)
+    if answerer is None:
+        yield
+        return
+    with app_functions_shown(answerer.offer, answerer.entries):
+        yield
 
 
 class _AuthorityLink(LauncherLink):
@@ -93,6 +117,10 @@ class AuthorityAnswerers:
         #: What the serve lends a turn, for the policy door: it sits below the serve and cannot import it.
         self._ctx, self.lent_turn_token, self.lent_local_model = ctx, lent_turn_token, lent_local_model
         self._lock, self._answerers = threading.Lock(), {}
+
+    def of(self, session_id: str) -> _Answerer | None:
+        with self._lock:
+            return self._answerers.get(session_id)
 
     def declare(self, params, *, session_id=None, **_):
         """RPC: the calling connection answers this session's app functions (``tools``) from now on; its token."""

@@ -41,9 +41,10 @@ import contextvars
 import json
 import logging
 import threading
+from contextlib import contextmanager
 from dataclasses import dataclass
 from functools import partial
-from typing import Any, Iterable, Mapping
+from typing import Any, Iterable, Iterator, Mapping
 
 from agent_runtime.app_functions.launcher_app_function_answers import refusal_result, success_result
 from agent_runtime.vocabulary import _METHOD_NOT_FOUND, CLIENT_REQUESTS, ClientRequestFailed
@@ -68,6 +69,7 @@ __all__ = [
     "app_function_guidance_lines",
     "app_function_tool_scope",
     "app_function_tools_registered",
+    "app_functions_shown",
     "bind_launcher_link",
     "call_app_function",
     "current_launcher_link",
@@ -207,6 +209,33 @@ class AppFunctionEntry:
         return {"name": self.name, "description": description, "parameters": self.parameters}
 
 
+@dataclass(frozen=True, slots=True)
+class _ShownLink(LauncherLink):
+    """What a list that is only read counts on; it reaches nobody."""
+
+    entries: tuple[AppFunctionEntry, ...] = ()
+
+    def request(self, method: str, args: Mapping[str, Any]) -> dict[str, Any]:
+        # MUTATION: inherit the asking and test_a_list_that_is_read_reaches_no_eternia runs one.
+        raise ClientRequestFailed(_NO_LAUNCHER_CODE, "This list is only read", {"refusal": "no_launcher"})
+
+
+@contextmanager
+def app_functions_shown(offer: object, entries: tuple[AppFunctionEntry, ...]) -> Iterator[None]:
+    """The tools listed inside say of Eternia's own which of them ``entries`` holds, as the chat's next turn will. Nothing
+    is registered and nothing can be called by it. ``offer`` stands for these entries in what such a list is remembered
+    by. Within a turn the turn's own link stays."""
+
+    if current_launcher_link() is not None:
+        yield
+        return
+    token = bind_launcher_link(_ShownLink(offer, ORIGIN_LOCAL, entries))
+    try:
+        yield
+    finally:
+        reset_launcher_link(token)
+
+
 def call_app_function(entry: AppFunctionEntry, args: Mapping[str, Any]) -> str:
     """Run one app function over this turn's link; the tool result as JSON text."""
 
@@ -316,6 +345,8 @@ def app_function_tool_scope() -> tuple[object, str] | None:
     link = current_launcher_link()
     if link is None:
         return None
+    if isinstance(link, _ShownLink):
+        return (link.sink, "shown")
     with _state.lock:
         held = _state.catalog.get(id(link.sink))
         return (held[2] if held is not None and held[0] is link.sink else None, link.origin)
@@ -331,12 +362,8 @@ def always_loaded_app_function_tools() -> frozenset[str]:
     link = current_launcher_link()
     if link is None:
         return frozenset()
-    with _state.lock:
-        held = _state.catalog.get(id(link.sink))
-        if held is None or held[0] is not link.sink:
-            return frozenset()
-        return frozenset(entry.name for entry in held[1] if entry.always_loaded and
-                         (link.origin == ORIGIN_LOCAL or entry.reach == "pairedDevice"))
+    return frozenset(name for name, entry in (_bound_catalog_entries() or {}).items() if entry.always_loaded and
+                     (link.origin == ORIGIN_LOCAL or entry.reach == "pairedDevice"))
 
 
 def app_function_guidance_lines(tool_names: Iterable[str]) -> list[str]:
@@ -392,6 +419,8 @@ def _bound_catalog_entries() -> dict[str, AppFunctionEntry] | None:
     link = current_launcher_link()
     if link is None:
         return None
+    if isinstance(link, _ShownLink):
+        return {entry.name: entry for entry in link.entries}
     with _state.lock:
         held = _state.catalog.get(id(link.sink))
         if held is None or held[0] is not link.sink:

@@ -578,3 +578,12 @@ def test_a_rejected_document_edit_is_a_failed_step_in_either_form():
     answer, failed = _edit_step(refused, "rejected")
     assert failed
     assert answer["refusal"] == "invalid_arguments"
+
+
+def test_a_list_that_is_read_reaches_no_eternia():
+    """It names what an Eternia offers; a call made within it is refused, and nobody is asked."""
+    [entry] = laf.app_function_entries([{"name": "eternia_read_page", "method": "launcher.page.read"}])
+    with laf.app_functions_shown(object(), (entry,)):
+        assert laf.offered_to_bound_link(entry.name)
+        assert json.loads(laf.call_app_function(entry, {}))["refusal"] == "no_launcher"
+    assert not laf.offered_to_bound_link(entry.name)

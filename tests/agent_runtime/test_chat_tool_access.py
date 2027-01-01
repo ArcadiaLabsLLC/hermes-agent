@@ -89,3 +89,55 @@ def test_a_chat_on_look_only_goes_back_to_it_after_one_reply(persona_turns):  # 
     assert "write_file" in model.tools(-1)
     authority.turn("again", session_id=chat)
     assert "write_file" not in model.tools(-1)
+
+
+def test_a_list_read_beside_an_open_chat_counts_what_its_eternia_offers(persona_turns):  # noqa: F811
+    """Only what is said changes: the turns beside it are offered and refused what they were.
+    MUTATION: leave ``app_functions_of_chat`` out of ``preview_tool_surface`` and the open chat's list needs setup."""
+    from agent_runtime.app_functions import current_launcher_link
+
+    authority, model, persona = persona_turns
+    authority.identity = _owner()
+    page = {"name": "eternia_turn_page", "method": "launcher.page.turn", "description": "Turn a page in Eternia.",
+            "parameters": {"type": "object", "properties": {}}, "reach": "localOnly", "always_loaded": True}
+    later = {**page, "name": "eternia_find_page", "method": "launcher.page.find", "always_loaded": False}
+
+    async def opens(session_id):
+        rpc, _window = await authority.client()
+        await rpc("session.resume", session_id=session_id)
+        await rpc("plugin.eternia-harness.app_functions.declare", session_id=session_id, tools=[page, later])
+
+    held = authority.turn(before=opens).session_id
+    offered = model.tools(-1)
+    assert page["name"] in offered
+    shown = _shown(persona, held)
+    assert page["name"] in shown["eager"] and later["name"] in shown["deferred"]
+    assert current_launcher_link() is None
+
+    bare = authority.turn().session_id  # no Eternia declared this one: its list and its turn have neither
+    assert page["name"] not in model.tools(-1)
+    for name in (page["name"], later["name"]):
+        assert "Open this chat in Eternia" in _shown(persona, bare)["unavailable"][name]["needs"]["text"]
+    model.script = [{"tool": "tool_call", "args": {"name": page["name"], "arguments": {}}}, {"text": "none"}]
+    authority.turn(session_id=bare)
+    assert "Open this chat in Eternia" in model.tool_results()[-1]
+    authority.turn(session_id=held)
+    assert model.tools(-1) == offered
+    _hold(persona, held, "read_only")
+    assert page["name"] not in _shown_as(persona, held, "read_only")["eager"]
+    _hold(persona, held, "unbounded")
+
+    # MUTATION: leave ``chat_is_watched`` out and a chat that nobody has open any more is said to have them.
+    authority.run(_leaves(authority, held))
+    assert page["name"] in _shown(persona, held)["unavailable"]
+
+
+def _shown_as(persona, session_id, mode):
+    from agent_runtime.chat_tools import preview_tool_surface
+
+    return preview_tool_surface(persona, session_id, mode, {})
+
+
+async def _leaves(authority, session_id):
+    """Every window closes: no connection is attached to the chat any more."""
+    authority.held["authority"].sessions[session_id].subscribers.clear()
