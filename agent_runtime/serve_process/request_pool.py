@@ -204,7 +204,7 @@ class RequestPool:
                 return _dropped()
             _job.made, refused = None, True
             if work is not None:
-                work.began()
+                work.began(here=True)
             started, computed = time.monotonic(), time.thread_time_ns()
             with self._shared_lock:
                 self._running[name] += 1

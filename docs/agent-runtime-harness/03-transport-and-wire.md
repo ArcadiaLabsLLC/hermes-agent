@@ -419,8 +419,15 @@ processes work on while Eternia's Insights records. Each answer is `{contract, p
 now_ns, since_ns}]}` on `time.monotonic_ns`; `life` is another one in each process, `since_ns` is when it began to keep this
 recording, null where it does not. `recording` is the recording's identity: a start or a clock under the same one loses
 nothing, and a chats' process that starts meanwhile is told of it as the serve finds it. The stop adds `lost`, `names` and
-`jobs: [[name, rank, asked, waited, ran, parent, cpu, end, kind, thread]]`, times in microseconds
-(`observability/work_record.py`); `start: {created, steps: [[name, began, ran]]}`, the process's own start, kept whether or not
+`jobs: [[name, rank, asked, waited, ran, parent, cpu, end, kind, thread, stood]]`, times in microseconds
+(`observability/work_record.py`). Each `look_ms` a thread looks what the open steps wait for (`observability/work_looks.py`):
+`stood`, there only where a look found the step standing, counts those looks as `[the interpreter's lock, something outside, not
+known]`; it is a sample, never a time. From the same looks come lines beside the steps: `memory.sweep.young|middle|full`, which
+stops every thread of the program; `loop.held`, an event loop that answered nobody for 50 ms or more, with what ran on it as its
+step; `unnamed.<module:function>`, what a thread computed outside any step; the 250 longest of the last two, the others counted
+in `left_out`. `parts: [[module:function, microseconds]]` is where in our code the threads were found computing, `unseen` what
+was over before the look. `look_cpu_us` is what looking cost. Also
+at the stop: `start: {created, steps: [[name, began, ran]]}`, the process's own start, kept whether or not
 anybody records (`observability/start_record.py`); and `{program, life, gone: true}` for one that joined and does not
 answer any more, so its jobs are lost. A recording nobody asks about for ten minutes ends by itself.
 

@@ -20,6 +20,7 @@ Memory
 
 Work
 - ``work_record``: what this process works on while Eternia's Insights records.
+- ``work_looks``: while it records, what its steps wait for, what computes unnamed, held loops and memory sweeps.
 - ``start_record``: what it did while it started, kept whether or not anybody records.
 
 The surface is served lazily (PEP 562): upstream's turn path imports this door at module load, and an eager load

@@ -11,6 +11,7 @@ from types import SimpleNamespace
 import pytest
 
 from agent_runtime.observability import work_record as record
+from agent_runtime.observability.work_looks import KEPT_LINES, KEPT_SWEEPS, Looks
 from agent_runtime.serve.lifecycle import loaded_report
 from agent_runtime.serve_methods import serve_rpc
 from agent_runtime.serve_process.frames import _emit_deferred_reply
@@ -28,7 +29,8 @@ def _ask(caller, word="start"):
 
 
 @pytest.fixture(autouse=True)
-def nothing_recorded():
+def nothing_recorded(monkeypatch):
+    monkeypatch.setattr(Looks, "lines", lambda self: [])  # what is seen beside the steps: test_work_looks
     yield
     record.record_work("stop")
 
@@ -176,8 +178,8 @@ def test_it_keeps_nothing_unasked_loses_the_oldest_and_ends_by_itself_when_its_r
     said = record.record_work("stop")
     assert (said["lost"], len(said["jobs"])) == (5, record.KEPT) and said["jobs"][0][5] is None
     # A full list fits in one answer of the chats' process, which carries 512 KB.
-    at_most = [999, 2, 10**13, 10**8, 10**8, 5999, 10**8, 2, 2, 999]
-    assert len(json.dumps([at_most] * record.KEPT)) < 500 * 1024
+    at_most = [999, 2, 10**12, 10**8, 10**8, 5999, 10**8, 2, 2, 999]
+    assert len(json.dumps([[*at_most, [99, 99, 99]]] * record.KEPT + [at_most] * (2 * KEPT_LINES + KEPT_SWEEPS))) < 500 * 1024
     record.record_work("start")
     now = time.monotonic()
     monkeypatch.setattr(record.time, "monotonic", lambda: now + record.SILENT_S + 1)
