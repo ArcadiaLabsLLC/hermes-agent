@@ -7,6 +7,8 @@ import os
 from collections.abc import Iterator
 from pathlib import Path
 
+from agent_runtime.vocabulary import real_path
+
 __layer__ = "stores"
 # Import skill_utils only inside functions: upstream's skill_utils reaches this feature's door.
 
@@ -35,7 +37,7 @@ def resolved_path(path: Path) -> Path:
     """``path`` resolved, or made absolute when it cannot be resolved."""
 
     try:
-        return path.expanduser().resolve()
+        return Path(real_path(path.expanduser()))
     except (OSError, RuntimeError):
         return path.expanduser().absolute()
 

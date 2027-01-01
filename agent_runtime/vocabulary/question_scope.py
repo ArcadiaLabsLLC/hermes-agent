@@ -8,13 +8,14 @@ A stdlib-only leaf.
 
 from __future__ import annotations
 
+import os
 from collections.abc import Callable, Hashable, Iterator
 from contextlib import contextmanager
 from contextvars import ContextVar
 from typing import Any, TypeVar
 
 __layer__ = "models"
-__all__ = ["one_reading", "read_once"]
+__all__ = ["in_one_reading", "one_reading", "read_once", "real_path"]
 
 _T = TypeVar("_T")
 _READ: ContextVar[dict[Hashable, Any] | None] = ContextVar("hermes_one_reading", default=None)
@@ -34,6 +35,10 @@ def one_reading() -> Iterator[None]:
         _READ.reset(token)
 
 
+def in_one_reading() -> bool:
+    return _READ.get() is not None
+
+
 def read_once(key: Hashable, read: Callable[[], _T]) -> _T:
     """*read*'s answer, from this block when *key* was asked before; outside a block it is read every time. *key* names
     everything the answer depends on: the fact, and the folder or home it is read from."""
@@ -44,3 +49,22 @@ def read_once(key: Hashable, read: Callable[[], _T]) -> _T:
     if key not in answers:
         answers[key] = read()
     return answers[key]
+
+
+def real_path(path: str | os.PathLike[str]) -> str:
+    """``os.path.realpath``, which looks at the disk for each folder of the path, at each of them letting another thread
+    take over. Inside a block each folder is looked at once, whatever lies below it."""
+
+    spelled = os.fspath(path)
+    # Windows asks the system for the whole path at once, and it alone knows the spelling.
+    # MUTATION: drop the ``..`` test and test_a_real_path_is_the_systems_own reddens.
+    if os.name == "nt" or not in_one_reading() or not spelled.startswith("/") or spelled != os.path.normpath(spelled):
+        return read_once(("real path", spelled), lambda: os.path.realpath(spelled))
+    return read_once(("real path", spelled), lambda: _real_path(spelled))
+
+
+def _real_path(spelled: str) -> str:
+    above, name = os.path.split(spelled)
+    if not name or os.path.islink(spelled):
+        return os.path.realpath(spelled)
+    return os.path.join(real_path(above), name)
