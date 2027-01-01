@@ -20,6 +20,7 @@ Memory
 
 Work
 - ``work_record``: what this process works on while Eternia's Insights records.
+- ``start_record``: what it did while it started, kept whether or not anybody records.
 
 The surface is served lazily (PEP 562): upstream's turn path imports this door at module load, and an eager load
 would pull every receipt, trace and census module into it; a name is imported on first read.
@@ -52,7 +53,16 @@ _LAZY_EXPORTS: dict[str, str] = {
     "what_is_loaded": "agent_runtime.observability.loaded_code",
     **{name: "agent_runtime.observability.work_record" for name in (
         "A_CHATS", "BEHIND", "CANCELLED", "FAILED", "FEATURE", "FINISHED", "PERSON_WAITS", "REQUEST", "TURN",
-        "call_ended", "helpers_turns_are_steps", "record_work", "work_inside", "work_opened", "work_passed", "work_step")},
+        "call_ended", "helpers_turns_are_steps", "record_work", "work_inside", "work_opened", "work_passed",
+        "work_step")},
+    "LIFE": "agent_runtime.observability.start_record",
+    "command_began": "agent_runtime.observability.start_record",
+    "import_marks_from": "agent_runtime.observability.start_record",
+    "start_reached": "agent_runtime.observability.start_record",
+    "start_step": "agent_runtime.observability.start_record",
+    "start_was": "agent_runtime.observability.start_record",
+    "step_ended": "agent_runtime.observability.start_record",
+    "what_it_did_at_the_start": "agent_runtime.observability.start_record",
     "emit": "agent_runtime.observability.receipts",
     "receipts": "agent_runtime.observability.receipts",
 }

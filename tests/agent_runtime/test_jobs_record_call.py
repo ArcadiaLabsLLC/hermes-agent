@@ -77,7 +77,7 @@ def test_a_recording_holds_requests_and_turns_with_their_steps_and_no_word_of_an
     try:
         started = _ask(LOCAL_CONSOLE, "start")
         assert "result" in started, started
-        assert set(started["result"]["programs"][0]) == {"program", "now_ns"}
+        assert set(started["result"]["programs"][0]) == {"program", "life", "now_ns", "since_ns"}
         began = time.monotonic_ns() // 1000
         pool.submit_read(_emit_deferred_reply, lambda: {"result": "secret words"}, sink, label="runtime.agent.directory").result(5)
         pool.submit(_emit_deferred_reply, lambda: {"error": {}}, sink, label="argv:workspace.open./home/somebody").result(5)
@@ -120,6 +120,24 @@ def test_a_helpers_turn_ends_as_its_result_says(handed_back, end):
     record.record_work("start")
     assert child_run._ChildRun().await_child() == handed_back
     assert [job[7] for job in record.record_work("stop")["jobs"]] == [end]
+
+
+def test_a_recording_goes_on_when_it_is_started_again():
+    def work(name):
+        with record.work_step(name):
+            pass
+
+    began = record.record_work("start", "aaaaaaaa")["since_ns"]
+    work("first")
+    assert record.record_work("start", "aaaaaaaa")["since_ns"] == record.record_work("clock", "aaaaaaaa")["since_ns"] == began
+    # Another recording's word neither ends this one nor is told that it is kept.
+    assert record.record_work("clock", "bbbbbbbb")["since_ns"] is record.record_work("stop", "bbbbbbbb")["since_ns"] is None
+    work("second")
+    assert record.record_work("stop", "aaaaaaaa")["names"] == ["first", "second"]
+    # A program that came later has missed the start: the next word is one.
+    assert record.record_work("clock", "aaaaaaaa")["since_ns"] > began
+    work("third")
+    assert record.record_work("start", "bbbbbbbb")["since_ns"] and record.record_work("stop", "bbbbbbbb")["names"] == []
 
 
 def test_it_keeps_nothing_unasked_loses_the_oldest_and_ends_by_itself_when_its_recorder_is_gone(monkeypatch):
