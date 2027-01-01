@@ -116,9 +116,22 @@ def _without_a_warning_nobody_reads(recover):
     return recovering
 
 
+def _knows_eternias_service(long_lived):
+    """Upstream caps the C library's memory pools in each server it knows. Linux only: no other has them."""
+
+    def server(argv):
+        from hermes_cli._parser import command_argv
+
+        # MUTATION: answer long_lived(argv) and test_eternias_service_is_a_server_too reddens.
+        return long_lived(argv) or command_argv(argv)[:2] == ["harness", "serve"]
+
+    return server
+
+
 #: Module, function, and what goes around it.
 HELD = (
     ("hermes_cli.main_install_repair", "_recover_update_debts_on_startup", _without_a_warning_nobody_reads),
+    ("hermes_cli.resource_limits", "server_process_argv", _knows_eternias_service),
     ("hermes_cli.backup_keep_host.policy", "_live", _reads_the_kept_file),
     ("hermes_cli.backup_keep_host.policy", "KeepHostImport.skips", _keeps_this_computers_store),
     ("hermes_cli.profile_provision", "_pool_providers_with_rows", _reads_the_kept_file),
