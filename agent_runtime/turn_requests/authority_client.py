@@ -267,12 +267,29 @@ class AuthorityClient:
         async def call():
             async with (_dialed(Path(profile_home), None if subject == owner else subject) if gateway is None
                         else _in_process(gateway, Path(profile_home), subject, answers)) as (rpc, events):
-                return await verb(rpc, functools.partial(_next_event, events))
+                return await verb(_without_the_banner(rpc), functools.partial(_next_event, events))
 
         if loop is None:
             # Its own context: the profile override below ends with the call.
             return contextvars.copy_context().run(asyncio.run, call())
         return asyncio.run_coroutine_threadsafe(asyncio.wait_for(call(), timeout), loop).result()
+
+
+def _without_the_banner(rpc: Any) -> Any:
+    """A chat opened or made here answers without upstream's list of every tool, skill and the git branch, a second's
+    work nobody here reads: as for Eternia's own window, by naming whom the connection acts for. Nobody: it keeps the
+    reach it has (``chat_binding.acting_account``)."""
+    named = False
+
+    async def asked(method: str, **params: Any) -> Any:
+        nonlocal named
+        if not named and method in ("session.create", "session.resume"):
+            named = True
+            # MUTATION: leave it out and test_no_opened_chat_of_eternias_builds_the_terminals_banner finds it built.
+            await rpc("plugin.eternia-harness.chat_owner.acting", client_scope=None)
+        return await rpc(method, **params)
+
+    return asked
 
 
 async def submit_alone(rpc: Any, *, submission_id: str, **turn: Any) -> dict[str, Any]:

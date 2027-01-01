@@ -12,11 +12,12 @@ import functools
 from pathlib import Path
 from typing import Any
 
-from agent_runtime.observability import record_work, what_is_loaded
+from agent_runtime.observability import LIFE, record_work, recording_now, what_is_loaded, what_it_did_at_the_start
 from agent_runtime.serve.lifecycle.owner_news import NEWS_VERB, answer_when_something_rings, let_the_askers_go
 
 __layer__ = "lanes"
-__all__ = ["JOBS_VERB", "LOADED_CONTRACT", "LOADED_VERB", "RECORD_WORDS", "jobs_record", "loaded_code", "say_what_is_loaded"]
+__all__ = ["JOBS_VERB", "LOADED_CONTRACT", "LOADED_VERB", "RECORD_WORDS", "jobs_record", "join_the_recording", "loaded_code",
+           "say_what_is_loaded"]
 
 LOADED_CONTRACT = 1
 LOADED_VERB = "eternia-loaded-code"
@@ -34,12 +35,38 @@ def loaded_code(home: Path) -> dict[str, Any]:
     return {"contract": LOADED_CONTRACT, "processes": rows}
 
 
-def jobs_record(home: Path, word: str) -> dict[str, Any]:
-    """``{contract, programs: [{program: serve | chats, now_ns, ...}]}`` for one of :data:`RECORD_WORDS`
-    (``observability.work_record``). One program where the chats run in this one."""
-    chats = _ask_the_chats(home, JOBS_VERB, {"record": word})
-    return {"contract": JOBS_CONTRACT, "programs": [
-        {"program": "serve", **record_work(word)}, *([{"program": "chats", **chats}] if chats else [])]}
+def jobs_record(home: Path, word: str, identity: str | None = None) -> dict[str, Any]:
+    """``{contract, programs: [{program: serve | chats, life, now_ns, since_ns, ...}]}`` for one of :data:`RECORD_WORDS`
+    (``observability.work_record``), at the stop each with its own ``start`` (``observability.start_record``). One program
+    where the chats run in this one. One that joined and no longer answers is there as ``{program, life, gone: true}``."""
+    joined = now[1] if word == "stop" and (now := recording_now()) is not None and now[0] == identity else {}
+    chats = _ask_the_chats(home, JOBS_VERB, {"record": word, "recording": identity})
+    programs = [{"program": "serve", **_said(word, identity)}, *([{"program": "chats", **chats}] if chats else [])]
+    _remember(identity, chats)
+    answered = {each.get("life") for each in programs}
+    # MUTATION: leave them out and test_a_chat_process_that_ended_is_said_to_be_gone hears of one that looks idle.
+    gone = [{"program": program, "life": life, "gone": True} for life, program in joined.items() if life not in answered]
+    return {"contract": JOBS_CONTRACT, "programs": [*programs, *gone]}
+
+
+def join_the_recording(home: Path) -> None:
+    """The chats' process can be asked now: where this serve records, it does too, from here on."""
+    if (now := recording_now()) is not None:
+        _remember(now[0], _ask_the_chats(home, JOBS_VERB, {"record": "start", "recording": now[0]}))
+
+
+def _remember(identity: str | None, chats: dict[str, Any] | None) -> None:
+    now = recording_now()
+    if chats and now is not None and now[0] == identity and isinstance(life := chats.get("life"), str):
+        now[1][life] = "chats"
+
+
+def _said(word: str, identity: str | None) -> dict[str, Any]:
+    from agent_runtime.serve.registry.boot_timeline import BootTimeline
+
+    # At the stop alone: what it did then is over by then, and whoever came late is asked too.
+    start = {"start": what_it_did_at_the_start(BootTimeline().process_start_monotonic)} if word == "stop" else {}
+    return {"life": LIFE, **record_work(word, identity), **start}
 
 
 def _ask_the_chats(home: Path, verb: str, params: dict[str, Any] | None = None) -> dict[str, Any] | None:
@@ -54,7 +81,7 @@ def _ask_the_chats(home: Path, verb: str, params: dict[str, Any] | None = None) 
 
 def _record(params: dict[str, Any]) -> dict[str, Any]:
     word = params.get("record")
-    return record_work(word) if word in RECORD_WORDS else {}
+    return _said(word, params.get("recording")) if word in RECORD_WORDS else {}
 
 
 def say_what_is_loaded() -> None:

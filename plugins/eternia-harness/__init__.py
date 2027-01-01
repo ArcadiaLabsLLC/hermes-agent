@@ -753,7 +753,7 @@ def _put_eternias_part_on_the_gateway() -> None:
         hold_connections_to_their_account,
         keep_agents_on_the_installs_model, keep_what_a_removed_device_left_waiting, learn_eternias_model_picks,
         lent_local_model, make_agent_ready, mask_settled_inputs, pause_goals_of_removed_devices, reach_every_listed_helper,
-        settle_lost_automation, shorten_the_gateways_start, tell_chat_moves)
+        settle_lost_automation, shorten_the_gateways_start, start_programs_in_their_agents_place, tell_chat_moves)
 
     # Eternia signed in as one account changes no chat of another's, and a new chat it opens has its agent built ahead.
     hold_connections_to_their_account(make_agent_ready)
@@ -765,6 +765,7 @@ def _put_eternias_part_on_the_gateway() -> None:
     fall_back_as_the_install()  # an agent whose profile names no fallback models has the person's
     keep_agents_on_the_installs_model()  # an agent on its install's model is not built again for every turn
     reach_every_listed_helper()  # a helper that outlives its agent's turn can still be steered and stopped
+    start_programs_in_their_agents_place()  # code and tool servers get nothing of another agent's
     tell_chat_moves()  # a chat renamed, archived or deleted here is told to every window
     compress_local_chats_on_a_lent_model(lent_local_model)
     shorten_the_gateways_start()  # what one profile's start costs is paid again for each agent

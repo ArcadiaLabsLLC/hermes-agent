@@ -153,15 +153,18 @@ def _load_what_a_first_turn_needs(bootstrap) -> None:
 
     @functools.wraps(warm)
     def and_the_rest() -> None:
-        warm()
-        begun = time.monotonic()
-        # MUTATION: load it always and test_anthropics_library_waits_for_an_agent_that_uses_it finds it unasked.
-        for name in (*_A_FIRST_TURN_LOADS, *([_ANTHROPICS_LIBRARY] if _an_agent_uses_anthropic() else ())):
-            try:
-                importlib.import_module(name)
-            except Exception:  # an optional library this install has not, or one the turn itself will name
-                logger.debug("%s was not loaded ahead of the first turn", name, exc_info=True)
-        logger.info("first turn's modules loaded in %.1fs", time.monotonic() - begun)
+        from agent_runtime.observability import start_step
+
+        with start_step("first turn preparation"):
+            warm()
+            begun = time.monotonic()
+            # MUTATION: load it always and test_anthropics_library_waits_for_an_agent_that_uses_it finds it unasked.
+            for name in (*_A_FIRST_TURN_LOADS, *([_ANTHROPICS_LIBRARY] if _an_agent_uses_anthropic() else ())):
+                try:
+                    importlib.import_module(name)
+                except Exception:  # an optional library this install has not, or one the turn itself will name
+                    logger.debug("%s was not loaded ahead of the first turn", name, exc_info=True)
+            logger.info("first turn's modules loaded in %.1fs", time.monotonic() - begun)
 
     bootstrap.warm_openai_sdk = and_the_rest
 

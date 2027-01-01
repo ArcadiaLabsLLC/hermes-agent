@@ -1,7 +1,8 @@
 """What this process works on while Eternia's Insights records: requests, chat turns and their named steps.
 
 Nothing is kept while nobody records. A recording is one bounded list: when it is full the oldest lines go and are
-counted. It ends with its stop, or by itself at the next line or look after :data:`SILENT_S` without a word from the
+counted. It has the identity Eternia gave it: started again under that, it goes on,
+so whoever appears meanwhile may be told at any time. It ends with its stop, or by itself at the next line or look after :data:`SILENT_S` without a word from the
 recorder, so no timer runs for it. A line holds a name written in our code, times on ``time.monotonic_ns`` and how it
 ended: never words of a chat, a command, a path, a key or a name somebody else chose.
 """
@@ -22,8 +23,8 @@ from agent_runtime.vocabulary import when_whole
 
 __layer__ = "models"
 __all__ = ["A_CHATS", "BEHIND", "CANCELLED", "FAILED", "FEATURE", "FINISHED", "PERSON_WAITS", "REQUEST", "TURN",
-           "call_ended", "helpers_turns_are_steps", "record_work", "work_inside", "work_opened", "work_passed",
-           "work_step"]
+           "call_ended", "helpers_turns_are_steps", "record_work", "recording_now", "work_inside", "work_opened",
+           "work_passed", "work_step"]
 
 #: Who waits for it, and what it is.
 PERSON_WAITS, A_CHATS, BEHIND = 0, 1, 2
@@ -60,7 +61,9 @@ class Work:
 
 
 class _Recording:
-    def __init__(self) -> None:
+    def __init__(self, identity: str | None = None) -> None:
+        self.identity, self.since_ns = identity, time.monotonic_ns()
+        self.others: dict[str, str] = {}  # the life of every other program that joined it here, and which it is
         self.names: dict[str, int] = {}
         self.threads: dict[int, int] = {}
         self.works: deque[Work] = deque(maxlen=KEPT)
@@ -214,18 +217,32 @@ def _step(recording: _Recording, name: str, asked_us: int, rank: int | None, kin
     return recording.note(name, parent.line[1] if rank is None else rank, parent.line[8], asked_us, parent.key)
 
 
-def record_work(word: str) -> dict[str, Any]:
-    """``start``, ``clock`` or ``stop`` in this process: ``{now_ns}``, and at the stop ``{now_ns, lost, names, jobs}``.
-    A start drops what an earlier recording still held. A stop without a recording hands over an empty one."""
+def recording_now() -> tuple[str, dict[str, str]] | None:
+    """The identity of what is recorded here and the programs that joined it, to be written in; None without one."""
+
+    recording = _kept_for()
+    return (recording.identity, recording.others) if recording is not None and recording.identity else None
+
+
+def record_work(word: str, identity: str | None = None) -> dict[str, Any]:
+    """``start``, ``clock`` or ``stop`` in this process: ``{now_ns, since_ns}``, and at the stop ``lost``, ``names`` and
+    ``jobs`` with them. ``since_ns``: when this process began to keep *identity*'s recording, null where it does not.
+    A start under the same *identity* goes on with what is kept; any other drops it. A clock starts one that is not kept
+    here, for a program that came later. A stop without its recording hands over an empty one."""
 
     global _recording
 
     recording = _kept_for()
-    if word == "start":
-        _recording = _Recording()
-    elif word == "stop":
-        _recording = None
-        return {**(recording or _Recording()).handed_over(), "now_ns": time.monotonic_ns()}
-    elif recording is not None:
+    same = recording is not None and recording.identity == identity
+    # MUTATION: start anew each time and test_a_recording_goes_on_when_it_is_started_again loses the first job.
+    if (word == "start" and not (same and identity)) or (word == "clock" and recording is None and identity):
+        _recording = recording = _Recording(identity)
+        same = True
+    if same:
         recording.heard = time.monotonic()
-    return {"now_ns": time.monotonic_ns()}
+    said: dict[str, Any] = {"since_ns": recording.since_ns if same else None}
+    if word == "stop":
+        if same:
+            _recording = None
+        said |= (recording if same else _Recording()).handed_over()
+    return {**said, "now_ns": time.monotonic_ns()}

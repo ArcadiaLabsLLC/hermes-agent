@@ -95,6 +95,7 @@ _EXPORTS: dict[str, str] = {
     "relaunch_if_needed": "launch_relaunch",
     "resolve_cli": "namespace_bootstrap",
     "single_winner_sweep": "bytecode_sweep",
+    "watch_the_start": "start_watch",
     "write_declared_cli_cache": "plugins_declared_cli_cache",
     "write_tty_windows": "windows_console",
 }
