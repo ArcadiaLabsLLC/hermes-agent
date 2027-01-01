@@ -24,12 +24,14 @@ has no version to come from.
 from __future__ import annotations
 __layer__ = "policy"
 
+import importlib
+import importlib.abc
 import importlib.util
 import sys
 from types import ModuleType
 
-__all__ = ["catalog_forced_in_this_process", "contract_registry", "gateway_contracts", "publish_catalog_without_pydantic",
-           "pydantic_contracts_enabled", "use_catalog_in_this_process"]
+__all__ = ["catalog_forced_in_this_process", "contract_registry", "gateway_contracts", "models_wait_in_this_process",
+           "publish_catalog_without_pydantic", "pydantic_contracts_enabled", "use_catalog_in_this_process", "wait_with_the_models"]
 
 _catalog_forced = False
 
@@ -95,10 +97,68 @@ def publish_catalog_without_pydantic() -> None:
     ``canonical_hello``'s one bound (``gateway.session_hello``). Call it before ``tui_gateway.server`` is imported."""
     if "tui_gateway.contracts.registry" in sys.modules or importlib.util.find_spec("pydantic") is not None:
         return
+    _stand_in()
+
+
+def _stand_in() -> ModuleType:
     import agent_runtime.serve_methods.contracts.contract_catalog as contract_catalog
 
-    package, hello = ModuleType("tui_gateway.contracts"), ModuleType("tui_gateway.contracts.canonical_hello")
+    package, hello = ModuleType(_PACKAGE), ModuleType(f"{_PACKAGE}.canonical_hello")
     hello.MAX_HELLO_SESSIONS = contract_catalog.MAX_HELLO_SESSIONS
     package.__path__, package.registry, package.canonical_hello = [], contract_catalog, hello
-    sys.modules.update({"tui_gateway.contracts": package, "tui_gateway.contracts.registry": contract_catalog,
-                        "tui_gateway.contracts.canonical_hello": hello})
+    sys.modules.update({_PACKAGE: package, f"{_PACKAGE}.registry": contract_catalog, f"{_PACKAGE}.canonical_hello": hello})
+    return package
+
+
+_PACKAGE = "tui_gateway.contracts"
+
+
+def wait_with_the_models() -> None:
+    """An owner of Eternia's chats answers every request from the catalog. The models, half a second of computing before
+    its door opens and 13 MB for good, load for whoever asks for one: a connector's answer, another program's setup."""
+    if _PACKAGE in sys.modules:
+        return
+    use_catalog_in_this_process()
+    package = _stand_in()
+
+    def asked(name: str):
+        if name.startswith("__"):
+            raise AttributeError(name)
+        return getattr(_the_models(), name)
+
+    package.__getattr__ = asked
+    sys.meta_path.insert(0, _Models())
+
+
+def models_wait_in_this_process() -> bool:
+    """Whether the catalog stands for models that are there to load (:func:`wait_with_the_models`), as on no phone."""
+    return any(isinstance(finder, _Models) for finder in sys.meta_path)
+
+
+class _Models(importlib.abc.MetaPathFinder, importlib.abc.Loader):
+    """Takes the stand-ins away for the first module of the package that is none of them. That one has run with its
+    package by then, and the import under way would run it once more by its own spec: it finds this one on it."""
+
+    def find_spec(self, name, path=None, target=None):
+        if not name.startswith(f"{_PACKAGE}."):
+            return None
+        _the_models()
+        if (ran := sys.modules.get(name)) is None:
+            return None
+        self._spec, ran.__spec__ = ran.__spec__, importlib.util.spec_from_loader(name, self)
+        return ran.__spec__
+
+    def create_module(self, spec):
+        # MUTATION: load it again and test_the_wires_models_load_at_the_first_connector_call_and_once reddens.
+        return sys.modules[spec.name]
+
+    def exec_module(self, module) -> None:
+        module.__spec__ = self._spec
+
+
+def _the_models() -> ModuleType:
+    if any(isinstance(finder, _Models) for finder in sys.meta_path):
+        sys.meta_path[:] = [finder for finder in sys.meta_path if not isinstance(finder, _Models)]
+        for name in (_PACKAGE, f"{_PACKAGE}.registry", f"{_PACKAGE}.canonical_hello"):
+            sys.modules.pop(name, None)
+    return importlib.import_module(_PACKAGE)

@@ -6,7 +6,7 @@ aliases before that loop, and register installs fork owners afterward.
 
 __layer__ = "lanes"
 
-from agent_runtime.serve_methods.contracts.contract_seam import catalog_forced_in_this_process
+from agent_runtime.serve_methods.contracts.contract_seam import catalog_forced_in_this_process, models_wait_in_this_process
 
 
 # The optional handler modules are module-level guarded imports: that shape is the
@@ -33,12 +33,49 @@ def prepare(server) -> None:
 
         def _no_connector_rpcs(server):  # rpc_dispatch reads the set; no connector method is served
             server._CONNECTOR_RPC_METHODS = frozenset()
+            if models_wait_in_this_process():
+                _connectors_when_asked(server)
 
         connectors = connectors_account = SimpleNamespace(register=_no_connector_rpcs)
         server.SimpleNamespace = SimpleNamespace
         server._no_connector_rpcs = _no_connector_rpcs
     server._methods_connectors = connectors
     server._methods_connectors_account = connectors_account
+
+
+def _connectors_when_asked(server) -> None:
+    """Eternia asks an owner for no connector; the terminal and Nous' own app may. Their handlers bring the models of the
+    whole wire, so they load at the first such call, or when an agent opens a connection that somebody watches."""
+    import importlib
+
+    from agent_runtime.vocabulary import when_whole
+
+    names = [name for name in server._contracts.METHODS if name.startswith("connectors.") or name == "connection.respond"]
+
+    def load() -> None:
+        for name in ("methods_connectors", "methods_connectors_account"):
+            importlib.import_module(f"tui_gateway.{name}").register(server)
+
+    def first(name):
+        def handler(rid, params):
+            load()
+            # MUTATION: answer an unknown method here and test_connectors_load_at_the_first_call reddens.
+            return server._methods[name](rid, params)
+        return handler
+
+    for name in names:
+        server.register_method(name, first(name))
+    server._LONG_HANDLERS = server._LONG_HANDLERS | frozenset(names)
+
+    def watch(operation) -> None:
+        def changed(*args, **kwargs):
+            load()
+            return operation.ConnectionOperation.on_change(*args, **kwargs)
+
+        if operation.ConnectionOperation.on_change is None:
+            operation.ConnectionOperation.on_change = staticmethod(changed)
+
+    when_whole("tools.connectors.operation", "connectors-when-asked", watch)
 
 
 def register(server) -> None:
