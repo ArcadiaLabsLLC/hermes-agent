@@ -54,13 +54,13 @@ def _coordinator_actor_id(args) -> str | None:
 def _coordinator_scope(coordinator_id: str) -> CoordinatorPermissionScope | None:
     """The scope a coordinator is held to: its agent's settings and its spawns, read from the store.
 
-    ``chat_start.staff.coordinator_scope`` — the one the add-instance tool reads. The five argv
+    ``agent_lifecycle.staff.coordinator_scope`` — the one the add-instance tool reads. The five argv
     scope flags (``--coordinator-max-spawns``, ``--coordinator-spawns-used``,
     ``--coordinator-may-kill-own``, ``--coordinator-no-kill-own``, ``--coordinator-may-kill-others``)
     are gone: a caller never grants itself a budget or kill rights (review w1118a.62 D1).
     """
 
-    from agent_runtime.chat_start import coordinator_scope
+    from agent_runtime.agent_lifecycle import coordinator_scope
 
     return coordinator_scope(coordinator_id)
 
@@ -68,7 +68,7 @@ def _coordinator_scope(coordinator_id: str) -> CoordinatorPermissionScope | None
 def _coordinator_spawn_refusal(action: str, coordinator_id: str, auth) -> dict[str, object]:
     """A refused spawn: the confirm payload plus the sentence naming the settings that grant one."""
 
-    from agent_runtime.chat_start import spawn_refusal
+    from agent_runtime.agent_lifecycle import spawn_refusal
 
     return {**_coordinator_confirm_payload(action, coordinator_id, auth), **spawn_refusal(auth, coordinator_id)}
 

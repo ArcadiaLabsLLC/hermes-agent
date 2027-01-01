@@ -189,7 +189,7 @@ def test_an_agents_own_add_is_refused_by_what_the_serve_was_told(account, monkey
     from types import SimpleNamespace
 
     from agent_runtime.agent_lifecycle import perform_agent_place
-    from agent_runtime.chat_start import staff_agent_instances
+    from agent_runtime.agent_lifecycle import staff_agent_instances
     from agent_runtime.realm_membership import ask_who_was_told
     from agent_runtime.serve import realm_only_read_on_the_serve
     from agent_runtime.serve.socket.serve_socket import cli_route, target
@@ -209,8 +209,8 @@ def test_an_agents_own_add_is_refused_by_what_the_serve_was_told(account, monkey
     ask_who_was_told(realm_only_read_on_the_serve)
     monkeypatch.setattr(cli_route, "_asked", the_serve)
     monkeypatch.setattr(target, "resolve_socket_target", lambda _root: SimpleNamespace(pid=-1))
-    monkeypatch.setattr("agent_runtime.chat_start.staff._spawn_review", lambda _asker: SimpleNamespace(ok=True))
-    monkeypatch.setattr("agent_runtime.chat_start.staff.idle_instances", lambda *_a, **_k: [])
+    monkeypatch.setattr("agent_runtime.agent_lifecycle.staff._spawn_review", lambda _asker: SimpleNamespace(ok=True))
+    monkeypatch.setattr("agent_runtime.agent_lifecycle.staff.idle_instances", lambda *_a, **_k: [])
 
     def add(workspace=TEAM):
         return staff_agent_instances("dev", workspace=workspace, requested_by=account["team"])

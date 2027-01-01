@@ -25,6 +25,7 @@ Modules (verb families and their shared helpers):
   lists templates and the agent directory.
 - ``chat_send_params``: reads ``peer.agent_chat.execute`` and channel message params into the chat turn's typed
   sends.
+- ``chat_refusal_codes``: the wire code of a chat verb's refusal, by its reason.
 - ``chat_verbs``: a chat's standing rule and its turns' audit.
 - ``chat_goal``: ``runtime.chat.goal.*``: sets, reads, pauses, resumes and clears upstream's goal engine on a chat.
 - ``artifact_readers``: who reads what a chat or a workspace holds, taken from the request's connection.

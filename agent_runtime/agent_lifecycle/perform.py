@@ -98,7 +98,7 @@ def perform_agent_place(
     ``requested_by`` is who asked for the seat, stamped as the new instance's
     ``spawned_by``: ``operator`` for the RPC door (the
     stamp it always wrote), the asking agent instance for the agent tool
-    (``chat_start.staff``, RT-AGENTS-HAVE-A-TOOL-TO-ADD-AN-INSTANCE).
+    (``agent_lifecycle.staff``, RT-AGENTS-HAVE-A-TOOL-TO-ADD-AN-INSTANCE).
 
     ``without_chat`` makes no chat root and answers ``default_chat_session_id: null``: the caller moves a saved chat
     onto the seat next, which would leave the made one empty in the history for ever.

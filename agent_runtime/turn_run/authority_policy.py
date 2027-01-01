@@ -303,7 +303,7 @@ def _policy(turn_runner, run, record, lent, seen, held):
     """The persona's policy around the turn, composed with this chat's app functions already bound (the lane
     offers their toolset only while the registry holds them)."""
 
-    from agent_runtime import chat_binding, chat_start, chats
+    from agent_runtime import agent_lifecycle, chat_binding, chats
     from agent_runtime.chat_settings import unstored_chat_config
     from agent_runtime.chat_turn import live_turns
     from agent_runtime.turn_run import operator_turn_scopes
@@ -337,7 +337,7 @@ def _policy(turn_runner, run, record, lent, seen, held):
     # agent's bare name is put on a copy here, whose folder this message works in.
     # MUTATION: drop either test and test_only_the_persons_turn's schedule, agent, room or goal round moves the chat.
     if own_message(ctx) is not None and sent_by_a_person() and chat_binding.make_current(
-            chat, place=chat_start.reuse_or_place):
+            chat, place=agent_lifecycle.reuse_or_place):
         chat = chats.chat_in(store, ctx.session_id)
     thinking = None
     if active_policy() is None:  # once the chat is its agent's; what a stored policy resolves to has it already

@@ -323,10 +323,10 @@ def test_the_forged_turn_runs_on_a_chat_already_held_read_only(door):
 
 
 def test_a_refused_open_forges_no_turn(door, monkeypatch):
-    from agent_runtime import chat_start
+    from agent_runtime import agent_lifecycle
 
     store = _armed(_monitor())
-    monkeypatch.setattr(chat_start, "reuse_or_place", lambda _persona: (None, {"reason": "persona_retired"}), raising=False)
+    monkeypatch.setattr(agent_lifecycle, "reuse_or_place", lambda _persona: (None, {"reason": "persona_retired"}), raising=False)
 
     assert _forge(door).tick() == ["forge_failed:persona_retired"]
     assert door.calls == [] and door.opener.calls == []
