@@ -16,6 +16,7 @@ import shlex
 from collections.abc import Callable, Iterable, Iterator
 from pathlib import Path
 
+from agent_runtime.tool_guards.execution_scope import where_it_leads
 from agent_runtime.tool_guards.saved_keys import KEYS_READ, WORTH_READING, SavedKeys
 
 __layer__ = "models"
@@ -185,7 +186,7 @@ def _settings(word: str, folder: str, places: dict[str, str]) -> str | None:
     if any(sign in os.path.basename(path) for sign in "*?["):
         inside, pattern = os.path.split(path)
         return next((spelled for place, spelled in places.items() if fnmatch.fnmatchcase(os.path.basename(place), pattern)
-                     and os.path.dirname(place) in (inside, os.path.realpath(inside))), None)
+                     and os.path.dirname(place) in (inside, where_it_leads(inside))), None)
     if Path(path).is_relative_to(os.path.expanduser("~/.hermes")):  # the rules read this place themselves
         return places.get(path)
-    return places.get(path) or places.get(os.path.realpath(path))
+    return places.get(path) or places.get(where_it_leads(path))

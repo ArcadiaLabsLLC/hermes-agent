@@ -58,7 +58,11 @@ def provider_kept(provider: Any, own: Path | None = None) -> bool:
     """Whether the homes' keys and sign-ins of *provider* are held back from the agent at *own* (the one on hand). Of the
     nameless ``custom``: whether any key's name is."""
     kept = _kept_from(own)
-    return bool(kept.variables) if provider == "custom" else bool(provider) and _provider_name(provider) in kept.providers
+    if provider == "custom":
+        return bool(kept.variables)
+    # A name is read with every provider and the config loaded, which may be what this sign-in is read for.
+    # MUTATION: read it always and upstream's test_importing_auth_and_resolving_the_nous_token_read_no_config reads one.
+    return bool(provider and kept.providers) and _provider_name(provider) in kept.providers
 
 
 def pays_itself(provider: Any) -> bool:

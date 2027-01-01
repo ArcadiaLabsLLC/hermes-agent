@@ -9,7 +9,7 @@ import re
 from collections.abc import Callable, Iterable
 from pathlib import Path
 
-from agent_runtime.tool_guards.execution_scope import terminal_folders
+from agent_runtime.tool_guards.execution_scope import terminal_folders, where_it_leads
 from agent_runtime.tool_guards.settings_reading import changes_read
 
 __layer__ = "models"
@@ -77,7 +77,8 @@ def fold_shared_settings(command: str, fold: Callable[[str], str]) -> str:
 def is_shared_settings(paths: Iterable[str | Path]) -> bool:
     """Whether one of *paths* is a shared home's ``config.yaml``. The file tools leave the bound agent's own alone, and every
     home's ``.env``, themselves."""
-    return any(path.name.lower() == "config.yaml" and path.parent in _shared_homes() for path in (Path(asked).resolve() for asked in paths))
+    return any(path.name.lower() == "config.yaml" and path.parent in _shared_homes()
+               for path in (Path(where_it_leads(str(asked))) for asked in paths))
 
 
 def _shared_homes() -> set[Path]:
