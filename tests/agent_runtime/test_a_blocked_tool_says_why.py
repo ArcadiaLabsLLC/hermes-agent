@@ -149,7 +149,7 @@ def test_a_browser_tool_is_ready_only_with_a_browser_to_open(monkeypatch, tmp_pa
     monkeypatch.setattr("tools.browser_use_cli._find_cli", lambda: ["harness"])
 
     def listed():
-        receipt = compute_tool_surface(enabled_toolsets=["browser-use"]).receipt()
+        receipt = compute_tool_surface(enabled_toolsets=["browser-use", "terminal"]).receipt()
         return next((state, receipt[state]["browser_exec"]) for state in ("eager", "deferred", "unavailable")
                     if "browser_exec" in receipt[state])
 
@@ -159,16 +159,15 @@ def test_a_browser_tool_is_ready_only_with_a_browser_to_open(monkeypatch, tmp_pa
     assert row["needs"]["text"] in refused_calls.why_refused("browser_exec").text
     times = len(looked)
     assert tool_needs.cannot_run("browser_exec") and len(looked) == times  # remembered, not looked for at each list
-    with monkeypatch.context() as running:  # heard at once, while "none" is still remembered
+    with monkeypatch.context() as running:
         running.setenv("BROWSER_CDP_URL", "http://127.0.0.1:9")
-        assert not tool_needs.cannot_run("browser_exec")
-    assert tool_needs.cannot_run("browser_exec")
+        invalidate_check_fn_cache()
+        assert listed()[0] != "unavailable"
     program.write_text("", encoding="utf-8")
     invalidate_check_fn_cache()
     assert listed()[0] != "unavailable"
     program.unlink()
     monkeypatch.delenv("HERMES_DISABLE_LAZY_INSTALLS")  # the first call may fetch one
-    monkeypatch.setattr("browser.launcher._autoinstall_attempted", False)
     monkeypatch.setattr("browser.launcher.running_in_docker", lambda: False)
     monkeypatch.setattr("pm.lazy_installs_allowed", lambda: True)
     invalidate_check_fn_cache()

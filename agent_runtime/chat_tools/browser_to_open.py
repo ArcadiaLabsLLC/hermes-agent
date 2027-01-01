@@ -20,21 +20,17 @@ BROWSER_TOOL = "browser_exec"
 
 def ask_for_a_browser_to_open() -> None:
     """Makes the registered tool ready only with a browser to open. Safe to repeat: a tool registered anew is asked
-    again."""
-    from tools.registry import no_cache_check_fn, registry
+    again. Any check but upstream's own stands."""
+    from tools.registry import registry
 
     entry = registry.get_entry(BROWSER_TOOL)
-    if entry is None or entry.check_fn is None or hasattr(entry.check_fn, "__wrapped__"):
+    installed = entry.check_fn if entry else None
+    if getattr(installed, "__qualname__", "") != "browser_exec_available" or hasattr(installed, "__wrapped__"):
         return
-    installed = entry.check_fn
 
-    # Each chat is asked apart, for its own Chrome; what holds for all chats of a profile is remembered.
-    @no_cache_check_fn
     @functools.wraps(installed)
     def ready() -> bool:
-        from tools.registry import _check_fn_cached
-
-        return bool(installed()) and (_address_is_set() or _check_fn_cached(has_a_browser_to_open))
+        return bool(installed()) and has_a_browser_to_open()
 
     entry.check_fn = ready
 
@@ -48,7 +44,7 @@ def _address_is_set() -> bool:
 
 def has_a_browser_to_open() -> bool:
     try:
-        return _in_the_cloud() or _local_engine() or _may_be_downloaded()
+        return _address_is_set() or _in_the_cloud() or _local_engine() or _may_be_downloaded()
     except Exception:  # health: allow BLE001 -- not known is not "none": the call itself says what is wrong
         logger.debug("whether there is a browser to open was not read", exc_info=True)
         return True
@@ -80,13 +76,13 @@ def _local_engine() -> bool:
 
 
 def _may_be_downloaded() -> bool:
-    """Where Hermes may install things on demand, the first call gets its own Chromium; once it failed to, none does."""
-    from browser import launcher
+    """Where Hermes may install things on demand, the first call gets its own Chromium."""
+    from browser.launcher import running_in_docker
     from browser.lightpanda import using_lightpanda_engine
     from hermes_cli.browser_runtime import chromium_executable
     from hermes_constants import is_termux
     from pm import lazy_installs_allowed
 
     named_by_hand = chromium_executable() != chromium_executable(allow_override=False)
-    return (lazy_installs_allowed() and not launcher._autoinstall_attempted and not using_lightpanda_engine()
-            and not named_by_hand and not launcher.running_in_docker() and not is_termux())
+    return (lazy_installs_allowed() and not using_lightpanda_engine() and not named_by_hand
+            and not running_in_docker() and not is_termux())

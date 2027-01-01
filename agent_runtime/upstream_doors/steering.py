@@ -22,7 +22,6 @@ __layer__ = "models"
 __all__ = [
     "PendingSteer",
     "RUNTIME_NOTE_ENVELOPE",
-    "join_pending_steer",
     "join_steer_texts",
     "keep_unread_steers",
     "pending_steer_rows",

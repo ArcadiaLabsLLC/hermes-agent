@@ -24,6 +24,7 @@ import platform
 import threading
 from typing import Any
 
+from agent_runtime.chat_tools.browser_to_open import BROWSER_TOOL, ask_for_a_browser_to_open
 from agent_runtime.chat_tools.tool_needs import has_the_browser_program
 from agent_runtime.vocabulary import current_turn_origin, register_process_state
 
@@ -147,7 +148,8 @@ def _hold_page_tools() -> None:
     from tools import browser_cdp_tool, browser_dialog_tool, browser_use_cli
     from tools.registry import no_cache_check_fn, registry
 
-    for name in ("browser_cdp", "browser_dialog"):
+    ask_for_a_browser_to_open()
+    for name in ("browser_cdp", "browser_dialog", BROWSER_TOOL):
         no_cache_check_fn(registry.get_entry(name).check_fn)
     if hasattr(session_cdp.get_cdp_override_raw, "__wrapped__"):
         return

@@ -25,7 +25,7 @@ def tool_needs(name: str) -> dict[str, str]:
     if name in _DRIVES_A_CHROME and has_the_browser_program():
         return {"code": "running_chrome", "restorable_via": "browser.cdp_url",
                 "text": "Connect Chrome to this chat, or set the address of a running one in browser.cdp_url."}
-    if name == BROWSER_TOOL and has_the_browser_program():
+    if name == BROWSER_TOOL and has_the_browser_program() and cannot_run(name):  # not for want of the terminal
         from browser.session_cloud import executable_path
 
         # Hermes downloads none over a program somebody named.

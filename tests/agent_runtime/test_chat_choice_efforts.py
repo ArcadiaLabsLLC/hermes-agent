@@ -8,7 +8,7 @@ from agent_runtime.chat_verbs import operator_session_models as models
 from agent_runtime.providers import record_control_catalog
 from tests.agent_runtime.placed_agent import OWNER, OTHER, chat_head  # noqa: F401  (fixtures)
 from tests.agent_runtime.test_operator_session_inspection import inspect, target
-from tests.agent_runtime.test_operator_session_models import PROVIDER, catalog, choose, effort, stored  # noqa: F401
+from tests.agent_runtime.test_operator_session_models import PROVIDER
 from tests.agent_runtime.placed_agent import placed_agent, qa_persona  # noqa: F401  (fixtures)
 
 

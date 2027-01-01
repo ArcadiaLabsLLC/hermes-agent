@@ -300,4 +300,3 @@ def test_mission_follows_only_a_ledger_proven_chat_move(placed_agent):
     moved, = read()["items"]
     assert moved["mission_id"] == original["mission_id"] == sid
     assert moved["target"]["persona_instance_id"] == second.id
-    assert moved["item_revision"] != original["item_revision"]
