@@ -49,6 +49,7 @@ STANDS = {
     "harness-serve-owed": "each second while an answer is owed between agents; else asleep",
     "harness-serve-parent-watch": "waits for the system to say that Eternia ended",
     "harness-serve-owner-news": "one standing question to the chats' process: what moved?",
+    "harness-serve-owner-question": "Windows: carries that question, and ends with its answer",
     "harness-serve-read": "answers requests", "harness-serve": "answers requests",
     "harness-serve-scheduler": "fires schedules, one look a minute",
     "harness-serve-socket-accept": "Eternia's line",

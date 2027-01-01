@@ -17,6 +17,7 @@
 - ``owner_away``: no session owner in a data root that is emptied, removed or moved, and none may start there.
 - ``owner_start``: takes out of that owner's start what it does twice or for nothing.
 - ``owner_loops``: holds back that owner's loops for what Eternia has not, until something of theirs is there.
+- ``owner_pipe``: on Windows, that owner's control pipe waits until somebody comes, and its stop comes as somebody too.
 - ``owner_rest``: an owner that was asked to leave leaves also when its chats are never all quiet at once.
 - ``owner_whole``: puts Eternia's part on the gateway once that is whole, and has an owner without it leave.
 - ``owner_tool_servers``: has a chat owner take chats before it has reached its agents' tool servers, and end that
