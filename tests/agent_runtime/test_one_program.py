@@ -148,7 +148,7 @@ class _Desktop:
         self.process.stdin.flush()
         return self.frame(lambda frame: frame.get("id") == name and ("result" in frame or "error" in frame))
 
-    async def _sent(self, agent):
+    async def _sent(self, agent, words="go"):
         """One message to a new chat of *agent*, over the line Eternia dials, until its turn has ended."""
         import websockets
         from hermes_cli.gateway_client import GATEWAY_WS_TICKET_PREFIX
@@ -168,15 +168,15 @@ class _Desktop:
                               request_id=uuid.uuid4().hex))["session_id"]
             await rpc("plugin.eternia-harness.chat_owner.stamp", session_id=chat, persona_instance_id=self.seats[agent],
                       client_scope="a" * 64)
-            sent = await rpc("prompt.submit", session_id=chat, text="go", submission_id=uuid.uuid4().hex)
+            sent = await rpc("prompt.submit", session_id=chat, text=words, submission_id=uuid.uuid4().hex)
             while (await rpc("prompt.receipt", session_id=chat, admission_id=sent["admission_id"]))["status"] not in (
                     "terminal", "unknown"):
                 await asyncio.sleep(0.1)
 
-    def turn(self, agent, *script):
+    def turn(self, agent, *script, words="go"):
         """What its tools answered."""
         self.model.script, self.model.requests[:] = [*script, {"text": "done"}], []
-        asyncio.run(asyncio.wait_for(self._sent(agent), 60))
+        asyncio.run(asyncio.wait_for(self._sent(agent, words), 60))
         return "\n".join(dict.fromkeys(map(str, self.model.tool_results())))
 
     def at_the_same_time(self, scripts, helpers):
@@ -270,9 +270,9 @@ def test_a_new_agent_answers_its_first_message(desktop):
                        request_id=str(uuid.uuid4()))["result"]
     profile = made["persona_id"].replace("_", "-")
     desktop.seats[profile] = made["persona_instance_id"]
-    desktop.turn(profile)
-    # Another agent's chat may still be at its afterwork.
-    assert "base-model" in [asked["model"] for asked in desktop.model.requests]
+    desktop.turn(profile, words="Hello, Mochi")
+    # The agents of the test before may still be told how their helpers ended, so only what was asked in this chat counts.
+    assert {asked["model"] for asked in desktop.model.requests if "Hello, Mochi" in str(asked["messages"])} == {"base-model"}
 
 
 def test_a_command_is_answered_once_the_chats_run(desktop):

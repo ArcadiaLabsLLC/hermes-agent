@@ -13,9 +13,9 @@ Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 8 / 1,2
 Extraction: done (`RT-PKG-TIMING-RECEIPTS-AND-TRACES-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 4 of the [extraction order](../fork-feature-map.md#extraction-order).
 
 - Waits on: install-roots, vocabulary.
-- Waited on by: chat-turn, chats, command-start, course, messaging, realm-git, serve, serve-process, shared-chats, turn-run, work, work-schedules.
+- Waited on by: chat-binding, chat-turn, chats, command-start, course, messaging, realm-git, serve, serve-process, shared-chats, turn-run, work, work-schedules.
 - Uses (links): vocabulary (4), install-roots (1).
-- Used by (links): serve-process (12), serve (9), work (8), chats (7), command-start (5), shared-chats (5), course (3), turn-run (2), chat-turn (1), messaging (1), realm-git (1), work-schedules (1).
+- Used by (links): serve-process (12), serve (9), work (8), chats (7), command-start (5), shared-chats (5), course (3), turn-run (2), chat-binding (1), chat-turn (1), messaging (1), realm-git (1), work-schedules (1).
 
 ### Upward edges it owns
 
@@ -27,7 +27,7 @@ Each file's job is its line in its package's docstring (`scripts/fork_feature_jo
 
 | file | job | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---|---:|---|---|---|---|---|
-| `agent_runtime/observability/__init__.py` |  |  | 81 | good | move whole | Used receipt, trace and redaction modules with one job each. | chat-turn, chats, command-start, course, messaging, plugin-doors, realm-git, serve, serve-process, turn-run, upstream | agent/ (3) |
+| `agent_runtime/observability/__init__.py` |  |  | 81 | good | move whole | Used receipt, trace and redaction modules with one job each. | chat-binding, chat-turn, chats, command-start, course, messaging, plugin-doors, realm-git, serve, serve-process, turn-run, upstream | agent/ (3) |
 | `agent_runtime/observability/conversation.py` | One log line per provider dispatch: the effort the request carried. |  | 15 | good | move whole | Used receipt, trace and redaction modules with one job each. |  |  |
 | `agent_runtime/observability/kept_memory.py` | what it keeps in memory by kind, read when asked, and what grew while Eternia's Insights records. |  | 312 | not sorted yet |  |  |  |  |
 | `agent_runtime/observability/loaded_code.py` | what this process has loaded, per package and whose it is, read when asked. |  | 90 | not sorted yet |  |  |  |  |
