@@ -9,7 +9,7 @@ from agent_runtime.serve_methods import handle_request, RpcContext
 from agent_runtime.vocabulary import STDIO_OWNER
 from tests.agent_runtime.one_owner import persona_turns, shared_owner  # noqa: F401  (fixtures)
 from tests.agent_runtime.test_authority_client import WORK, _answered, _wait, start_owner  # noqa: F401 (the fixture)
-from tests.agent_runtime.test_serve_idle_drain import _replying, _restart, owner, request, rig  # noqa: F401 (fixtures)
+from tests.agent_runtime.test_serve_idle_drain import _replying, owner, request, rig  # noqa: F401 (fixtures)
 from tests.agent_runtime.test_discussion_runtime import engine
 from tests.agent_runtime.test_native_discussion_room import spec
 
@@ -45,9 +45,9 @@ def test_a_request_cannot_cross_an_accepted_drain(rig, monkeypatch, drain):  # n
 
 
 @pytest.mark.timeout(180)
-def test_a_restart_and_an_update_wait_for_a_running_reply_and_none_starts_after(rig, start_owner, persona_turns, monkeypatch):  # noqa: F811
-    """A real owner in a process of its own. MUTATIONS: ``read_owner_hold`` answering an idle hold -> both drains go
-    through under the reply, red; ``stop_session_owner`` skipping its ``busy`` check -> it is not ``replying``, red;
+def test_an_update_waits_for_another_hermes_reply_and_none_starts_after(rig, start_owner, persona_turns, monkeypatch):  # noqa: F811
+    """A real owner in a process of its own, as an older Eternia's. MUTATIONS: ``stop_session_owner`` skipping its
+    ``busy`` check -> it is not ``replying``, red;
     ``_op_stop_session_owner`` letting go of ``no_new_owner`` once answered -> the next message is taken, red."""
     from agent_runtime.turn_requests import AuthorityClient
     from agent_runtime.serve.lifecycle import owner_change
@@ -77,7 +77,6 @@ def test_a_restart_and_an_update_wait_for_a_running_reply_and_none_starts_after(
     model.script = [{"held": release, "text": "the whole reply"}]
     running = _answered(lambda: submit("one"))
     wait_for(lambda: model.requests, 30)
-    assert request(rig)["held_by"] == _restart(rig)["held_by"] == "chat_turn"
     assert stop() == "replying" and session.drain_state is None
     release.set()
     assert _wait(client, home, chat, running["admission_id"], "terminal")["outcome"] == "completed"

@@ -8,7 +8,6 @@ from types import SimpleNamespace
 
 import pytest
 
-from agent_runtime.serve import OwnerHold
 from agent_runtime.serve_process import liveness, owed_pass
 from agent_runtime.store import RING_LOG, RING_OWED, ring
 
@@ -30,9 +29,9 @@ def stop():
 
 def test_the_resting_pump_wakes_for_a_request_and_for_the_log(monkeypatch, stop):
     asked = []
-    monkeypatch.setattr(liveness, "read_owner_hold", lambda last: asked.append(1) or OwnerHold())
+    monkeypatch.setattr(liveness, "chats_hold", lambda: asked.append(1))
     serve = SimpleNamespace(liveness_stop=stop, liveness_pump_interval_seconds=0.01, pump_bell=threading.Event(),
-                            inflight={}, inflight_lock=threading.Lock(), owner_hold=OwnerHold())
+                            inflight={}, inflight_lock=threading.Lock(), chats_hold=None)
     threading.Thread(target=liveness.LivenessPump._liveness_pump, args=(serve,), daemon=True).start()
     assert _until(lambda: len(asked) == 2)
     for wakes, looks in ((serve.pump_bell.set, 4), (lambda: ring(RING_LOG), 6)):

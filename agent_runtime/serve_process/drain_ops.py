@@ -14,7 +14,7 @@ import os
 from pathlib import Path
 from typing import Any
 
-from agent_runtime.serve import claim_idle_drain, claim_restart_drain, no_new_owner, read_owner_hold, stop_session_owner
+from agent_runtime.serve import chats_hold, claim_idle_drain, claim_restart_drain, no_new_owner, stop_session_owner
 from agent_runtime.serve_process.constants import _DRAIN_DEADLINE_FLOOR_SECONDS, READER_STOP
 from agent_runtime.serve_process.drain import _drain_deadline_seconds, _DrainState
 from agent_runtime.store import owner_work
@@ -100,16 +100,15 @@ class DrainOps:
             self.drain_deadline_seconds,
             minimum=effective_minimum,
         )
-        # Asked before the lock: a silent session owner takes two seconds to say nothing.
-        owner = self.owner_hold = read_owner_hold(self.owner_hold)
+        chats = self.chats_hold = chats_hold()
         # Claim admission and drain together; concurrent clients share one monitor.
         with self.inflight_lock:
             existing = self.drain_state
-            restart_hold = claim_restart_drain(self, owner) if for_restart else None
+            restart_hold = claim_restart_drain(self, chats) if for_restart else None
             if restart_hold is not None:
                 return self._defer(sink, message, restart_hold)
             if existing is None and only_if_idle:
-                hold = claim_idle_drain(self, owner)
+                hold = claim_idle_drain(self, chats)
                 if hold is not None:
                     return self._defer(sink, message, hold)
             if existing is None:
@@ -153,8 +152,6 @@ class DrainOps:
             "requested_deadline_seconds": message.get("deadline_seconds"),
             "minimum_deadline_seconds": effective_minimum,
         }
-        if for_restart and owner.silent_too_long:
-            draining_frame["reply_may_be_cut_off"] = True
         # RS-3, and it has to be BEFORE the listeners close: from the
         # next line on this lane refuses new connections, and a
         # contender that read the sidecar in that window used to see a
@@ -177,11 +174,9 @@ class DrainOps:
         return None
 
     def _defer(self, sink: Any, message: dict[str, Any], hold: Any) -> None:
-        """Say what holds this serve, and whether it is a session owner that gives no answer."""
+        """Say what holds this serve."""
 
-        silent = {"session_owner": "silent"} if self.owner_hold.silent_since is not None else {}
-        sink.emit({"event": "drain_deferred", "id": message.get("id"), "reason": hold.reason, "held_by": hold.value,
-                   **silent})
+        sink.emit({"event": "drain_deferred", "id": message.get("id"), "reason": hold.reason, "held_by": hold.value})
 
     def _op_stop_session_owner(self, message: dict[str, Any], sink: Any, connection: Any) -> str | None:
         """End this install's session owners, off the reader: it may take about a minute. ``force`` ends a running
@@ -210,7 +205,7 @@ class DrainOps:
         return None
 
     def _close_doors_for_drain(self, draining_frame: dict[str, Any], connection: Any) -> None:
-        """Refuse new connections, tell every client, and end a session owner that hangs.
+        """Refuse new connections and tell every client.
 
         New connections are refused from here on BOTH doors (existing ones stay
         up to be told how it ends), and every attached client hears it at the
@@ -224,9 +219,6 @@ class DrainOps:
             except Exception:
                 pass
         self._broadcast_lanes(draining_frame)
-        if draining_frame.get("reply_may_be_cut_off"):
-            # The next serve could never reach an owner that hangs: a restart a person asked for ends it.
-            stop_session_owner(_owner_root(), force=True)
 
     def _op_shutdown(
         self, message: dict[str, Any], sink: Any, connection: Any

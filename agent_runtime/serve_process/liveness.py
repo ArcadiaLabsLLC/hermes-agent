@@ -13,7 +13,7 @@ from __future__ import annotations
 from typing import Any
 
 from agent_runtime.store import RING_LOG, ring, wake_on
-from agent_runtime.serve import OwnerHold, busy_frame, idle_hold, pump_sends, quiet_request_frames, read_owner_hold
+from agent_runtime.serve import busy_frame, chats_hold, idle_hold, pump_sends, quiet_request_frames
 
 __layer__ = "lanes"
 
@@ -27,12 +27,12 @@ _REST_SECONDS = 30.0
 class LivenessPump:
     """The liveness half of :class:`~agent_runtime.serve_process.session.ServeSession`."""
 
-    #: What the session owner said last. The pump asks it; ``ping`` answers from here and never waits for it.
-    owner_hold = OwnerHold()
+    #: What the chats said last. The pump asks them; ``ping`` answers from here.
+    chats_hold: Any = None
 
     def _busy_frame(self) -> dict[str, Any]:
         with self.inflight_lock:
-            hold = idle_hold(self, self.owner_hold)
+            hold = idle_hold(self, self.chats_hold)
         return busy_frame(self.inflight, self.inflight_lock, self.discussion_owner, hold)
 
     def _report_quiet_requests(self, pending: list[Any]) -> None:
@@ -69,9 +69,9 @@ class LivenessPump:
             with self.inflight_lock:
                 pending = list(self.inflight.values())
             announced = getattr(self, "_busy_announced", False)
-            self.owner_hold = read_owner_hold(self.owner_hold)
-            # MUTATION: drop owner_hold and test_a_reply_on_the_session_owner_keeps_the_busy_light_on reddens.
-            if not pending and not announced and not self.owner_hold.holds:
+            self.chats_hold = chats_hold()
+            # MUTATION: drop chats_hold and test_a_reply_on_the_session_owner_keeps_the_busy_light_on reddens.
+            if not pending and not announced and self.chats_hold is None:
                 quiet += 1
                 continue
             quiet = 0

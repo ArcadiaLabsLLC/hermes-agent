@@ -368,8 +368,8 @@ A restart is a drain and a new start (`hermes harness serve recover`,
 
 | asked with | refused (`drain_deferred`, `held_by`) while |
 |---|---|
-| `drain_if_idle`, what Eternia sends by itself when the code changed | a chat replies on the session owner, or the owner gives no answer (`chat_turn`); a character is being generated (`long_run`); a cron job runs in this process (`cron_job`); a group discussion runs (`discussion`); or that cannot be read (`unreadable`) |
-| `drain_for_restart`, a person's restart | a chat replies or a character is being generated. An owner that has given no answer for a minute no longer holds it: `draining` then says `reply_may_be_cut_off` and that owner is ended |
+| `drain_if_idle`, what Eternia sends by itself when the code changed | a chat replies in this program (`chat_turn`); a character is being generated (`long_run`); a cron job runs in this process (`cron_job`); a group discussion runs (`discussion`); or that cannot be read (`unreadable`) |
+| `drain_for_restart`, a person's restart | a chat replies or a character is being generated. |
 | `drain` | nothing |
 
 Over the socket each needs `"force": true`. Reads and other short requests hold none of them: a drain waits for those anyway. The `busy` frame's `held_by` is the
