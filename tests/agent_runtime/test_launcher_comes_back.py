@@ -276,6 +276,26 @@ def test_a_bot_that_stopped_with_eternia_answers_again_once_eternia_is_opened(de
     assert not answers()
 
 
+def test_eternia_is_told_whether_a_bot_is_on(desk):
+    """Eternia starts this service for a bot, and reads whether there is one from this file while nothing runs here."""
+    from agent_runtime.install_roots import store_root
+    from agent_runtime.messaging.platforms import bots
+    from agent_runtime.messaging.platforms.models import Platform
+
+    def told():
+        return json.loads((store_root() / bots.BOTS_ON_FILE).read_text(encoding="utf-8"))
+
+    bots.change_switches("mine", {"on": True})
+    assert told() == {"on": False}  # switched on, with no bot yet
+    bots.change_bot("neko", Platform.TELEGRAM, lambda bot: bot.update(client_scope="mine"), make=True)
+    assert told() == {"on": True}
+    bots.change_switches("mine", {"on": False})
+    assert told() == {"on": False}
+    bots.change_switches("mine", {"on": True})
+    bots.remove_bot("neko", Platform.TELEGRAM)
+    assert told() == {"on": False}
+
+
 @pytest.mark.parametrize("restart", [False, True])
 def test_a_bot_stops_with_an_eternia_that_went_without_a_quit(desk, monkeypatch, restart):
     """Killed, or crashed in a build that is not brought back: nothing told Hermes, its process is just gone."""
