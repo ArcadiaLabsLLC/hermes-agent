@@ -11,7 +11,7 @@ from hermes_cli.harness_parts.operation_result import emit_operation_result
 from agent_runtime.vocabulary import emit_json
 from agent_runtime.runtime_config import load_agent_runtime_config
 from agent_runtime.agents import ensure_persisted_personas
-from agent_runtime.chat_history import resolve_instance
+from agent_runtime.chat_history import chat_level_refusal, resolve_instance
 from agent_runtime.agent_views import persona_instance_summary
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.chat_tools import (
@@ -251,6 +251,11 @@ def _cmd_persona_permission_set(args) -> int:
             emit_operation_result(args, data, data["error"])
             return 2
         subject = persona.id
+    # MUTATION: skip this and test_how_much_a_realms_agent_may_do's terminal sets the mode.
+    if (reason := chat_level_refusal(str(args.session_id or ""))) is not None:
+        data = {"ok": False, "error": reason}
+        emit_operation_result(args, data, f"{reason}: only someone who may publish the agent's realm sets this")
+        return 2
     data = set_chat_permission(
         subject, persona, session_id=str(args.session_id or ""), mode=str(args.mode or ""),
         reason=str(args.reason or ""), expires_at=args.expires_at,

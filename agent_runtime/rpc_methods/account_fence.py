@@ -54,6 +54,7 @@ __all__ = [
     "readable_placements",
     "reads",
     "refusal",
+    "where_it_may_publish",
     "workspace_reader",
 ]
 
@@ -273,6 +274,39 @@ def changes(*keys: str, when: Callable[[dict], bool] = lambda params: True, pull
 
         fenced.changes = keys
         return fenced
+
+    return declare
+
+
+def where_it_may_publish(*keys: str, so: str):
+    """Under :func:`changes`, which asks for a paired device: this computer's own account changes nothing a realm shares
+    that it is known only to read, as it adds no agent there; *so* ends the sentence it hears. Nobody could say, or a
+    realm with no server: the call goes on."""
+
+    def declare(handler):
+        @functools.wraps(handler)
+        def asked(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
+            from agent_runtime.serve_methods import defer_or_inline
+
+            named = [(key, *found) for key in keys for found in _server_realms(key, params)] if isinstance(params, dict) else []
+            if not named:
+                return handler(rid, params, context)
+
+            def answer() -> dict:
+                from agent_runtime.workspace_access import account_may_only_read
+
+                for key, value, realm in named:
+                    # MUTATION: skip this and test_what_a_realm_shares_where_you_may_only_read is changed.
+                    if realm is not None and account_may_only_read(realm):
+                        shared = "this realm" if key == "realm_id" else "the realm this workspace is shared in"
+                        return err(rid, ERR_HANDLER_FAILED, f"This account may only read {shared}, so {so}. "
+                                   "Someone who may publish the realm can do it.", {"reason": "role_insufficient", key: value})
+                return handler(rid, params, context and replace(context, spawn_reply=None))
+
+            # The backend may be asked, so off the reader lane.
+            return defer_or_inline(rid, "account_fence.where_it_may_publish", context, answer)
+
+        return asked
 
     return declare
 

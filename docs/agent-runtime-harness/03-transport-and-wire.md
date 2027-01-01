@@ -572,6 +572,12 @@ have.
 `service_tier`. A write names the provider and model it was decided for and is refused `model_changed` when
 they moved; other refusals are `setting_managed` and `setting_unavailable`.
 
+How much an agent of a shared realm may do in a chat is the realm's to set, whoever's the chat is: `.level.set` and an
+`approval_mode` of `.control.set` answer `role_insufficient` to an account that may not publish the realm
+(`chat_history/agent_reach.py::level_change_refusal`). This computer's own account is refused the same way where it is
+known only to read the realm, and so is its rename of a workspace there, a new or moved-in one, and a level change
+(`rpc_methods/account_fence.py::where_it_may_publish`).
+
 `runtime.operator.conversation.level` answers how much the chat's agent may do, as one choice over its permission mode
 and its approval mode (`chat_verbs/chat_level.py`):
 

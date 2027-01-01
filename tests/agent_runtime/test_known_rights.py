@@ -164,7 +164,7 @@ def test_an_add_where_you_may_only_read_is_refused_in_the_same_words_everywhere(
     assert "result" in _add(_console(), "unsaid", verb=verb, client_scope=MEMBER)
 
 
-def test_a_level_where_you_may_only_read(account):  # noqa: F811
+def test_what_a_realm_shares_where_you_may_only_read(account):  # noqa: F811
     from agent_runtime.realm_families import LevelStore
 
     def change(workspace=TEAM, document='{"version": 3}'):
@@ -180,6 +180,47 @@ def test_a_level_where_you_may_only_read(account):  # noqa: F811
     assert change(WORKSPACE) == ["done"] * 2, "a workspace of no shared realm asks nobody"
     _say(None)
     assert change() == ["done"] * 2, "nobody has said"
+
+    def edits():
+        done = [_rename(_console()), _ask(_console(), "runtime.workspace.create", name="Mine", idempotency_key="mine",
+                                          realm_id=account["realm"]),
+                _ask(_console(), "runtime.workspace.move_realm", workspace_id=WORKSPACE, realm_id=account["realm"])]
+        return [(item.get("error") or {}).get("data", {}).get("reason") for item in done]
+
+    _say({account["realm"]: False})
+    assert edits() == ["role_insufficient"] * 3
+    _say({account["realm"]: True})
+    assert edits() == [None] * 3
+
+
+def test_how_much_a_realms_agent_may_do_where_you_may_only_read(account):  # noqa: F811
+    """This computer's own account, at its console, on its phone and in its terminal, in a chat of its own."""
+    from types import SimpleNamespace
+
+    from agent_runtime.realm_membership import ask_who_was_told
+    from hermes_cli.harness_parts.persona.inspect_commands import _cmd_persona_permission_set
+    from tests.agent_runtime.test_chat_calls_follow_the_agents_workspace import (
+        SETS_LEVEL, _all, _as, _chat, _permission, _told)
+
+    chat, elsewhere = _chat(account["team"], owner=MEMBER), _chat(account["local"], owner=MEMBER, workspace=WORKSPACE)
+    asking = [(_as(context), {**chat, "client_scope": MEMBER}) for context in (_console(), _paired(MEMBER))]
+
+    def typed(where):
+        return _cmd_persona_permission_set(SimpleNamespace(
+            persona_id="dev", session_id=where["session_id"], mode="read_only", reason="", expires_at=None, json=True))
+
+    _say({account["realm"]: False})
+    # MUTATION: answer None for a caller with no ``agent_reach`` and the console sets it.
+    assert [_told(*who, SETS_LEVEL) for who in asking] == [_all("role_insufficient", SETS_LEVEL)] * 2
+    assert typed(chat) == 2 and _permission(chat) is None
+    assert typed(elsewhere) == 0 and _told(_as(_console()), elsewhere, SETS_LEVEL) == _all(None, SETS_LEVEL)
+    _say(None)
+    ask_who_was_told(lambda realm: realm == account["realm"])  # the terminal's own process asks the serve
+    assert typed(chat) == 2
+    ask_who_was_told(None)
+    _say({account["realm"]: True})
+    assert [_told(*who, SETS_LEVEL) for who in asking] == [_all(None, SETS_LEVEL)] * 2
+    assert typed(chat) == 0
 
 
 def test_an_agents_own_add_is_refused_by_what_the_serve_was_told(account, monkeypatch):  # noqa: F811

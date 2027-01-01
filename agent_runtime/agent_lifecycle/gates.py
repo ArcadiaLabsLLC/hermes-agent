@@ -28,10 +28,9 @@ def refuse_only_read(realm_id: str | None, workspace_id: str, *, scope: str | No
     Asked in the one sequence every add runs, a person's, an agent's own and the terminal's. A process Eternia tells
     nothing asks the serve; no answer, or a realm with no server, adds."""
 
-    from agent_runtime.realm_membership import told_only_read
     from agent_runtime.store import RealmStore
     from agent_runtime.vocabulary import NotFound
-    from agent_runtime.workspace_access import account_may_only_read
+    from agent_runtime.workspace_access import known_only_read
 
     if not realm_id:
         return None
@@ -41,11 +40,7 @@ def refuse_only_read(realm_id: str | None, workspace_id: str, *, scope: str | No
         return None
     if not realm.server_id:
         return None
-    only_read = account_may_only_read(realm, scope)
-    # MUTATION: never ask the serve and test_an_agents_own_add's tool seats an agent the realm never gets.
-    if only_read is None:
-        only_read = told_only_read(realm.id)
-    return only_read_refusal(workspace_id) if only_read else None
+    return only_read_refusal(workspace_id) if known_only_read(realm, scope) else None
 
 
 def only_read_refusal(workspace_id: str) -> AgentCreateOutcome:

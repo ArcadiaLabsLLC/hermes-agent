@@ -22,6 +22,7 @@ from agent_runtime.vocabulary import (
 from agent_runtime.chats import chat_session_db
 from agent_runtime.chats import ChatNotFound, open_chat
 from agent_runtime.chats import ConversationOwnerError, request_client_scope, require_session_owner
+from agent_runtime.chat_history.agent_reach import level_change_refusal
 from agent_runtime.chat_history.messages import (
     ChatSessionReadRefused, ExistingChatSession, existing_chat, existing_chat_session,
 )
@@ -101,11 +102,13 @@ def validate_operator_conversation(params: dict[str, Any]) -> dict:
 def operator_session_read(
     params: dict[str, Any], *, change: bool = False,
 ) -> Iterator[tuple[PersonaInstance, ExistingChatSession]]:
-    """``change``: for a caller that goes on to change what the agent may do in the chat."""
+    """``change``: for a caller that goes on to change how much the agent may do in the chat (``level_change_refusal``)."""
     instance = exact_operator_target(params)
     try:
         with existing_chat_session(session_id=params["session_id"],
-                                   client_scope=params.get("client_scope"), change=change) as session:
+                                   client_scope=params.get("client_scope")) as session:
+            if change and (reason := level_change_refusal(instance, params.get("client_scope"))):
+                raise OperatorConversationRefused(reason)
             yield instance, session
     except ChatSessionReadRefused as exc:
         raise OperatorConversationRefused(exc.envelope["error_kind"]) from exc
