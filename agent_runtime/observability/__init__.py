@@ -18,6 +18,9 @@ Transport traces
 Memory
 - ``loaded_code``: what this process has loaded, per package and whose it is, read when asked.
 
+Work
+- ``work_record``: what this process works on while Eternia's Insights records.
+
 The surface is served lazily (PEP 562): upstream's turn path imports this door at module load, and an eager load
 would pull every receipt, trace and census module into it; a name is imported on first read.
 """
@@ -47,6 +50,9 @@ _LAZY_EXPORTS: dict[str, str] = {
     "stream_observer_armed": "agent_runtime.observability.stream_observer",
     "trace_turn_context": "agent_runtime.observability.turn_context_timing",
     "what_is_loaded": "agent_runtime.observability.loaded_code",
+    **{name: "agent_runtime.observability.work_record" for name in (
+        "A_CHATS", "BEHIND", "CANCELLED", "FAILED", "FEATURE", "FINISHED", "PERSON_WAITS", "REQUEST", "TURN",
+        "record_work", "work_inside", "work_opened", "work_passed", "work_step")},
     "emit": "agent_runtime.observability.receipts",
     "receipts": "agent_runtime.observability.receipts",
 }

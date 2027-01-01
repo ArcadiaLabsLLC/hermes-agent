@@ -104,7 +104,7 @@ def test_a_run_ends_with_its_account(persona_turns, monkeypatch, tmp_path):  # n
             ("", False, False, None, us, False)]:
         environ["HERMES_LAUNCHER_SPAWNED"] = mark
         monkeypatch.setattr("gateway.session_cron.owner_for_home", lambda _home, chats=chats: chats or None)
-        monkeypatch.setattr("agent_runtime.launcher_supervision.eternia_is_open", lambda opened=opened: opened)
+        monkeypatch.setattr("agent_runtime.serve.lifecycle.eternia_open.eternia_is_open", lambda opened=opened: opened)
         for file, text in ((account, says), (outside, names)):
             file.unlink(missing_ok=True)
             if text:

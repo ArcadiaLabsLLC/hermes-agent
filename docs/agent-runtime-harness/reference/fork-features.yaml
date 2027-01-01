@@ -258,6 +258,7 @@ features:
           - agent_runtime/vocabulary/host_tools.py
           - agent_runtime/vocabulary/process_state.py
           - agent_runtime/vocabulary/serve_scope.py
+          - agent_runtime/vocabulary/question_scope.py
           - agent_runtime/vocabulary/lazy_doors.py
           - agent_runtime/vocabulary/process_start.py
           - agent_runtime/vocabulary/process_identity.py
@@ -1974,6 +1975,7 @@ features:
           - runtime.gateway.attach
           - runtime.engines.in_use
           - runtime.loaded_code
+          - runtime.jobs.record
           - runtime.gateway.listen.*
         commands:
           - harness serve recover

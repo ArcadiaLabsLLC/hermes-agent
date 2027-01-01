@@ -6,8 +6,9 @@ Read by ``runtime.profile.identity.get`` (``rpc_methods/profile_identity.py``).
 from __future__ import annotations
 
 import os
+from pathlib import Path
 
-from agent_runtime.vocabulary import safe_model_label
+from agent_runtime.vocabulary import read_once, safe_model_label
 
 __layer__ = "stores"
 
@@ -22,14 +23,18 @@ def active_profile_name() -> str:
     active HERMES_HOME path, then fall back to the legacy active_profile marker
     or default profile.
     """
+    from hermes_constants import get_hermes_home
+
+    home = get_hermes_home()
+    return read_once(("active profile", str(home)), lambda: _active_profile_name(home))
+
+
+def _active_profile_name(home: Path) -> str:
     from hermes_cli.profiles import get_active_profile, normalize_profile_name
 
     raw = os.environ.get("HERMES_PROFILE", "").strip()
     if raw:
         return normalize_profile_name(raw)
-    from hermes_constants import get_hermes_home
-
-    home = get_hermes_home()
     if home.parent.name == "profiles" and home.name:
         return normalize_profile_name(home.name)
     # The sticky-marker fallback reads through the CANONICAL resolver

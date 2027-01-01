@@ -16,6 +16,7 @@ on the ``devices`` door, the same body the harness CLI prints, and shapes the an
 * ``runtime.engines.in_use`` — which engine folders this serve and that session owner use (``serve.engines_in_use``);
   no command twin;
 * ``runtime.loaded_code`` — which packages those two hold, by name and size (``serve.loaded_code``); no command twin;
+* ``runtime.jobs.record`` — what those two work on while Eternia records (``serve.jobs_record``); no command twin;
 * ``runtime.gateway.turn_token`` — the token that session owner puts in a turn's shell
   (``serve.TurnRequesters.lend``); no command twin;
 * ``runtime.gateway.turn_chat`` — the chat such a token was lent for; no command twin.
@@ -41,6 +42,7 @@ from agent_runtime.vocabulary import (
     CALLER_DEVICE,
     DEVICE_KIND_DEVICE,
     ERR_CONFLICT,
+    ERR_INVALID_PARAMS,
     LOCAL_CONSOLE,
     TIER_CONSOLE,
     TIER_READ,
@@ -257,6 +259,22 @@ def _runtime_loaded_code(rid: Any, params: dict, context: RpcContext | None = No
         return ok(rid, loaded_code(get_hermes_home()))
 
     return defer_or_inline(rid, "runtime.loaded_code", context, read)
+
+
+@method("runtime.jobs.record", tier=TIER_READ)
+def _runtime_jobs_record(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
+    """What this serve and the chats' process work on, kept while Eternia's Insights records. Params: ``record``
+    (``start`` | ``clock`` | ``stop``). Local-console only."""
+
+    def record():
+        from agent_runtime.serve import jobs_record
+        from hermes_constants import get_hermes_home
+
+        return ok(rid, jobs_record(get_hermes_home(), params["record"]))
+
+    if params.get("record") not in ("start", "clock", "stop"):
+        return err(rid, ERR_INVALID_PARAMS, "record is start, clock or stop")
+    return defer_or_inline(rid, "runtime.jobs.record", context, record)
 
 
 #: Who a lent token stands for, by the turn's origin word; anybody else's turn is ``nobody``'s.

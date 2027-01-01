@@ -189,7 +189,7 @@ the log. An `execution_id` naming another process than the one that answers is r
 `execution_identity_mismatch`.
 
 **Deferred answers.** A handler that waits on a disk, git, another process or another machine hands the work
-to a worker (`defer_or_inline`, `defer_or_refuse`, `defer_read`) and the reply comes later under the same
+to a worker (`defer_or_inline`, `defer_or_refuse`, `defer_read`, `defer_answer`) and the reply comes later under the same
 `id`. A client must not read arrival order as anything. `defer_or_refuse` answers `runtime_stopping` during a
 drain.
 
@@ -413,6 +413,11 @@ against that account (`chat_binding/acting_account.py`): `method_not_allowed`, `
 
 `runtime.loaded_code` (this computer only) lists what those same processes hold in code: `{contract, processes: [{process,
 modules, bytes, owners, packages: [{name, owner, modules, bytes}]}]}`; `bytes` is the source's size, not memory.
+
+`runtime.jobs.record {record: start | clock | stop}` (this computer only) is what both processes work on while Eternia's
+Insights records. Each answer is `{contract, programs: [{program: serve | chats, now_ns}]}`, `now_ns` on `time.monotonic_ns`;
+the stop adds `lost`, `names` and `jobs: [[name, rank, asked, waited, ran, parent, cpu, end, kind, thread]]`, times in
+microseconds (`observability/work_record.py`). A recording nobody asks about for ten minutes ends by itself.
 
 `runtime.engines.in_use` (this computer only) lists the engine processes: `{contract, processes: [{process:
 serve | chats, this_install, answered, restarts_when_idle, engines, problems, ran}]}`.

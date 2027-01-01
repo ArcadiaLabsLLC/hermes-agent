@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from agent_runtime.vocabulary import TIER_READ
+from agent_runtime.vocabulary import TIER_READ, one_reading
 from agent_runtime.serve_methods import ERR_HANDLER_FAILED, ERR_INVALID_PARAMS, RpcContext, defer_read, err, ok
 from agent_runtime.serve_methods import method
 from agent_runtime.rpc_methods.account_fence import (
@@ -58,11 +58,12 @@ def _runtime_persona_instance_list(rid: Any, params: dict, context: RpcContext |
             fence(rid, check.realm(realm_id), "realm_id", realm_id)
         elif workspace_id is not None:
             fence(rid, check.workspace(workspace_id), "workspace_id", workspace_id)
-        index = action_inventory(getattr(context, "authority", None), asker)
-        rows = read_persona_instance_list(workspace_id=workspace_id, realm_id=realm_id, client_scope=asker,
-                                          admits=None if check.reader.unbounded else check.readable().admits,
-                                          readable=index.readable if index else None)
-        return project_agent_read({"persona_instances": rows}, index, asker, workspace_id, realm_id)
+        admits = None if check.reader.unbounded else check.readable().admits
+        with one_reading():
+            index = action_inventory(getattr(context, "authority", None), asker)
+            rows = read_persona_instance_list(workspace_id=workspace_id, realm_id=realm_id, client_scope=asker,
+                                              admits=admits, readable=index.readable if index else None)
+            return project_agent_read({"persona_instances": rows}, index, asker, workspace_id, realm_id)
 
     if realm_id is None:
         return list_read(rid, {}, context, method_name, read)  # type: ignore[arg-type]
@@ -107,11 +108,12 @@ def _runtime_persona_instance_subscribe(rid: Any, params: dict, context: RpcCont
             # MUTATION: keep the watch here and test_read_accounts' stranger hears another account's agents move.
             PERSONA_INSTANCE_SUBSCRIPTIONS.unwatch(context.connection_key, workspace_id)
             raise Refused(frame)
-        index = action_inventory(context.authority, asker)
-        rows = read_persona_instance_list(workspace_id=workspace_id, client_scope=asker,
-                                          readable=index.readable if index else None)
-        return project_agent_read({"subscribed": True, "workspace_id": workspace_id, "persona_instances": rows},
-                                  index, asker, workspace_id)
+        with one_reading():
+            index = action_inventory(context.authority, asker)
+            rows = read_persona_instance_list(workspace_id=workspace_id, client_scope=asker,
+                                              readable=index.readable if index else None)
+            return project_agent_read({"subscribed": True, "workspace_id": workspace_id, "persona_instances": rows},
+                                      index, asker, workspace_id)
 
     return list_read(rid, {}, context, method_name, read)
 

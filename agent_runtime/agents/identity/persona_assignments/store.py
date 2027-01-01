@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import json
 import logging
+from pathlib import Path
 from typing import Any
 
 from hermes_time import now
@@ -27,7 +28,7 @@ from utils import atomic_json_write
 from agent_runtime.agents.locations import persona_instances_dir, persona_instance_path
 from agent_runtime.agents.character_choice import CharacterAssignmentChange, CharacterAssignmentReplication, preserve_character_assignment
 from agent_runtime.store import EventLog, agent_record_write_lock, emit_store_event
-from agent_runtime.vocabulary import Event, PersonaInstance
+from agent_runtime.vocabulary import Event, PersonaInstance, read_once
 from agent_runtime.agents.identity.persona_instance_changes import instance_listing_changed
 from agent_runtime.agents.identity.roster import ensure_persisted_personas
 from agent_runtime.agents.identity.persona_assignments import chat_binding, profile_writes, retire as retire_lane, retired_ids, steering
@@ -171,6 +172,11 @@ class PersonaInstanceStore:
         """
 
         directory = persona_instances_dir()
+        read = read_once(("agent instances", directory), lambda: self._scan(directory))
+        return PersonaInstanceScan(list(read.instances), read.unreadable)
+
+    @staticmethod
+    def _scan(directory: Path) -> PersonaInstanceScan:
         # glob suppresses directory I/O failures. Only a genuinely absent directory is empty.
         try:
             entries = sorted(directory.iterdir())

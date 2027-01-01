@@ -96,6 +96,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "missing_in_this_process": "agent_runtime.serve.lifecycle.owner_whole",
     "attach_session_owner": "agent_runtime.serve.lifecycle.gateway_attach",
     "engines_in_use": "agent_runtime.serve.lifecycle.engine_report",
+    "jobs_record": "agent_runtime.serve.lifecycle.loaded_report",
     "loaded_code": "agent_runtime.serve.lifecycle.loaded_report",
     "renew_session_owner_soon": "agent_runtime.serve.lifecycle.gateway_attach",
     "dial_session_owner": "agent_runtime.serve.lifecycle.gateway_attach",

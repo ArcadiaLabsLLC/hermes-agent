@@ -1,4 +1,5 @@
-"""Whether Eternia is open: the one answer for whoever acts only while it is (an agent's bot, a run outside Eternia).
+"""Whether the Eternia this store last heard of is gone. Whether one is open asks for a live serve too, which the serve
+knows (``serve.lifecycle.eternia_open``).
 
 Read from the file the watchdog keeps (:mod:`.watchdog`), so any process on the store can ask.
 """
@@ -7,26 +8,19 @@ from __future__ import annotations
 
 from typing import Any
 
-from agent_runtime.install_roots import store_root
 from agent_runtime.launcher_supervision import policy
 from agent_runtime.launcher_supervision.locations import launcher_supervision_state_path
 from agent_runtime.vocabulary import parent_watch, read_json_dict
 
 __layer__ = "lanes"
 
-__all__ = ["eternia_is_open"]
+__all__ = ["eternia_is_gone"]
 
 
-def eternia_is_open() -> bool:
-    """Whether a Hermes that serves Eternia runs on this store and its Eternia is not gone."""
-    from agent_runtime.serve.registry.serve_listing import another_serve_is_live
-
-    return not _is_gone(read_json_dict(launcher_supervision_state_path()) or {}) and another_serve_is_live(store_root())
-
-
-def _is_gone(said: dict[str, Any]) -> bool:
+def eternia_is_gone() -> bool:
     """The last Eternia quit, or its process runs no more. One that closed for a game, or is owed another return, is not
     gone; and where none ever told its process nobody can say."""
+    said = read_json_dict(launcher_supervision_state_path()) or {}
     beats, left = _process(said.get("last_beat")), _process(said.get("quit"))
     if beats is None:
         return False

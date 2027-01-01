@@ -40,7 +40,7 @@ def shorten_the_gateways_start() -> None:
     take_chats_before_tool_servers(run)
     let_the_owner_rest()
     if runs_here("agent_runtime.messaging.platforms"):  # no phone connects a bot
-        from agent_runtime.launcher_supervision import eternia_is_open
+        from agent_runtime.serve.lifecycle.eternia_open import eternia_is_open
         from agent_runtime.messaging import put_the_guard_on
 
         put_the_guard_on(eternia_is_open)

@@ -22,6 +22,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from agent_runtime.observability import A_CHATS, CANCELLED, FAILED, FINISHED, TURN, work_inside, work_opened
 from agent_runtime.providers import AMBIGUOUS_400_FAILURE_REASONS
 from agent_runtime.store import turn_name
 
@@ -101,7 +102,21 @@ def told_when_it_ends(execute: Callable[..., Awaitable[Any]]) -> Callable[..., A
 
     @functools.wraps(execute)
     async def telling(authority: Any, ref: Any, row: Mapping[str, Any]) -> Any:
-        return await _told(authority, ref.session_id, row["admission_id"], execute(authority, ref, row))
+        work = work_opened("turn", A_CHATS, TURN)
+        if work is None:
+            return await _told(authority, ref.session_id, row["admission_id"], execute(authority, ref, row))
+        work.began()
+        how = FAILED
+        try:
+            with work_inside(work):
+                reply = await _told(authority, ref.session_id, row["admission_id"], execute(authority, ref, row))
+            how = FINISHED
+            return reply
+        except asyncio.CancelledError:
+            how = CANCELLED
+            raise
+        finally:
+            work.ended(how)
 
     return telling
 

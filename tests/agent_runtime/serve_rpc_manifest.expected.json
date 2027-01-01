@@ -156,6 +156,7 @@
     "runtime.gateway.turn_token",
     "runtime.harness.skills.sync",
     "runtime.health",
+    "runtime.jobs.record",
     "runtime.lens.actions",
     "runtime.lens.artifact",
     "runtime.lens.budget.get",
@@ -872,6 +873,9 @@
       "session_id"
     ],
     "runtime.health": [],
+    "runtime.jobs.record": [
+      "record"
+    ],
     "runtime.lists.subscribe": [
       "watch",
       "client_scope"

@@ -13,7 +13,7 @@ from pathlib import Path
 from agent_runtime.agents.locations import agent_path, agents_dir
 from agent_runtime.agents.shipped_records import resolve_record
 from agent_runtime.store import _list_models, _read_model
-from agent_runtime.vocabulary import AgentPersona
+from agent_runtime.vocabulary import AgentPersona, read_once
 
 __layer__ = "stores"
 
@@ -27,7 +27,8 @@ def read_agent(persona_id: str) -> AgentPersona:
 
 
 def read_agents() -> list[AgentPersona]:
-    return [resolve_record(persona) for persona in _list_models(AgentPersona, agents_dir())]
+    folder = agents_dir()
+    return list(read_once(("agents", folder), lambda: [resolve_record(row) for row in _list_models(AgentPersona, folder)]))
 
 
 def profile_personas(home: Path) -> list[AgentPersona]:

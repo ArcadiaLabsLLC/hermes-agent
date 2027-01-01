@@ -18,7 +18,7 @@ issued before this work started cannot have been aimed at it. ``console`` tier.
 import functools
 
 from agent_runtime.vocabulary import TIER_CONSOLE
-from agent_runtime.serve_methods import ERR_CONFLICT, ERR_INVALID_PARAMS, ERR_NOT_FOUND, err, ok
+from agent_runtime.serve_methods import ERR_CONFLICT, ERR_INVALID_PARAMS, ERR_NOT_FOUND, defer_answer, defer_read, err, ok
 from agent_runtime.serve_methods import method
 from agent_runtime.rpc_methods.account_fence import on_this_account
 
@@ -92,12 +92,18 @@ def _refused_target(rid, result):
 
 @method("runtime.work.cancel", tier=TIER_CONSOLE)
 def _runtime_work_cancel(rid, params, context=None):
-    from agent_runtime.running_work import stop_running
-
     params = params or {}
     work_id, refusal = _work_id(rid, params)
     if refusal is not None:
         return refusal
+    # Off the reader thread: it asks the chat process, and every later frame of this connection would wait too.
+    # MUTATION: call ``_cancel`` here and test_an_answer_and_a_stop_wait_for_nobodys_work reddens.
+    return defer_answer(rid, "runtime.work.cancel", context, lambda: _cancel(rid, params, context, work_id))
+
+
+def _cancel(rid, params, context, work_id):
+    from agent_runtime.running_work import stop_running
+
     if (hidden := _hidden(rid, context, work_id)) is not None:
         return hidden
     result = stop_running(work_id, issued_at=str(params.get("issued_at") or ""),
@@ -120,9 +126,13 @@ def _runtime_work_background_promote(rid, params, context=None):
     row is ``runtime.work.cancel``. Refusals: ``invalid_request``, ``not_promotable``.
     """
 
+    # Beside Stop, and for its reason: it asks the chat process too.
+    return defer_answer(rid, "runtime.work.background.promote", context, lambda: _promote(rid, params or {}, context))
+
+
+def _promote(rid, params, context):
     from agent_runtime.running_work import promote_to_background
 
-    params = params or {}
     work_id = str(params.get("work_id") or "")
     if work_id and (hidden := _hidden(rid, context, work_id)) is not None:
         return hidden
@@ -160,4 +170,6 @@ def runtime_work_running_list(rid, params, context=None):
             limit is not None and (type(limit) is not int or limit < 1)):
         return err(rid, ERR_INVALID_PARAMS, "kind and sort are text; limit is a positive whole number.",
                    {"reason": "invalid_request"})
-    return ok(rid, running_work_listing(kind=kind or "", limit=limit, sort=sort, sees=seen_by(context)))
+    # A list, but off the reader thread like Stop: it asks the chat process.
+    return defer_read(rid, "runtime.work.running.list", context, lambda: ok(
+        rid, running_work_listing(kind=kind or "", limit=limit, sort=sort, sees=seen_by(context))))

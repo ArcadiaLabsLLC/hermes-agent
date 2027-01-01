@@ -11,6 +11,7 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import Any, Iterator
 
+from hermes_constants import get_hermes_home
 from hermes_cli.profiles import get_profile_dir, normalize_profile_name, profile_exists
 
 from .profile_home import PersonaProfileBinding
@@ -22,6 +23,14 @@ __all__ = ["profile_secret_fallback", "resolve_persona_profile"]
 
 def resolve_persona_profile(persona) -> PersonaProfileBinding:
     """Which profile home a persona runs in: path arithmetic over the profiles folder, read now."""
+
+    from agent_runtime.vocabulary import read_once
+
+    return read_once(("profile home", str(get_hermes_home()), persona.id, persona.hermes_profile),
+                     lambda: _resolved_profile(persona))
+
+
+def _resolved_profile(persona) -> PersonaProfileBinding:
 
     if not persona.hermes_profile:
         return PersonaProfileBinding(
