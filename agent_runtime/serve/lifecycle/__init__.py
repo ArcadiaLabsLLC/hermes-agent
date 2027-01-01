@@ -17,7 +17,8 @@
 - ``owner_start``: takes out of that owner's start what it does twice or for nothing.
 - ``owner_loops``: holds back that owner's loops for what Eternia has not, until something of theirs is there.
 - ``owner_pipe``: on Windows, that owner's control pipe waits until somebody comes, and its stop comes as somebody too.
-- ``owner_sleep``: that owner's listener, its housekeeping and the terminal's tidying sleep until they are told or due.
+- ``owner_sleep``: that owner's housekeeping and the terminal's tidying sleep until they are told or due.
+- ``owner_listener``: so does its listener, where one may run: a phone listens on no port.
 - ``owner_rest``: an owner that was asked to leave leaves also when its chats are never all quiet at once.
 - ``last_answers``: Eternia was closed while agents answer: they end first, and what waits for the person stays open.
 - ``owner_whole``: puts Eternia's part on the gateway once that is whole, and has an owner without it leave.
