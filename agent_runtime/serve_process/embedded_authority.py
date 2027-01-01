@@ -28,13 +28,16 @@ import json
 import logging
 import os
 import queue
+import tempfile
 import threading
 from collections import deque
 from collections.abc import Iterator
 from concurrent.futures import Future
+from pathlib import Path
 from typing import Any, Callable
 
 from agent_runtime.vocabulary import function_in, start_serve_thread
+from hermes_constants import SCRATCH_DIR_MARKER_ENV, SCRATCH_TMP_ENV_VARS, apply_scratch_tmp_env
 
 __layer__ = "lanes"
 __all__ = ["EmbeddedAuthority", "OwnerLink", "desktop_authority", "is_authority_line"]
@@ -339,6 +342,7 @@ def _fit_the_desktop(on_ready: Callable[[Any], None]) -> None:
         os.environ.pop(name, None)
     root = get_default_hermes_root()
     make_room_for_the_owner(root)
+    _work_in_the_roots_temp_folder(root)
     admit_for_toolsets(None)  # a chat may use any plugin; the serve alone held most back
     for module, name in _WHERE_ITS_RECORDS_LIE:
         owner, last, _function, _wrapper = function_in(importlib.import_module(module), name)
@@ -348,6 +352,14 @@ def _fit_the_desktop(on_ready: Callable[[Any], None]) -> None:
 
     # Where upstream mounts its dashboard once it is ready; Eternia has no use for one.
     run_api.warm_gateway_dashboard = on_ready
+
+
+def _work_in_the_roots_temp_folder(root: Path) -> None:
+    """The program's own temp files are no agent's. A folder that the person or the system named stays."""
+    env = {**os.environ, "HERMES_HOME": str(root)}
+    if apply_scratch_tmp_env(env):
+        os.environ.update({name: env[name] for name in (*SCRATCH_TMP_ENV_VARS, SCRATCH_DIR_MARKER_ENV)})
+        tempfile.tempdir = None  # asked again
 
 
 #: Upstream's own names for "the home of this gateway's pid, lock, status and markers".

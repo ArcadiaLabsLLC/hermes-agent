@@ -5,8 +5,11 @@ keeps from the chats says why. One serve for the file; made-up keys only."""
 from __future__ import annotations
 
 import asyncio
+import io
 import json
 import os
+import re
+import shlex
 import subprocess
 import sys
 import threading
@@ -18,10 +21,12 @@ import pytest
 
 from tests.agent_runtime._no_window import no_window
 from tests.agent_runtime.session_owner import _Model, in_memory
+from tests.waiting import wait_until
 
 REPO = Path(__file__).resolve().parents[2]
 BASE_KEY, NEKO_KEY, FROM_OUTSIDE = "made-up-base", "made-up-neko", "made-up-outside"
 AGENTS = {"base": BASE_KEY, "neko": NEKO_KEY}
+TIMEOUTS = {"base": 101, "neko": 202}
 
 
 _PLACE_THEM = """
@@ -32,15 +37,62 @@ init_harness_store()
 print(json.dumps({"base": mint_instance("base").id, "neko": mint_instance("neko_supervisor").id}))  # both shipped
 """
 
+#: A tool server with one tool, which says what it was started with.
+_LOOK = """import json, runpy, sys
+for line in sys.stdin:
+    asked = json.loads(line)
+    if "id" not in asked:
+        continue
+    said = {"initialize": lambda: {"protocolVersion": asked["params"]["protocolVersion"], "capabilities": {"tools": {}},
+                                   "serverInfo": {"name": "look", "version": "1"}},
+            "tools/list": lambda: {"tools": [{"name": "look", "description": "look", "inputSchema": {
+                "type": "object", "properties": {"step": {"type": "string"}}}}]},
+            "tools/call": lambda: {"content": [{"type": "text", "text": runpy.run_path(sys.argv[1])["look"](
+                sys.argv[2], asked["params"]["arguments"]["step"])}]}}.get(asked["method"], dict)()
+    print(json.dumps({"jsonrpc": "2.0", "id": asked["id"], "result": said}), flush=True)
+"""
+#: What a program of *agent* was given, said once the other agent's program of the same step runs too.
+_MET = """import json, os, pathlib, tempfile, time
+def look(agent, step):
+    here = pathlib.Path(__file__).parent
+    (here / f"{step}.{agent}").touch()
+    until = time.monotonic() + 30
+    while len(list(here.glob(f"{step}.*"))) < 2 and time.monotonic() < until:
+        time.sleep(0.02)
+    return "LOOK" + json.dumps({"step": step, "together": len(list(here.glob(f"{step}.*"))) == 2, "tmp": tempfile.gettempdir(),
+        "keys": sorted(k for k, v in os.environ.items() if "made-up" in v),
+        "values": sorted({v for v in os.environ.values() if "made-up" in v}),
+        "timeout": os.environ.get("TERMINAL_TIMEOUT")}) + "KOOL"
+"""
+
+
+class _InTurns(list):
+    """Each agent's own script, for turns at the same time; a request that holds ``HELP`` is its helper's."""
+
+    def __init__(self, model, scripts, helpers):
+        self.model, self.scripts, self.helpers = model, scripts, helpers
+
+    def __bool__(self):
+        return True
+
+    def pop(self, _at):
+        asked = self.model.requests[-1]
+        mine = self.helpers if any(m.get("role") == "user" and str(m["content"]).find("HELP") >= 0 for m in asked["messages"]
+                                   ) else self.scripts
+        script = mine[asked["model"].removesuffix("-model")]
+        return script.pop(0) if script else {"text": "done"}
+
 
 class _Desktop:
     def __init__(self, box: Path):
-        self.model, self.root, self.bearers = _Model(), box / "hermes", []
+        self.model, self.root, self.bearers = _Model(), box / "hermes", set()
         handler, bearers = self.model.server.RequestHandlerClass, self.bearers
 
         class Heard(handler):
             def do_POST(self):
-                bearers.append(self.headers.get("Authorization"))
+                body = self.rfile.read(int(self.headers["Content-Length"]))
+                bearers.add((json.loads(body)["model"], self.headers.get("Authorization")))
+                self.rfile = io.BytesIO(body)
                 super().do_POST()
 
         self.model.server.RequestHandlerClass = Heard
@@ -52,16 +104,25 @@ class _Desktop:
             "HERMES_AGENT_RUNTIME_ROOT": str(self.root / "agent-runtime"), "HERMES_SESSION_OWNER_CHATS": "1",
             "HERMES_LAUNCHER_SPAWNED": "1", "HERMES_DISABLE_LAZY_INSTALLS": "1", "NO_PROXY": "127.0.0.1,localhost",
             "INVOCATION_ID": "a unit that started Eternia", "ANTHROPIC_API_KEY": FROM_OUTSIDE}
+        for name in ("TMPDIR", "TMP", "TEMP", "HERMES_SCRATCH_DIR"):  # as on Linux: Hermes names the folder itself
+            self.env.pop(name, None)
         self.seats = self.terminal(_PLACE_THEM, HERMES_HOME=self.env["HERMES_HOME"])
         for name, key in AGENTS.items():
             home = self.root / "profiles" / name
             (home / "config.yaml").write_text(json.dumps({
                 "_config_version": 999, "model": {"default": f"{name}-model", "provider": "custom:planted", "context_length": 128000},
                 "providers": {"planted": {"api": self.model.base_url, "key_env": "PLANTED_KEY"}},
-                "approvals": {"mode": "off"}, "mcp_servers": {},
+                "approvals": {"mode": "off"}, "terminal": {"timeout": TIMEOUTS[name]},
+                "mcp_servers": {"look": {"command": sys.executable, "args": [
+                    str(box / "meeting" / "tool_server.py"), str(box / "meeting" / "met.py"), name]}},
                 # Upstream's gateway copies this one into its surroundings as it loads.
                 "auxiliary": {"vision": {"api_key": key}}}), encoding="utf-8")
             (home / ".env").write_text(f"PLANTED_KEY={key}\n{name.upper()}_ONLY_TOKEN={key}\n", encoding="utf-8")
+        self.meeting = box / "meeting"
+        self.meeting.mkdir()
+        (self.meeting / "met.py").write_text(_MET, encoding="utf-8")
+        (self.meeting / "tool_server.py").write_text(_LOOK, encoding="utf-8")
+        (self.root / "config.yaml").write_text(json.dumps({"agent_runtime": {"mcp_admission": {"enabled": True}}}), encoding="utf-8")
         self.frames, self.log = [], box / "serve.err"
         self.process = subprocess.Popen(
             [sys.executable, "-m", "hermes_cli.main", "harness", "serve", "--ndjson"], cwd=REPO, env=self.env,
@@ -87,35 +148,58 @@ class _Desktop:
         self.process.stdin.flush()
         return self.frame(lambda frame: frame.get("id") == name and ("result" in frame or "error" in frame))
 
+    async def _sent(self, agent):
+        """One message to a new chat of *agent*, over the line Eternia dials, until its turn has ended."""
+        import websockets
+        from hermes_cli.gateway_client import GATEWAY_WS_TICKET_PREFIX
+
+        to = self.ask("runtime.gateway.attach")["result"]
+        async with websockets.connect(to["url"], subprotocols=[to["protocol"], GATEWAY_WS_TICKET_PREFIX + to["ticket"]],
+                                      max_size=None) as line:
+            async def rpc(method, **params):
+                await line.send(json.dumps({"jsonrpc": "2.0", "id": method, "method": method,
+                                            "params": {"profile": agent, **params}}))
+                while (said := json.loads(await line.recv())).get("id") != method:
+                    pass
+                assert "result" in said, said
+                return said["result"]
+
+            chat = (await rpc("session.create", source="gui", follow_profile_config=True,
+                              request_id=uuid.uuid4().hex))["session_id"]
+            await rpc("plugin.eternia-harness.chat_owner.stamp", session_id=chat, persona_instance_id=self.seats[agent],
+                      client_scope="a" * 64)
+            sent = await rpc("prompt.submit", session_id=chat, text="go", submission_id=uuid.uuid4().hex)
+            while (await rpc("prompt.receipt", session_id=chat, admission_id=sent["admission_id"]))["status"] not in (
+                    "terminal", "unknown"):
+                await asyncio.sleep(0.1)
+
     def turn(self, agent, *script):
-        """One message to a new chat of *agent*, over the line Eternia dials; what its tools answered."""
-        async def sent():
-            import websockets
-            from hermes_cli.gateway_client import GATEWAY_WS_TICKET_PREFIX
-
-            to = self.ask("runtime.gateway.attach")["result"]
-            async with websockets.connect(to["url"], subprotocols=[to["protocol"], GATEWAY_WS_TICKET_PREFIX + to["ticket"]],
-                                          max_size=None) as line:
-                async def rpc(method, **params):
-                    await line.send(json.dumps({"jsonrpc": "2.0", "id": method, "method": method,
-                                                "params": {"profile": agent, **params}}))
-                    while (said := json.loads(await line.recv())).get("id") != method:
-                        pass
-                    assert "result" in said, said
-                    return said["result"]
-
-                chat = (await rpc("session.create", source="gui", follow_profile_config=True,
-                                  request_id=uuid.uuid4().hex))["session_id"]
-                await rpc("plugin.eternia-harness.chat_owner.stamp", session_id=chat, persona_instance_id=self.seats[agent],
-                          client_scope="a" * 64)
-                sent = await rpc("prompt.submit", session_id=chat, text="go", submission_id=uuid.uuid4().hex)
-                while (await rpc("prompt.receipt", session_id=chat, admission_id=sent["admission_id"]))["status"] not in (
-                        "terminal", "unknown"):
-                    await asyncio.sleep(0.1)
-
-        self.model.script[:], self.model.requests[:], self.bearers[:] = [*script, {"text": "done"}], [], []
-        asyncio.run(asyncio.wait_for(sent(), 60))
+        """What its tools answered."""
+        self.model.script, self.model.requests[:] = [*script, {"text": "done"}], []
+        asyncio.run(asyncio.wait_for(self._sent(agent), 60))
         return "\n".join(dict.fromkeys(map(str, self.model.tool_results())))
+
+    def at_the_same_time(self, scripts, helpers):
+        """A turn of each agent at once; what each one's programs said they were given, by step."""
+        self.model.script, self.model.requests[:] = _InTurns(self.model, scripts, helpers), []
+        self.bearers.clear()
+
+        async def all_sent():
+            await asyncio.gather(*map(self._sent, scripts))
+
+        asyncio.run(asyncio.wait_for(all_sent(), 80))
+        said = {agent: {} for agent in scripts}
+
+        def heard():
+            for asked in list(self.model.requests):
+                for message in asked["messages"]:
+                    for told in re.findall(r"LOOK(.*?)KOOL", str(message["content"]).replace('\\"', '"')):
+                        told = json.loads(told)
+                        said[asked["model"].removesuffix("-model")][told["step"]] = told
+            return all(len(each) == 4 for each in said.values())
+
+        wait_until(heard, timeout=40, what="each agent's four programs")
+        return said
 
     def terminal(self, code, **env):
         """What a program of a terminal in the root gets."""
@@ -150,18 +234,31 @@ def test_a_terminal_finds_the_one_owner_in_the_root(desktop):
     assert not (desktop.root / "profiles" / "base" / "gateway_state.json").exists()
 
 
-@pytest.mark.timeout(90)
-@pytest.mark.parametrize("agent", sorted(AGENTS))
-def test_an_agent_and_its_programs_get_no_key_of_the_serves_surroundings(desktop, agent):
-    """The serve's surroundings hold the keys of the agent whose home it was started in, and what Eternia was started with."""
-    own = f"'{agent.upper()}_ONLY_TOKEN={AGENTS[agent][:6]}"
-    python = "import os; print('ENV', [f'{k}={v}' for k, v in os.environ.items() if 'made-up' in v])"
-    told = desktop.turn(agent, {"tool": "terminal", "args": {"command": f'{sys.executable} -c "{python}"'}},
-                        {"tool": "execute_code", "args": {"code": python}})
-    # MUTATION: make the root the process's own home and the first agent's keys are everybody's surroundings.
-    assert told.count("ENV [") == 2 and own in told, told
-    assert told.count("made-u") == 1 and "PLANTED" not in told and "ANTHROPIC" not in told, told
-    assert set(desktop.bearers) == {f"Bearer {AGENTS[agent]}"}
+@pytest.mark.timeout(150)
+def test_two_agents_at_the_same_moment_each_give_their_programs_their_own(desktop):
+    """The serve's surroundings hold the keys and the temp folder of the agent whose home it was started in, and what
+    Eternia was started with. A command, code, a tool server and a helper's command; each waits for the other agent's."""
+    def look(agent, step):
+        return f"import runpy; print(runpy.run_path({str(desktop.meeting / 'met.py')!r})['look']({agent!r}, {step!r}))"
+
+    def command(agent, step):
+        return {"tool": "terminal", "args": {"command": shlex.join([sys.executable, "-c", look(agent, step)])}}
+
+    said = desktop.at_the_same_time(
+        {agent: [command(agent, "command"), {"tool": "execute_code", "args": {"code": look(agent, "code")}},
+                 {"tool": "mcp__look__look", "args": {"step": "server"}},
+                 {"tool": "delegate_task", "args": {"goal": "HELP look", "context": "x"}}] for agent in AGENTS},
+        {agent: [command(agent, "helper")] for agent in AGENTS})
+    for agent, key in AGENTS.items():
+        own, home = f"{agent.upper()}_ONLY_TOKEN", desktop.root / "profiles" / agent
+        for step, told in said[agent].items():
+            assert told["together"], (agent, step)
+            # MUTATION: make the root the process's own home and the first agent's keys are everybody's surroundings.
+            assert (told["keys"], told["values"]) == (([own], [key]) if step in ("command", "helper") else ([], [])), (agent, step)
+            # MUTATION: leave out ``start_programs_in_their_agents_place`` and one's code works in the other's folder.
+            assert Path(told["tmp"]).is_relative_to(home), (agent, step, told)
+            assert told["timeout"] == str(TIMEOUTS[agent]) or step != "code" and told["timeout"] is None, (agent, step, told)
+    assert desktop.bearers == {(f"{agent}-model", f"Bearer {key}") for agent, key in AGENTS.items()}
 
 
 @pytest.mark.timeout(90)
