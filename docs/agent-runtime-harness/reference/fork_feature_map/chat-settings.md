@@ -15,7 +15,7 @@ Extraction: done (`RT-END-CHATS-AND-CHARACTERS-MOVE-TO-THEIR-FINAL-FEATURES`); w
 - Waits on: agent-readiness, agents, chat-binding, chat-tools, chats, install-roots, providers, skills, store, upstream-doors, vocabulary.
 - Waited on by: agent-edits, agent-views, chat-history, chat-undo, chat-verbs, discussions, harness-cli, old-chats, rpc-methods, running-work, turn-run, work.
 - Uses (links): chat-tools (8), chats (8), vocabulary (7), agents (6), install-roots (6), providers (6), upstream-doors (5), skills (4), agent-readiness (2), store (2), chat-binding (1).
-- Used by (links): chat-verbs (22), turn-run (7), work (6), chat-history (5), old-chats (4), rpc-methods (4), discussions (3), agent-edits (2), agent-views (1), chat-undo (1), harness-cli (1), running-work (1).
+- Used by (links): chat-verbs (22), turn-run (7), work (6), old-chats (4), rpc-methods (4), chat-history (3), discussions (3), agent-edits (2), agent-views (1), chat-undo (1), harness-cli (1), running-work (1).
 
 ### Upward edges it owns
 

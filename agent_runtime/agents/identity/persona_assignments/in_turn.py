@@ -15,7 +15,7 @@ from agent_runtime.agents.catalog import shipped_agent
 from agent_runtime.agents.identity.persona_assignments.retired_ids import hidden_copy_agent
 from agent_runtime.agents.locations import agent_path, persona_instance_path
 from agent_runtime.store import OwnerChat, owner_work, shown_work
-from agent_runtime.vocabulary import PersonaInstance, read_json
+from agent_runtime.vocabulary import PersonaInstance, read_json, read_once
 
 __layer__ = "stores"
 __all__ = ["agent_in_turn", "agents_in_turn"]
@@ -46,7 +46,8 @@ def agent_in_turn(instance: PersonaInstance, *, but_in: str | None = None) -> bo
 
 
 def _running(instances: Iterable[PersonaInstance], chats: tuple[OwnerChat, ...]) -> list[PersonaInstance]:
-    named = [(_named_agent(chat), chat.profile) for chat in chats]
+    named = [(read_once(("agent of a busy chat", chat.home, chat.session_id), lambda: _named_agent(chat)), chat.profile)
+             for chat in chats]
     agents, unnamed = {agent for agent, _ in named}, [profile for agent, profile in named if agent is None]
     return [instance for instance in instances
             if instance.id in agents or unnamed and _may_run_in(instance.persona_id, unnamed)]

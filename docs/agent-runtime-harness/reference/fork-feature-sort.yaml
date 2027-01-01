@@ -342,6 +342,7 @@ sorts:
   - paths:
       - agent_runtime/upstream_doors/__init__.py
       - agent_runtime/upstream_doors/sessions.py
+      - agent_runtime/upstream_doors/plain_reader.py
       - agent_runtime/upstream_doors/checkpoints.py
       - agent_runtime/upstream_doors/mcp_client.py
       - agent_runtime/upstream_doors/tool_guards.py
@@ -1425,7 +1426,6 @@ sorts:
       - agent_runtime/providers/failure.py
       - agent_runtime/provider_connections/anthropic_keepalive.py
       - agent_runtime/providers/api_key_check.py
-      - agent_runtime/providers/cache_policy.py
       - agent_runtime/provider_connections/cache_routing.py
       - agent_runtime/providers/pool_snapshot.py
       - agent_runtime/local_inference/__init__.py

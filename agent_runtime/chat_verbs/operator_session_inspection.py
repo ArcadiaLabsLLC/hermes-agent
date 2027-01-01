@@ -11,7 +11,7 @@ from agent_runtime.vocabulary import AgentPersona, PersonaInstance, apply_instan
 from agent_runtime.runtime_config import AgentRuntimeConfig
 from agent_runtime.chat_history import (
     OperatorConversationRefused, exact_operator_agent, inspection_identity, operator_session_read)
-from agent_runtime.chat_history import chat_lineage_aggregate, token_usage_fields
+from agent_runtime.chat_history import session_usage, token_usage_fields
 from agent_runtime.chat_settings import persona_chat_native_history, next_turn_model_selection
 from agent_runtime.chats import chat_in, persona_chat_native_tip
 from agent_runtime.install_roots import resolve_persona_profile
@@ -24,8 +24,7 @@ def inspect_operator_settings(params: dict[str, Any]) -> dict[str, Any]:
         config = load_agent_runtime_config()
         persona = inspection_persona(instance, config)
         tip = persona_chat_native_tip(session.db, params["session_id"])
-        usage = chat_lineage_aggregate(session.db, root_session_id=params["session_id"],
-                                   active_session_id=tip)
+        usage = session_usage(session.db, root_session_id=params["session_id"], active_session_id=tip)
         return {
             **inspection_identity(params, session.owner),
             # The one answer the turn itself folds (RT-THE-MODEL-A-CHAT-SHOWS-IS-THE-MODEL-ITS-NEXT-REPLY-RUNS-ON):

@@ -50,7 +50,8 @@ class SessionDbAccess(str, Enum):
 
 
 def open_chat_session_db(
-    scope: ChatSessionScope | None = None, *, access: SessionDbAccess, lifetime: ExitStack | None = None
+    scope: ChatSessionScope | None = None, *, access: SessionDbAccess, lifetime: ExitStack | None = None,
+    plain: bool = False,
 ) -> Any | None:
     """Open the operator-visible chat store for ``access``; ``None`` when unavailable.
 
@@ -68,7 +69,8 @@ def open_chat_session_db(
     ``state.db``'s mtime under the stream watchdog (runtime-queue, lane W3-C
     verdict). A read caller that needs "absent" apart from "failed" asks
     :func:`chat_session_store_exists`; the projection accounts a bound session
-    in an absent store as :data:`SESSION_DB_ABSENT`.
+    in an absent store as :data:`SESSION_DB_ABSENT`. ``plain``: no search, at half the cost
+    (``upstream_doors.plain_reader``).
 
     WRITE opens a writer, creating the store when it is absent, and runs the
     retired-scratch purge.
@@ -86,13 +88,14 @@ def open_chat_session_db(
             raise TypeError("a chat reader requires an owning ExitStack")
         if not _is_file(resolved.db_path):
             return None
+        from agent_runtime.upstream_doors import plain_chat_store
         from persistence_assembly import open_persistence_reader
 
         # Transfer only a successfully attached reader. A failed ready() also
         # releases the backend, even if the caller keeps its stack for other heads.
         with ExitStack() as opening:
             try:
-                db = opening.enter_context(open_persistence_reader(resolved.db_path))
+                db = opening.enter_context((plain_chat_store if plain else open_persistence_reader)(resolved.db_path))
                 db.ready()
                 if not session_db_read_all(db, _SESSIONS_TABLE):
                     return None
@@ -121,11 +124,11 @@ def open_head_writer(scope: ChatSessionScope):
 
 
 @contextmanager
-def chat_session_db_read_scope(scope: ChatSessionScope | None = None):
+def chat_session_db_read_scope(scope: ChatSessionScope | None = None, *, plain: bool = False):
     """Borrow an existing chat head until scope exit. An unavailable head yields None."""
     lifetime = ExitStack()
     try:
-        yield open_chat_session_db(scope, access=SessionDbAccess.READ, lifetime=lifetime)
+        yield open_chat_session_db(scope, access=SessionDbAccess.READ, lifetime=lifetime, plain=plain)
     finally:
         try:
             lifetime.close()

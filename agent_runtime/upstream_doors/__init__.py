@@ -11,6 +11,7 @@ Each door imports its upstream name at CALL time, so a stub on the upstream modu
 
 Its modules, by upstream area:
 - ``sessions``: the session store's handle and holder, and the SQL pieces of upstream's conversation store.
+- ``plain_reader``: one chat store over a bare read-only connection, for the lists that open every agent's store.
 - ``moved_home``: what upstream's own code reads of a namespace's former folder, put right in the copy of a move.
 - ``checkpoints``: the checkpoint store's git runner and timeout, store paths, a project's ref and index, the path
   check, the file hash and the agent-write ledger.
@@ -201,6 +202,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "session_db_read_all": "agent_runtime.upstream_doors.sessions",
     "session_db_resume_lineage_ids": "agent_runtime.upstream_doors.sessions",
     "session_dedupe_display_generations": "agent_runtime.upstream_doors.sessions",
+    "plain_chat_store": "agent_runtime.upstream_doors.plain_reader",
     "session_store": "agent_runtime.upstream_doors.sessions",
     "session_store_holder": "agent_runtime.upstream_doors.sessions",
     "session_store_path": "agent_runtime.upstream_doors.sessions",
