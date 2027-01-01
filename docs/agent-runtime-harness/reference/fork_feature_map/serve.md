@@ -9,7 +9,7 @@ Carries Eternia's calls to the long-running Hermes process: its socket and pushe
 - **socket** (The socket): One durable socket per runtime root: its hello and connections, the CLI relay, request control, and its pushes and subscriptions.
 - **registry** (Which serves run): Which serves run on this root, who started them, their secret and boot timeline.
 - **lifecycle** (Local serve recovery and gateway listener): Reconciles the desktop gateway in place and reports its live address, recovers an authenticated serve on request, and says when the serve is busy or idle.
-Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 41 / 7,626; not sorted yet 16 / 2,364.
+Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 41 / 7,627; not sorted yet 16 / 2,366.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.engines.in_use`: hermes-connection.providers, hermes-connection.serve-session
@@ -31,7 +31,7 @@ Extraction: done (`RT-PKG-THE-SERVE-LIVES-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 
 - Waits on: agent-readiness, agent-views, agents, build-identity, chat-binding, chat-turn, chats, devices, discussions, install-roots, launcher-supervision, local-llm, mcp, messaging, observability, providers, running-work, store, turn-run, upstream-doors, vocabulary, workspace-access.
 - Waited on by: harness-cli, peer-calls, public-access, rpc-methods, serve-process.
 - Uses (links): vocabulary (46), devices (23), store (21), install-roots (20), chats (12), observability (10), providers (10), agents (9), running-work (4), build-identity (3), chat-binding (3), workspace-access (3), messaging (2), agent-readiness (1), agent-views (1), chat-turn (1), discussions (1), launcher-supervision (1), local-llm (1), mcp (1), turn-run (1), upstream-doors (1).
-- Used by (links): serve-process (46), peer-calls (36), rpc-methods (32), harness-cli (30), public-access (2).
+- Used by (links): serve-process (46), peer-calls (36), rpc-methods (33), harness-cli (30), public-access (2).
 
 ### Upward edges it owns
 
@@ -43,7 +43,7 @@ Each file's job is its line in its package's docstring (`scripts/fork_feature_jo
 
 | file | job | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---|---:|---|---|---|---|---|
-| `agent_runtime/serve/__init__.py` |  |  | 176 | good | move whole | w1219am-hmowners: a behaviour-free door, a docstring over a lazy name table (or a docstring-only inner folder note); the agents, console and serve doors still list private names for the CLI and tests, and the agents/identity and workspaces docstrings miss modules, trimmed when each feature next moves | harness-cli, peer-calls, plugin-doors, public-access, rpc-methods, serve-process |  |
+| `agent_runtime/serve/__init__.py` |  |  | 177 | good | move whole | w1219am-hmowners: a behaviour-free door, a docstring over a lazy name table (or a docstring-only inner folder note); the agents, console and serve doors still list private names for the CLI and tests, and the agents/identity and workspaces docstrings miss modules, trimmed when each feature next moves | harness-cli, peer-calls, plugin-doors, public-access, rpc-methods, serve-process |  |
 | `agent_runtime/serve/lifecycle/__init__.py` |  | lifecycle | 31 | good | move whole | Part folder docstrings and the two per-call pushes (lane w1127m-hmdoors-serve). |  |  |
 | `agent_runtime/serve/lifecycle/account_left.py` | asked before each turn and tool call: may this process still work in its account's folder. | lifecycle | 60 | not sorted yet |  |  |  |  |
 | `agent_runtime/serve/lifecycle/engine_report.py` | which engine folders this serve and the chats' process really import from (``runtime.engines.in_use``). | lifecycle | 54 | not sorted yet |  |  |  |  |
@@ -80,7 +80,7 @@ Each file's job is its line in its package's docstring (`scripts/fork_feature_jo
 | `agent_runtime/serve/registry/serve_liveness.py` | whether the process behind a serve's registry row is still that serve (the four classifications), read at read time through an injectable process probe. | registry | 163 | good | move whole | Rebuilt 2026-12-13 (lane w1127m-hmdoors-serve): the registry's 1112-line file is split by job (the row, liveness, listing, the boot prune, the end records); another_serve_is_live takes its read-fault answer and serve_rows_in is its row form; serve_auth says what its token is and who reads it, and creates the file through vocabulary.create_exclusive instead of a private _mint. |  |  |
 | `agent_runtime/serve/registry/serve_starter.py` | who started this serve, read once at boot, never the process that merely adopted it. | registry | 47 | good | move whole | One method family or one socket-lane piece each, behind the registry or the lane's own door, all reached by the running serve, no copy found, no per-account global (the two registry dicts are the method table itself). |  |  |
 | `agent_runtime/serve/socket/__init__.py` |  | socket | 15 | good | move whole | Part folder docstrings and the two per-call pushes (lane w1127m-hmdoors-serve). |  |  |
-| `agent_runtime/serve/socket/asked_pushes.py` | one lane per paired account, where each push about a workspace asks the account rule as it is sent. | socket | 287 | not sorted yet |  |  |  |  |
+| `agent_runtime/serve/socket/asked_pushes.py` | one lane per paired account, where each push about a workspace asks the account rule as it is sent. | socket | 289 | not sorted yet |  |  |  |  |
 | `agent_runtime/serve/socket/instance_push.py` | ``runtime.persona.instance.changed``, the push that says an agent's working state moved. | socket | 45 | good | move whole | Part folder docstrings and the two per-call pushes (lane w1127m-hmdoors-serve). |  |  |
 | `agent_runtime/serve/socket/list_changes.py` | ``runtime.lists.changed``, which list a subscribed Eternia should read again, and nothing else. | socket | 331 | good | move whole | Part folder docstrings and the two per-call pushes (lane w1127m-hmdoors-serve). |  |  |
 | `agent_runtime/serve/socket/owner_activity.py` | what the session owner logged about its chats, told to the lists, the working light and the approvals watchers. | socket | 143 | not sorted yet |  |  |  |  |
