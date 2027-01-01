@@ -75,6 +75,19 @@ WATCHED = (
 IMPORTS = {"gateway.run": "chat code", "tui_gateway.ws": "connection code"}
 
 
+def _first_word(function):
+    from hermes_cli.fork_install.load_watch import note_first_word
+
+    @functools.wraps(function)
+    def sent(self, text):
+        answer = function(self, text)
+        if text:
+            note_first_word()
+        return answer
+
+    return sent
+
+
 class _SeesImportsBegin(importlib.abc.MetaPathFinder):
     """Finds nothing: it is asked before the module is looked for, and the step ends where the import does."""
 
@@ -96,7 +109,10 @@ def watch_the_start() -> None:
     import_marks_from(boot_marks)
     if any(isinstance(finder, _SeesImportsBegin) for finder in sys.meta_path):
         return
-    for module, qualname, around in WATCHED:
+    watched = WATCHED
+    if (loads := sys.modules.get("hermes_cli.fork_install.load_watch")) is not None and loads.recording_loads():
+        watched = (*WATCHED, ("agent.stream_delivery", "StreamDeliveryMixin._fire_stream_delta", _first_word))
+    for module, qualname, around in watched:
         on_import(module, ("start", qualname), functools.partial(_watch, qualname, around))
     sees = _SeesImportsBegin()
     for module in IMPORTS:

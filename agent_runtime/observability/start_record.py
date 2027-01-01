@@ -16,8 +16,8 @@ from contextlib import contextmanager
 from typing import Any
 
 __layer__ = "models"
-__all__ = ["LIFE", "command_began", "import_marks_from", "start_reached", "start_step", "start_was", "step_ended",
-           "what_it_did_at_the_start"]
+__all__ = ["LIFE", "command_began", "first_reached", "import_marks_from", "start_reached", "start_step", "start_was", "step_ended",
+           "what_it_did_at_the_start", "when_reached"]
 
 KEPT_OF_A_NAME = 8
 
@@ -64,6 +64,19 @@ def start_reached(name: str) -> None:
     """An instant: ``ready`` of the serve, ``chats ready`` of the chats."""
     now = time.monotonic()
     start_was(name, now, now)
+
+
+def first_reached(name: str) -> int:
+    """An instant that only its first time counts for: ``can send``, a chat's first opening. When it was, in ns."""
+    if (at := when_reached(name)) is None:
+        start_reached(name)
+        at = when_reached(name)
+    return at
+
+
+def when_reached(name: str) -> int | None:
+    with _start.lock:
+        return next((began for each, began, _ran in _start.steps if each == name), None)
 
 
 def command_began(at: float) -> None:

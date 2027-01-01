@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import os
 import subprocess
+import sys
 import time
 from collections.abc import Sequence
 from pathlib import Path
@@ -212,6 +213,9 @@ def _spawn_replacement_serve(prefix: Sequence[str], *, parent_pid: int | None) -
     argv = [*prefix, "harness", "serve", "--ndjson", "--service"]
     if parent_pid is not None:
         argv.extend(("--parent-pid", str(parent_pid)))
+    environ = environ_of_no_chat(os.environ)
+    if (loads := sys.modules.get("hermes_cli.fork_install.load_watch")) is not None:  # Eternia records this start
+        loads.hand_on(environ)
     detach = {"creationflags": subprocess.DETACHED_PROCESS} if os.name == "nt" else {"start_new_session": True}
     subprocess.Popen(argv, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                     env=environ_of_no_chat(os.environ), **detach)
+                     env=environ, **detach)

@@ -51,3 +51,10 @@ steps = {name: ran for name, _began, ran in what_it_did_at_the_start(None)["step
 assert steps["chat code"] > 0, steps
 """], capture_output=True, text=True, timeout=60, check=False)
     assert told.returncode == 0 and "lacks a step" not in told.stderr, told.stderr[-2000:]
+
+
+def test_only_the_first_time_of_such_an_instant_counts():
+    """``can send`` comes with every chat that is opened. MUTATION: call start_reached there and there are three."""
+    assert record.when_reached("can send") is None
+    first = record.first_reached("can send")
+    assert [record.first_reached("can send") for _ in range(2)] == [first, first] and len(record._start.steps) == 1

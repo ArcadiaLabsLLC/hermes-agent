@@ -56,6 +56,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "computed_here": "agent_runtime.observability.processor_time",
     "what_is_kept": "agent_runtime.observability.kept_memory",
     "what_is_loaded": "agent_runtime.observability.loaded_code",
+    "package_and_owner": "agent_runtime.observability.loaded_code",
     **{name: "agent_runtime.observability.work_record" for name in (
         "A_CHATS", "BEHIND", "CANCELLED", "FAILED", "FEATURE", "FINISHED", "PERSON_WAITS", "REQUEST", "TURN",
         "call_ended", "helpers_turns_are_steps", "record_work", "work_inside", "work_opened", "work_passed",
@@ -64,6 +65,8 @@ _LAZY_EXPORTS: dict[str, str] = {
     "command_began": "agent_runtime.observability.start_record",
     "import_marks_from": "agent_runtime.observability.start_record",
     "start_reached": "agent_runtime.observability.start_record",
+    "first_reached": "agent_runtime.observability.start_record",
+    "when_reached": "agent_runtime.observability.start_record",
     "start_step": "agent_runtime.observability.start_record",
     "start_was": "agent_runtime.observability.start_record",
     "step_ended": "agent_runtime.observability.start_record",

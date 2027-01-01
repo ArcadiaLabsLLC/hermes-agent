@@ -25,6 +25,7 @@ Modules:
 - ``starts_itself``: the bundled edition starts itself, never a ``hermes`` found on PATH.
 - ``start_without_sweeps``: a chat owner and the Eternia service start without Python's memory sweeps.
 - ``start_watch``: times what a chat owner's start does inside upstream's own functions, for Insights.
+- ``load_watch``: what each module costs when it loads, where Eternia records a start; else it is not imported.
 - ``plugins_manifest_cli_commands``: the parser of a plugin manifest's ``cli_commands`` entries.
 - ``plugins_declared_cli_cache``: the fingerprint cache for the declared-command scan.
 - ``read_only_invocation``: whether this process is a read-only CLI invocation that must leave its
@@ -49,6 +50,7 @@ A name is looked up on its module at each access, so a test patches the module t
 
 import importlib
 import importlib.util
+import os
 import sys
 
 # public name -> the module that owns it: a bare name is a module of this package, a dotted one is
@@ -97,6 +99,7 @@ _EXPORTS: dict[str, str] = {
     "resolve_cli": "namespace_bootstrap",
     "single_winner_sweep": "bytecode_sweep",
     "watch_the_start": "start_watch",
+    "what_loading_cost": "load_watch",
     "write_declared_cli_cache": "plugins_declared_cli_cache",
     "write_tty_windows": "windows_console",
 }
@@ -131,3 +134,9 @@ def __getattr__(name: str):
 
 def __dir__() -> list[str]:
     return sorted(set(globals()) | set(__all__))
+
+
+if "HERMES_RECORD_LOADS" in os.environ:  # before the program's own packages load
+    from hermes_cli.fork_install.load_watch import record_if_asked
+
+    record_if_asked(os.environ, sys.argv)

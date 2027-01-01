@@ -27,9 +27,14 @@ def loaded_code() -> dict[str, Any]:
 
 def jobs_record(word: str, identity: str | None = None) -> dict[str, Any]:
     """``{contract, programs: [{program: serve, life, now_ns, since_ns, ...}]}`` for one of :data:`RECORD_WORDS`
-    (``observability.work_record``), at the stop with how it started, its chats among it (``observability.start_record``)."""
+    (``observability.work_record``), at the stop with how it started, its chats among it (``observability.start_record``), and
+    what its loads cost where Eternia asked for that before it started (``fork_install.load_watch``), else null."""
     from agent_runtime.serve.registry.boot_timeline import BootTimeline
 
-    start = {"start": what_it_did_at_the_start(BootTimeline().process_start_monotonic)} if word == "stop" else {}
+    start = {}
+    if word == "stop":
+        from hermes_cli.fork_install import what_loading_cost
+
+        start = {"start": what_it_did_at_the_start(BootTimeline().process_start_monotonic), "loads": what_loading_cost()}
     return {"contract": JOBS_CONTRACT, "programs": [
         {"program": "serve", "life": LIFE, **record_work(word, identity), **start}]}

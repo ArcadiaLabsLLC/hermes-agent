@@ -25,6 +25,7 @@ from agent_runtime.chat_binding.opened_outside import with_a_guest
 from agent_runtime.chat_binding.whose_chat import require_its_own
 from agent_runtime.chats import ChatNotFound, open_chat
 from agent_runtime.chats import ConversationOwnerError
+from agent_runtime.observability import first_reached
 from agent_runtime.vocabulary import somebody_waits
 
 __layer__ = "lanes"
@@ -83,6 +84,8 @@ _QUIET = frozenset({
     "approval.respond", "approval.pending", "subagent.list", "subagent.tail", "subagent.interrupt", "delegation.status"})
 #: A person's press, which the agents' computing stands back for.
 _PRESSES = frozenset({"approval.respond", "clarify.respond", "session.interrupt"})
+#: After the first of these a person can send: Insights' record of the start says when.
+_OPENS = frozenset({"session.create", "session.resume"})
 _CHANGES = frozenset({"rename", "archive", "delete", "model", "reasoning", "rewind"})
 
 
@@ -142,7 +145,10 @@ async def _dispatched(dispatch: Any, connection: Any, request: dict[str, Any]) -
     # MUTATION: answer None there and test_an_agents_own_chat_opens_without_the_banner builds it for every agent.
     mark = _FOR_ETERNIA.set(request.get("method") if hasattr(connection, _ACCOUNT) else _FOR_ETERNIA.get())
     try:
-        return await dispatch(connection, request)
+        answer = await dispatch(connection, request)
+        if request.get("method") in _OPENS and answer is not None and "result" in answer:
+            first_reached("can send")
+        return answer
     finally:
         _FOR_ETERNIA.reset(mark)
 

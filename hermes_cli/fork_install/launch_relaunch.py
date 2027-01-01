@@ -22,6 +22,8 @@ def _relaunch(python: Path, root: Path, exit_type: type[SystemExit]) -> None:
     """Re-enter this invocation under ``python``; never returns."""
     import sys
 
+    if (watch := sys.modules.get("hermes_cli.fork_install.load_watch")) is not None:
+        watch.hand_on(os.environ)
     main_spec = getattr(sys.modules.get("__main__"), "__spec__", None)
     command = relaunch_command(python, root, sys.argv, sys.orig_argv, getattr(main_spec, "name", None))
     if os.name == "nt":
