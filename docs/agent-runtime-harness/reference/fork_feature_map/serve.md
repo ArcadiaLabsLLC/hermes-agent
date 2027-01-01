@@ -9,7 +9,7 @@ Carries Eternia's calls to the long-running Hermes process: its socket and pushe
 - **socket** (The socket): One durable socket per runtime root: its hello and connections, the CLI relay, request control, and its pushes and subscriptions.
 - **registry** (Which serves run): Which serves run on this root, who started them, their secret and boot timeline.
 - **lifecycle** (Local serve recovery and gateway listener): Reconciles the desktop gateway in place and reports its live address, recovers an authenticated serve on request, and says when the serve is busy or idle.
-Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 41 / 7,601; not sorted yet 13 / 1,832.
+Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 41 / 7,602; not sorted yet 14 / 2,056.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.engines.in_use`: hermes-connection.providers, hermes-connection.serve-session
@@ -30,7 +30,7 @@ Extraction: done (`RT-PKG-THE-SERVE-LIVES-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 
 
 - Waits on: agent-readiness, agent-views, agents, build-identity, chat-binding, chats, devices, discussions, install-roots, launcher-supervision, local-llm, mcp, messaging, observability, providers, running-work, store, turn-run, upstream-doors, vocabulary, workspace-access.
 - Waited on by: harness-cli, peer-calls, public-access, rpc-methods, serve-process.
-- Uses (links): vocabulary (42), devices (23), install-roots (19), chats (12), store (10), agents (9), providers (9), running-work (4), build-identity (3), chat-binding (3), workspace-access (3), messaging (2), observability (2), agent-readiness (1), agent-views (1), discussions (1), launcher-supervision (1), local-llm (1), mcp (1), turn-run (1), upstream-doors (1).
+- Uses (links): vocabulary (43), devices (23), install-roots (20), chats (12), store (10), agents (9), providers (9), running-work (4), build-identity (3), chat-binding (3), workspace-access (3), messaging (2), observability (2), agent-readiness (1), agent-views (1), discussions (1), launcher-supervision (1), local-llm (1), mcp (1), turn-run (1), upstream-doors (1).
 - Used by (links): serve-process (45), peer-calls (36), rpc-methods (32), harness-cli (30), public-access (2).
 
 ### Upward edges it owns
@@ -44,7 +44,7 @@ Each file's job is its line in its package's docstring (`scripts/fork_feature_jo
 | file | job | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---|---:|---|---|---|---|---|
 | `agent_runtime/serve/__init__.py` |  |  | 175 | good | move whole | w1219am-hmowners: a behaviour-free door, a docstring over a lazy name table (or a docstring-only inner folder note); the agents, console and serve doors still list private names for the CLI and tests, and the agents/identity and workspaces docstrings miss modules, trimmed when each feature next moves | harness-cli, peer-calls, plugin-doors, public-access, rpc-methods, serve-process |  |
-| `agent_runtime/serve/lifecycle/__init__.py` |  | lifecycle | 28 | good | move whole | Part folder docstrings and the two per-call pushes (lane w1127m-hmdoors-serve). |  |  |
+| `agent_runtime/serve/lifecycle/__init__.py` |  | lifecycle | 29 | good | move whole | Part folder docstrings and the two per-call pushes (lane w1127m-hmdoors-serve). |  |  |
 | `agent_runtime/serve/lifecycle/account_left.py` | asked before each turn and tool call: may this process still work in its account's folder. | lifecycle | 60 | not sorted yet |  |  |  |  |
 | `agent_runtime/serve/lifecycle/engine_report.py` | which engine folders this serve and the chats' process really import from (``runtime.engines.in_use``). | lifecycle | 54 | not sorted yet |  |  |  |  |
 | `agent_runtime/serve/lifecycle/eternia_open.py` | whether Eternia is open, for whoever acts only while it is. | lifecycle | 15 | not sorted yet |  |  |  |  |
@@ -56,8 +56,9 @@ Each file's job is its line in its package's docstring (`scripts/fork_feature_jo
 | `agent_runtime/serve/lifecycle/loaded_report.py` | which packages this serve and the chats' process hold, by name and size (``runtime.loaded_code``), and what they work on while Eternia records (``runtime.jobs.record``). | lifecycle | 72 | not sorted yet |  |  |  |  |
 | `agent_runtime/serve/lifecycle/owner_away.py` | no session owner in a data root that is emptied, removed or moved, and none may start there. | lifecycle | 114 | not sorted yet |  |  |  |  |
 | `agent_runtime/serve/lifecycle/owner_change.py` | which session owner may serve this root: an outdated one leaves before a new one starts, and the clean stop before an install's files are replaced. | lifecycle | 390 | not sorted yet |  |  | phone |  |
+| `agent_runtime/serve/lifecycle/owner_loops.py` | holds back that owner's loops for what Eternia has not, until something of theirs is there. | lifecycle | 222 | not sorted yet |  |  |  |  |
 | `agent_runtime/serve/lifecycle/owner_rest.py` | an owner that was asked to leave leaves also when its chats are never all quiet at once. | lifecycle | 121 | not sorted yet |  |  |  |  |
-| `agent_runtime/serve/lifecycle/owner_start.py` | takes out of that owner's start what it does twice or for nothing. | lifecycle | 201 | not sorted yet |  |  |  |  |
+| `agent_runtime/serve/lifecycle/owner_start.py` | takes out of that owner's start what it does twice or for nothing. | lifecycle | 203 | not sorted yet |  |  |  |  |
 | `agent_runtime/serve/lifecycle/owner_tool_servers.py` | has a chat owner take chats before it has reached its agents' tool servers, and end that search before it closes them. | lifecycle | 66 | not sorted yet |  |  |  |  |
 | `agent_runtime/serve/lifecycle/owner_whole.py` | puts Eternia's part on the gateway once that is whole, and has an owner without it leave. | lifecycle | 122 | not sorted yet |  |  |  |  |
 | `agent_runtime/serve/lifecycle/serve_busy.py` | the ``busy`` frame, when the liveness pump announces it, and the quiet-request ``request_progress`` frame. | lifecycle | 125 | good | move whole | Whether the serve is busy or idle and the busy frame it sends, moved out of the command-line layer behind the serve door; the session keeps the thread and the drain ops. |  |  |

@@ -14,6 +14,7 @@ import threading
 import time
 
 from agent_runtime.install_roots import runs_here
+from agent_runtime.serve.lifecycle.owner_loops import hold_what_eternia_has_not
 from agent_runtime.serve.lifecycle.owner_rest import let_the_owner_rest
 from agent_runtime.serve.lifecycle.owner_tool_servers import take_chats_before_tool_servers
 from agent_runtime.vocabulary import when_whole
@@ -35,6 +36,7 @@ def shorten_the_gateways_start() -> None:
     from gateway import run, run_platform_reconcile
 
     _leave_messaging_platforms_unread(run_platform_reconcile.GatewayPlatformReconcileMixin)
+    hold_what_eternia_has_not(run)
     take_chats_before_tool_servers(run)
     let_the_owner_rest()
     if runs_here("agent_runtime.messaging.platforms"):  # no phone connects a bot

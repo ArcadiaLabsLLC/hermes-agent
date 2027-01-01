@@ -33,9 +33,10 @@ _ACCOUNT = """
 from agent_runtime.observability import what_is_loaded
 print(json.dumps({**what_is_loaded(), **said, "brought": {name: brought.get(name) for name in WATCHED if name in sys.modules}}))
 """
-#: A serve that listed and described an agent, as Eternia asks at its start; and what a chat process loads before its first chat.
+#: A serve started as Eternia starts it, that listed and described an agent (``standing``: the threads it then has); and
+#: what a chat process loads before its first chat.
 STARTS = {"serve": """
-import threading
+import os, threading
 from agent_runtime.chat_tools import enable_selective_load
 from agent_runtime.serve_process import serve_loop
 enable_selective_load()
@@ -49,9 +50,10 @@ def asked():
     for method, params in (("runtime.persona.list", {}), ("runtime.persona.get", {"persona_id": "neko_supervisor"})):
         yield json.dumps({"jsonrpc": "2.0", "id": method, "method": method, "params": params}) + "\\n"
     described.wait(20)
+    said["standing"] = sorted(thread.name for thread in threading.enumerate())
     yield json.dumps({"op": "shutdown"}) + "\\n"
 out = Out()
-serve_loop(asked(), out)
+serve_loop(asked(), out, service=True, socket_lane=True, parent_pid=os.getppid())
 answers = {f["id"]: f for f in map(json.loads, out.getvalue().splitlines()) if "result" in f}
 said["tools"] = answers["runtime.persona.get"]["result"]["persona"]["tool_count"]
 """, "chat": "import gateway.run, run_agent\n"}
