@@ -191,8 +191,8 @@ A program an agent's turn starts gets the bound home as `HERMES_HOME`, with `HER
 (`terminal_backends/local.py::_apply_profile_home`), so a child `hermes` keeps that home instead of following the sticky
 `active_profile` (`hermes_cli/main.py::_apply_profile_override`).
 
-`runtime.operator.conversation.permissions` reports a chat's mode, blocked tools, expiry and remaining turns. It neither
-activates the chat nor spends a bounded grant.
+`runtime.operator.conversation.level` reports a chat's level and the replies lifted from it. It neither activates the
+chat nor spends a bounded grant.
 
 A group chat (`agent_runtime/discussions/`) runs in rooms of its own. Each member's turn is a turn of that agent's
 profile on its owner (`authority_members.py`), apart from the agent's own chats.

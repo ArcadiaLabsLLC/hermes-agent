@@ -8,7 +8,6 @@ from agent_runtime.serve_methods import err, ok, defer_or_inline, ERR_INVALID_PA
 from agent_runtime.rpc_methods.identity import edit_reply
 from agent_runtime.serve_methods import method
 from agent_runtime.serve_methods import read_text
-from agent_runtime.vocabulary import SUPPORTED_PERMISSION_MODES
 from agent_runtime.rpc_methods.account_fence import changes, readable_agents
 from agent_runtime.rpc_methods.read_frames import client_scope_param
 __layer__ = "lanes"
@@ -62,67 +61,6 @@ def persona_model(rid, params, context=None):
 @method("runtime.persona.set_context", tier=TIER_CONSOLE)
 def persona_context(rid, params, context=None):
     return edit_reply(rid, params, context, "runtime.persona.set_context")
-
-
-def _permission_subject(subject):
-    """``(persona, refusal)`` for the conversation ``subject`` names: a profile conversation has no persona."""
-    from agent_runtime import chat_tools
-
-    if chat_tools.is_profile_subject(subject):
-        from hermes_cli.profiles import profile_exists
-
-        name = chat_tools.profile_subject_name(subject)
-        return None, (None if profile_exists(name) else {"ok": False, "error": f"profile not found: {name}"})
-    from agent_runtime.runtime_config import load_agent_runtime_config
-    from agent_runtime.agents import persona_by_id
-
-    persona = persona_by_id(load_agent_runtime_config(), subject)
-    return persona, (None if persona is not None else {"ok": False, "error": f"persona not found: {subject}"})
-
-
-def _permission(params, preview):
-    from agent_runtime import chat_tools
-    from agent_runtime.chat_history import chat_owner_refusal
-
-    for key in ("persona_id", "session_id"):
-        _console_text(params, key, required=True)
-    _console_text(params, "reason", required=not preview)
-    _console_text(params, "expires_at")
-    if params.get("mode") not in SUPPORTED_PERMISSION_MODES:
-        raise ValueError("mode")
-    for key in ("ttl_seconds", "turns"):
-        if params.get(key) is not None and (type(params[key]) is not int or params[key] < 1):
-            raise ValueError(key)
-    # MUTATION: skip this and test_a_device_reaches_only_its_accounts_chats raises the rights on another account's chat.
-    if (refusal := chat_owner_refusal(params["session_id"], params.get("client_scope"))) is not None:
-        return refusal
-    persona, refusal = _permission_subject(params["persona_id"])
-    if refusal is not None:
-        return refusal
-    session_id, mode = params["session_id"], params.get("mode") or ""
-    if preview and persona is None:
-        return chat_tools.profile_permission_preview(params["persona_id"], session_id=session_id, permission_mode=mode)
-    if preview:
-        from agent_runtime.agent_readiness import profile_readiness_for_visibility
-
-        return chat_tools.persona_tool_diff(persona, session_id=session_id, permission_mode=mode,
-                                            explain_mcp=True, explain_envelope=True,
-                                            profile_readiness=profile_readiness_for_visibility(persona))
-    return chat_tools.set_chat_permission(
-        params["persona_id"] if persona is None else persona.id, persona, session_id=session_id, mode=mode,
-        reason=params.get("reason") or "", expires_at=params.get("expires_at"),
-        ttl_seconds=params.get("ttl_seconds"), turns=params.get("turns"))
-
-
-@method("runtime.persona.permission.preview", tier=TIER_CONSOLE)
-def permission_preview(rid, params, context=None):
-    return _operation(rid, params, context, "runtime.persona.permission.preview", lambda p: _permission(p, True))
-
-
-@method("runtime.persona.permission.set", tier=TIER_CONSOLE)
-@changes("session_id")
-def permission_set(rid, params, context=None):
-    return _operation(rid, params, context, "runtime.persona.permission.set", lambda p: _permission(p, False))
 
 
 @method("runtime.prompt_context.show", tier=TIER_CONSOLE)

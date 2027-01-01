@@ -55,7 +55,7 @@ def manifest() -> dict[str, Any]:
     ``files`` is ``files_capability()``, one owner of the number (D2.01).
 
     ``permission_modes`` is ``permission_modes.PERMISSION_MODES``: the modes a person
-    may pick for a session (``runtime.persona.permission.set``), in the order a
+    may pick for a session, in the order a
     chooser lists them. A constant, so it rides the manifest rather than a call.
     """
 

@@ -5,9 +5,7 @@ from agent_runtime.vocabulary import TIER_CONSOLE
 from agent_runtime.vocabulary import Refusal
 from agent_runtime.chat_history import OperatorConversationRefused
 from agent_runtime.chat_history import operator_session_read
-from agent_runtime.chat_verbs import (
-    chat_level_facts, inspect_operator_permissions, inspect_operator_skills, set_chat_level,
-)
+from agent_runtime.chat_verbs import chat_level_facts, inspect_operator_skills, set_chat_level
 from agent_runtime.chat_verbs import operator_model_facts
 from agent_runtime.chat_verbs import (
     operator_control_facts,
@@ -64,12 +62,6 @@ def skills(rid, params: dict, context: RpcContext | None = None):
 
     return _inspect_off_reader(rid, params, context, "runtime.operator.conversation.skills",
                                inspect_operator_skills, fence=None if "session_id" in params else fence)
-
-
-@method("runtime.operator.conversation.permissions", tier=TIER_CONSOLE)
-def permissions(rid, params: dict, context: RpcContext | None = None):
-    return _inspect_off_reader(rid, params, context, "runtime.operator.conversation.permissions",
-                               inspect_operator_permissions)
 
 
 def _model_reply(context, answer):

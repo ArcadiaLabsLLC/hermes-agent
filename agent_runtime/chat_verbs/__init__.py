@@ -27,7 +27,6 @@ __layer__ = "lanes"
 
 _LAZY_EXPORTS: dict[str, str] = {
     "inspect_operator": "agent_runtime.chat_verbs.delegation_settings",
-    "inspect_operator_permissions": "agent_runtime.chat_verbs.operator_session_inspection",
     "inspect_operator_settings": "agent_runtime.chat_verbs.operator_session_inspection",
     "inspect_operator_skills": "agent_runtime.chat_verbs.operator_session_inspection",
     "inspection_persona": "agent_runtime.chat_verbs.operator_session_inspection",

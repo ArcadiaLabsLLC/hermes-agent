@@ -42,14 +42,6 @@ def test_a_phone_paired_at_read_cannot_grant_a_persona_the_shell(tmp_path: Path,
     assert not (tmp_path / "approvals").exists()
 
 
-def test_a_preview_for_a_profile_that_is_not_there_is_refused_by_name(monkeypatch):
-    """Killing mutation: drop ``_permission``'s ``if refusal is not None: return refusal`` -> the preview
-    runs for the missing profile and answers without its refusal, red."""
-    reply = _call("runtime.persona.permission.preview",
-                  {"persona_id": "profile:no-such-profile", "session_id": "s1", "mode": "read_only"})
-    assert reply["error"]["data"] == {"ok": False, "error": "profile not found: no-such-profile"}, reply
-
-
 def test_an_unmatched_never_defer_name_is_warned_once_per_process(monkeypatch, caplog):
     """Killing mutation: drop ``warn_unmatched_never_defer``'s ``if item not in UNMATCHED_WARNED`` -> the
     second recomputation logs the same warning again, red."""

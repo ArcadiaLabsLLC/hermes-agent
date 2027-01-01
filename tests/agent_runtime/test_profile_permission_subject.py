@@ -1,42 +1,34 @@
-"""A PROFILE subject's permission: ``permission.set(persona_id="profile:<name>")`` (design D2.07 decisions
-2, 7, 8; w1015b-con-x)."""
+"""A profile conversation's permission (``profile:<name>``), as the terminal command sets and previews it."""
 
 from __future__ import annotations
 
-import pytest
+from types import SimpleNamespace
 
-from agent_runtime.rpc_methods import console_operations as rpc
-from agent_runtime.serve_methods import ERR_CONFLICT
+from agent_runtime.chat_tools import profile_permission_preview, set_chat_permission
 from agent_runtime.chat_tools.tool_permissions import ChatToolPermissionStore
 
-pytestmark = pytest.mark.timeout(45)
 
-
-def _set(subject: str, session: str, mode: str = "read_only") -> dict:
-    return rpc.permission_set("set", {"persona_id": subject, "session_id": session, "mode": mode,
-                                      "reason": "operator"})
-
-
-def test_permission_set_writes_a_profile_subject_record():
-    reply = _set("profile:default", "conversation-1")
-    assert "result" in reply, reply
-    assert reply["result"]["permission_state"]["mode"] == "read_only"
-    assert reply["result"]["permission_state"]["subject"] == "profile:default"
+def test_a_profile_subjects_mode_is_recorded():
+    state = set_chat_permission("profile:default", None, session_id="conversation-1", mode="read_only",
+                                reason="operator")["permission_state"]
+    assert (state["mode"], state["subject"]) == ("read_only", "profile:default")
     record = ChatToolPermissionStore().get(persona_id="profile:default", session_id="conversation-1")
     assert record is not None and record.mode == "read_only"
 
 
-def test_an_unknown_profile_is_refused_and_writes_nothing():
-    reply = _set("profile:no-such-profile", "conversation-1")
-    assert reply["error"]["code"] == ERR_CONFLICT
-    assert "profile not found" in reply["error"]["data"]["error"]
+def test_an_unknown_profile_is_refused_and_writes_nothing(capsys):
+    from hermes_cli.harness_parts.persona.inspect_commands import _cmd_persona_permission_set
+
+    asked = SimpleNamespace(persona_id="profile:no-such-profile", session_id="conversation-1", mode="read_only",
+                            reason="operator", expires_at=None, json=True)
+    assert _cmd_persona_permission_set(asked) == 2
+    assert "profile not found" in capsys.readouterr().out
     assert ChatToolPermissionStore().get(persona_id="profile:no-such-profile", session_id="conversation-1") is None
 
 
 def test_preview_names_the_requested_modes_blocked_tools_without_writing():
-    reply = rpc.permission_preview("preview", {"persona_id": "profile:default", "session_id": "conversation-2",
-                                               "mode": "read_only"})
-    state = reply["result"]["permission_state"]
+    state = profile_permission_preview("profile:default", session_id="conversation-2",
+                                       permission_mode="read_only")["permission_state"]
     assert state["mode"] == "read_only"
     assert {"write_file", "terminal"} <= set(state["blocked_tools"])
     assert "read_file" not in state["blocked_tools"]

@@ -374,8 +374,6 @@
    "module": "agent_runtime.chat_tools",
    "door": "agent_runtime/chat_tools/__init__.py",
    "calls": [
-    "runtime.persona.permission.preview",
-    "runtime.persona.permission.set",
     "runtime.persona.toolset.approve",
     "runtime.persona.toolset.list"
    ],
@@ -951,7 +949,6 @@
     "runtime.operator.conversation.chrome.connect",
     "runtime.operator.conversation.level",
     "runtime.operator.conversation.level.set",
-    "runtime.operator.conversation.permissions",
     "runtime.operator.conversation.skills",
     "runtime.operator.conversation.subagents.settings",
     "runtime.operator.conversation.subagents.settings.set"

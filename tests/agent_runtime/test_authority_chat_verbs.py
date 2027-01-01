@@ -69,7 +69,7 @@ def test_a_new_chat_answers_its_account_and_refuses_every_other(persona_turns, c
     from tests.agent_runtime.persona_instance_mint import mint_instance
 
     session = {"session_id": chat["session_id"]}
-    verbs = [(CONVERSATION + "controls", chat), (CONVERSATION + "permissions", chat),
+    verbs = [(CONVERSATION + "controls", chat), (CONVERSATION + "level", chat),
              (CONVERSATION + "approvals", chat), (CONVERSATION + "history.pending", chat),
              (CONVERSATION + "redo.available", chat), (CONVERSATION + "subagents.settings", chat),
              ("runtime.persona.chat.rule.set", {**session, "text": "Answer in French.", "expected_revision": 0}),

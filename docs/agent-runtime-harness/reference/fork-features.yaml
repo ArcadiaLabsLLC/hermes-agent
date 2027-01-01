@@ -891,8 +891,6 @@ features:
         name: Tool permissions and approvals
         does: >-
           What a chat may do without asking and what it must ask, its blocked tools, and a coordinator's budget.
-        calls:
-          - runtime.persona.permission.*
         commands:
           - harness persona permission *
         paths:
@@ -1603,7 +1601,6 @@ features:
       - runtime.operator.conversation.chrome.connect
       - runtime.operator.conversation.level
       - runtime.operator.conversation.level.set
-      - runtime.operator.conversation.permissions
       - runtime.operator.conversation.skills
       - runtime.operator.conversation.subagents.*
     paths:

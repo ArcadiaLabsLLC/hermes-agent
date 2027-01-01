@@ -43,20 +43,6 @@ def inspection_persona(instance: PersonaInstance, config: AgentRuntimeConfig) ->
     return persona
 
 
-def inspect_operator_permissions(params: dict[str, Any]) -> dict[str, Any]:
-    """Read the existing permission authority without activating a chat or consuming a grant."""
-    from agent_runtime.chat_tools import permission_state_for_chat
-
-    with operator_session_read(params) as (instance, session):
-        persona = inspection_persona(instance, load_agent_runtime_config())
-        binding = resolve_persona_profile(persona)
-        if binding.readiness != "ready":
-            raise OperatorConversationRefused("profile_unavailable")
-        with persona_profile_context(binding, runtime_root=roots.store_root()):
-            facts = permission_state_for_chat(persona, session_id=params["session_id"])
-        return {**inspection_identity(params, session.owner), "permission_state": facts}
-
-
 def inspect_operator_skills(params: dict[str, Any]) -> dict[str, Any]:
     """The conversation's skills; a ``list`` that names no chat answers the agent's, as its next new chat has them.
     Whether the asker may read that agent is the caller's to check (``rpc_methods.operator_inspection``): the check
