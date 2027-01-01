@@ -616,6 +616,7 @@ def test_a_slow_boot_phase_shows_up_in_its_own_stamp(monkeypatch):
     from agent_runtime.serve_process import boot_sweeps
 
     monkeypatch.setattr(boot_sweeps, "_run_owed_rekeys", lambda: time.sleep(0.25))
+    monkeypatch.setattr(boot_sweeps, "_default_scope_created", lambda: False)  # its store waits for the disk
 
     frames = _run([SHUTDOWN], dispatch=lambda argv: 0)
 

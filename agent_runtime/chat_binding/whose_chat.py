@@ -44,14 +44,12 @@ async def require_its_own(session_id: str, account: str, *, made: bool = False, 
 def _says_yes(authority: Any, session_id: str, account: str, *, made: bool) -> bool:
     """What the authority's open store says. Only a yes counts: a no, a chat it does not hold, and a store that is busy,
     replaced or unreadable are asked in full."""
-    from agent_runtime.upstream_doors import session_store_replaced
+    from agent_runtime.upstream_doors import read_through
     from gateway.session_persistence import authority_persistence
 
     try:
-        store = authority_persistence(authority)
-        with work_step(STEP), store.messages.read_snapshot() as seen:
-            # Without a free reader the reads below would wait, here on the loop.
-            if not seen.pinned or session_store_replaced(store) or (chat := chat_in(store, session_id)) is None:
+        with work_step(STEP), read_through(authority_persistence(authority)) as store:
+            if store is None or (chat := chat_in(store, session_id)) is None:
                 return False
             _hold_to(chat, account, made=made)
             return True

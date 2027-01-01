@@ -12,12 +12,18 @@ import asyncio
 import functools
 import logging
 import threading
+import types
+from collections.abc import Coroutine, Generator
 from typing import Any
+
+from agent_runtime.observability import somebody_records, work_summed
 
 __layer__ = "lanes"
 __all__ = ["one_writer_for_every_word"]
 
 logger = logging.getLogger(__name__)
+#: All of it in Insights: from a word queued to its bytes on each reader's socket.
+STEP = "words sent to readers"
 
 
 class _Writer:
@@ -47,9 +53,30 @@ class _Writer:
         with self._lock:
             new, self._new = self._new, []
         for fanout, peer in new:
-            task = self._loop.create_task(_write_all(fanout, peer))
+            writing = _write_all(fanout, peer)
+            task = self._loop.create_task(_measured(writing) if somebody_records() else writing)
             self._at_work.add(task)
             task.add_done_callback(self._at_work.discard)
+
+
+@types.coroutine
+def _parts(work: Coroutine[Any, Any, None]) -> Generator[Any, Any, None]:
+    """*work*, with what it computes between its waits summed up: the loop computes other things while it waits."""
+    go, given = work.send, None
+    while True:
+        try:
+            with work_summed(STEP):
+                awaited = go(given)
+        except StopIteration:
+            return
+        try:
+            go, given = work.send, (yield awaited)
+        except BaseException as broke:  # the loop ends
+            go, given = work.throw, broke
+
+
+async def _measured(work: Coroutine[Any, Any, None]) -> None:
+    await _parts(work)
 
 
 def _gone(fanout: Any, peer: Any) -> None:
@@ -123,7 +150,8 @@ def one_writer_for_every_word(transport_module: Any) -> None:
                     peer.writing = True  # so ``queue`` starts no thread for it
                     taken.append((writer, peer))
         try:
-            return queue(self, obj, **how)
+            with work_summed(STEP):
+                return queue(self, obj, **how)
         finally:
             for writer, peer in taken:
                 writer.take(self, peer)

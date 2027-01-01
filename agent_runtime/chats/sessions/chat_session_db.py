@@ -117,17 +117,17 @@ def open_chat_session_db(
 def chat_store_reader(home: Path) -> Iterator[Any]:
     """The chat store of the profile at *home*, for reading, which must exist. Where this process runs that profile's
     chats, it is read through the one they hold open: a turn asks ten times and more, and each open cost as much as a
-    hundred reads. Anywhere else one is opened and closed."""
+    hundred reads. Anywhere else, and while none of its read connections is free, one is opened and closed."""
     from agent_runtime.observability import work_step
     from agent_runtime.store import running_chat_store
     from agent_runtime.upstream_doors import read_through
     from persistence_assembly import open_persistence_reader
 
-    held = running_chat_store(home)
-    # MUTATION: pass the held one on and test_a_running_store_is_read_through's reader closes the chats' own.
-    if held is not None and (reader := read_through(held)) is not None:
-        yield reader
-        return
+    if (held := running_chat_store(home)) is not None:
+        with read_through(held) as reader:
+            if reader is not None:
+                yield reader
+                return
     with ExitStack() as opened:
         with work_step("chat store opened"):
             db = opened.enter_context(open_persistence_reader(home))

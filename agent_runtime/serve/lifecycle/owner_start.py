@@ -135,11 +135,12 @@ def _leave_messaging_platforms_unread(gateway) -> None:
 
 
 #: What the first turn of an owner loaded while its person waited, two seconds of it and more from a cold disk. Each
-#: brings the rest with it.
+#: brings the rest with it. ``tui_gateway.contracts`` as a whole, as a request loads it: asked for by one of its parts,
+#: this thread and the request each hold what the other waits for, and Python fails one of them.
 _A_FIRST_TURN_LOADS = (
     "agent_runtime.turn_run.authority_policy", "agent_runtime.turn_run.persona_runtime",
     "agent_runtime.turn_run.operator_turn_policy", "agent_runtime.turn_context.mission_chat_turn_context",
-    "tui_gateway.contracts.registry", "gateway.stream_consumer", "agent.agent_init", "agent.conversation_loop",
+    "tui_gateway.contracts", "gateway.stream_consumer", "agent.agent_init", "agent.conversation_loop",
     "agent.chat_completion_helpers", "agent.title_generator", "agent.subagent_lifecycle", "httpcore", "truststore",
     "agent.anthropic_adapter", "openai.resources.chat.chat")
 #: Loaded with them where an agent's model speaks that way: 16 MB and 230 modules that other owners do without.
