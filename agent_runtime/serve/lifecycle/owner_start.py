@@ -25,6 +25,7 @@ from agent_runtime.serve.lifecycle.owner_rest import let_the_owner_rest
 from agent_runtime.serve.lifecycle.owner_token_memo import remember_counts_by_contents
 from agent_runtime.serve.lifecycle.owner_sleep import sleep_until_told
 from agent_runtime.serve.lifecycle.owner_tool_servers import take_chats_before_tool_servers
+from agent_runtime.serve.lifecycle.stop_words import say_a_stop_plainly
 from agent_runtime.serve.lifecycle.turns_stand_back import turns_stand_back
 from agent_runtime.serve.lifecycle.turn_steps import name_a_turns_steps
 from agent_runtime.vocabulary import one_reading, read_once, when_whole
@@ -91,6 +92,7 @@ def shorten_the_gateways_start() -> None:
     _take_chats_before_the_engine_is_warm(run_startup.GatewayStartupMixin)
     let_the_owner_rest()
     hold_new_turns()
+    say_a_stop_plainly()
     if os.name == "nt":
         when_whole("gateway.runtime_bootstrap_windows", "quiet-pipe", wait_at_the_pipe_until_somebody_comes)
     if runs_here("agent_runtime.messaging.platforms"):  # no phone connects a bot

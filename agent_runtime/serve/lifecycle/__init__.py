@@ -21,6 +21,7 @@
 - ``owner_listener``: so does its listener, where one may run: a phone listens on no port.
 - ``owner_rest``: an owner that was asked to leave leaves also when its chats are never all quiet at once.
 - ``files_replaced``: Hermes' files were replaced while it runs: the next turns wait for the restart.
+- ``stop_words``: what a person reads when Hermes stopped in the middle of an answer.
 - ``last_answers``: Eternia was closed while agents answer: they end first, and what waits for the person stays open.
 - ``owner_whole``: puts Eternia's part on the gateway once that is whole, and has an owner without it leave.
 - ``turn_steps``: names what a turn computes as it begins and ends in a recording, and has its settings asked once.
