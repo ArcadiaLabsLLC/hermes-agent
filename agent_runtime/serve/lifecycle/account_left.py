@@ -48,7 +48,7 @@ def account_left_refusal() -> str | None:
 def _eternia_is_open() -> bool:
     if not runs_here("agent_runtime.launcher_supervision"):  # a phone has no desktop Eternia beside it
         return False
-    from agent_runtime.launcher_supervision import eternia_is_open
+    from agent_runtime.serve.lifecycle.eternia_open import eternia_is_open
 
     return eternia_is_open()
 

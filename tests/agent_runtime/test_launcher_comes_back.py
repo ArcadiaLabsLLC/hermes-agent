@@ -255,7 +255,7 @@ def test_a_new_eternia_with_the_old_ones_process_number_is_not_the_one_that_quit
 @pytest.mark.parametrize("restart", [False, True])
 def test_a_bot_that_stopped_with_eternia_answers_again_once_eternia_is_opened(desk, monkeypatch, restart):
     from agent_runtime.messaging.platforms import bots
-    from agent_runtime.launcher_supervision import eternia_is_open
+    from agent_runtime.serve.lifecycle.eternia_open import eternia_is_open
 
     monkeypatch.setattr("agent_runtime.serve.registry.serve_listing.another_serve_is_live", lambda _root: True)
     bots.change_switches("mine", {"on": True, "keep_answering": False})
@@ -279,7 +279,7 @@ def test_a_bot_that_stopped_with_eternia_answers_again_once_eternia_is_opened(de
 @pytest.mark.parametrize("restart", [False, True])
 def test_a_bot_stops_with_an_eternia_that_went_without_a_quit(desk, monkeypatch, restart):
     """Killed, or crashed in a build that is not brought back: nothing told Hermes, its process is just gone."""
-    from agent_runtime.launcher_supervision import eternia_is_open
+    from agent_runtime.serve.lifecycle.eternia_open import eternia_is_open
 
     monkeypatch.setattr("agent_runtime.serve.registry.serve_listing.another_serve_is_live", lambda _root: True)
     gone, started = set(), parent_watch.process_create_time
@@ -299,7 +299,7 @@ def test_a_bot_stops_with_an_eternia_that_went_without_a_quit(desk, monkeypatch,
 
 
 def test_a_bot_answers_on_while_eternia_is_closed_for_a_game(desk, monkeypatch):
-    from agent_runtime.launcher_supervision import eternia_is_open
+    from agent_runtime.serve.lifecycle.eternia_open import eternia_is_open
 
     monkeypatch.setattr("agent_runtime.serve.registry.serve_listing.another_serve_is_live", lambda _root: True)
     desk.play("A")
