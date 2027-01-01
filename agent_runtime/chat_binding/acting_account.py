@@ -123,7 +123,9 @@ def hold_connections_to_their_account(make_agent_ready: Callable[[Any, str, Any]
 
 
 async def _dispatched(dispatch: Any, connection: Any, request: dict[str, Any]) -> Any:
-    mark = _FOR_ETERNIA.set(request.get("method") if hasattr(connection, _ACCOUNT) else None)
+    # A chat of an agent's own profile goes on over a second connection upstream makes for it, which names no account.
+    # MUTATION: answer None there and test_an_agents_own_chat_opens_without_the_banner builds it for every agent.
+    mark = _FOR_ETERNIA.set(request.get("method") if hasattr(connection, _ACCOUNT) else _FOR_ETERNIA.get())
     try:
         return await dispatch(connection, request)
     finally:
