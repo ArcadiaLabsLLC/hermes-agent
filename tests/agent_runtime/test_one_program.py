@@ -186,10 +186,10 @@ class _Desktop:
     def send(self, agent, chat=None, text="go", until=("started",)):
         return asyncio.run(asyncio.wait_for(self._sent(agent, chat, text, until), 60))
 
-    def turn(self, agent, *script):
+    def turn(self, agent, *script, words="go"):
         """What its tools answered."""
         self.model.script, self.model.requests[:] = [*script, {"text": "done"}], []
-        asyncio.run(asyncio.wait_for(self._sent(agent), 60))
+        asyncio.run(asyncio.wait_for(self._sent(agent, text=words), 60))
         return "\n".join(dict.fromkeys(map(str, self.model.tool_results())))
 
     def at_the_same_time(self, scripts, helpers):
@@ -311,9 +311,9 @@ def test_a_new_agent_answers_its_first_message(desktop):
                        request_id=str(uuid.uuid4()))["result"]
     profile = made["persona_id"].replace("_", "-")
     desktop.seats[profile] = made["persona_instance_id"]
-    desktop.turn(profile)
-    # Another agent's chat may still be at its afterwork.
-    assert any(asked["model"] == "base-model" for asked in desktop.model.requests)
+    desktop.turn(profile, words="Hello, Mochi")
+    # The agents of the test before may still be told how their helpers ended, so only what was asked in this chat counts.
+    assert {asked["model"] for asked in desktop.model.requests if "Hello, Mochi" in str(asked["messages"])} == {"base-model"}
 
 
 def test_a_command_is_answered_once_the_chats_run(desktop):

@@ -27,8 +27,8 @@ AT_REST = {
     "serve": {
         "tools.schemas": "every tool's code; a serve runs no turn and knows tools by name",
         "run_agent": "the chat engine", "openai": "a model client", "anthropic": "a model client",
-        "mcp": "tool servers are a chat's", "fastapi": "upstream's web dashboard", "httpx": "it asks no model at rest",
-        "snowballstemmer": "the tool search of a chat", "gateway.platforms._shared": "messaging, and the turn code behind it",
+        "mcp": "tool servers are a chat's", "fastapi": "upstream's web dashboard",
+        "snowballstemmer": "the tool search of a chat",
         "terminal_backends.process_registry": "it starts no program for an agent",
         "approval.gate": "nobody is asked here",
     },
@@ -37,8 +37,9 @@ AT_REST = {
         "openai": "1,300 modules, loaded beside the start and never in it", "aiohttp": "scheduled jobs over HTTP",
     },
 }
-#: Measured 2026-12-31: serve 1,812 (1,644 without its socket and discussions), chat 2,388.
-ROOM = {"serve": 2000, "chat": 2450}
+#: Measured 2027-01-01: serve 2,203: its agents chat in the same program, so every plugin with a tool is there, and with two
+#: of them ``httpx`` and the messaging code the chats load anyway. Chat 2,388 (2026-12-31).
+ROOM = {"serve": 2250, "chat": 2450}
 STANDS = {
     "MainThread": "waits to be told to stop",
     "gateway-publication": "waits for the listener's news",

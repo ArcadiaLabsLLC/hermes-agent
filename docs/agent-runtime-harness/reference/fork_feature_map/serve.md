@@ -9,7 +9,7 @@ Carries Eternia's calls to the long-running Hermes process: its socket and pushe
 - **socket** (The socket): One durable socket per runtime root: its hello and connections, the CLI relay, request control, and its pushes and subscriptions.
 - **registry** (Which serves run): Which serves run on this root, who started them, their secret and boot timeline.
 - **lifecycle** (Local serve recovery and gateway listener): Reconciles the desktop gateway in place and reports its live address, recovers an authenticated serve on request, and says when the serve is busy or idle.
-Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 41 / 7,617; not sorted yet 19 / 2,217.
+Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 41 / 7,618; not sorted yet 19 / 2,217.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.engines.in_use`: hermes-connection.providers, hermes-connection.serve-session
@@ -45,7 +45,7 @@ Each file's job is its line in its package's docstring (`scripts/fork_feature_jo
 | file | job | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---|---:|---|---|---|---|---|
 | `agent_runtime/serve/__init__.py` |  |  | 172 | good | move whole | w1219am-hmowners: a behaviour-free door, a docstring over a lazy name table (or a docstring-only inner folder note); the agents, console and serve doors still list private names for the CLI and tests, and the agents/identity and workspaces docstrings miss modules, trimmed when each feature next moves | command-start, harness-cli, peer-calls, plugin-doors, public-access, rpc-methods, serve-process |  |
-| `agent_runtime/serve/lifecycle/__init__.py` |  | lifecycle | 33 | good | move whole | Part folder docstrings and the two per-call pushes (lane w1127m-hmdoors-serve). |  |  |
+| `agent_runtime/serve/lifecycle/__init__.py` |  | lifecycle | 34 | good | move whole | Part folder docstrings and the two per-call pushes (lane w1127m-hmdoors-serve). |  |  |
 | `agent_runtime/serve/lifecycle/account_left.py` | asked before each turn and tool call: may this process still work in its account's folder. | lifecycle | 60 | not sorted yet |  |  |  |  |
 | `agent_runtime/serve/lifecycle/engine_report.py` | which engine folders this program really imports from (``runtime.engines.in_use``). | lifecycle | 29 | not sorted yet |  |  |  |  |
 | `agent_runtime/serve/lifecycle/eternia_open.py` | whether Eternia is open, for whoever acts only while it is. | lifecycle | 15 | not sorted yet |  |  |  |  |
@@ -70,7 +70,7 @@ Each file's job is its line in its package's docstring (`scripts/fork_feature_jo
 | `agent_runtime/serve/lifecycle/serve_idle.py` | what holds an idle drain or a drain for restart (``IdleDrainHold``). | lifecycle | 151 | good | move whole | Whether the serve is busy or idle and the busy frame it sends, moved out of the command-line layer behind the serve door; the session keeps the thread and the drain ops. |  |  |
 | `agent_runtime/serve/lifecycle/serve_lifecycle/__init__.py` |  | lifecycle | 17 | good | move whole | The local command calls the one recovery facade and returns its result. |  |  |
 | `agent_runtime/serve/lifecycle/serve_lifecycle/recovery.py` | reconciles one runtime root and, on request, drains and restarts or stops its authenticated serve, confirming the old one exited. | lifecycle | 217 | good | move whole | The local command calls the one recovery facade and returns its result. |  |  |
-| `agent_runtime/serve/lifecycle/turns_stand_back.py` |  | lifecycle | 46 | not sorted yet |  |  |  |  |
+| `agent_runtime/serve/lifecycle/turns_stand_back.py` | an agent's turn lets go of the processor for a moment while a person waits for an answer. | lifecycle | 46 | not sorted yet |  |  |  |  |
 | `agent_runtime/serve/registry/__init__.py` |  | registry | 21 | good | move whole | Part folder docstrings and the two per-call pushes (lane w1127m-hmdoors-serve). |  |  |
 | `agent_runtime/serve/registry/boot_timeline.py` | the self-attributing boot timeline for the ``hermes harness serve`` child. | registry | 200 | good | move whole | One method family or one socket-lane piece each, behind the registry or the lane's own door, all reached by the running serve, no copy found, no per-account global (the two registry dicts are the method table itself). |  |  |
 | `agent_runtime/serve/registry/end_records.py` | the end-reason sidecar and the stderr log a runtime leaves beside its row, floored at boot. | registry | 228 | good | move whole | Rebuilt 2026-12-13 (lane w1127m-hmdoors-serve): the registry's 1112-line file is split by job (the row, liveness, listing, the boot prune, the end records); another_serve_is_live takes its read-fault answer and serve_rows_in is its row form; serve_auth says what its token is and who reads it, and creates the file through vocabulary.create_exclusive instead of a private _mint. |  |  |
