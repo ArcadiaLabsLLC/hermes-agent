@@ -235,6 +235,27 @@ def test_an_attach_says_why_this_serve_has_no_chats(monkeypatch, tmp_path, why, 
     assert (error["code"], error["data"]["reason"]) == (serve_rpc.ERR_CONFLICT, reason)
 
 
+def test_a_terminals_hermes_that_starts_in_the_same_moment_makes_room(monkeypatch, tmp_path):
+    """Upstream's gateway gives up with a word when another holds the lock; that one is asked to leave on the next try."""
+    from agent_runtime.serve_process import embedded_authority
+    from gateway import run_bootstrap
+
+    asked = []
+
+    def prepare(_ready):
+        asked.append(1)
+        if len(asked) == 3:
+            raise RuntimeError("the third try")
+
+    async def lost(**_how):
+        return len(asked) == 1
+
+    monkeypatch.setattr(run_bootstrap, "start_gateway", lost)
+    monkeypatch.setattr(embedded_authority, "TRY_AGAIN_AFTER", (0.0, 0.0, 0.0))
+    with pytest.raises(Exception, match="the third try"):
+        embedded_authority.EmbeddedAuthority(None, prepare).start()
+
+
 @pytest.mark.parametrize("lock, socket, chats, runs, begins", [
     (1, 1, "1", True, True), (1, 1, "", True, False), (1, None, "1", False, False), (None, 1, "1", False, False)])
 def test_only_the_serve_that_holds_its_root_runs_the_chats(monkeypatch, tmp_path, lock, socket, chats, runs, begins):

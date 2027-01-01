@@ -1,8 +1,8 @@
 """The desktop bundle runs a chat on its session owner.
 
 ``app/`` is assembled as the packager does, by the real ``bundled-desktop`` profile over the real tree, and stamped as
-Eternia stamps it; an interpreter that sees only that tree and the third-party libraries starts ``harness serve``, attaches a
-session owner in its own process and completes a turn with tool calls on a scripted model. The libraries themselves are the
+Eternia stamps it; an interpreter that sees only that tree and the third-party libraries starts ``harness serve``, attaches
+to the session owner in it and completes a turn with tool calls on a scripted model. The libraries themselves are the
 closure's to prove (the packager refuses one the kept code imports and the bundle lacks), so they are not narrowed here.
 
 Killing mutations, each tried 2026-12-22: drop ``pm.security_packages`` from the profile's roots -> ``search_files`` answers
@@ -185,7 +185,7 @@ def test_every_absence_of_the_desktop_bundle_is_judged_in_its_profile(bundle):
     assert bundle[2] == []
 
 
-# Starts the assembled bundle's own ``harness serve`` and the session owner it spawns, both on a loopback port with HOME, the
+# Starts the assembled bundle's own ``harness serve`` with the session owner in it, on a loopback port with HOME, the
 # install root and the runtime root under this test's folder; the fixture ends each process that runs from the bundle.
 @pytest.mark.live_system_guard_bypass
 def test_the_bundle_answers_a_chat_on_its_session_owner_with_its_tools_and_no_shell(bundle, installed, tmp_path):
@@ -214,7 +214,7 @@ def test_the_bundle_answers_a_chat_on_its_session_owner_with_its_tools_and_no_sh
     import psutil
 
     owners = [p for p in psutil.process_iter() if _runs_from(p, python.parent.parent) and "gateway" in p.cmdline()]
-    assert len(owners) == 1 and owners[0].pid != serve.process.pid
+    assert owners == []  # the serve runs its chats itself
 
 
 #: Points Discord's and Slack's own library at the stand-in: neither takes an address from the settings, as Telegram's does.

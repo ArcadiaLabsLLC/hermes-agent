@@ -206,6 +206,8 @@ def _in(home, call):
 @pytest.fixture
 def recorded_owner(monkeypatch):
     """A :class:`RecordedOwner` that runs nothing yet, for the root this process has now."""
+    # A serve beside it runs no chats of its own.
+    monkeypatch.setattr("agent_runtime.serve_process.background_workers.BackgroundWorkers._start_session_owner", lambda _serve: None)
     from agent_runtime import agent_requests, turn_requests
     from agent_runtime.turn_requests import authority_client
     from agent_runtime.agent_requests import install_owner_route

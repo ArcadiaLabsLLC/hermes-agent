@@ -46,6 +46,8 @@ logger = logging.getLogger(__name__)
 REOPEN_AFTER = (0.5, 1.0, 2.0)
 #: Seconds a call waits for the gateway to start: a slow phone's first start, and well past it.
 START_WITHIN = 180.0
+#: On a desktop: seconds before the next try while another owner of the root starts, or has left and not ended yet.
+TRY_AGAIN_AFTER = (1.0, 2.0, 4.0, 8.0)
 #: Lines a computer may leave unread before its link ends.
 _UNREAD = 10_000
 
@@ -248,15 +250,22 @@ class EmbeddedAuthority:
         from agent_runtime.serve import missing_in_this_process
         from hermes_constants import get_default_hermes_root
 
-        ready: asyncio.Future[Any] = asyncio.get_running_loop().create_future()
-        self._prepare(ready.set_result)
-        from gateway.run_bootstrap import start_gateway
+        # Upstream gives up with a word and no exception when another gateway holds the root's lock.
+        # MUTATION: try once and test_a_terminals_hermes_that_starts_in_the_same_moment_makes_room is told that no chats run.
+        for wait in (*(TRY_AGAIN_AFTER if self._write_line is None else ()), None):
+            ready: asyncio.Future[Any] = asyncio.get_running_loop().create_future()
+            self._prepare(ready.set_result)
+            from gateway.run_bootstrap import start_gateway
 
-        # Quiet: a serve's stderr is Eternia's.
-        gateway = asyncio.create_task(start_gateway(sessions_only=True, verbosity=None))
-        await asyncio.wait({gateway, ready}, return_when=asyncio.FIRST_COMPLETED)
-        if not ready.done():
-            raise RuntimeError(f"the gateway did not start: {gateway.result()}")
+            # Quiet: a serve's stderr is Eternia's.
+            gateway = asyncio.create_task(start_gateway(sessions_only=True, verbosity=None))
+            await asyncio.wait({gateway, ready}, return_when=asyncio.FIRST_COMPLETED)
+            if ready.done():
+                break
+            if wait is None or self._closed:
+                raise RuntimeError(f"the gateway did not start: {gateway.result()}")
+            logger.warning("the chats did not start (%s); trying again in %ss", gateway.result(), wait)
+            await asyncio.sleep(wait)
         runner = ready.result()
         if (missing := missing_in_this_process(get_default_hermes_root())) is not None:
             await runner.stop()

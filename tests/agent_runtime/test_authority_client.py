@@ -88,6 +88,8 @@ def test_each_sender_gets_its_own_turn_once_and_only_the_owners_reach_is_local(p
 @pytest.fixture
 def start_owner(tmp_path, monkeypatch):
     """``start_owner()`` runs :func:`owner_process` for this test; the child is killed at the end."""
+    # A serve beside it runs no chats of its own.
+    monkeypatch.setattr("agent_runtime.serve_process.background_workers.BackgroundWorkers._start_session_owner", lambda _serve: None)
     monkeypatch.setattr(policy, "_Authority", lambda home: types.SimpleNamespace(home=home, close=lambda: None))
     children = []
 
