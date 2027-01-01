@@ -97,11 +97,13 @@ def _kept_for() -> _Recording | None:
 
 
 def work_opened(name: str, rank: int, kind: int) -> Work | None:
-    """A job that was asked for now; None while nobody records. Call ``began`` and ``ended`` on it."""
+    """A job that was asked for now, by the job this thread is inside if any; None while nobody records. Call ``began`` and ``ended`` on it."""
 
     if _recording is None or (recording := _kept_for()) is None:
         return None
-    return recording.note(name, rank, kind, time.monotonic_ns() // 1000, None)
+    parent = _inside.get()
+    return recording.note(name, rank, kind, time.monotonic_ns() // 1000,
+                          parent.key if parent is not None and parent.of is recording else None)
 
 
 @contextmanager
