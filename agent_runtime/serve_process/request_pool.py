@@ -1,7 +1,8 @@
-"""The serve's request workers: the shared lane and the read lane, both timed.
+"""The serve's request workers: the shared lane, the read lane and the answer lane, all timed.
 
 A bounded read a person waits on runs on its own lane (:meth:`RequestPool.submit_read`), so work parked on the
-shared one cannot starve it. :class:`RequestPool` keeps one ``submit`` / ``shutdown`` face; the drain joins both.
+shared one cannot starve it; a person's Allow, Deny or Stop runs on a third (:meth:`RequestPool.submit_answer`),
+which neither work nor reads take. :class:`RequestPool` keeps one ``submit`` / ``shutdown`` face; the drain joins them all.
 """
 
 from __future__ import annotations
@@ -26,6 +27,9 @@ logger = logging.getLogger(__name__)
 #: Workers of the read lane (:meth:`RequestPool.submit_read`): reads only. Eternia asks for eight lists
 #: together when it opens; with fewer workers the quick ones (workspaces, realms) wait behind the slow ones.
 READ_LANE_WORKERS = 8
+#: Workers of the answer lane (:meth:`RequestPool.submit_answer`). Each press may wait seconds on a busy chat process,
+#: and presses come one or two at a time.
+ANSWER_LANE_WORKERS = 4
 #: A shared-lane wait or run at least this long is logged (:data:`SHARED_LANE_SLOW_RECEIPT`).
 SHARED_LANE_SLOW_MS = 1000
 SHARED_LANE_SLOW_RECEIPT = "shared_lane_slow lane=%s label=%s queue_ms=%d run_ms=%d busy_at_submit=%d origin=%s"
@@ -91,7 +95,8 @@ def _top(counts: dict[str, int]) -> str:
 
 
 class RequestPool:
-    """The shared request lane (``size`` workers) and the read lane (:data:`READ_LANE_WORKERS`)."""
+    """The shared request lane (``size`` workers), the read lane (:data:`READ_LANE_WORKERS`) and the answer lane
+    (:data:`ANSWER_LANE_WORKERS`)."""
 
     def __init__(self, size: int, *, scope: ServeScope | None = None) -> None:
         workers = max(1, int(size))
@@ -100,9 +105,10 @@ class RequestPool:
         self.scope = scope
         self.shared = ThreadPoolExecutor(max_workers=workers, thread_name_prefix="harness-serve")
         self.reads = ThreadPoolExecutor(max_workers=READ_LANE_WORKERS, thread_name_prefix="harness-serve-read")
+        self.answers = ThreadPoolExecutor(max_workers=ANSWER_LANE_WORKERS, thread_name_prefix="harness-serve-answer")
         self._shared_lock = threading.Lock()
-        self._running = {"shared": 0, "read": 0}
-        #: Every shared- and read-lane job counted, one line per lane per minute (``lane_rollup``).
+        self._running = {"shared": 0, "read": 0, "answer": 0}
+        #: Every job counted, one line per lane per minute (``lane_rollup``).
         self.rollup = LaneRollup()
 
     def submit(self, fn: Callable[..., Any], *args: Any, label: str = "-", origin: str = "-") -> Future:
@@ -120,6 +126,13 @@ class RequestPool:
         :meth:`submit` (``lane=read``)."""
 
         return self._timed_submit(self.reads, "read", fn, args, label, origin)
+
+    def submit_answer(self, fn: Callable[..., Any], *args: Any, label: str = "-", origin: str = "-") -> Future:
+        """A person's answer to what an agent waits on, or their Stop (``serve_rpc.protocol.defer_answer``), on the
+        answer lane. Only work that itself never waits for the shared lane may run here. Timed like :meth:`submit`
+        (``lane=answer``)."""
+
+        return self._timed_submit(self.answers, "answer", fn, args, label, origin)
 
     def _timed_submit(self, lane: ThreadPoolExecutor, name: str, fn: Callable[..., Any],
                       args: tuple[Any, ...], label: str, origin: str = "-") -> Future:
@@ -149,7 +162,7 @@ class RequestPool:
     def shutdown(self, wait: bool = True) -> None:
         """Stop every lane taking work, then (``wait``) join them all."""
 
-        lanes = (self.shared, self.reads)
+        lanes = (self.shared, self.reads, self.answers)
         for lane in lanes:
             lane.shutdown(wait=False)
         if wait:

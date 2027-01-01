@@ -140,6 +140,7 @@ from agent_runtime.vocabulary import (ERR_CONFLICT, ERR_HANDLER_FAILED, ERR_INVA
 __layer__ = "models"
 
 __all__ = [
+    "ANSWER_LANE",
     "DEFERRED",
     "ERR_CONFLICT",
     "ERR_HANDLER_FAILED",
@@ -152,6 +153,7 @@ __all__ = [
     "RPC_CONTRACT_VERSION",
     "RUNTIME_STOPPING",
     "RpcContext",
+    "defer_answer",
     "defer_or_inline",
     "defer_or_refuse",
     "defer_read",
@@ -377,6 +379,23 @@ def defer_read(rid: Any, method_name: str, context: RpcContext | None, build: Ca
     reply = deferred_reply(rid, method_name, build)
     # MUTATION: drop this mark and test_a_hung_shared_lane_never_starves_the_chat_list reddens.
     reply.lane = READ_LANE
+    if context is not None and context.spawn_reply is not None and context.spawn_reply(reply):
+        return DEFERRED
+    return reply()
+
+
+#: The ``lane`` a :func:`defer_answer` reply carries.
+ANSWER_LANE = "answer"
+
+
+def defer_answer(rid: Any, method_name: str, context: RpcContext | None, build: Callable[[], dict]) -> dict:
+    """:func:`defer_or_inline` for a person's answer to what an agent waits on, or their Stop. It may write, and may
+    wait on the chat process, so it is no read and stays off the reader thread; the lane is its own, so neither stuck
+    work nor a slow list can hold it. Only such presses go here: work on git or another computer does not."""
+
+    reply = deferred_reply(rid, method_name, build)
+    # MUTATION: drop this mark and test_an_answer_and_a_stop_wait_for_nobodys_work reddens.
+    reply.lane = ANSWER_LANE
     if context is not None and context.spawn_reply is not None and context.spawn_reply(reply):
         return DEFERRED
     return reply()

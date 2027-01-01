@@ -81,7 +81,7 @@ not seen.
 
 ### Serve request lanes: who asked, and every request counted
 
-`serve_process/request_pool.py` times every job on the shared and read lanes.
+`serve_process/request_pool.py` times every job on the shared, read and answer lanes.
 
 - `shared_lane_slow lane= label= queue_ms= run_ms= busy_at_submit= origin=` for one that waited or ran a
   second or more.

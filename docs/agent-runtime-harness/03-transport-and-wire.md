@@ -189,7 +189,7 @@ the log. An `execution_id` naming another process than the one that answers is r
 `execution_identity_mismatch`.
 
 **Deferred answers.** A handler that waits on a disk, git, another process or another machine hands the work
-to a worker (`defer_or_inline`, `defer_or_refuse`, `defer_read`) and the reply comes later under the same
+to a worker (`defer_or_inline`, `defer_or_refuse`, `defer_read`, `defer_answer`) and the reply comes later under the same
 `id`. A client must not read arrival order as anything. `defer_or_refuse` answers `runtime_stopping` during a
 drain.
 
