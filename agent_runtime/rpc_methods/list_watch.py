@@ -28,7 +28,7 @@ def _runtime_lists_subscribe(rid: Any, params: dict, context: RpcContext | None 
     connection hears only of the chats its account (``client_scope``, a paired device's bound one) may read."""
 
     from agent_runtime.serve import list_changes
-    from agent_runtime.serve import LIST_SUBSCRIPTIONS, LIST_WATCH_KEY, AskedWatch, account_accepts
+    from agent_runtime.serve import LIST_SUBSCRIPTIONS, LIST_WATCH_KEY, OWNER_FACT, AskedWatch, account_accepts
 
     method_name = "runtime.lists.subscribe"
     refused = params_refused(rid, method_name, params)
@@ -45,12 +45,26 @@ def _runtime_lists_subscribe(rid: Any, params: dict, context: RpcContext | None 
     if not good:
         return bad_param(rid, "client_scope")
     from agent_runtime.rpc_methods.instance_history import chat_reader_current
+    from agent_runtime.chat_history import StandingReach
     from agent_runtime.workspace_access import Access
 
-    def hears(check, notice):
+    reach = StandingReach()
+
+    def unowned(notice, facts):
+        """A chat that records no account: heard as its agent is read."""
+        return notice.get("kind") == list_changes.ListKind.CHATS and facts.get(OWNER_FACT, asker) is None
+
+    def hears(check, notice, facts):
         kind = notice.get("kind")
         if kind == list_changes.ListKind.CHATS:
-            return Access.ALLOWED if chat_reader_current(context.caller, asker) else Access.DENIED, None
+            if not chat_reader_current(context.caller, asker):
+                return Access.DENIED, None
+            agent = notice.get("persona_instance_id")
+            # MUTATION: answer ALLOWED and test_asked_pushes' stranger hears of the team agent's chat.
+            asked = agent and unowned(notice, facts) and not check.reader.operator
+            return reach.reads(check.reader, agent) if asked else Access.ALLOWED, None
+        if kind in (list_changes.ListKind.REALMS, list_changes.ListKind.WORKSPACES, list_changes.ListKind.AGENTS):
+            reach.forget()
         if kind == list_changes.ListKind.FLOW:
             from agent_runtime.rpc_methods.console_operations import flow_notice
 
@@ -61,7 +75,7 @@ def _runtime_lists_subscribe(rid: Any, params: dict, context: RpcContext | None 
             key, LIST_WATCH_KEY, push_lane(params, context), partial(push_reader, params, context), hears=hears, ends=False,
             wants=account_accepts(asker), console=is_machine_owner(context.caller),
             # MUTATION: leave it out and test_asked_pushes' chat notice waits behind the workspace's ask.
-            here=lambda notice: notice.get("kind") == list_changes.ListKind.CHATS)):
+            here=lambda notice, facts: notice.get("kind") == list_changes.ListKind.CHATS and not unowned(notice, facts))):
         return err(rid, ERR_HANDLER_FAILED, f"{method_name} needs a connection that can be pushed to; read "
                    "the lists by call instead.", {"reason": "no_push_channel"})
     # MUTATION: drop this and test_a_workspace_or_realm_write_pushes_a_notice_naming_its_list hears nothing.

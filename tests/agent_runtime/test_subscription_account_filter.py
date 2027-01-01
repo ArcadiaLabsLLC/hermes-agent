@@ -92,6 +92,8 @@ def test_a_device_hears_no_notice_of_another_accounts_chat_or_monitor(connection
 
     owned = durable_chat_root(persona_chat_session_id_for("personainst_dev_1"), persona_id="dev", client_scope=ACCOUNT_A)
     untagged = durable_chat_root(persona_chat_session_id_for("personainst_dev_2"), persona_id="dev")
+    other = durable_chat_root(persona_chat_session_id_for("personainst_dev_3"), persona_id="dev", client_scope=ACCOUNT_B)
+    last = durable_chat_root(persona_chat_session_id_for("personainst_dev_4"), persona_id="dev", client_scope=ACCOUNT_A)
     LensStore().set_state("status", MonitorState.PAUSED)
 
     def chats(who: str) -> list[str]:
@@ -101,11 +103,14 @@ def test_a_device_hears_no_notice_of_another_accounts_chat_or_monitor(connection
     def monitors(who: str) -> list[str | None]:
         return [notice["monitor_id"] for notice in connections[who].heard(LENS_CHANGED_METHOD)]
 
-    for connection in connections.values():
-        connection.wait_for_chat(untagged)
-    assert chats("a") == [owned, untagged]
-    assert chats("operator") == [owned, untagged]
-    assert chats("b") == [untagged]
+    # Each waits for a chat made after ``untagged``, which records no account and whose agent is not on file:
+    # only this computer hears of it.
+    connections["operator"].wait_for_chat(last)
+    connections["a"].wait_for_chat(last)
+    connections["b"].wait_for_chat(other)
+    assert chats("a") == [owned, last]
+    assert chats("operator") == [owned, untagged, other, last]
+    assert chats("b") == [other]
     assert monitors("a") == ["status"]
     assert monitors("operator") == ["status"]
     assert monitors("b") == []

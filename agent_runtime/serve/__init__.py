@@ -28,6 +28,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "PERSONA_INSTANCE_SUBSCRIPTIONS": "agent_runtime.serve.socket.serve_workspace_subscriptions",
     "publish_lens_change": "agent_runtime.serve.socket.serve_workspace_subscriptions",
     "account_accepts": "agent_runtime.serve.socket.serve_workspace_subscriptions",
+    "OWNER_FACT": "agent_runtime.serve.socket.serve_workspace_subscriptions",
     "DISCUSSION_PUSHES": "agent_runtime.serve.socket.serve_workspace_subscriptions",
     "_disable_nagle": "agent_runtime.serve.socket.serve_socket.admit",
     "_LineReader": "agent_runtime.serve.socket.serve_socket.wire",
