@@ -191,6 +191,10 @@ from agent_runtime.serve.lifecycle.owner_start import _A_FIRST_TURN_LOADS
 async def dispatch(connection, request):
     return "answered"
 
+async def first_request():
+    together.wait()
+    return await _dispatched(dispatch, SimpleNamespace(), {"method": "session.create"})
+
 together = threading.Barrier(2)
 
 def warm_up():
@@ -202,8 +206,7 @@ def warm_up():
 
 warming = threading.Thread(target=warm_up)
 warming.start()
-together.wait()
-print(asyncio.run(_dispatched(dispatch, SimpleNamespace(), {"method": "session.create"})))
+print(asyncio.run(first_request()))
 warming.join()
 """
 
