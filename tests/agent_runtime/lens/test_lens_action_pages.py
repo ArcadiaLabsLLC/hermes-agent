@@ -4,7 +4,6 @@ import pytest
 
 from agent_runtime.lens import store_actions
 from agent_runtime.lens.store import LensStore
-from agent_runtime.lens.store_schema import kept_open
 from test_lens_workspace_scope import _monitor, _rpc
 
 
@@ -22,9 +21,8 @@ def test_pending_behind_a_full_page_of_completed_actions(monkeypatch, scope):
     monkeypatch.setattr(store_actions, "wall_ms", lambda: now)
     _monitor("here", "ws_a")
     proposal = _record("proposed", now - 300)
-    with kept_open():
-        for age in range(256):
-            _record("ran", now - age)
+    for age in range(256):
+        _record("ran", now - age)
     params = {**scope, "limit": 256}
     ordinary = _rpc("runtime.lens.actions", params)
     assert len(ordinary["actions"]) == 256
