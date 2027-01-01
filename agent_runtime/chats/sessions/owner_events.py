@@ -45,9 +45,12 @@ class _Execution:
     ended: bool = False
     an_agents: bool = False
     notice: Mapping[str, str] | None = None
+    state: str = "interrupted"
 
 
 _execution: ContextVar[_Execution | None] = ContextVar("owner_execution", default=None)
+
+_ENDS = {"projected": FINISHED, "interrupted": CANCELLED, "failed": FAILED}  # how a turn's state is recorded
 
 #: The failures that are no verdict of the provider on the request: it was busy, silent, or sent something unreadable.
 _NOT_REFUSED = AMBIGUOUS_400_FAILURE_REASONS | {"timeout", "overloaded", "server_error", "incomplete_response", "unknown"}
@@ -102,40 +105,36 @@ def told_when_it_ends(execute: Callable[..., Awaitable[Any]]) -> Callable[..., A
 
     @functools.wraps(execute)
     async def telling(authority: Any, ref: Any, row: Mapping[str, Any]) -> Any:
-        work = work_opened("turn", A_CHATS, TURN)
-        if work is None:
-            return await _told(authority, ref.session_id, row["admission_id"], execute(authority, ref, row))
-        work.began()
-        how = FAILED
+        work, execution = work_opened("turn", A_CHATS, TURN), _Execution()
+        if work is not None:
+            work.began()
         try:
             with work_inside(work):
-                reply = await _told(authority, ref.session_id, row["admission_id"], execute(authority, ref, row))
-            how = FINISHED
-            return reply
-        except asyncio.CancelledError:
-            how = CANCELLED
-            raise
+                return await _told(execution, authority, ref.session_id, row["admission_id"], execute(authority, ref, row))
         finally:
-            work.ended(how)
+            if work is not None:
+                # A stopped or failed run returns like any other: its result says which it was.
+                work.ended(_ENDS[execution.state])
 
     return telling
 
 
-async def _told(authority: Any, session_id: str, admission_id: str, running: Awaitable[Any]) -> Any:
+async def _told(execution: _Execution, authority: Any, session_id: str, admission_id: str, running: Awaitable[Any]) -> Any:
     from gateway.session_persistence import authority_persistence
 
-    execution, state, result, reply = _Execution(), "interrupted", {}, ""
+    result: Mapping[str, Any] = {}
     token = _execution.set(execution)
     try:
         reply = await running
         result = (authority.pending_results.get(admission_id) or {}).get("result") or {}
-        state = "interrupted" if result.get("interrupted") else "failed" if result.get("failed") else "projected"
+        execution.state = "interrupted" if result.get("interrupted") else "failed" if result.get("failed") else "projected"
         return reply
     except Exception:
-        state = "failed"
+        execution.state = "failed"
         raise
     finally:
         _execution.reset(token)
+        state = execution.state
         if not execution.ended and (execution.an_agents or state != "projected"):
             why = _why(execution.notice or {}, result) if state == "failed" else {}
             try:
