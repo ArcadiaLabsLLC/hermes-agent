@@ -79,3 +79,23 @@ def test_the_httpx_library_comes_without_its_command(argv):
     said = subprocess.run([sys.executable, "-c", asked, *argv], cwd=ROOT, capture_output=True, text=True, timeout=20,
                           env={**os.environ, "PYTHONPATH": str(ROOT)})
     assert said.stdout.split() == [str(argv[0] == "harness"), "True"], said.stderr[-2000:]
+
+
+def test_the_stemmer_loads_the_language_asked_for():
+    child = """
+import sys
+from hermes_cli.fork_install.start_without_sweeps import _one_language_of_the_stemmer
+WORDS = "running agents quickly generalizations skies dying files settings".split()
+if sys.argv[1] == "one": _one_language_of_the_stemmer()
+import snowballstemmer
+told = [sorted(snowballstemmer.algorithms()), [snowballstemmer.stemmer("english").stemWord(w) for w in WORDS]]
+print("snowballstemmer.french_stemmer" in sys.modules)
+told.append([snowballstemmer.stemmer("dutch_porter").stemWords(WORDS), snowballstemmer.stemmer("french").stemWord("continuellement")])
+try: snowballstemmer.stemmer("klingon")
+except KeyError as exc: told.append(str(exc))
+print(told)
+"""
+    (one, its), (whole, as_built) = [
+        subprocess.run([sys.executable, "-c", child, way], cwd=ROOT, capture_output=True, text=True, timeout=30, check=True,
+                       env={**os.environ, "PYTHONPATH": str(ROOT)}).stdout.splitlines() for way in ("one", "all")]
+    assert (one, whole) == ("False", "True") and its == as_built
