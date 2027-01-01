@@ -774,14 +774,16 @@ def _put_eternias_rules_on_the_agents() -> None:
     """The same in every process that runs an agent."""
     from agent_runtime.plugin_doors.harness import (
         helpers_turns_are_steps, hold_other_shells, keep_answers_where_they_were_given,
-        leave_remote_writes_to_the_owners_answer, put_on_the_owner, quicken_owner_start,
-        read_every_zone_name, say_why_a_call_is_refused, surface_answers_since, surface_gateway_session)
+        leave_remote_writes_to_the_owners_answer, put_on_the_owner, quicken_owner_start, read_documents_in_a_helper,
+        read_every_zone_name, runs_here, say_why_a_call_is_refused, surface_answers_since, surface_gateway_session)
 
     hold_other_shells()  # an agent without the shell gets none through Codex or a language server
     say_why_a_call_is_refused()
     leave_remote_writes_to_the_owners_answer()
     keep_answers_where_they_were_given(ours=surface_gateway_session, mode_since=surface_answers_since)
     quicken_owner_start()
+    if runs_here("agent_runtime.chat_tools.document_helper"):
+        read_documents_in_a_helper()
     helpers_turns_are_steps()
     read_every_zone_name()  # a message's time stands once before it on Windows too
     put_on_the_owner(_put_eternias_part_on_the_gateway)

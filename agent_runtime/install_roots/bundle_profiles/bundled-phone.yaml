@@ -400,6 +400,7 @@ packaging:
     - agent_runtime.rpc_methods.work_tasks   # the Task and batch RPC methods over Work, off with it
     - agent_runtime.rpc_methods.batch
     - agent_runtime.messaging.platforms   # the bots part; no phone connects a bot
+    - agent_runtime.chat_tools.document_helper   # a phone starts no program, and has no library for documents
     - agent_runtime.rpc_methods.messaging   # the bots part's runtime.messaging.* methods
     # the managed llama; local-llm's memory budget and context-floor exemption ship (speech, embeddings, the floor seams)
     - agent_runtime.local_llm.binding
