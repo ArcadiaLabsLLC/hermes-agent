@@ -36,22 +36,22 @@ def test_a_full_gateway_still_watches_its_messaging_platforms(monkeypatch):
     assert started == [full]
 
 
-def test_a_full_gateway_warms_before_it_opens(monkeypatch):
-    """An owner of chats opens first and warms right behind, unasked; a full gateway keeps upstream's order."""
-    from gateway import run_runtime
+def test_a_full_gateway_waits_for_its_engine(monkeypatch):
+    """An owner of chats opens while it still loads; a messaging app's message never meets half an engine."""
     from gateway.run_startup import GatewayStartupMixin
 
-    order = []
-    monkeypatch.setattr(GatewayStartupMixin, "_start_startup_warmup", lambda self: order.append("warm"))
-    monkeypatch.setattr(run_runtime, "publish_gateway_runtime_ready", lambda runner: order.append("open"))
+    waited = []
+
+    async def wait(self):
+        waited.append(self)
+
+    monkeypatch.setattr(GatewayStartupMixin, "_await_startup_warmup", wait)
     shorten_the_gateways_start()
     full, for_chats = GatewayStartupMixin(), GatewayStartupMixin()
     for_chats._sessions_only = True
-    for gateway, expected in ((full, ["warm", "open"]), (for_chats, ["open", "warm"])):
-        order.clear()
-        gateway._start_startup_warmup()
-        run_runtime.publish_gateway_runtime_ready(gateway)
-        assert order == expected
+    asyncio.run(full._await_startup_warmup())
+    asyncio.run(for_chats._await_startup_warmup())
+    assert waited == [full]
 
 
 def test_one_list_of_tools_asks_for_the_account_once():

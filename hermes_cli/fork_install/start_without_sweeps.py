@@ -4,7 +4,9 @@ A start makes half a million objects that stay: modules, classes, tool schemas. 
 garbage again and again as they grow, one and a half seconds in all, and finds next to nothing. The sweeps come back by
 themselves after :data:`SWEEPS_BACK_AFTER_S`, whatever the start did meanwhile; what nothing refers to is freed at once
 as ever. What is there by then is set aside for good: each later sweep of everything stopped all threads for 0.6 to 0.9 s
-to go through the start's objects again, and now takes a fifth of that. Stdlib only: ``hermes_bootstrap`` calls this before the program's own modules are imported.
+to go through the start's objects again, and now takes a fifth of that. They also leave out the command line of the
+``httpx`` library (:func:`_without_httpx_command_line`). Stdlib only: ``hermes_bootstrap`` calls this before the program's
+own modules are imported.
 """
 
 from __future__ import annotations
@@ -29,7 +31,10 @@ def _sweeps_back() -> None:
 
 def start_without_sweeps(argv: list[str] | None = None) -> bool:
     """Whether this process is one of the two and its sweeps wait."""
-    if not _starts_for_eternia(sys.argv if argv is None else argv) or not gc.isenabled():
+    if not _starts_for_eternia(sys.argv if argv is None else argv):
+        return False
+    _without_httpx_command_line()
+    if not gc.isenabled():
         return False
     gc.disable()
     # MUTATION: leave the timer out and test_the_sweeps_come_back_by_themselves waits in vain.
@@ -37,3 +42,11 @@ def start_without_sweeps(argv: list[str] | None = None) -> bool:
     back.name, back.daemon = "memory-sweeps-back", True
     back.start()
     return True
+
+
+def _without_httpx_command_line() -> None:
+    """``import httpx`` brings its ``httpx`` command along, and with it click, rich and pygments: a tenth of a second and
+    6 MB that nobody calls here. It does without where that part cannot be imported, its own way for an install that
+    lacks them; whoever imports those three by name still gets them."""
+    # MUTATION: leave it out and test_the_httpx_library_comes_without_its_command finds rich loaded.
+    sys.modules.setdefault("httpx._main", None)
