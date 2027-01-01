@@ -117,15 +117,13 @@ def _unit_of(pid: int) -> str | None:
 def _main_process(unit: str) -> int | None:
     """The process whose end is the end of that service, asked of the systemd that runs it."""
 
-    if sys.platform == "linux":  # no phone ships the call
-        whose = ["--user"] if "/user@" in unit else []
-        try:
-            said = subprocess.run(["systemctl", *whose, "show", unit.rsplit("/", 1)[-1], "--property=MainPID", "--value"],
-                                  stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=5.0)
-            return int(said.stdout.strip() or 0) or None
-        except (OSError, ValueError, subprocess.SubprocessError):
-            pass
-    return None
+    whose = ["--user"] if "/user@" in unit else []
+    try:
+        said = subprocess.run(["systemctl", *whose, "show", unit.rsplit("/", 1)[-1], "--property=MainPID", "--value"],
+                              stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=5.0)
+        return int(said.stdout.strip() or 0) or None
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return None
 
 
 def _parent_and_terminal(pid: int) -> tuple[int | None, bool]:

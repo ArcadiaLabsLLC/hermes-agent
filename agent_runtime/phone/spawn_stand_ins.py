@@ -278,6 +278,7 @@ SPAWN_STAND_INS: tuple[StandIn, ...] = (
     StandIn("hermes_cli.version_info", "_git", returns=None),
     # No service runs Hermes on a phone, and no other program there holds its chats.
     StandIn("agent_runtime.serve.lifecycle.owner_change", "_stop_its_service", returns=False),
+    StandIn("agent_runtime.serve.lifecycle.owner_change", "_main_process", returns=None),
     StandIn("hermes_cli.plugins_install_scan", "_reviewed_at_head", returns=()),
 )
 
