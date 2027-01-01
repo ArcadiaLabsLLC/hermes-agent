@@ -177,7 +177,7 @@ def test_a_new_agent_answers_its_first_message(desktop):
 
 def test_a_command_is_answered_once_the_chats_run(desktop):
     """As Eternia sends one, and as a terminal hands it to the running serve."""
-    desktop.ask("runtime.gateway.attach")
+    desktop.turn("base")
     desktop.process.stdin.write(json.dumps({"id": "told", "argv": ["harness", "gateway", "peers", "list", "--json"]}) + "\n")
     desktop.process.stdin.flush()
     desktop.frame(lambda frame: frame.get("id") == "told" and frame.get("event") == "exit")
