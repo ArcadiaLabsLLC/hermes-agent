@@ -1974,6 +1974,7 @@ features:
         calls:
           - runtime.gateway.attach
           - runtime.engines.in_use
+          - runtime.loaded_code
           - runtime.gateway.listen.*
         commands:
           - harness serve recover

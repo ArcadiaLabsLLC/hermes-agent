@@ -15,6 +15,7 @@ on the ``devices`` door, the same body the harness CLI prints, and shapes the an
   (``serve.attach_session_owner``); no command twin;
 * ``runtime.engines.in_use`` — which engine folders this serve and that session owner use (``serve.engines_in_use``);
   no command twin;
+* ``runtime.loaded_code`` — which packages those two hold, by name and size (``serve.loaded_code``); no command twin;
 * ``runtime.gateway.turn_token`` — the token that session owner puts in a turn's shell
   (``serve.TurnRequesters.lend``); no command twin;
 * ``runtime.gateway.turn_chat`` — the chat such a token was lent for; no command twin.
@@ -242,6 +243,20 @@ def _runtime_engines_in_use(rid: Any, params: dict, context: RpcContext | None =
         return ok(rid, engines_in_use(get_hermes_home()))
 
     return defer_or_inline(rid, "runtime.engines.in_use", context, read)
+
+
+@method("runtime.loaded_code", tier=TIER_READ)
+def _runtime_loaded_code(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
+    """What this serve and the chats' process have loaded, by package. Params: none. Read by this machine's profiler;
+    local-console only."""
+
+    def read():
+        from agent_runtime.serve import loaded_code
+        from hermes_constants import get_hermes_home
+
+        return ok(rid, loaded_code(get_hermes_home()))
+
+    return defer_or_inline(rid, "runtime.loaded_code", context, read)
 
 
 #: Who a lent token stands for, by the turn's origin word; anybody else's turn is ``nobody``'s.

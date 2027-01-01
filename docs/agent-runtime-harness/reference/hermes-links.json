@@ -1232,7 +1232,8 @@
     "runtime.gateway.attach",
     "runtime.gateway.listen.set",
     "runtime.gateway.listen.subscribe",
-    "runtime.lists.subscribe"
+    "runtime.lists.subscribe",
+    "runtime.loaded_code"
    ],
    "commands": [
     "harness serve recover"

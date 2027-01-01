@@ -13,9 +13,9 @@ Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 8 / 1,2
 Extraction: done (`RT-PKG-TIMING-RECEIPTS-AND-TRACES-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 4 of the [extraction order](../fork-feature-map.md#extraction-order).
 
 - Waits on: install-roots, vocabulary.
-- Waited on by: chat-turn, course, messaging, realm-git, shared-chats, turn-run, work, work-schedules.
+- Waited on by: chat-turn, course, messaging, realm-git, serve, shared-chats, turn-run, work, work-schedules.
 - Uses (links): vocabulary (3), install-roots (1).
-- Used by (links): work (8), shared-chats (5), course (3), turn-run (2), chat-turn (1), messaging (1), realm-git (1), work-schedules (1).
+- Used by (links): work (8), shared-chats (5), course (3), turn-run (2), chat-turn (1), messaging (1), realm-git (1), serve (1), work-schedules (1).
 
 ### Upward edges it owns
 
@@ -27,7 +27,7 @@ Each file's job is its line in its package's docstring (`scripts/fork_feature_jo
 
 | file | job | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---|---:|---|---|---|---|---|
-| `agent_runtime/observability/__init__.py` |  |  | 60 | good | move whole | Used receipt, trace and redaction modules with one job each. | chat-turn, course, messaging, plugin-doors, realm-git, turn-run, upstream | agent/ (3) |
+| `agent_runtime/observability/__init__.py` |  |  | 60 | good | move whole | Used receipt, trace and redaction modules with one job each. | chat-turn, course, messaging, plugin-doors, realm-git, serve, turn-run, upstream | agent/ (3) |
 | `agent_runtime/observability/conversation.py` | One log line per provider dispatch: the effort the request carried. |  | 15 | good | move whole | Used receipt, trace and redaction modules with one job each. |  |  |
 | `agent_runtime/observability/loaded_code.py` | what this process has loaded, per package and whose it is, read when asked. |  | 55 | not sorted yet |  |  |  |  |
 | `agent_runtime/observability/receipts.py` | The one JSON log line each write emits (work, messaging, chats, course, git adoption); the serve log is the receipt log. |  | 27 | good | move whole | Reached, one job each, no copy and no design fault found (the thread-handle globals in builds/sweep.py, dispatch_delivery/drain.py and agent_runtime/agent_requests/agent_chat_dispatch/cancel_watch.py are start-once handles, not account state; waits.py is reached by scripts/work_row.py; agent_runtime/vocabulary/peer_call.py shares only a tiny _refuse helper with fake_draftsman; the supervisor pool, cancel marks, supervised set, backlog-report throttle and ledgerless retry counts in local.py, supervision.py, writes.py and completions.py are declared process state with their resets, w1127m-hmdoors-work S6b). | shared-chats, work, work-schedules |  |

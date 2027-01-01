@@ -411,6 +411,9 @@ After `acting`, only a closed list of verbs and parameters is let through and ev
 against that account (`chat_binding/acting_account.py`): `method_not_allowed`, `invalid_params`,
 `conversation_owner_changed`, `not_found`, `conversation_owner_unreadable`.
 
+`runtime.loaded_code` (this computer only) lists what those same processes hold in code: `{contract, processes: [{process,
+modules, bytes, owners, packages: [{name, owner, modules, bytes}]}]}`; `bytes` is the source's size, not memory.
+
 `runtime.engines.in_use` (this computer only) lists the engine processes: `{contract, processes: [{process:
 serve | chats, this_install, answered, restarts_when_idle, engines, problems, ran}]}`.
 

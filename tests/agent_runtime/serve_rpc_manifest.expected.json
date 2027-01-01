@@ -195,6 +195,7 @@
     "runtime.level.get",
     "runtime.level.set",
     "runtime.lists.subscribe",
+    "runtime.loaded_code",
     "runtime.local_llama.catalog.scan",
     "runtime.local_llama.config.get",
     "runtime.local_llama.config.set",
@@ -875,6 +876,7 @@
       "watch",
       "client_scope"
     ],
+    "runtime.loaded_code": [],
     "runtime.local_llama.catalog.scan": [],
     "runtime.local_llama.config.get": [],
     "runtime.local_llama.config.set": [

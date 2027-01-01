@@ -21,6 +21,7 @@ from pathlib import Path
 from typing import Any
 
 from agent_runtime.providers import tell_engine_changes, tell_engines_at_the_start
+from agent_runtime.serve.lifecycle.loaded_report import say_what_is_loaded
 from agent_runtime.vocabulary import when_whole
 
 __layer__ = "lanes"
@@ -53,6 +54,7 @@ def put_on_the_owner(changes: Callable[[], None]) -> None:
         try:
             changes()
             _tell_it_is_whole()
+            say_what_is_loaded()
             tell_engine_changes(start_is_told=True)
             _lacks[0] = None
         except Exception as exc:  # said by the attach; raised here it would end whatever imports the gateway
