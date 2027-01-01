@@ -81,8 +81,61 @@ def other_hermes(root: Path) -> OtherHermes | None:
         return None
     said = {} if on_demand else query_gateway_control(root, "identify", timeout=2.0) or {}
     started_by = said.get("launch_supervisor") or said.get("supervisor") or "manual"
+    if started_by == "systemd" and not _a_manager_keeps(pid, argv, env or {}):
+        started_by = "manual"
     return OtherHermes("terminal" if started_by in _BY_A_PERSON else "service", pid, parent_watch.process_create_time(pid),
                        len(owner_work(root).chats))
+
+
+def _a_manager_keeps(pid: int, argv: list[str], env: dict[str, str]) -> bool:
+    """Whether somebody would start ``pid`` again when it ends. A Hermes names systemd as soon as anything above it ran in
+    one of its units, as a desktop's terminal does, and most desktops' all do. What cannot be read says yes: a service
+    that is ended by hand is back at once, and the person was told it stopped."""
+
+    if "--external-supervisor" in argv or env.get("HERMES_S6_SUPERVISED_CHILD") or env.get("HERMES_GATEWAY_EXTERNAL_SUPERVISOR"):
+        return True
+    unit = _unit_of(pid) or ""
+    if unit.endswith(".scope"):  # systemd only groups what others started there
+        return False
+    if not unit.endswith(".service") or not (main := _main_process(unit)):
+        return True
+    parent, has_terminal = _parent_and_terminal(pid)
+    # Some desktops run their terminal as a service: that one is kept, not what a person typed in it.
+    return main in (pid, parent) or not has_terminal
+
+
+def _unit_of(pid: int) -> str | None:
+    """Where in systemd's tree a process is (Linux)."""
+
+    try:
+        rows = [line.split(":", 2) for line in Path(f"/proc/{pid}/cgroup").read_text(encoding="utf-8").splitlines()]
+    except OSError:
+        return None
+    return next((row[2] for row in rows if len(row) == 3 and row[1] in ("", "name=systemd")), None)
+
+
+def _main_process(unit: str) -> int | None:
+    """The process whose end is the end of that service, asked of the systemd that runs it."""
+
+    if sys.platform == "linux":  # no phone ships the call
+        whose = ["--user"] if "/user@" in unit else []
+        try:
+            said = subprocess.run(["systemctl", *whose, "show", unit.rsplit("/", 1)[-1], "--property=MainPID", "--value"],
+                                  stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=5.0)
+            return int(said.stdout.strip() or 0) or None
+        except (OSError, ValueError, subprocess.SubprocessError):
+            pass
+    return None
+
+
+def _parent_and_terminal(pid: int) -> tuple[int | None, bool]:
+    import psutil
+
+    try:
+        process = psutil.Process(pid)
+        return process.ppid(), process.terminal() is not None
+    except (psutil.Error, OSError, AttributeError):
+        return None, False
 
 
 def stop_other_hermes(root: Path, *, pid: int, started_at: float | None, force: bool = False) -> OwnerStop:

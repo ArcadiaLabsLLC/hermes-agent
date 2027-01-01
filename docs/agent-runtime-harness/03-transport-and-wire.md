@@ -392,7 +392,8 @@ The client opens the WebSocket itself, with the ticket, within 30 seconds; a new
 ticket. An owner that cannot be reached is 4090 with `{state, reason, detail}`.
 
 With the reason `owner_not_ours` another Hermes keeps these chats and the answer also holds `owner`: `{kind: service |
-terminal, pid, started_at, chats}`, `chats` being how many of them answer now. Nothing stops it by itself. Once the person
+terminal, pid, started_at, chats}`, `chats` being how many of them answer now. `service` is one that a manager would start again
+(`owner_change.py::_a_manager_keeps`), and one of which that cannot be read. Nothing stops it by itself. Once the person
 agreed, `runtime.gateway.stop_other {pid, started_at, force}` (this computer only) ends that one and no other. It answers
 `{state, chats, reason}`:
 

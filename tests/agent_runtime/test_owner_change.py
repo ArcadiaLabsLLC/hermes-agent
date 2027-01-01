@@ -91,6 +91,7 @@ def there(tmp_path, monkeypatch):
     monkeypatch.setattr(owner_change, "_end_owner_now", ends)
     monkeypatch.setattr(owner_change, "_stop_its_service", lambda root: box.service.append(root) or ends(root, "service"))
     monkeypatch.setattr(owner_change, "_gone", lambda pid, within: box.pid is None)
+    monkeypatch.setattr(owner_change, "_unit_of", lambda pid: None, raising=False)
     return box
 
 
@@ -102,6 +103,29 @@ def test_an_attach_says_who_else_runs_the_chats(there, argv, env, by, kind):
     there.argv, there.env, there.by = argv, env, by
     found = other_hermes(there.root)
     assert (found and tuple(found)) == (kind and (kind, 7, 50.0, 1))
+
+
+_USER = "/user.slice/user-1000.slice/user@1000.service/app.slice/"
+
+
+@pytest.mark.parametrize("unit, main, argv, env, tty, kind", [
+    (_USER + "vte-spawn-1.scope", 0, [], {}, True, "terminal"),  # a desktop's terminal; a scope is never started again
+    (_USER + "app-org.kde.konsole@1.service", 3, [], {}, True, "terminal"),  # a terminal that is itself a unit
+    (_USER + "hermes-gateway.service", 7, [], {}, False, "service"),
+    (_USER + "hermes-gateway.service", 6, [], {}, True, "service"),  # its main process starts it, on a console
+    (_USER + "hermes-gateway.service", 3, [], {}, False, "service"),  # deeper below a wrapper, and no terminal
+    (_USER + "hermes-gateway.service", None, [], {}, True, "service"),  # systemd does not say
+    (_USER + "hermes-gateway.service/part", 0, [], {}, True, "service"), (None, 0, [], {}, True, "service"),
+    (_USER + "vte-spawn-1.scope", 0, ["--external-supervisor"], {}, True, "service"),
+    (_USER + "vte-spawn-1.scope", 0, [], {"HERMES_S6_SUPERVISED_CHILD": "1"}, True, "service")])
+def test_a_desktops_terminal_is_no_service(there, monkeypatch, unit, main, argv, env, tty, kind):
+    """systemd marks whatever runs below one of its units, so such a Hermes names systemd as who started it. MUTATION:
+    call it a terminal where nothing can be read, and a service is ended by hand and started again at once."""
+    there.by, there.argv, there.env = "systemd", ["gateway", "run", *argv], env
+    monkeypatch.setattr(owner_change, "_unit_of", lambda pid: unit)
+    monkeypatch.setattr(owner_change, "_main_process", lambda of: main)
+    monkeypatch.setattr(owner_change, "_parent_and_terminal", lambda pid: (6, tty))
+    assert other_hermes(there.root).kind == kind
 
 
 def test_only_the_hermes_the_person_saw_is_stopped(there):
