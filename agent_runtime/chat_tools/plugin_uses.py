@@ -490,7 +490,9 @@ def admit_for_toolsets(toolsets: Iterable[str] | None) -> None:
 def held_tools() -> dict[str, str]:
     """``{tool: its toolset}`` of the plugins the active home's discoveries held back and its settings would load."""
 
-    from hermes_cli.plugins_discovery import _get_disabled_plugins, _get_enabled_plugins, gate_manifest
+    from agent_runtime.upstream_doors import disabled_plugins, enabled_plugins
+    from hermes_cli.config import load_config_readonly
+    from hermes_cli.plugins_discovery import gate_manifest
     from hermes_constants import get_hermes_home
 
     home = _home_key(get_hermes_home())
@@ -499,7 +501,8 @@ def held_tools() -> dict[str, str]:
             return _held_tools[home]
         held = dict(_held.get(home, {}))
     with_tools = [(row, manifest) for row, manifest in held.values() if row["tools"]]
-    disabled, enabled = (_get_disabled_plugins(), _get_enabled_plugins()) if with_tools else (set(), set())
+    config = load_config_readonly()
+    disabled, enabled = disabled_plugins(config), enabled_plugins(config)
     tools = {
         tool: toolset for row, manifest in with_tools
         # MUTATION: drop the gate and test_a_held_plugins_tools_are_known_by_name names a switched-off plugin's tool.
