@@ -497,6 +497,40 @@ def test_another_accounts_chat_and_agent_are_refused(persona_turns, seat, monkey
     assert phone.ask("session.list")["sessions"]
 
 
+@pytest.mark.timeout(90)
+def test_a_chat_that_records_no_account_follows_its_agents_workspace(persona_turns, seat, monkeypatch):  # noqa: F811
+    """One profile, an agent every account reads and an agent of one account's workspace."""
+    from agent_runtime.workspace_access import Access, AccessCheck
+    from persistence_assembly import open_persistence, profile_scope
+    from agent_runtime.agents import PersonaInstanceStore
+    from agent_runtime.chat_binding import add_instance
+    from tests.fixtures.storage_seed import seed_session
+
+    authority, _model, _persona = persona_turns
+    team, chats = add_instance(PersonaInstanceStore(), persona_id="neko", placement_id="neko_agent_0000beef",
+                               display_name="Team").id, {}
+    assert team != seat
+    with open_persistence(profile_scope(home=authority.home)) as db:
+        for agent in (seat, team):
+            chats[agent] = f"persona_chat_{agent}_0123456789ab"
+            seed_session(db, chats[agent], "agent_runtime_persona_chat", model_config={
+                "persona_id": "neko", "mission_chat_root_id": chats[agent], "persona_instance_id": agent})
+    monkeypatch.setattr(AccessCheck, "instance", lambda check, agent: (
+        Access.DENIED if agent is None or (agent.id == team and check.reader.scope != MINE) else Access.ALLOWED))
+    phone, tablet = _Link(authority, MINE), _Link(authority, OTHER)
+
+    def listed(link):
+        return {row["session_id"] for scope in ("live", "stored")
+                for row in link.ask("session.list", scope=scope)["sessions"]} & {*chats.values()}
+
+    for link, reads in ((phone, {seat, team}), (tablet, {seat})):
+        # MUTATION: read the chats without their agents and the tablet has both.
+        assert listed(link) == {chats[agent] for agent in reads}
+        for agent in (seat, team):
+            opened = link.ask("session.resume", session_id=chats[agent])
+            assert isinstance(opened, dict) if agent in reads else opened == "conversation_owner_changed"
+
+
 @pytest.mark.timeout(90)  # a real gateway start and a turn with a helper
 def test_a_device_reaches_only_its_own_chats_helpers(persona_turns, seat, monkeypatch):  # noqa: F811
     from agent.subagents.child_run import _ChildRun

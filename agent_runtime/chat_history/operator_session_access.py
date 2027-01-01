@@ -98,11 +98,14 @@ def validate_operator_conversation(params: dict[str, Any]) -> dict:
 
 
 @contextmanager
-def operator_session_read(params: dict[str, Any]) -> Iterator[tuple[PersonaInstance, ExistingChatSession]]:
+def operator_session_read(
+    params: dict[str, Any], *, change: bool = False,
+) -> Iterator[tuple[PersonaInstance, ExistingChatSession]]:
+    """``change``: for a caller that goes on to change what the agent may do in the chat."""
     instance = exact_operator_target(params)
     try:
         with existing_chat_session(session_id=params["session_id"],
-                                   client_scope=params.get("client_scope")) as session:
+                                   client_scope=params.get("client_scope"), change=change) as session:
             yield instance, session
     except ChatSessionReadRefused as exc:
         raise OperatorConversationRefused(exc.envelope["error_kind"]) from exc

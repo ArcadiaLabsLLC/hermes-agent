@@ -102,6 +102,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "account_reads_chat": "agent_runtime.chats.sessions.chat_record",
     "agent_chat_sql": "agent_runtime.chats.sessions.chat_record",
     "chat_holder": "agent_runtime.chats.sessions.chat_record",
+    "refused_for_its_agent": "agent_runtime.chats.sessions.chat_record",
     "redacted_chat_text": "agent_runtime.chats.sessions.persona_chat_continuity.bounds",
     "request_client_scope": "agent_runtime.chats.sessions.conversation_owner",
     "require_peer_owner": "agent_runtime.chats.sessions.conversation_owner",

@@ -12,12 +12,12 @@ its own.
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from pathlib import Path
 from typing import Any
 
 from agent_runtime.chat_binding.chat_list_moves import announce_chat_list_move, recorded_chat
-from agent_runtime.chat_binding.whose_chat import readable_profile_chats
+from agent_runtime.chat_binding.whose_chat import agent_read, readable_profile_chats
 from agent_runtime.chats import chat_in, row_metadata
 from agent_runtime.chats import (
     UNSTAMPED, ConversationOwnerError, client_scope as account_digest, owner_admits, require_session_owner,
@@ -139,7 +139,8 @@ def archived_chats_rpc(params: dict[str, Any], **_context: Any) -> dict[str, Any
     return {"sessions": rows[start:end], "next_cursor": str(end) if end < len(rows) else None}
 
 
-def account_reaches_helper(home: Path, helper: str, *, client_scope: str | None) -> bool:
+def account_reaches_helper(home: Path, helper: str, *, client_scope: str | None,
+                           reads_agent: Callable[[str], bool] | None = None) -> bool:
     """Whether the account may see or act on a delegated helper of the profile at ``home``: THE rule for every
     ``subagent.*`` verb and a helper's ``session.transcript``. ``helper`` is its ``subagent_id`` or its own session id.
     A helper is its parent chat's, so the chat at the top of its delegations decides, under the one owner rule. False
@@ -155,7 +156,8 @@ def account_reaches_helper(home: Path, helper: str, *, client_scope: str | None)
         parents = [_parent_chat(db, item) for item in db.sessions.subagent_session_ids(helper, SUBAGENT_ID_KEY) or [helper]]
         try:
             # MUTATION: answer True and test_a_helper_is_its_parent_chats_accounts' other account reaches the helper.
-            return all(row is not None and owner_admits(session_client_scope(row), client_scope) for row in parents)
+            return all(row is not None and owner_admits(owner := session_client_scope(row), client_scope)
+                       and agent_read(row, owner, reads_agent) for row in parents)
         except ConversationOwnerError:
             return False
 

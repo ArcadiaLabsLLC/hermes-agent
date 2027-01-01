@@ -55,7 +55,7 @@ def set_operator_control(params: dict) -> dict:
     if key not in ("approval_mode", "service_tier") or (value is not None and not isinstance(value, str)):
         raise OperatorConversationRefused("invalid_setting")
     # Validate the full owner before creating a lease or touching a settings path.
-    with operator_session_read(params):
+    with operator_session_read(params, change=key == "approval_mode"):  # half of the chat's level
         pass
     try:
         with persona_chat_root_lease(params["session_id"], observer_kind="session_settings"):
