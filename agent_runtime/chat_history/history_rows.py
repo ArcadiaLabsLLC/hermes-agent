@@ -81,8 +81,8 @@ def chat_history_row(
         "last_message_preview": preview,
         # Every STORED message across the lineage once (tool steps and results too), not the rows the chat shows.
         "message_count": positive_int(raw.get("message_count"), default=0) if fact.stored is None else fact.stored,
-        # The messages a person or the agent wrote in it; absent when they were not counted.
-        **({"visible_message_count": fact.visible} if fact.visible is not None else {}),
+        # Whether a person or the agent wrote in it; absent when it was not read.
+        **({"has_messages": bool(said)} if last_words and said_status != CHAT_REDACTION_UNKNOWN else {}),
         # Its last answer was stopped, and nobody wrote after it.
         **({"last_stopped": True} if stopped else {}),
         "created_at": iso_timestamp(raw.get("started_at")),
@@ -115,7 +115,6 @@ class ChatFacts:
     parts: int = 1
     title: str | None = None  # a compression moves the title to its new part
     stored: int | None = None  # every stored message once; None: the row's own count is right
-    visible: int | None = None  # the ones a person or the agent wrote; None: not counted
     last_said: float | None = None
     holds_messages: bool = True
 
@@ -146,29 +145,25 @@ def _facts_of(session_db: Any, session_ids: Sequence[str]) -> dict[str, ChatFact
         if root in continued:
             tips[root], parts[root] = _parts_of(session_db, root)
     pairs = [[root, part] for root, held in parts.items() for part in held]
-    # What a compression copied stands twice, beside a summary: each message counts once.
     # When the chat was last talked in, never when it was opened or left: a list ordered by that moved every chat a
     # person looked at. The list is paged by the same time (``instance_history._history_page``).
     # MUTATION: answer the session's ended_at and test_leaving_a_chat_does_not_move_it_in_the_list reddens.
-    counted = {row[0]: row[1:] for row in session_db_read_all(
-        session_db, "WITH part AS (SELECT json_extract(value,'$[0]') AS root, json_extract(value,'$[1]') AS id "
-        "FROM json_each(?)), said AS (SELECT part.root, COALESCE(message_uid,m.id) AS uid, "
-        "role IN ('user','assistant') AND COALESCE(display_kind,'')<>'hidden' AND TRIM(COALESCE(content,''))<>'' AS written "
-        "FROM part CROSS JOIN messages m ON m.session_id=part.id WHERE (active=1 OR compacted=1) "
-        "AND COALESCE(display_metadata,'') NOT LIKE '%\"model_only\"%'), "
-        "counted AS (SELECT root, COUNT(DISTINCT uid) AS stored, COUNT(DISTINCT CASE WHEN written THEN uid END) AS visible "
-        "FROM said GROUP BY root) "
-        f"SELECT part.root, MAX({session_last_message_sql('part.id')}), COALESCE(stored,0), COALESCE(visible,0) "
-        "FROM part LEFT JOIN counted ON counted.root=part.root GROUP BY part.root",
-        [json.dumps(pairs)])}
-    facts = {}
-    for root in session_ids:
-        (tip, title), known = tips[root], bool(parts[root])
-        last, stored, visible = counted.get(root) or (None, None, None)
-        facts[root] = ChatFacts(
-            tip, max(1, len(parts[root])), title, stored if len(parts[root]) > 1 else None, visible, last,
-            holds_messages=not known or len(parts[root]) > 1 or last is not None or bool(stored))
-    return facts
+    said = dict(session_db_read_all(
+        session_db, f"SELECT root, MAX({session_last_message_sql('part.id')}) FROM (SELECT json_extract(value,'$[0]') AS root, "
+                    "json_extract(value,'$[1]') AS id FROM json_each(?)) part GROUP BY root", [json.dumps(pairs)]))
+    # What a compression copied stands twice, beside a summary: each message counts once. A chat of one part is counted
+    # in its own row.
+    # MUTATION: count the chats of one part too and a list costs more the longer its chats are.
+    several = [pair for pair in pairs if len(parts[pair[0]]) > 1]
+    stored = dict(session_db_read_all(
+        session_db, "SELECT root, COUNT(DISTINCT COALESCE(message_uid,m.id)) FROM (SELECT json_extract(value,'$[0]') AS root, "
+                    "json_extract(value,'$[1]') AS id FROM json_each(?)) part CROSS JOIN messages m ON m.session_id=part.id "
+                    "WHERE (active=1 OR compacted=1) AND COALESCE(display_metadata,'') NOT LIKE '%\"model_only\"%' "
+                    "GROUP BY root", [json.dumps(several)])) if several else {}
+    return {root: ChatFacts(tips[root][0], max(1, len(parts[root])), tips[root][1],
+                            stored.get(root, 0) if len(parts[root]) > 1 else None, said.get(root),
+                            holds_messages=len(parts[root]) != 1 or said.get(root) is not None)
+            for root in session_ids}
 
 
 def _parts_of(session_db: Any, root: str) -> tuple[tuple[str, str | None], list[str]]:
