@@ -71,3 +71,11 @@ def test_the_sweeps_come_back_by_themselves(argv, held):
     said = subprocess.run([sys.executable, "-c", _CHILD, *argv], cwd=ROOT, capture_output=True, text=True, timeout=20,
                           env={**os.environ, "PYTHONPATH": str(ROOT)})
     assert said.stdout.split() == [str(held), "True", str(held)], said.stderr[-2000:]
+
+
+@pytest.mark.parametrize("argv", [["harness", "serve"], ["gateway", "run"]])
+def test_the_httpx_library_comes_without_its_command(argv):
+    asked = "import hermes_bootstrap, httpx, sys; left = 'rich' not in sys.modules; import rich.console; print(left, callable(httpx.main))"
+    said = subprocess.run([sys.executable, "-c", asked, *argv], cwd=ROOT, capture_output=True, text=True, timeout=20,
+                          env={**os.environ, "PYTHONPATH": str(ROOT)})
+    assert said.stdout.split() == [str(argv[0] == "harness"), "True"], said.stderr[-2000:]

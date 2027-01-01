@@ -63,12 +63,12 @@ def _ask_for_the_account_once(nous_account) -> None:
 
 def shorten_the_gateways_start() -> None:
     """What of it lies in the gateway; put on with the rest of Eternia's part (``owner_whole``)."""
-    from gateway import run, run_platform_reconcile, run_runtime, run_startup
+    from gateway import run, run_platform_reconcile, run_startup
 
     _leave_messaging_platforms_unread(run_platform_reconcile.GatewayPlatformReconcileMixin)
     hold_what_eternia_has_not(run)
     take_chats_before_tool_servers(run)
-    _take_chats_before_the_engine_is_warm(run_startup.GatewayStartupMixin, run_runtime)
+    _take_chats_before_the_engine_is_warm(run_startup.GatewayStartupMixin)
     let_the_owner_rest()
     if os.name == "nt":
         when_whole("gateway.runtime_bootstrap_windows", "quiet-pipe", wait_at_the_pipe_until_somebody_comes)
@@ -80,29 +80,23 @@ def shorten_the_gateways_start() -> None:
         when_whole("agent.process_bootstrap", "first-turn", _load_what_a_first_turn_needs)
 
 
-def _take_chats_before_the_engine_is_warm(gateway, runtime) -> None:
+def _take_chats_before_the_engine_is_warm(gateway) -> None:
     """Upstream keeps its door shut until the code of a turn is loaded, so that no messaging app's message meets half of
-    it. An owner of chats writes a message down before its turn begins, and the turn loads what is missing itself: it
-    opens first and warms right after, by itself, whether or not anybody writes."""
+    it. An owner of chats writes a message down before its turn begins, and the turn loads what is missing itself: the
+    warm-up begins where upstream begins it, and the door does not wait for its end."""
     from gateway.run_sessions_only import runner_sessions_only
 
-    warm, open_up = gateway._start_startup_warmup, runtime.publish_gateway_runtime_ready
-    if hasattr(warm, "__wrapped__"):
+    wait = gateway._await_startup_warmup
+    if hasattr(wait, "__wrapped__"):
         return
 
-    @functools.wraps(warm)
-    def once_it_is_open(self) -> None:
-        # MUTATION: drop the check and test_a_full_gateway_warms_before_it_opens warms nothing.
+    @functools.wraps(wait)
+    async def unless_it_keeps_what_is_written(self) -> None:
+        # MUTATION: drop the check and test_a_full_gateway_waits_for_its_engine opens cold.
         if not runner_sessions_only(self):
-            warm(self)
+            await wait(self)
 
-    @functools.wraps(open_up)
-    def then_warm(runner) -> None:
-        open_up(runner)
-        if runner_sessions_only(runner):
-            warm(runner)
-
-    gateway._start_startup_warmup, runtime.publish_gateway_runtime_ready = once_it_is_open, then_warm
+    gateway._await_startup_warmup = unless_it_keeps_what_is_written
 
 
 def _leave_messaging_platforms_unread(gateway) -> None:
@@ -163,15 +157,18 @@ def _load_what_a_first_turn_needs(bootstrap) -> None:
 
     @functools.wraps(warm)
     def and_the_rest() -> None:
-        warm()
-        begun = time.monotonic()
-        # MUTATION: load it always and test_anthropics_library_waits_for_an_agent_that_uses_it finds it unasked.
-        for name in (*_A_FIRST_TURN_LOADS, *([_ANTHROPICS_LIBRARY] if _an_agent_uses_anthropic() else ())):
-            try:
-                importlib.import_module(name)
-            except Exception:  # an optional library this install has not, or one the turn itself will name
-                logger.debug("%s was not loaded ahead of the first turn", name, exc_info=True)
-        logger.info("first turn's modules loaded in %.1fs", time.monotonic() - begun)
+        from agent_runtime.observability import start_step
+
+        with start_step("first turn preparation"):
+            warm()
+            begun = time.monotonic()
+            # MUTATION: load it always and test_anthropics_library_waits_for_an_agent_that_uses_it finds it unasked.
+            for name in (*_A_FIRST_TURN_LOADS, *([_ANTHROPICS_LIBRARY] if _an_agent_uses_anthropic() else ())):
+                try:
+                    importlib.import_module(name)
+                except Exception:  # an optional library this install has not, or one the turn itself will name
+                    logger.debug("%s was not loaded ahead of the first turn", name, exc_info=True)
+            logger.info("first turn's modules loaded in %.1fs", time.monotonic() - begun)
 
     bootstrap.warm_openai_sdk = and_the_rest
 
