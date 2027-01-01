@@ -24,7 +24,7 @@ import threading
 import time
 import uuid
 
-from agent_runtime.vocabulary import iso_stamp
+from agent_runtime.vocabulary import iso_stamp, start_serve_thread
 from agent_runtime.secret_files import read_json_object
 from utils import atomic_json_write
 
@@ -289,8 +289,7 @@ class SetupManager:
                          "accepted_at": iso_stamp(None), "finished_at": None, "error": None, "result": None}
             self.active = operation
             self.cancel_event.clear()
-            self.worker = threading.Thread(target=self._execute, args=(operation, payload), daemon=True, name="local-llama-setup")
-            self.worker.start()
+            self.worker = start_serve_thread(self._execute, args=(operation, payload), name="local-llama-setup")
             return self.envelope(operation=operation)
 
     def _payload(self, kind, params):

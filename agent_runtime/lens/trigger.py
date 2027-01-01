@@ -97,6 +97,7 @@ from .rules import Severity, is_source_broken, manifest_rule, rule_feed_ids
 from .store import LensStore
 from .store_values import FORGE_FAILED_PREFIX, MonitorState, ReceiptOutcome, from_ms, to_ms
 from .tool import digest_opening_block, episode_title, opening_block
+from agent_runtime.vocabulary import start_serve_thread
 
 __layer__ = "lanes"
 
@@ -586,7 +587,4 @@ def start_lens_forge(*, stop_event: threading.Event, forge: Forge, left: Left | 
 
     if not lens_shipped():
         return None
-    thread = threading.Thread(target=LensForge(forge=forge, left=left).run, args=(stop_event,), name="harness-serve-lens-forge",
-                              daemon=True)
-    thread.start()
-    return thread
+    return start_serve_thread(LensForge(forge=forge, left=left).run, args=(stop_event,), name="harness-serve-lens-forge")

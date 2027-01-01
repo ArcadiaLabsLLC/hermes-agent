@@ -15,12 +15,11 @@ Killing mutations, each seen red:
 
 from __future__ import annotations
 
+import contextlib
 from agent_runtime.devices.hello_address import hello_fields, install_address
 
 import argparse
 import json
-import threading
-from concurrent.futures import ThreadPoolExecutor
 from types import SimpleNamespace
 
 import pytest
@@ -32,7 +31,6 @@ from agent_runtime.serve_methods import LOCAL_CONSOLE_METHODS, authorize_call
 from agent_runtime.vocabulary import LOCAL_CONSOLE, STDIO_OWNER, TIER_CONSOLE, TIER_READ, RpcCaller
 from agent_runtime.devices.gateway_endpoints import candidates as endpoint_candidates
 from agent_runtime.serve_methods.serve_rpc import method_tier
-from tests._downstream.load_wait import wait_for
 
 PEER = "inst_aaaaaaaaaaaa"
 METHODS = (
@@ -211,86 +209,49 @@ def test_only_this_installs_console_may_call_them(method):
     assert authorize_call(tier, LOCAL_CONSOLE, method=method).ok is True
 
 
-def test_attach_ensures_the_sessions_only_owner_and_hands_a_host_ticket(monkeypatch, tmp_path):
-    from hermes_cli import gateway_runtime, gateway_runtime_attach
-    from hermes_cli.gateway_runtime import GatewayDiscovery, GatewayEndpoint
-
-    endpoint = GatewayEndpoint("base", "inst", 3, 1, "http://127.0.0.1:9", "none", frozenset(),
-                               control_home=str(tmp_path), sessions_only=True)
-    ensured, minted = [], []
-    monkeypatch.setenv("HERMES_HOME", str(tmp_path))
-    monkeypatch.setattr(gateway_runtime, "ensure_gateway_runtime",
-                        lambda home, **kw: ensured.append(kw) or GatewayDiscovery("ready", endpoint))
-    monkeypatch.setattr(gateway_runtime_attach, "mint_ticket",
-                        lambda home, ep, **kw: minted.append(kw) or "tkt")
-    result = _rpc("runtime.gateway.attach")["result"]
-    assert ensured == [{"idle_exit": True, "sessions_only": True}] and minted == [{"scope": "host"}]
-    assert result["url"] == "ws://127.0.0.1:9/api/ws" and result["ticket"] == "tkt"
-    assert result["endpoint"]["control_home"] == str(tmp_path) and result["endpoint"]["sessions_only"] is True
-
-
-def test_attach_with_no_owner_to_dial_is_a_conflict_naming_upstreams_verdict(monkeypatch, tmp_path):
-    from hermes_cli import gateway_runtime
-    from hermes_cli.gateway_runtime import GatewayDiscovery
-
-    monkeypatch.setenv("HERMES_HOME", str(tmp_path))
-    monkeypatch.setattr(gateway_runtime, "ensure_gateway_runtime",
-                        lambda home, **kw: GatewayDiscovery("inaccessible", reason_code="runtime_exited", detail="x"))
-    error = _rpc("runtime.gateway.attach")["error"]
-    assert error["code"] == serve_rpc.ERR_CONFLICT
-    assert error["data"] == {"state": "inaccessible", "reason": "runtime_exited", "detail": "x"}
-
-
-def test_an_attach_says_what_the_start_under_way_says(monkeypatch, tmp_path):
-    """The serve starts the owner beside its own start. An attach meanwhile joins it: one start, one verdict; one after
-    a failed start asks anew."""
-    from hermes_cli import gateway_runtime
-    from hermes_cli.gateway_runtime import GatewayDiscovery
-
-    asked, over = [], threading.Event()
-
-    def ensure(home, **_how):
-        asked.append(home)
-        assert over.wait(10)
-        return GatewayDiscovery("inaccessible", reason_code="runtime_exited", detail=f"start {len(asked)}")
-
-    monkeypatch.setenv("HERMES_HOME", str(tmp_path))
-    monkeypatch.setattr(gateway_runtime, "ensure_gateway_runtime", ensure)
-    with ThreadPoolExecutor(2) as pool:
-        start = pool.submit(gateway_attach.start_session_owner, tmp_path)
-        wait_for(lambda: asked, 10)
-        attach = pool.submit(_rpc, "runtime.gateway.attach")
-        over.wait(0.1)
-        over.set()
-        assert attach.result(10)["error"]["data"]["detail"] == "start 1" and start.result(10) is None
-    assert len(asked) == 1
-    assert _rpc("runtime.gateway.attach")["error"]["data"]["detail"] == "start 2"
-
-
-def test_the_serve_starts_no_owner_while_an_update_holds_the_install(monkeypatch, tmp_path):
+@pytest.mark.parametrize("why, reason", [
+    (None, "not_ready"), ("the chat engine stopped", "authority_unavailable"), ("an update", "update_paused"),
+    ("a person's own", "owner_not_ours"), ("another that works", "owner_finishing")])
+def test_an_attach_says_why_this_serve_has_no_chats(monkeypatch, tmp_path, why, reason):
+    """Another serve of this root has them, its own gateway ended, or somebody else keeps them from it: then none starts."""
     from agent_runtime.serve import no_new_owner
-    from hermes_cli import gateway_runtime_start
+    from agent_runtime.serve.lifecycle.owner_change import OwnerStop
+    from agent_runtime.serve_process.embedded_authority import EmbeddedAuthority
+    from agent_runtime.store import owner_runs_here
+
+    left = {"a person's own": OwnerStop("still_here", reason="owner_not_ours"), "another that works": OwnerStop("replying", 1)}
+
+    def prepare(_ready):
+        if why in left or why == "an update":
+            gateway_attach.make_room_for_the_owner(tmp_path)
+            pytest.fail("it took the chats")
+        raise RuntimeError(why)
 
     monkeypatch.setenv("HERMES_HOME", str(tmp_path))
-    monkeypatch.setattr(gateway_runtime_start, "spawn_unmanaged_gateway", lambda *a, **k: pytest.fail("an owner started"))
-    with no_new_owner(tmp_path):
-        gateway_attach.start_session_owner(tmp_path)
-        assert _rpc("runtime.gateway.attach")["error"]["data"]["reason"] == "update_paused"
+    monkeypatch.setattr(gateway_attach, "stop_session_owner", lambda _root: left[why])
+    with no_new_owner(tmp_path) if why == "an update" else contextlib.nullcontext():
+        owner_runs_here(why and EmbeddedAuthority(None, prepare))
+        error = _rpc("runtime.gateway.attach")["error"]
+    assert (error["code"], error["data"]["reason"]) == (serve_rpc.ERR_CONFLICT, reason)
 
 
-@pytest.mark.parametrize("lock, socket, chats, starts", [
-    (1, 1, "1", True), (1, None, "1", False), (None, 1, "1", False), (1, 1, "", False)])
-def test_only_the_serve_eternia_chats_through_starts_the_owner(monkeypatch, tmp_path, lock, socket, chats, starts):
-    """Not a serve that lost its root to another, not the engine inside the phone's app, not one Eternia's chats do not
-    use."""
+@pytest.mark.parametrize("lock, socket, chats, runs, begins", [
+    (1, 1, "1", True, True), (1, 1, "", True, False), (1, None, "1", False, False), (None, 1, "1", False, False)])
+def test_only_the_serve_that_holds_its_root_runs_the_chats(monkeypatch, tmp_path, lock, socket, chats, runs, begins):
+    """Not one that lost its root to another. It begins by itself for an Eternia, else when somebody asks."""
     from agent_runtime.serve_process.background_workers import BackgroundWorkers
+    from agent_runtime.serve_process.embedded_authority import EmbeddedAuthority
+    from agent_runtime.store import owner_in_this_process
 
-    started = threading.Event()
+    begun = []
     monkeypatch.setenv("HERMES_HOME", str(tmp_path))
     monkeypatch.setenv("HERMES_SESSION_OWNER_CHATS", chats)
-    monkeypatch.setattr(gateway_attach, "start_session_owner", lambda home: home == tmp_path and started.set())
-    BackgroundWorkers._start_session_owner(SimpleNamespace(socket_lock=lock, socket_server=socket))
-    assert started.wait(5 if starts else 0.05) is starts
+    monkeypatch.setattr(EmbeddedAuthority, "begin", begun.append)
+    serve = SimpleNamespace(socket_lock=lock, socket_server=socket, shell=SimpleNamespace(kind="daemon"))
+    BackgroundWorkers._start_session_owner(serve)
+    assert (owner_in_this_process() is not None, bool(begun)) == (runs, begins)
+    BackgroundWorkers._stop_session_owner(serve)
+    assert owner_in_this_process() is None
 
 
 def test_the_manifest_publishes_them_with_their_tiers_and_params():

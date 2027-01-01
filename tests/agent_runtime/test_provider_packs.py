@@ -142,16 +142,12 @@ def test_activation_outside_a_bundle_or_of_a_missing_folder_is_refused(bundled, 
     assert refused.value.reason == "not_a_bundle"
 
 
-def test_the_activate_method_answers_a_frame_and_has_the_chats_process_looked_at(bundled, monkeypatch):
-    from agent_runtime import serve
+def test_the_activate_method_answers_a_frame(bundled):
     from agent_runtime.rpc_methods import provider as family
 
-    looks = []
-    monkeypatch.setattr(serve, "renew_session_owner_soon", looks.append, raising=False)
     site = bundled.install("provider-vertex", {"w_sdk.py": ""})
     frame = family._runtime_provider_pack_activate(1, {"site_packages": str(site)})
-    assert frame["result"]["pack"] == "provider-vertex" and len(looks) == 1
+    assert frame["result"]["pack"] == "provider-vertex"
     assert family._runtime_provider_pack_activate(1, {"site_packages": str(site)})["result"]["activated"] is False
-    assert len(looks) == 1  # nothing changed
     missing = family._runtime_provider_pack_activate(2, {})
     assert missing["error"]["data"]["reason"] == "site_packages_required"

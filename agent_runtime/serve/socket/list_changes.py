@@ -114,6 +114,7 @@ from agent_runtime.serve.socket.owner_activity import OwnerActivity
 from agent_runtime.serve.socket.serve_workspace_subscriptions import (
     LIST_PUSHES, LIST_SUBSCRIPTIONS, LIST_WATCH_KEY, OWNER_FACT, PERSONA_INSTANCE_SUBSCRIPTIONS, publish_office_change)
 from agent_runtime.store import RING_LOG, add_store_event_listener, wake_on
+from agent_runtime.vocabulary import start_serve_thread
 
 __layer__ = "lanes"
 
@@ -264,9 +265,7 @@ def follow_list_moves() -> None:
     with _FOLLOW_LOCK:
         if _follower is not None:
             return
-        _follower = threading.Thread(target=_follow, args=(event_rotation.log_end_offset(),),
-                                     name="lists-moves", daemon=True)
-        _follower.start()
+        _follower = start_serve_thread(_follow, args=(event_rotation.log_end_offset(),), name="lists-moves")
 
 
 def _follow(offset: int) -> None:

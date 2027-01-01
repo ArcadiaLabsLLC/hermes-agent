@@ -47,7 +47,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, Callable
 
-from agent_runtime.vocabulary import git_command
+from agent_runtime.vocabulary import git_command, start_serve_thread
 from agent_runtime.workspaces.slots.workspace_slot_recipe import CLONE_STEP_ID, url_carries_credential
 from agent_runtime.workspaces.slots.workspace_slot_runs import LOCK, RUN_ENDED, RUN_FAILED, RUN_KIND_CLONE, RUN_KIND_COMMAND, RUN_LOST, RUN_RUNNING, RUN_STOPPED, RUN_SUCCEEDED, all_runs, latest_runs, record_run, update_run
 from agent_runtime.workspaces.slots.workspace_slot_fills import bound_path
@@ -248,8 +248,7 @@ def _clone_in_process(workspace_id: str | None, slot: str, declared: dict[str, A
                           "reason": None, "evidence": None, "exit_code": None, "ended_at": None})
         _IN_PROCESS_RUNS.add(run_id)
     if watch:
-        threading.Thread(target=_finish_in_process_clone, args=(run_id, url, dest), daemon=True,
-                         name=f"slot-clone-{run_id}").start()
+        start_serve_thread(_finish_in_process_clone, args=(run_id, url, dest), name=f"slot-clone-{run_id}")
     else:  # the CLI waits in-line, as it does for a spawned clone
         run = _finish_in_process_clone(run_id, url, dest) or run
     return {"slot": slot, "run": run, "argv": argv}

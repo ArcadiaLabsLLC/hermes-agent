@@ -76,6 +76,7 @@ from agent_runtime.work_schedules.schedule_store import ScheduleRecord
 from agent_runtime.work_schedules.scheduler import (
     KEY, Action, Armed, Fire, PersonaPrompt, RunAssignment, RunTask, Trigger, TriggerKind,
 )
+from agent_runtime.vocabulary import start_serve_thread
 
 __layer__ = "lanes"
 __all__ = ["ABANDON_AFTER", "DEFAULT_MAX_PARALLEL", "LOOK_SECONDS", "MAX_COUNTED_SLOTS", "ORIGIN_KEY", "ServeTickScheduler",
@@ -605,6 +606,4 @@ def start_schedule_ticker(*, stop_event: threading.Event, scheduler: ServeTickSc
             except Exception:
                 logger.warning("schedule tick failed", exc_info=True)
 
-    thread = threading.Thread(target=_loop, name="harness-serve-scheduler", daemon=True)
-    thread.start()
-    return thread
+    return start_serve_thread(_loop, name="harness-serve-scheduler")

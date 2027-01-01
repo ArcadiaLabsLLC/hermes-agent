@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import asyncio
-import os
 import threading
 import time
 from types import SimpleNamespace
@@ -11,8 +9,6 @@ from types import SimpleNamespace
 import pytest
 
 from agent_runtime.serve import OwnerHold
-from agent_runtime.serve.lifecycle import owner_news
-from agent_runtime.serve.lifecycle.loaded_report import say_what_is_loaded
 from agent_runtime.serve_process import liveness, owed_pass
 from agent_runtime.store import RING_LOG, RING_OWED, ring
 
@@ -30,37 +26,6 @@ def stop():
     yield stop
     stop.set()
     ring(RING_LOG)
-
-
-@pytest.mark.skipif(os.name == "nt", reason="the pipe is asked the same question by upstream's own client")
-def test_what_the_chats_process_writes_rings_in_the_serve_and_its_end_is_known_at_once(tmp_path, monkeypatch, stop):
-    from gateway.control_socket import GatewayControlServer
-
-    for name in ("__init__", "stop"):
-        monkeypatch.setattr(GatewayControlServer, name, getattr(GatewayControlServer, name))
-    monkeypatch.setattr("hermes_constants.get_default_hermes_root", lambda home=None: tmp_path)
-    say_what_is_loaded()
-    heard = []
-    monkeypatch.setattr(owner_news, "ring", heard.append)  # both programs are this one here
-
-    async def owner_lives():
-        server = GatewayControlServer(tmp_path)
-        assert await server.start()
-        threading.Thread(target=owner_news.hear_the_owner, args=(stop, tmp_path), daemon=True).start()
-        assert await asyncio.to_thread(_until, lambda: len(heard) == 3)  # it came: what it wrote before is not known
-        await asyncio.sleep(0.2)
-        assert len(heard) == 3
-        ring(RING_OWED)
-        assert await asyncio.to_thread(_until, lambda: heard[3:] == [RING_OWED])
-        await asyncio.sleep(0.1)
-        monkeypatch.setattr(owner_news, "ring", lambda what: ring(what) if what == "ending" else heard.append(what))
-        began = time.monotonic()
-        await server.stop()
-        return began
-
-    # The end of the process waits for the thread an open question holds: ``asyncio.run`` does too.
-    began = asyncio.run(owner_lives())
-    assert time.monotonic() - began < 5 and _until(lambda: len(heard) == 7)
 
 
 def test_the_resting_pump_wakes_for_a_request_and_for_the_log(monkeypatch, stop):

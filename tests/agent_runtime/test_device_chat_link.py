@@ -651,17 +651,16 @@ class _Owner:
 
 @pytest.fixture
 def dialed(monkeypatch):
-    from agent_runtime.serve.lifecycle import gateway_attach
+    from agent_runtime.serve_process.embedded_authority import EmbeddedAuthority
 
     owners = queue.Queue()
 
-    def dial(home, *, subject):
+    def dial(_authority, subject):
         owner = _Owner(subject)
         owners.put(owner)
         return owner
 
-    monkeypatch.setattr(gateway_attach, "dial_session_owner", dial)
-    monkeypatch.setenv("HERMES_SESSION_OWNER_CHATS", "1")
+    monkeypatch.setattr(EmbeddedAuthority, "dial", dial)
     return owners
 
 

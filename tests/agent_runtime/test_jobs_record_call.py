@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import asyncio
-import json
 import time
 from types import SimpleNamespace
 
@@ -43,7 +42,7 @@ def nothing_recorded():
 @pytest.mark.parametrize("word", ["start", "clock", "stop"])
 def test_nobody_but_this_computers_owner_records(caller, word, monkeypatch):
     # MUTATION: take the method out of LOCAL_CONSOLE_METHODS and a paired device starts a recording.
-    monkeypatch.setattr(loaded_report, "jobs_record", lambda home, word: pytest.fail("a stranger recorded"))
+    monkeypatch.setattr(loaded_report, "jobs_record", lambda word: pytest.fail("a stranger recorded"))
     assert "result" not in _ask(caller, word) and _ask(caller, word)["error"]["data"]["reason"]
 
 
@@ -60,7 +59,6 @@ def test_no_chat_connection_and_no_tool_of_an_agent_has_the_call():
 def test_a_recording_holds_requests_and_turns_with_their_steps_and_no_word_of_anybody(monkeypatch):
     from agent_runtime.chats.sessions import owner_events
 
-    monkeypatch.setattr("gateway.control_socket.query_gateway_control", lambda *a, **k: None)
     sink, pool = SimpleNamespace(emit=lambda frame: time.sleep(0.01)), RequestPool(1)
 
     async def told(_authority, _session, _admission, running):
@@ -109,9 +107,6 @@ def test_it_keeps_nothing_unasked_loses_the_oldest_and_ends_by_itself_when_its_r
             record.work_passed("tool", 1.0)
     said = record.record_work("stop")
     assert (said["lost"], len(said["jobs"])) == (5, record.KEPT) and said["jobs"][0][5] is None
-    # A full list fits in one answer of the chats' process, which carries 512 KB.
-    at_most = [999, 2, 10**13, 10**8, 10**8, 5999, 10**8, 2, 2, 999]
-    assert len(json.dumps([at_most] * record.KEPT)) < 500 * 1024
     record.record_work("start")
     now = time.monotonic()
     monkeypatch.setattr(record.time, "monotonic", lambda: now + record.SILENT_S + 1)

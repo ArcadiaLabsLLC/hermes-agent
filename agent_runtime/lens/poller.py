@@ -54,7 +54,7 @@ import logging
 import threading
 from collections import deque
 from dataclasses import dataclass, field
-from datetime import datetime, timedelta, timezone, UTC
+from datetime import datetime, timedelta, UTC
 from typing import Any, Callable
 
 from .episode import EPISODE_WRITE_ATTEMPTS, Episode, EpisodeState, observe
@@ -67,6 +67,7 @@ from .sources.transport import ReadReason, ReadResult, Validators
 from .store import LensStore
 from .store_values import MonitorState, from_ms, to_ms
 from .store_shapes import drift_verdict, record_shape, repaired_since
+from agent_runtime.vocabulary import start_serve_thread
 
 __layer__ = "lanes"
 
@@ -508,6 +509,4 @@ def start_lens_poller(*, stop_event: threading.Event,
     if not lens_shipped():
         return None
     poller = LensPoller(push_bound_since=push_bound_since)
-    thread = threading.Thread(target=poller.run, args=(stop_event,), name="harness-serve-lens-poller", daemon=True)
-    thread.start()
-    return thread
+    return start_serve_thread(poller.run, args=(stop_event,), name="harness-serve-lens-poller")

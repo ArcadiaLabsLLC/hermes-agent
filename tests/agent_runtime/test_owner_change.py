@@ -4,8 +4,6 @@ process table say of it; the live runs with real owners are in the landing notes
 from __future__ import annotations
 
 import os
-import threading
-import time
 from types import SimpleNamespace
 
 import pytest
@@ -216,41 +214,6 @@ def test_two_installs_keep_their_own_engines_and_what_cannot_be_told_changes_not
 
 
 USES, LEFT_OUT = {"speech": "/new"}, {"vertex": "damaged"}
-
-
-@pytest.mark.parametrize("case, row", [
-    ("none runs", None),
-    ("ours", dict(this_install=True, answered=True, restarts_when_idle=True, engines=USES, problems=LEFT_OUT, ran=USES)),
-    ("the other install's", dict(this_install=False, answered=True, restarts_when_idle=False, engines=USES, problems=LEFT_OUT, ran=USES)),
-    ("a person's gateway", dict(this_install=True, answered=True, restarts_when_idle=False, engines=USES, problems=LEFT_OUT, ran=USES)),
-    ("does not say", dict(this_install=True, answered=False, restarts_when_idle=True, engines=None, problems=None, ran=None)),
-    ("silent", dict(this_install=None, answered=False, restarts_when_idle=False, engines=None, problems=None, ran=None))])
-def test_each_process_says_which_engine_folders_it_uses(repaired, monkeypatch, case, row):
-    from agent_runtime.serve.lifecycle import engine_report
-
-    repaired.alive = case not in ("none runs", "silent")
-    repaired.says = None if case == "does not say" else USES  # an older one, or one without Eternia's plugin
-    repaired.cwd = "/other" if case == "the other install's" else repaired.cwd
-    repaired.argv = ["gateway", "run"] if case == "a person's gateway" else repaired.argv
-    monkeypatch.setattr("hermes_cli.gateway_runtime.discover_gateway_endpoint", lambda home: SimpleNamespace(
-        state="absent" if case == "none runs" else "inaccessible"))
-    monkeypatch.setattr(engine_report, "engines_here", lambda: ({}, {}, {}))
-    serve = dict(process="serve", this_install=True, answered=True, restarts_when_idle=False, engines={}, problems={}, ran={})
-    assert engine_report.engines_in_use(repaired.root) == {
-        "contract": 1, "processes": [serve] if row is None else [serve, {"process": "chats", **row}]}
-
-
-def test_two_engines_turned_on_at_once_are_one_look_at_a_running_owner(repaired, monkeypatch):
-    from agent_runtime.serve.lifecycle import gateway_attach
-
-    looks, looked = [], threading.Event()
-    monkeypatch.setattr(gateway_attach, "RENEW_AFTER_SECONDS", 0.1)
-    monkeypatch.setattr(gateway_attach, "start_session_owner", lambda home: looks.append(home) or looked.set())
-    for _engine in range(2):
-        gateway_attach.renew_session_owner_soon(repaired.root)
-    assert looked.wait(5)
-    time.sleep(0.15)
-    assert looks == [repaired.root]
 
 
 @pytest.fixture

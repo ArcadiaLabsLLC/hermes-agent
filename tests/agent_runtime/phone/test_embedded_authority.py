@@ -45,6 +45,7 @@ _LIFE = textwrap.dedent('''
     from agent_runtime.install_roots import installed_profile
     installed_profile.PHONE_PLATFORMS |= {sys.platform}
     from agent_runtime.serve_process.in_memory import prepare_embedded_process
+    from agent_runtime.phone import fit_the_phone
     from agent_runtime.serve_process.embedded_authority import EmbeddedAuthority
 
     prepare_embedded_process()
@@ -67,7 +68,7 @@ _LIFE = textwrap.dedent('''
                 assert time.monotonic() < end, frames[-4:]
                 arrived.wait(1)
 
-    app = EmbeddedAuthority(write)
+    app = EmbeddedAuthority(write, fit_the_phone)
 
     def call(method, **params):
         key = uuid.uuid4().hex

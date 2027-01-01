@@ -33,7 +33,12 @@ class SessionOwnerUnavailable(RuntimeError):
 
 def make_room_for_the_owner(root: Path) -> None:
     """Before this program takes the chats of ``root``: one that a terminal's ``hermes`` or an older Eternia started is
-    asked to leave once idle. One that works, or that a person or a service runs, keeps them: :class:`OwnerRefused`."""
+    asked to leave once idle. One that works, or that a person or a service runs, keeps them, and while an update holds the
+    install nobody takes them: :class:`OwnerRefused`."""
+    from hermes_cli.gateway_runtime import _update_fenced
+
+    if _update_fenced({root}):
+        raise OwnerRefused("update_paused", "the agents are being updated")
     left = stop_session_owner(root)
     if left.state != "gone":
         # MUTATION: start all the same and test_an_owner_of_somebody_elses_keeps_the_chats is told nothing of why.
