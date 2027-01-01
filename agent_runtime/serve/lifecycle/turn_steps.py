@@ -65,11 +65,14 @@ def _step(name: str, step: str, function: Any) -> Any:
 
 
 def _once(present: Any) -> Any:
-    """Whether this home has a sign-in or a key for xAI. Outside one question it is asked anew."""
+    """Whether this home has a sign-in or a key for xAI. Outside one question it is asked anew, and the three files that
+    takes are then one question of their own: where they lie is worked out once."""
     from hermes_constants import hermes_home_key
 
     @functools.wraps(present)
     def asked() -> bool:
-        return read_once(("xai sign-in", hermes_home_key()), present)
+        # MUTATION: leave the block out and the test counts the folders worked out for each file.
+        with one_reading():
+            return read_once(("xai sign-in", hermes_home_key()), present)
 
     return asked

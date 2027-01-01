@@ -25,7 +25,6 @@ _ASKED = {
     "hermes_cli.profiles": ("named_profile_is_live",),
     "gateway.runtime_ownership": ("canonical_home",),
     "gateway.host_topology": ("host_gateway_topology",),
-    "pm.paths": ("install_stamp_path",),
 }
 #: The two that are ``Path(...).expanduser().resolve()``, with folders they have in common looked at once.
 _HOMES: dict[str, Callable[[Path | str], Path]] = {
@@ -47,8 +46,17 @@ def ask_once_per_question() -> None:
 def _keep_the_programs_folder(paths: ModuleType) -> None:
     """Where this program's own code lies is where it lay when it was loaded; a turn and a list ask dozens of times."""
 
-    if not hasattr(paths.repo_root, "__wrapped__"):
-        paths.repo_root = cache(paths.repo_root)
+    if hasattr(paths.repo_root, "__wrapped__"):
+        return
+    paths.repo_root = cache(paths.repo_root)
+    where = cache(lambda _told, root, ask=paths.install_stamp_path: ask(root))
+
+    # MUTATION: leave HERMES_INSTALL_ROOT out and test_where_the_programs_stamp_lies_is_worked_out_once is told the old place.
+    @wraps(paths.install_stamp_path)
+    def install_stamp_path(project_root: Path) -> Path:
+        return where(os.environ.get("HERMES_INSTALL_ROOT"), Path(project_root))
+
+    paths.install_stamp_path = install_stamp_path
 
 
 _ROOTS: dict[tuple[str, str], Path] = {}

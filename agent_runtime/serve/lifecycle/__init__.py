@@ -23,6 +23,7 @@
 - ``owner_whole``: puts Eternia's part on the gateway once that is whole, and has an owner without it leave.
 - ``turn_steps``: names what a turn computes as it begins and ends in a recording, and has its settings asked once.
 - ``owner_token_memo``: that owner remembers the count of a message's tokens by what it says, and keeps no text for it.
+- ``owner_folders``: a turn works out once which profile a home is.
 - ``turns_stand_back``: an agent's turn lets go of the processor for a moment while a person waits for an answer.
 - ``owner_tool_servers``: has a chat owner take chats before it has reached its agents' tool servers, and end that
   search before it closes them.
