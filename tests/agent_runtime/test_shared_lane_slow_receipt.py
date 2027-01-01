@@ -29,6 +29,7 @@ def _answer_with_the_shared_lane_hung(call):
 
     from agent_runtime.serve_methods import DEFERRED, RpcContext
     from agent_runtime.serve_process.lanes import ArgvLanes
+    from agent_runtime.vocabulary import STDIO_OWNER
 
     pool = RequestPool(2)
     hung = threading.Event()
@@ -37,7 +38,7 @@ def _answer_with_the_shared_lane_hung(call):
     try:
         for _ in range(2):
             pool.submit(hung.wait, 30, label="argv:persona.instance.open-chat")
-        answer = call(RpcContext(spawn_reply=partial(ArgvLanes._spawn_reply, lanes, sink)))
+        answer = call(RpcContext(caller=STDIO_OWNER, spawn_reply=partial(ArgvLanes._spawn_reply, lanes, sink)))
         assert answer is DEFERRED
         return sink.frames[0] if sink.arrived.wait(5) else None
     finally:
@@ -51,7 +52,7 @@ def test_a_hung_shared_lane_never_starves_the_chat_list(monkeypatch):
 
     from agent_runtime.rpc_methods import instance_history as list_rpc
 
-    monkeypatch.setattr(list_rpc, "list_instance_conversations",
+    monkeypatch.setattr("agent_runtime.chat_history.list_instance_conversations",
                         lambda params: {"conversations": [], "next_cursor": None})
     frame = _answer_with_the_shared_lane_hung(lambda context: list_rpc.list_conversations(
         "req-list", {"install_id": "install-1", "client_scope": "a" * 64}, context))
@@ -63,12 +64,13 @@ def test_a_hung_shared_lane_never_starves_history_recovery(monkeypatch):
     """The console's recovery read (``history.pending``, Eternia's "Recovery information could not be
     loaded" when it times out) answers with the shared lane hung too."""
 
-    from agent_runtime.rpc_methods import operator_history
+    from agent_runtime.serve_methods import handle_request
 
-    monkeypatch.setattr(operator_history, "operator_history_pending", lambda params: {"pending": None})
-    frame = _answer_with_the_shared_lane_hung(
-        lambda context: operator_history.history_pending("req-pending", {}, context))
-    # MUTATION: drop ``read_lane=True`` from history_pending and this reddens (None: it waited).
+    monkeypatch.setattr("agent_runtime.chat_undo.operator_history_pending", lambda params: {"pending": None})
+    frame = _answer_with_the_shared_lane_hung(lambda context: handle_request({
+        "jsonrpc": "2.0", "id": "req-pending", "params": {},
+        "method": "runtime.operator.conversation.history.pending"}, context))
+    # MUTATION: give the call ``_inspect_off_reader`` in ``operator_history._CALLS`` and this reddens (None: it waited).
     assert frame is not None and frame["id"] == "req-pending", frame
     assert frame["result"] == {"pending": None}, frame
 
