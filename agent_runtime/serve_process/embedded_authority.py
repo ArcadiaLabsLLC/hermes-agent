@@ -261,7 +261,9 @@ class EmbeddedAuthority:
             from gateway.run_bootstrap import start_gateway
 
             # Quiet: a serve's stderr is Eternia's.
-            gateway = asyncio.create_task(start_gateway(sessions_only=True, verbosity=None))
+            # ``idle_exit``: the line Eternia dials is loaded before the gateway says it is ready.
+            gateway = asyncio.create_task(start_gateway(
+                sessions_only=True, verbosity=None, idle_exit=self._write_line is None))
             await asyncio.wait({gateway, ready}, return_when=asyncio.FIRST_COMPLETED)
             if ready.done():
                 break
@@ -348,10 +350,11 @@ def _fit_the_desktop(on_ready: Callable[[Any], None]) -> None:
         owner, last, _function, _wrapper = function_in(importlib.import_module(module), name)
         # MUTATION: leave one and test_one_program finds the lock in the agent's home.
         setattr(owner, last, lambda: root)
-    from gateway import run_api
+    from gateway import run_idle_exit
 
-    # Where upstream mounts its dashboard once it is ready; Eternia has no use for one.
-    run_api.warm_gateway_dashboard = on_ready
+    # Where upstream, once it is ready, arms the end of a gateway that nobody uses: the serve ends this one.
+    # MUTATION: call upstream's too and the chats end after ten minutes without one, with Eternia open.
+    run_idle_exit.arm_unmanaged_idle_exit = on_ready
 
 
 def _work_in_the_roots_temp_folder(root: Path) -> None:
