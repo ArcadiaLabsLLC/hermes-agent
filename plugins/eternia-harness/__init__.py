@@ -361,10 +361,19 @@ def default_background_notify(tool_name=None, args=None, **_context):
 
 def log_request_effort(request=None, next_call=None, *, api_call_count=None, provider=None, model=None, **_context):
     """``llm_execution`` middleware: one log line with the effort the request carries."""
-    from agent_runtime.plugin_doors.harness import log_call_effort, request_effort as effort_of
+    from agent_runtime.plugin_doors.harness import log_call_effort, request_effort as effort_of, work_step
 
     log_call_effort(api_call_count=api_call_count, provider=provider, model=model, effort=effort_of(request))
-    return next_call()
+    with work_step("model request"):
+        return next_call()
+
+
+def record_tool_step(next_call=None, *, session_id="", tool_call_id="", **_context):
+    """``tool_execution`` middleware: the call is a step of its turn while Insights records, and holds what it starts."""
+    from agent_runtime.plugin_doors.harness import work_step
+
+    with work_step("tool", call=(session_id, tool_call_id)):
+        return next_call()
 
 
 def skill_view_result(**kwargs):
@@ -424,22 +433,22 @@ def _suggestion_setting():
 
 def record_usage_ledger_row(**kwargs):
     """``post_api_request`` hook: one per-call usage row for a bound persona-turn ledger."""
-    from agent_runtime.plugin_doors.harness import on_post_api_request, work_passed
+    from agent_runtime.plugin_doors.harness import on_post_api_request
 
     on_post_api_request(**kwargs)
-    work_passed("model request", (kwargs.get("api_duration") or 0) * 1000)
 
 
 def record_turn_outcome(**kwargs):
     """``post_tool_call`` hook: a terminal call or file write folds into a bound persona turn's outcome,
     and every call's measured ``duration_ms`` into the turn's review timings (``agent_runtime.skill_review.review_prompts``)."""
     from agent_runtime.plugin_doors.harness import (
-        finish_tool_call, fold_review_timing, fold_turn_outcome, note_plan_call, work_passed)
+        call_failed, finish_tool_call, fold_review_timing, fold_turn_outcome, note_plan_call)
 
     fold_turn_outcome(**kwargs)
     fold_review_timing(**kwargs)
     note_plan_call(**kwargs)
-    work_passed("tool", kwargs.get("duration_ms") or 0, failed=kwargs.get("status") not in (None, "ok", "success"))
+    call_failed((kwargs.get("session_id") or "", kwargs.get("tool_call_id") or ""),
+                kwargs.get("status") not in (None, "ok", "success"))
     finish_tool_call(kwargs.get("tool_call_id"), kwargs.get("status"))  # a Lens act call's receipt: ran | failed
 
 
@@ -764,15 +773,18 @@ def _put_eternias_part_on_the_gateway() -> None:
 def _put_eternias_rules_on_the_agents() -> None:
     """The same in every process that runs an agent."""
     from agent_runtime.plugin_doors.harness import (
-        hold_other_shells, keep_answers_where_they_were_given, leave_remote_writes_to_the_owners_answer,
-        put_on_the_owner, quicken_owner_start, read_every_zone_name, say_why_a_call_is_refused, surface_answers_since,
-        surface_gateway_session)
+        helpers_turns_are_steps, hold_other_shells, keep_answers_where_they_were_given,
+        leave_remote_writes_to_the_owners_answer, put_on_the_owner, quicken_owner_start, read_documents_in_a_helper,
+        read_every_zone_name, runs_here, say_why_a_call_is_refused, surface_answers_since, surface_gateway_session)
 
     hold_other_shells()  # an agent without the shell gets none through Codex or a language server
     say_why_a_call_is_refused()
     leave_remote_writes_to_the_owners_answer()
     keep_answers_where_they_were_given(ours=surface_gateway_session, mode_since=surface_answers_since)
     quicken_owner_start()
+    if runs_here("agent_runtime.chat_tools.document_helper"):
+        read_documents_in_a_helper()
+    helpers_turns_are_steps()
     read_every_zone_name()  # a message's time stands once before it on Windows too
     put_on_the_owner(_put_eternias_part_on_the_gateway)
 
@@ -798,6 +810,7 @@ def register(ctx) -> None:
     ctx.register_middleware("llm_request", brief_tool_descriptions)
     ctx.register_middleware("tool_request", default_background_notify)
     ctx.register_middleware("llm_execution", log_request_effort)
+    ctx.register_middleware("tool_execution", record_tool_step)
     from agent_runtime.plugin_doors.harness import (
         AuthorityAnswerers, SubmissionLends, lent_local_model, lent_turn_token)
 

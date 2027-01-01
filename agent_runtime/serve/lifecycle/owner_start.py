@@ -72,7 +72,7 @@ _A_FIRST_TURN_LOADS = (
     "agent_runtime.turn_run.operator_turn_policy", "agent_runtime.turn_context.mission_chat_turn_context",
     "tui_gateway.contracts.registry", "gateway.stream_consumer", "agent.agent_init", "agent.conversation_loop",
     "agent.chat_completion_helpers", "agent.title_generator", "agent.subagent_lifecycle", "httpcore", "truststore",
-    "nemo_relay", "agent.anthropic_adapter")
+    "agent.anthropic_adapter")
 #: Loaded with them where an agent's model speaks its messages: 16 MB that other owners do without.
 _ANTHROPICS_LIBRARY = "anthropic.resources.messages"
 

@@ -93,7 +93,7 @@ def test_a_recording_holds_requests_and_turns_with_their_steps_and_no_word_of_an
         ("turn", 1, None, 0, 1), ("heavy", 1, "turn", 0, 1), ("tool", 1, "turn", 0, 1)]
     assert said["lost"] == 0 and all(began <= job[2] <= said["now_ns"] // 1000 for job in jobs)
     request, write, turned, heavy = jobs[0], jobs[1], jobs[4], jobs[5]
-    assert write[4] >= 9_000 > request[4] >= request[6] >= 0  # writing is no work
+    assert write[4] >= 9_000 > request[4] >= request[6] - 1 >= -1  # writing is no work; each is rounded
     assert turned[6] is None and turned[4] >= heavy[4] >= 9_000 > heavy[6] and heavy[9] != turned[9]
 
 
