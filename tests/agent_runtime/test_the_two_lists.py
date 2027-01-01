@@ -7,8 +7,10 @@ from __future__ import annotations
 
 import json
 import os
+import sys
 from contextlib import nullcontext
 from itertools import permutations
+from pathlib import Path
 
 import pytest
 
@@ -18,7 +20,9 @@ from agent_runtime.agent_views import template_listing
 from agent_runtime.rpc_methods import agent_reads
 from agent_runtime.serve_methods.serve_rpc import caller_scope
 from agent_runtime.vocabulary import one_reading
-from tests.agent_runtime.test_read_accounts import MEMBER, STRANGER, TEAM, call, result, world  # noqa: F401 - fixture
+from tests import home_io_guard
+from tests.agent_runtime.test_read_accounts import MEMBER, STRANGER, TEAM, _install, call, result, world  # noqa: F401 - fixture
+from tests.agent_runtime.test_serve_rpc_agent_create import _call as create, _params, _seed_workspace
 from tests.agent_runtime.test_serve_rpc_agent_create import dev_persona, qa_persona  # noqa: F401 - fixtures
 
 LISTS = ("runtime.persona.list", "runtime.persona.instance.list")
@@ -104,3 +108,102 @@ def test_a_profile_whose_skills_are_the_shared_ones_says_so_beside_one_that_has_
             finally:
                 reset_hermes_home_override(token)
     assert kinds == ["shared_core", "profile_local"]
+
+
+LOOKS = {"stat", "lstat", "open", "scandir", "listdir", "readlink", "access", "connect", "kill", "flock"}
+
+
+def _looks(method) -> int:
+    """How often one answer looks at the disk or the system: at each look a working chat may take over, and the answer
+    waits for its turn again."""
+    count = 0
+
+    def see(frame, event, asked):
+        nonlocal count
+        if event == "c_call" and getattr(asked, "__name__", "") in LOOKS:
+            guard = frame  # the tests' own guard of the real home looks beside each of them
+            while guard is not None and guard.f_code is not home_io_guard.HomeIOGuard.check.__code__:
+                guard = guard.f_back
+            count += guard is None
+
+    before = sys.getprofile()
+    sys.setprofile(see)
+    try:
+        result(None, method)
+    finally:
+        sys.setprofile(before)
+    return count
+
+
+def _add(agent: str) -> dict:
+    return create(_params(placement_id=agent, idempotency_key=agent))
+
+
+def test_a_list_looks_a_few_times_at_the_disk_and_a_few_more_for_each_agent(qa_persona):  # noqa: F811
+    """Measured 1 Jan 2027: 100 and 31 more per agent, 33 and 12 more (138 and 71, 81 and 25 before each fact was read once).
+    MUTATION: let ``real_path`` ask the system each time and the figures pass their room."""
+    _seed_workspace()
+    _install()
+    looks = {}
+    for agents in (1, 5):
+        for number in range(1 if agents == 1 else 4):
+            assert "result" in _add(f"qa_agent_{agents}{number}")
+        for method in LISTS:
+            result(None, method)  # what is kept by a file's stamp is there already
+            looks[method, agents] = _looks(method)
+    for method, one, each in ((LISTS[0], 115, 38), (LISTS[1], 45, 17)):
+        assert looks[method, 1] <= one and (looks[method, 5] - looks[method, 1]) / 4 <= each, looks
+
+
+def test_a_list_asks_the_owner_once_whatever_it_shows(qa_persona, monkeypatch):  # noqa: F811
+    from hermes_constants import get_default_hermes_root
+
+    _seed_workspace()
+    _install()
+    for number in range(3):
+        assert "result" in _add(f"qa_agent_{number}")
+    asked = []
+    (get_default_hermes_root() / "gateway.lock").touch()
+    monkeypatch.setattr("gateway.control_socket.query_gateway_control_checked",
+                        lambda _root, verb, **_how: (asked.append(verb), ({"active_work": []}, True))[1])
+    for method in LISTS:
+        asked.clear()
+        result(None, method)
+        assert asked == ["active-work"]
+
+
+@pytest.mark.skipif(os.name == "nt", reason="a link needs a right there")
+def test_a_real_path_is_the_systems_own(tmp_path):
+    from agent_runtime.vocabulary import real_path
+
+    (tmp_path / "a" / "deep").mkdir(parents=True)
+    (tmp_path / "link").symlink_to("a/deep")
+    (tmp_path / "round").symlink_to("round")
+    asked = [tmp_path / name for name in ("a", "a/deep/none/at/all", "link", "link/x", "round/x", "a/deep")]
+    asked = [*map(str, asked), f"{tmp_path}/link/../y", f"{tmp_path}//a/", ".", "", "/", "//", "a/b"]
+    with one_reading():
+        assert [real_path(each) for each in asked] == [os.path.realpath(each) for each in asked]
+    (tmp_path / "link").unlink()
+    with one_reading():
+        assert real_path(tmp_path / "link" / "x") == str(Path(os.path.realpath(tmp_path)) / "link" / "x")
+
+
+@pytest.mark.skipif(os.name == "nt", reason="a link needs a right there")
+def test_the_originals_own_answers_hold_for_one_question(tmp_path):
+    """MUTATION: keep ``asked_once``'s answers past the question and the moved link is not seen."""
+    from agent_runtime.agent_views.asked_once import ask_once_per_question
+    from gateway import runtime_ownership, status
+
+    ask_once_per_question()
+    ways = (status._canonical_hermes_home, runtime_ownership.canonical_home)
+    for home in ("one", "two"):
+        (tmp_path / home).mkdir()
+    (tmp_path / "home").symlink_to("one")
+    with one_reading():
+        assert [way(tmp_path / "home") for way in ways] == [(tmp_path / "one").resolve()] * 2
+        assert ways[0](tmp_path / "home") is ways[0](tmp_path / "home")
+    (tmp_path / "home").unlink()
+    (tmp_path / "home").symlink_to("two")
+    with one_reading():
+        assert [way(str(tmp_path / "home")) for way in ways] == [way(tmp_path / "two") for way in ways]
+    assert ways[0](tmp_path / "home") == (tmp_path / "two").resolve()

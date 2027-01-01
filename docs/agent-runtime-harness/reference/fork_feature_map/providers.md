@@ -10,7 +10,7 @@ Connects agents to model providers: sign-in, keys, credential choice, routing, u
 - **models** (Model choice): Which model and reasoning effort a chat runs on, and the choices a client may offer.
 - **live-turn** (A turn while it runs): Holds a chat turn's live state while it runs: its root lease, queued sends, reservations, budgets, workdir, settle outbox.
 
-Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 50 / 7,808; not sorted yet 5 / 1,074.
+Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 50 / 7,808; not sorted yet 5 / 1,077.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.default_model.get`: agent-chat.model, hermes-connection.per-call-reads
@@ -49,7 +49,7 @@ Extraction: done (`RT-PKG-MODEL-PROVIDERS-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); 
 
 - Waits on: install-roots, local-llm, provider-connections, runtime-config, secret-files, store, upstream-doors, vocabulary.
 - Waited on by: agent-edits, agent-readiness, agent-views, agents, chat-settings, chat-verbs, chats, command-start, harness-cli, rpc-methods, running-work, serve, serve-process, turn-run.
-- Uses (links): upstream-doors (53), vocabulary (19), install-roots (17), runtime-config (7), secret-files (6), local-llm (3), provider-connections (2), store (2).
+- Uses (links): upstream-doors (53), vocabulary (20), install-roots (17), runtime-config (7), secret-files (6), local-llm (3), provider-connections (2), store (2).
 - Used by (links): rpc-methods (18), harness-cli (14), turn-run (11), agent-readiness (9), serve (9), chat-settings (6), chat-verbs (5), agents (3), agent-edits (1), agent-views (1), chats (1), command-start (1), running-work (1), serve-process (1).
 
 ### Upward edges it owns
@@ -86,7 +86,7 @@ Each file's job is its line in its package's docstring (`scripts/fork_feature_jo
 | `agent_runtime/providers/extra_install.py` | installs one extra into the running environment. | accounts | 45 | good | move whole | Reached and used, no copy found; each file is one fork-owned seam (boot clock, parser, update receipt, venv check, console or registry helper, pm fork module) kept small beside upstream's, with no design signal from the gate baselines. |  |  |
 | `agent_runtime/providers/failure.py` | attaches a provider's native error code and detail to the turn's terminal result, never to the agent. | accounts | 88 | good | move whole | Used, no copy, no design fault found: the provider accounts, connections, model choice and local-model files each do one job behind typed or table-driven seams (model_admission and the local_llama binding hold machine- or store-root-wide state, not per-account state). |  |  |
 | `agent_runtime/providers/health.py` | ``runtime.health`` and each persona's provider health: whether this interpreter can import the provider client packages its personas need. | accounts | 90 | good | move whole | Used, no copy, no design fault found: the provider accounts, connections, model choice and local-model files each do one job behind typed or table-driven seams (model_admission and the local_llama binding hold machine- or store-root-wide state, not per-account state). |  |  |
-| `agent_runtime/providers/homes.py` | in which of an install's two homes a provider is resolved, Connections' or the account folder. | accounts | 347 | not sorted yet |  |  |  |  |
+| `agent_runtime/providers/homes.py` | in which of an install's two homes a provider is resolved, Connections' or the account folder. | accounts | 350 | not sorted yet |  |  |  |  |
 | `agent_runtime/providers/key_addresses.py` | holds an install's keys and sign-ins back from an address that was not saved where the key was. | accounts | 483 | not sorted yet |  |  |  |  |
 | `agent_runtime/providers/login_catalog.py` | the login facts per provider: which sign-in modes it offers, whether sign-in is required, and its disconnect command. | accounts | 276 | good | move whole | Used, no copy, no design fault found: the provider accounts, connections, model choice and local-model files each do one job behind typed or table-driven seams (model_admission and the local_llama binding hold machine- or store-root-wide state, not per-account state). |  |  |
 | `agent_runtime/providers/login_expiry.py` | builds the refusal that names the provider a turn needed, with an expired sign-in or refused key as its reason. | accounts | 182 | good | move whole | Used, no copy, no design fault found: the provider accounts, connections, model choice and local-model files each do one job behind typed or table-driven seams (model_admission and the local_llama binding hold machine- or store-root-wide state, not per-account state). |  |  |

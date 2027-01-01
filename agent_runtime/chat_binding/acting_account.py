@@ -66,7 +66,7 @@ _ONE_CHAT = {
     _PLUGIN + "turn_facts": "submission_ids", _PLUGIN + "suggestion.request": "",
     _PLUGIN + "question.skip": "submission_id",
     _PLUGIN + "submission.lend": "course_credential model_text skills submission_id",
-    _ANSWERS: "", _PLUGIN + "app_functions.answer": "frame token",
+    _ANSWERS: "tools", _PLUGIN + "app_functions.answer": "frame token",
     _PLUGIN + "chat_owner.stamp": "client_scope persona_instance_id",
     _PLUGIN + "chat_owner.move": "client_scope persona_instance_id",
     _PLUGIN + "chat_owner.waited": "client_scope", _PLUGIN + "chat_owner.waited_shown": "client_scope ids",
@@ -127,7 +127,9 @@ async def _dispatched(dispatch: Any, connection: Any, request: dict[str, Any]) -
     # MUTATION: leave it out and test_a_request_during_the_warm_up_finds_every_method_declared finds none.
     import tui_gateway.contracts  # noqa: F401
 
-    mark = _FOR_ETERNIA.set(request.get("method") if hasattr(connection, _ACCOUNT) else None)
+    # A chat of an agent's own profile goes on over a second connection upstream makes for it, which names no account.
+    # MUTATION: answer None there and test_an_agents_own_chat_opens_without_the_banner builds it for every agent.
+    mark = _FOR_ETERNIA.set(request.get("method") if hasattr(connection, _ACCOUNT) else _FOR_ETERNIA.get())
     try:
         return await dispatch(connection, request)
     finally:

@@ -125,6 +125,7 @@ DOOR: dict[str, str] = {
     "helpers_turns_are_steps": "agent_runtime.observability.work_record",
     "work_step": "agent_runtime.observability.work_record",
     "read_documents_in_a_helper": "agent_runtime.chat_tools",
+    "start_programs_in_their_agents_place": "agent_runtime.chat_tools",
     "classify_challenge_refusal": "agent_runtime.providers",
     "request_effort": "agent_runtime.providers",
     "open_chat": "agent_runtime.chats",

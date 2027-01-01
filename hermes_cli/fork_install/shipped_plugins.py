@@ -36,6 +36,7 @@ from pathlib import Path
 
 from agent_runtime.vocabulary import function_in, on_import
 from hermes_cli.fork_install import around_upstream, manifests_parsed_once, starts_itself
+from hermes_cli.fork_install.start_watch import watch_the_start
 
 logger = logging.getLogger(__name__)
 _PLUGINS = Path(__file__).resolve().parents[2] / "plugins"
@@ -209,3 +210,4 @@ def hold_to_shipped_plugins() -> None:
         if module in sys.modules:
             rebind(sys.modules[module])
         on_import(module, ("shipped", qualname), rebind)
+    watch_the_start()

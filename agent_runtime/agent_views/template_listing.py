@@ -32,6 +32,7 @@ from agent_runtime.agents import (
 from agent_runtime.agent_actions import action_inventory, project_agent_read
 from agent_runtime.install_roots import resolve_persona_profile
 from agent_runtime.vocabulary import AgentPersona, PersonaInstance, one_reading
+from agent_runtime.agent_views.asked_once import ask_once_per_question
 from agent_runtime.agent_views.roster import runtime_personas_by_id
 import agent_runtime.agent_views.template_rows as rows
 
@@ -153,6 +154,7 @@ def read_persona_list(*, skill_resolver: Any, authority=None, client_scope=None)
     ``placements``, ``gateway_running`` and ``avatar_version``, and the answer ``unlisted_instances`` (:func:`profile_placements`). *skill_resolver*
     is the caller's (the serve passes prompt observability's)."""
 
+    ask_once_per_question()
     with one_reading():
         return _persona_list(skill_resolver, authority, client_scope)
 
