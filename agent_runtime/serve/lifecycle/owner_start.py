@@ -15,7 +15,7 @@ import threading
 import time
 
 from agent_runtime.install_roots import runs_here
-from agent_runtime.providers import ask_vertex_only_where_it_is_named
+from agent_runtime.providers import ask_vertex_only_where_it_is_named, hand_out_openais_names_when_asked
 from agent_runtime.serve.lifecycle.owner_loops import hold_what_eternia_has_not
 from agent_runtime.serve.lifecycle.owner_pipe import wait_at_the_pipe_until_somebody_comes
 from agent_runtime.serve.lifecycle.owner_rest import let_the_owner_rest
@@ -32,6 +32,7 @@ logger = logging.getLogger(__name__)
 
 def quicken_owner_start() -> None:
     """Called at each profile's registration; each half takes hold once a process."""
+    hand_out_openais_names_when_asked()
     when_whole("agent.bedrock_adapter", "amazon-metadata", _ask_amazon_only_where_it_answers)
     when_whole("persistence.sqlite._state.dbfile", "one-look-at-a-time", _look_for_lost_logs_in_turn)
     when_whole("tools.schemas", "one-look-at-what-is-there", _look_once_for_one_list_of_tools)
@@ -132,14 +133,15 @@ _A_FIRST_TURN_LOADS = (
     "agent_runtime.turn_run.operator_turn_policy", "agent_runtime.turn_context.mission_chat_turn_context",
     "tui_gateway.contracts.registry", "gateway.stream_consumer", "agent.agent_init", "agent.conversation_loop",
     "agent.chat_completion_helpers", "agent.title_generator", "agent.subagent_lifecycle", "httpcore", "truststore",
-    "agent.anthropic_adapter")
-#: Loaded with them where an agent's model speaks its messages: 16 MB that other owners do without.
-_ANTHROPICS_LIBRARY = "anthropic.resources.messages"
+    "agent.anthropic_adapter", "openai.resources.chat.chat")
+#: Loaded with them where an agent's model speaks that way: 16 MB and 230 modules that other owners do without.
+_BY_THE_WAY_A_MODEL_SPEAKS = {"anthropic_messages": "anthropic.resources.messages",
+                              "codex_responses": "openai.resources.responses.responses"}
 
 
-def _an_agent_uses_anthropic() -> bool:
-    """By the model each agent runs on, a chat's own pick aside: that chat's first turn loads the library itself.
-    True where it cannot be told."""
+def _what_the_agents_models_need() -> list[str]:
+    """By the model each agent runs on, a chat's own pick aside: that chat's first turn loads its part itself.
+    All of it where it cannot be told."""
     from agent_runtime.agent_readiness import agent_model_choice
     from agent_runtime.agents import AgentStore, PersonaInstanceStore
     from agent_runtime.providers import selected_api_mode
@@ -149,11 +151,11 @@ def _an_agent_uses_anthropic() -> bool:
         agents = [(persona, None) for persona in personas.values()]
         agents += [(personas.get(copy.persona_id), copy) for copy in PersonaInstanceStore().scan_all().instances]
         runs = [agent_model_choice(persona, copy) for persona, copy in agents]
-        return any("anthropic_messages" == (each.api_mode or selected_api_mode(each.provider, each.model))
-                   for each in runs)
+        ways = {each.api_mode or selected_api_mode(each.provider, each.model) for each in runs}
+        return [part for way, part in _BY_THE_WAY_A_MODEL_SPEAKS.items() if way in ways]
     except Exception:
-        logger.debug("which agents use Anthropic could not be told", exc_info=True)
-        return True
+        logger.debug("how the agents' models speak could not be told", exc_info=True)
+        return list(_BY_THE_WAY_A_MODEL_SPEAKS.values())
 
 
 def _load_what_a_first_turn_needs(bootstrap) -> None:
@@ -171,7 +173,7 @@ def _load_what_a_first_turn_needs(bootstrap) -> None:
             warm()
             begun = time.monotonic()
             # MUTATION: load it always and test_anthropics_library_waits_for_an_agent_that_uses_it finds it unasked.
-            for name in (*_A_FIRST_TURN_LOADS, *([_ANTHROPICS_LIBRARY] if _an_agent_uses_anthropic() else ())):
+            for name in (*_A_FIRST_TURN_LOADS, *_what_the_agents_models_need()):
                 try:
                     importlib.import_module(name)
                 except Exception:  # an optional library this install has not, or one the turn itself will name

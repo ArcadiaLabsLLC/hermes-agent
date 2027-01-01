@@ -36,3 +36,18 @@ def test_nobody_holds_the_bare_function(tmp_path):
     said = subprocess.run([sys.executable, "-c", _CHILD], cwd=ROOT, capture_output=True, text=True, timeout=30, check=False, env={
         **os.environ, "PYTHONPATH": str(ROOT), "HERMES_HOME": str(tmp_path), "HOME": str(tmp_path)})
     assert said.returncode == 0, said.stderr[-2000:]
+
+
+def test_eternias_programs_start_without_the_updater(tmp_path):
+    """A terminal's start still hears of an update that restarted nobody, and in all of them a paused gateway goes on."""
+    ask = """
+import hermes_bootstrap, sys
+from hermes_cli import main_install_repair, update_pause_record
+resumed = []; update_pause_record.recover = lambda: resumed.append(1)
+main_install_repair._recover_update_debts_on_startup()
+print(resumed, "hermes_cli.update_cmd" in sys.modules)
+"""
+    for argv, loaded in ((["harness", "serve", "--ndjson"], False), (["gateway", "run", "--idle-exit", "--sessions-only"], False), (["chat"], True)):
+        said = subprocess.run([sys.executable, "-c", ask, *argv], cwd=ROOT, capture_output=True, text=True, timeout=30, check=True, env={
+            **os.environ, "PYTHONPATH": str(ROOT), "HERMES_HOME": str(tmp_path), "HOME": str(tmp_path)})
+        assert said.stdout.split("\n")[-2] == f"[1] {loaded}", argv

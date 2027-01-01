@@ -10,6 +10,7 @@ A process that starts without ``hermes_bootstrap`` has none of this. It has no s
 
 from __future__ import annotations
 
+import sys
 from pathlib import Path
 
 
@@ -96,8 +97,28 @@ def _spares_the_shared_account(skips):
     return skipping
 
 
+def _without_a_warning_nobody_reads(recover):
+    """Each start looks whether a ``hermes update`` left a gateway on its old code, and loads the whole updater to warn
+    of it on the terminal: 3 MB for good. Eternia's two programs have no terminal, and it updates them itself. What
+    such an update paused is still resumed."""
+
+    def recovering():
+        from hermes_cli.fork_install.start_without_sweeps import starts_for_eternia
+
+        # MUTATION: always recover() and test_eternias_programs_start_without_the_updater finds it loaded.
+        if not starts_for_eternia(sys.argv):
+            recover()
+            return
+        from hermes_cli.update_pause_record import recover as resume_what_was_paused
+
+        resume_what_was_paused()
+
+    return recovering
+
+
 #: Module, function, and what goes around it.
 HELD = (
+    ("hermes_cli.main_install_repair", "_recover_update_debts_on_startup", _without_a_warning_nobody_reads),
     ("hermes_cli.backup_keep_host.policy", "_live", _reads_the_kept_file),
     ("hermes_cli.backup_keep_host.policy", "KeepHostImport.skips", _keeps_this_computers_store),
     ("hermes_cli.profile_provision", "_pool_providers_with_rows", _reads_the_kept_file),
