@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import Any
 
 from agent_runtime.observability import record_work, what_is_loaded
+from agent_runtime.serve.lifecycle.owner_news import NEWS_VERB, answer_when_something_rings, let_the_askers_go
 
 __layer__ = "lanes"
 __all__ = ["JOBS_VERB", "LOADED_CONTRACT", "LOADED_VERB", "RECORD_WORDS", "jobs_record", "loaded_code", "say_what_is_loaded"]
@@ -57,7 +58,7 @@ def _record(params: dict[str, Any]) -> dict[str, Any]:
 
 
 def say_what_is_loaded() -> None:
-    """The gateway's control socket answers :data:`LOADED_VERB` and :data:`JOBS_VERB`. Called before it opens, once a process or oftener."""
+    """The gateway's control socket answers :data:`LOADED_VERB`, :data:`JOBS_VERB` and ``owner_news.NEWS_VERB``. Called before it opens, once a process or oftener."""
     from gateway.control_socket import GatewayControlServer
 
     made = GatewayControlServer.__init__
@@ -67,6 +68,8 @@ def say_what_is_loaded() -> None:
     @functools.wraps(made)
     def with_the_verbs(self: Any, home: Path | None = None, *, verb_handlers: Any = None) -> None:
         made(self, home, verb_handlers={
-            **(verb_handlers or {}), LOADED_VERB: what_is_loaded, JOBS_VERB: _record})
+            **(verb_handlers or {}), LOADED_VERB: what_is_loaded, JOBS_VERB: _record,
+            NEWS_VERB: answer_when_something_rings})
 
     GatewayControlServer.__init__ = with_the_verbs
+    let_the_askers_go(GatewayControlServer)

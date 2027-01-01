@@ -332,6 +332,7 @@ class ArgvLanes:
             if self.drain_state is not None:
                 return False
             self.inflight[reply.key] = reply
+        self.pump_bell.set()
         try:
             self.pool.submit(self._run_long_reply, reply, build, sink, label=label, origin=origin, long_run=True)
         except RuntimeError:

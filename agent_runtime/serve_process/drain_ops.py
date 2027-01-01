@@ -133,7 +133,7 @@ class DrainOps:
         # a process on its way down is exactly what the shutdown
         # path already refuses to allow. `drain_progress` frames
         # take over the liveness duty for the rest of the wait.
-        self.liveness_stop.set()
+        self._stop_the_clocks()
         draining_frame = {
             "event": "draining",
             "id": message.get("id") if only_if_idle else None,

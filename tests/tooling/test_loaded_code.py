@@ -41,17 +41,17 @@ ROOM = {"serve": 2000, "chat": 2630}
 STANDS = {
     "MainThread": "waits to be told to stop",
     "gateway-publication": "waits for the listener's news",
-    "harness-serve-lens-forge": "looks each second for an owed episode: to become a wait",
+    "harness-serve-lens-forge": "each second while there is a monitor, for an owed episode; else asleep",
     "harness-serve-lens-ingress-stop": "waits for the end, to close a door",
-    "harness-serve-lens-poller": "looks each second for a feed that is due: to become a wait",
-    "harness-serve-liveness": "asks every 5 s who is replying: to become a wait",
-    "harness-serve-owed": "looks each second for an answer owed between agents: to become a wait",
-    "harness-serve-parent-watch": "notices that Eternia died: to wait for the system's word",
+    "harness-serve-lens-poller": "each second while there is a monitor, for a feed that is due; else asleep",
+    "harness-serve-liveness": "tells every 5 s that something runs; else asleep until something begins",
+    "harness-serve-owed": "each second while an answer is owed between agents; else asleep",
+    "harness-serve-parent-watch": "waits for the system to say that Eternia ended",
+    "harness-serve-owner-news": "one standing question to the chats' process: what moved?",
     "harness-serve-read": "answers requests", "harness-serve": "answers requests",
     "harness-serve-scheduler": "fires schedules, one look a minute",
     "harness-serve-socket-accept": "Eternia's line",
     "harness-workspace-chat-fold": "what another computer pushed tells nobody; one look in five minutes",
-    "hosted-room-driver-supervisor": "runs the discussions; asleep until one is written to, or a minute",
 }
 
 

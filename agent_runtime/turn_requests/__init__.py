@@ -49,6 +49,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "SCHEDULE_ORIGIN_KEY": "agent_runtime.turn_requests.chat_verb_names",
     "scheduled_sends": "agent_runtime.turn_requests.run_record",
     "sent_runs": "agent_runtime.turn_requests.run_record",
+    "runs_noted": "agent_runtime.turn_requests.run_record",
     "settle_lent_runs": "agent_runtime.turn_requests.run_record",
     "started_in_background": "agent_runtime.turn_requests.left_in_background",
     "STATE_QUEUED": "agent_runtime.turn_requests.chat_verb_names",

@@ -564,12 +564,19 @@ class LensForge:
         return outcome if store.save_receipts(pairs, also=close) else None
 
     def run(self, stop_event: threading.Event) -> None:
+        from .poller import lens_writes, wait_for_work
+
+        written = lens_writes()
         while not stop_event.is_set():
+            written.clear()
+            rests = False
             try:
                 self.tick()
+                store = self.store_factory()
+                rests = not store.exists() or not store.monitors()
             except Exception:
                 logger.warning("lens forge pass failed", exc_info=True)
-            stop_event.wait(TICK_SECONDS)
+            wait_for_work(stop_event, written, rests)
 
 
 def start_lens_forge(*, stop_event: threading.Event, forge: Forge, left: Left | None = None) -> threading.Thread | None:

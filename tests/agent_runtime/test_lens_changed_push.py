@@ -93,8 +93,9 @@ def _call(connection, rid: str, method: str, params: dict) -> dict:
     return reply["result"]
 
 
-def test_a_poll_pass_that_writes_a_reading_pushes_one_reading_notice(isolate_agent_runtime_root):
+def test_a_poll_pass_that_writes_a_reading_pushes_one_reading_notice(isolate_agent_runtime_root, monkeypatch):
     """KILLING MUTATION (seen red): ``poller._announce_readings`` returning before it announces -> nothing heard."""
+    monkeypatch.setattr("agent_runtime.lens.start_lens_poller", lambda **_: None)  # the serve's own would read it first
     poller = LensPoller(clock=lambda: T0,
                         client=httpx.Client(transport=httpx.MockTransport(
                             lambda request: httpx.Response(200, json={"cpu": 42}))))

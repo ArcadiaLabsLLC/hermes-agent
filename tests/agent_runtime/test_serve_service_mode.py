@@ -358,6 +358,21 @@ def test_a_drain_over_the_socket_ends_a_detached_service_and_unregisters_it():
         assert [row for row in _instances() if row.get("boot_id") == boot_id] == []
 
 
+def test_a_drain_that_fails_on_its_way_out_still_ends_the_service(monkeypatch):
+    """The parked service waits for its stop event and looks at nothing else."""
+
+    def fails(_session, _reason):
+        raise OSError("the registry row could not be removed")
+
+    with _serve(service=True) as handle:
+        handle.pipe.close()
+        _wait_for_detach(handle)
+        monkeypatch.setattr("agent_runtime.serve_process.session.ServeSession._note_end", fails)
+        _drain_over_socket(handle)
+        handle.thread.join(WAIT)
+        assert not handle.thread.is_alive()
+
+
 def test_a_stdio_shutdown_before_eof_still_ends_a_service_exactly_as_today():
     """An ORDER is not an observation, and ``--service`` does not blur them.
 

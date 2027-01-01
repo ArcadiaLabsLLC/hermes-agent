@@ -42,6 +42,7 @@ Stores:
 - ``event_cursor``: this store's journal id and a bounded page of events read after a durable cursor.
 - ``event_watermark``: where the event log ends now and when that was read, the watermark a read is taken at
   (never a fabricated 0).
+- ``rings``: whoever writes rings, whoever needs it sleeps until then.
 - ``store_events``: the one way a store write appends its domain event and tells its listeners.
 - ``owner``: the store feature's live state in one serve scope: the store bus's listeners (``vocabulary.serve_scope``).
 - ``base``: reads and writes the model files (``_write_model`` is the one writer), the active-pointer
@@ -165,6 +166,14 @@ _LAZY_EXPORTS: dict[str, str] = {
     "record_deleted_workspace": "agent_runtime.store.ledgers",
     "schedules_lock": "agent_runtime.store.locks",
     "slot_worktrees_lock": "agent_runtime.store.locks",
+    "RING_LOG": "agent_runtime.store.rings",
+    "RING_OWED": "agent_runtime.store.rings",
+    "RING_SCHEDULES": "agent_runtime.store.rings",
+    "owner_is_not_known": "agent_runtime.store.session_owner",
+    "ring": "agent_runtime.store.rings",
+    "rings_heard": "agent_runtime.store.rings",
+    "wait_for_a_ring": "agent_runtime.store.rings",
+    "wake_on": "agent_runtime.store.rings",
     "store_events": "agent_runtime.store.store_events",
     "validate_skill_slug": "agent_runtime.store.ledgers",
     "workspace_create_lock": "agent_runtime.store.locks",
