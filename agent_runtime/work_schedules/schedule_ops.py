@@ -1,10 +1,10 @@
 """The schedule verbs — ``arm | disarm | list | pause | resume`` — shared by ``runtime.schedule.*`` and the ``schedule_manage`` tool.
 
 Dispatcher plan §2.3, §4 (B4). Each verb builds a :class:`ServeTickScheduler` view over the files
-(``schedule_store``) and answers a JSON-able dict; the serve's ticker reads the same files on its next
-tick, so a verb needs no handle on the running ticker. Refusals raise ``WorkRefused``.
+(``schedule_store``) and answers a JSON-able dict; the serve's ticker reads the same files at its next
+look, so a verb needs no handle on the running ticker. Refusals raise ``WorkRefused``.
 
-``arm`` params: ``key``; ``trigger`` (the wire: ``{kind, at, minutes, expr, tz, root, settle_ticks}``); ``action``
+``arm`` params: ``key``; ``trigger`` (the wire: ``{kind, at, minutes, expr, tz, root, settle_seconds}``); ``action``
 (``{type: persona_prompt | run_assignment | run_task, …}``); ``replace: true`` overwrites the
 record already under the key (an edit) where a plain second arm joins it. A run_task may supply its
 queue note; otherwise the scheduler binds it from the board when creating the record.

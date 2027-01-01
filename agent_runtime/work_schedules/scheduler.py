@@ -66,7 +66,7 @@ def _cron_defect(t: Trigger) -> str | None:
 
 
 def _idle_defect(t: Trigger) -> str | None:
-    return None if t.root.strip() and t.settle_ticks >= 1 else "WHEN_IDLE needs a root and settle_ticks >= 1"
+    return None if t.root.strip() and t.settle_seconds >= 1 else "WHEN_IDLE needs a root and settle_seconds >= 1"
 
 
 #: What each trigger kind requires of its fields; None when the trigger is well formed.
@@ -89,7 +89,7 @@ class Trigger:
     expr: str = ""
     tz: str = "UTC"
     root: str = ""
-    settle_ticks: int = 2
+    settle_seconds: int = 60
 
     def __post_init__(self) -> None:
         defect = _DEFECTS[TriggerKind(self.kind)](self)
@@ -113,8 +113,8 @@ class Trigger:
         return cls(TriggerKind.CRON, expr=" ".join(expr.split()), tz=tz)
 
     @classmethod
-    def when_idle(cls, root: str, settle_ticks: int = 2) -> Trigger:
-        return cls(TriggerKind.WHEN_IDLE, root=root, settle_ticks=settle_ticks)
+    def when_idle(cls, root: str, settle_seconds: int = 60) -> Trigger:
+        return cls(TriggerKind.WHEN_IDLE, root=root, settle_seconds=settle_seconds)
 
 
 @dataclass(frozen=True)

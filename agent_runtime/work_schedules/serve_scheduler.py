@@ -43,9 +43,13 @@ Manual by default: nothing fires unless an operator armed it (``runtime.schedule
 * **A refused fire is never lost** (coordinator 2026-12-21). One refused for now (:data:`_FOR_NOW`: a drain, a chat
   owner that does not answer) stays due under the same fire id, so the next tick's try is the same run. One refused
   for good is that fire's ``last_result``; a schedule with no fire left after it stays, paused, instead of going.
-* **WHEN_IDLE** is the Launcher's ``AfterReplyScheduler`` rule: the root reads idle (its chat's owner runs
-  no turn of it) on ``settle_ticks`` consecutive ticks, else it gives up after 15 minutes
-  (``schedule.abandoned``).
+* **WHEN_IDLE** is the Launcher's ``AfterReplyScheduler`` rule: every look for ``settle_seconds`` found the root idle
+  (its chat's owner runs no turn of it), else it gives up after 15 minutes (``schedule.abandoned``).
+* **When it looks** (:func:`start_schedule_ticker`): at the next due time, at once when this process changed a
+  schedule, and every :data:`LOOK_SECONDS` besides. That look finds what nothing announces: a schedule an agent armed
+  from the chats' process, a computer that slept or whose clock was set, a chat gone idle, a held fire's next try.
+* **Two processes write** (``schedule_store``). No lock is held while a fire runs, which may take as long as claiming
+  its row; its outcome goes onto the record as it reads then, so a pause, an edit or a removal made meanwhile stays.
 * **Never during a drain** (``can_dispatch``), and only the owning machine fires a record.
 
 Receipts: ``schedule.arm | disarm | fire | queued | abandoned | pause | resume | ended | skipped``.
@@ -64,7 +68,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 from agent_runtime.turn_requests import SCHEDULE_ORIGIN_KEY
 from agent_runtime.observability import receipts
-from agent_runtime.store import owner_runs_chat
+from agent_runtime.store import owner_runs_chat, schedules_lock
 from agent_runtime.work import GoalMode, Reason, RowRef, WorkRefused, this_machine
 from agent_runtime.work_schedules import schedule_clock, schedule_store
 from agent_runtime.work_schedules.monitor_look import monitor_look
@@ -74,12 +78,13 @@ from agent_runtime.work_schedules.scheduler import (
 )
 
 __layer__ = "lanes"
-__all__ = ["ABANDON_AFTER", "DEFAULT_MAX_PARALLEL", "MAX_COUNTED_SLOTS", "ORIGIN_KEY", "TICK_SECONDS", "ServeTickScheduler",
-           "fire_request_id", "start_schedule_ticker"]
+__all__ = ["ABANDON_AFTER", "DEFAULT_MAX_PARALLEL", "LOOK_SECONDS", "MAX_COUNTED_SLOTS", "ORIGIN_KEY", "ServeTickScheduler",
+           "fire_request_id", "start_schedule_ticker", "wake_schedule_ticker"]
 
 logger = logging.getLogger(__name__)
 
-TICK_SECONDS = 60.0
+#: The longest the ticker sleeps.
+LOOK_SECONDS = 60.0
 DEFAULT_MAX_PARALLEL = 4
 ABANDON_AFTER = timedelta(minutes=15)
 #: Counting a catch-up walks the schedule slot by slot; a once-a-minute schedule off for a month stops here.
@@ -88,6 +93,10 @@ MAX_COUNTED_SLOTS = 1000
 DEVICE_REMOVED = "the device that set it was removed"
 #: The send-queue origin key a scheduled fire carries (the ``scheduled_turn`` lane reads it).
 ORIGIN_KEY = SCHEDULE_ORIGIN_KEY
+#: Set when a verb of this process changed a schedule, and at the serve's end: the ticker looks at once.
+_woken = threading.Event()
+#: What only an edit, or the resume of a ``WHEN_IDLE`` schedule, changes.
+_ARMED_AS = ("armed_at", "trigger", "action", "ends_after_fires", "ends_until", "skip_while_running")
 _ONE_SHOT = frozenset({TriggerKind.AT, TriggerKind.WHEN_IDLE})
 #: Refusals that pass by themselves: the fire waits for the next tick.
 _FOR_NOW = frozenset({Reason.DRAIN_BEGUN, Reason.UNAVAILABLE, Reason.UNKNOWN, Reason.INDEX_LOCKED, Reason.PUSH_CONTENDED})
@@ -207,7 +216,7 @@ class ServeTickScheduler:
         self._clock = clock
         #: The paired device this view acts for, when one asks (``schedule_ops.execute``).
         self.device: Mapping[str, str] | None = None
-        self._lock = threading.Lock()
+        self._ticking = threading.Lock()
         self._fires: dict[type, Callable[[ScheduleRecord, Any, str, dict[str, Any]], dict[str, Any]]] = {
             PersonaPrompt: self._fire_prompt, RunAssignment: self._fire_assignment,
             RunTask: self._fire_task,
@@ -224,15 +233,15 @@ class ServeTickScheduler:
 
         if not KEY.match(str(key or "")):
             raise WorkRefused(Reason.SCHEDULE_INVALID, f"schedule key {key!r}")
-        with self._lock:
+        if isinstance(action, RunTask) and action.note is None and (replace or schedule_store.load_one(key) is None):
+            if self._bind_task is None:
+                raise WorkRefused(Reason.SLOT_UNBOUND, f"no board sync pins {action.slot}/{action.task_id} here")
+            action = self._bind_task(action)
+        with schedules_lock():
             existing = schedule_store.load_one(key)
             replaced = existing is not None and replace
             # MUTATION: drop ``or replaced`` and test_serve_tick_scheduler's "replace overwrites" reddens.
             if existing is None or replaced:
-                if isinstance(action, RunTask) and action.note is None:
-                    if self._bind_task is None:
-                        raise WorkRefused(Reason.SLOT_UNBOUND, f"no board sync pins {action.slot}/{action.task_id} here")
-                    action = self._bind_task(action)
                 now = self._clock()
                 if not replaced:
                     schedule_store.remove(key)  # a result file a removed schedule's late settle left behind
@@ -249,14 +258,16 @@ class ServeTickScheduler:
                 joined = False
             else:
                 joined = True
+        wake_schedule_ticker()
         receipts.emit("schedule.arm", key=key, trigger=existing.trigger.kind.value, next_fire=existing.next_fire,
                       action=type(existing.action).__name__, joined=joined, replaced=replaced,
                       armed_by=existing.armed_by)
         return existing.armed()
 
     def disarm(self, key: str) -> bool:
-        with self._lock:
+        with schedules_lock():
             gone = schedule_store.remove(key)
+        wake_schedule_ticker()
         receipts.emit("schedule.disarm", key=key, disarmed=gone)
         return gone
 
@@ -267,12 +278,12 @@ class ServeTickScheduler:
         ``WHEN_IDLE`` schedule's 15-minute give-up starts over. Idempotent: the same state is returned as is.
         """
 
-        with self._lock:
+        with schedules_lock():
             record = schedule_store.load_one(key)
             if record is None:
                 raise WorkRefused(Reason.SCHEDULE_NOT_FOUND, key)
             if record.enabled != enabled:
-                changes: dict[str, Any] = {"enabled": enabled, "held_since": None, "idle_ticks": 0}
+                changes: dict[str, Any] = {"enabled": enabled, "held_since": None, "idle_since": None}
                 if enabled:
                     now = self._clock()
                     changes["device"] = self.device
@@ -284,6 +295,7 @@ class ServeTickScheduler:
                         changes["armed_at"] = now
                 record = record.evolve(**changes)
                 schedule_store.save(record)
+        wake_schedule_ticker()
         receipts.emit("schedule.resume" if enabled else "schedule.pause", key=key, next_fire=record.next_fire)
         return record
 
@@ -313,7 +325,7 @@ class ServeTickScheduler:
         now = now or self._clock()
         if not self._can_dispatch():
             return []
-        with self._lock:
+        with self._ticking:
             mine = self._mine()
             out: list[dict[str, Any]] = []
             due: list[ScheduleRecord] = []
@@ -322,24 +334,40 @@ class ServeTickScheduler:
                     continue
                 # MUTATION: skip this and test_a_removed_devices_schedule_pauses fires on.
                 if record.device and self._device_is_gone(record.device):
-                    out.append(self._pause_for_its_device(record, now))
-                    continue
-                if self._ended(record, record.next_fire, now):
-                    out.append(self._end(record))
-                    continue
-                if record.trigger.kind is TriggerKind.WHEN_IDLE:
-                    record = self._idle_step(record, now, out)
-                if record is not None and (record.next_fire is not None and record.next_fire <= now
-                                           or self._idle_ripe(record)):
+                    out += self._pause_for_its_device(record, now)
+                elif self._ended(record, record.next_fire, now):
+                    if schedule_store.change(record, None):
+                        out.append(self._say_ended(record))
+                elif record.trigger.kind is TriggerKind.WHEN_IDLE:
+                    if (rested := self._idle_step(record, now, out)) is not None:
+                        due.append(rested)
+                elif record.next_fire is not None and record.next_fire <= now:
                     due.append(record)
             flying, cap = self._in_flight(), self._cap()
             for record in sorted(due, key=lambda r: (r.next_fire or now, r.key)):
                 if cap and flying >= cap:
                     out += self._hold(record, now, Reason.CAP_REACHED, max_parallel=cap)
                     continue
-                out += self._fire(record, now)
-                flying += 1
+                # MUTATION: skip this and test_a_schedule_paused_while_another_fires_does_not_fire starts it.
+                if schedule_store.unchanged(record):
+                    out += self._fire(record, now)
+                    flying += 1
             return out
+
+    def seconds_to_next_look(self) -> float:
+        """Until the earliest time a schedule of this machine is due, at most :data:`LOOK_SECONDS`. One that is due
+        already was held or refused for now: it waits for that look."""
+
+        now, mine = self._clock(), self._mine()
+        ahead = [(due - now).total_seconds() for record in schedule_store.load_all()
+                 if record.enabled and record.owner_machine == mine and (due := self._due_at(record)) and due > now]
+        return min([LOOK_SECONDS, *ahead])
+
+    @staticmethod
+    def _due_at(record: ScheduleRecord) -> datetime | None:
+        if record.idle_since is not None:
+            return record.idle_since + timedelta(seconds=record.trigger.settle_seconds)
+        return record.next_fire
 
     # ── the tick's steps ─────────────────────────────────────────────────
 
@@ -358,28 +386,32 @@ class ServeTickScheduler:
         except WorkRefused:
             return "\0unidentified"
 
-    @staticmethod
-    def _idle_ripe(record: ScheduleRecord) -> bool:
-        return record.trigger.kind is TriggerKind.WHEN_IDLE and record.idle_ticks >= record.trigger.settle_ticks
-
     def _idle_step(self, record: ScheduleRecord, now: datetime, out: list[dict[str, Any]]) -> ScheduleRecord | None:
-        if self._idle_ripe(record):
-            return record  # ripe on an earlier tick and held by the cap: fire it, do not recount
+        """The record when it is to fire now."""
+
+        if record.held_since is not None:
+            return record  # it was due at an earlier look and held: fire it, do not wait for the chat again
         if now - record.armed_at > ABANDON_AFTER:
-            schedule_store.remove(record.key)
-            out.append(receipts.emit("schedule.abandoned", key=record.key, trigger=record.trigger.kind.value,
-                                     root=record.trigger.root, action=type(record.action).__name__,
-                                     waited_s=int((now - record.armed_at).total_seconds())))
+            if schedule_store.change(record, None):
+                out.append(receipts.emit("schedule.abandoned", key=record.key, trigger=record.trigger.kind.value,
+                                         root=record.trigger.root, action=type(record.action).__name__,
+                                         waited_s=int((now - record.armed_at).total_seconds())))
             return None
-        record = record.evolve(idle_ticks=record.idle_ticks + 1 if self._root_idle(record.trigger.root) else 0)
-        schedule_store.save(record)
-        return record
+        since = None
+        if self._root_idle(record.trigger.root):
+            # A clock set back leaves a time ahead of now: the rest starts over.
+            since = record.idle_since if record.idle_since is not None and record.idle_since <= now else now
+        if since != record.idle_since:
+            waiting = record.evolve(idle_since=since)
+            if not schedule_store.change(record, waiting):
+                return None
+            record = waiting
+        return record if since is not None and now >= self._due_at(record) else None
 
     @staticmethod
     def _hold(record: ScheduleRecord, now: datetime, reason: Reason, **why: Any) -> list[dict[str, Any]]:
-        if record.held_since is not None:
+        if record.held_since is not None or not schedule_store.change(record, record.evolve(held_since=now)):
             return []
-        schedule_store.save(record.evolve(held_since=now))
         return [receipts.emit("schedule.queued", key=record.key, trigger=record.trigger.kind.value,
                               next_fire=record.next_fire, action=type(record.action).__name__,
                               reason=reason.value, **why)]
@@ -399,17 +431,37 @@ class ServeTickScheduler:
         return noted_device_is_gone(peer_store_root(), device)
 
     @staticmethod
-    def _pause_for_its_device(record: ScheduleRecord, now: datetime) -> dict[str, Any]:
-        schedule_store.save(record.evolve(enabled=False, held_since=None, idle_ticks=0))
+    def _pause_for_its_device(record: ScheduleRecord, now: datetime) -> list[dict[str, Any]]:
+        if not schedule_store.change(record, record.evolve(enabled=False, held_since=None, idle_since=None)):
+            return []
         schedule_store.write_result(record.key, schedule_store.PAUSED, at=now, detail=DEVICE_REMOVED)
-        return receipts.emit("schedule.pause", key=record.key, next_fire=record.next_fire, reason="device_removed")
+        return [receipts.emit("schedule.pause", key=record.key, next_fire=record.next_fire, reason="device_removed")]
 
     @staticmethod
-    def _end(record: ScheduleRecord) -> dict[str, Any]:
-        schedule_store.remove(record.key)
+    def _say_ended(record: ScheduleRecord) -> dict[str, Any]:
         return receipts.emit("schedule.ended", key=record.key, trigger=record.trigger.kind.value,
                              action=type(record.action).__name__, fires=record.fires,
                              after_fires=record.ends_after_fires, until=record.ends_until)
+
+    @staticmethod
+    def _write_fired(record: ScheduleRecord, after: ScheduleRecord, *, over: bool = False) -> bool:
+        """Put the fire of ``record`` on the schedule as it reads now: ``after``, or removed when it is ``over``;
+        whether it was removed."""
+
+        with schedules_lock():
+            stored = schedule_store.load_one(record.key)
+            if stored is None:
+                return False
+            if any(getattr(stored, name) != getattr(record, name) for name in _ARMED_AS):
+                # Edited: it goes on by its new words and times, and this fire still counts.
+                schedule_store.save(stored.evolve(last_fire=after.last_fire, missed=after.missed,
+                                                  fires=stored.fires + after.fires - record.fires))
+                return False
+            if over:
+                return schedule_store.remove(record.key)
+            # MUTATION: save ``after`` as it is and test_a_schedule_paused_while_it_fires_stays_paused reddens.
+            schedule_store.save(after.evolve(enabled=after.enabled and stored.enabled, device=stored.device))
+            return False
 
     def _fire(self, record: ScheduleRecord, now: datetime) -> list[dict[str, Any]]:
         fire_id = f"{record.key}:{_stamp(record.next_fire or record.armed_at)}"
@@ -426,7 +478,8 @@ class ServeTickScheduler:
             return self._hold(record, now, refused.reason, detail=refused.detail)
         if refused is not None and refused.reason is Reason.ROW_GONE and isinstance(record.action, RunTask):
             # The task was closed or deleted: nothing is left to run, on this fire or any later one.
-            schedule_store.remove(record.key)
+            if not self._write_fired(record, record, over=True):
+                return []
             return [receipts.emit("schedule.abandoned", key=record.key, trigger=record.trigger.kind.value,
                                   action=type(record.action).__name__, fire=fire_id,
                                   reason=refused.reason.value, detail=refused.detail)]
@@ -441,7 +494,7 @@ class ServeTickScheduler:
         skipped = waits or (bool(live_run) and record.skip_while_running)
         # MUTATION: count every fire (``fires + 1`` unconditionally) and test_serve_tick_scheduler's "a refused
         # fire counts nothing" reddens.
-        after = record.evolve(next_fire=nxt, last_fire=now, held_since=None, idle_ticks=0,
+        after = record.evolve(next_fire=nxt, last_fire=now, held_since=None, idle_since=None,
                               fires=record.fires + (1 if refused is None else 0), missed=_missed_slots(record, now))
         if skipped:
             schedule_store.write_result(record.key, "skipped", at=now, run_id=None if waits else str(live_run),
@@ -463,15 +516,11 @@ class ServeTickScheduler:
         # and paused, without retrying a one-shot or running past the end date.
         # MUTATION: remove the record here and test_serve_tick_scheduler's refused one-shot is gone.
         if refused is not None and (nxt is None or self._ended(after, nxt, now)):
-            schedule_store.save(after.evolve(enabled=False, next_fire=None))
+            self._write_fired(record, after.evolve(enabled=False, next_fire=None))
             return [receipt]
-        if nxt is None:
-            schedule_store.remove(record.key)
-            return [receipt]
-        if self._ended(after, nxt, now):
-            return [receipt, self._end(after)]
-        schedule_store.save(after)
-        return [receipt]
+        ended = nxt is not None and self._ended(after, nxt, now)
+        removed = self._write_fired(record, after, over=nxt is None or ended)
+        return [receipt, self._say_ended(after)] if ended and removed else [receipt]
 
     # ── the fires, one per Action type ───────────────────────────────────
 
@@ -520,15 +569,15 @@ class ServeTickScheduler:
         return {"run_id": run.run_id, "request_id": request_id}
 
 
+def wake_schedule_ticker() -> None:
+    """Have the ticker of this process look at the schedules now."""
 
-def start_schedule_ticker(
-    *,
-    stop_event: threading.Event,
-    scheduler: ServeTickScheduler,
-    interval_s: float = TICK_SECONDS,
-    home: Any = None,
-) -> threading.Thread:
-    """Tick ``scheduler`` on a daemon thread until ``stop_event``; a failed tick is logged, never fatal.
+    _woken.set()
+
+
+def start_schedule_ticker(*, stop_event: threading.Event, scheduler: ServeTickScheduler, home: Any = None) -> threading.Thread:
+    """Tick ``scheduler`` on a daemon thread whenever something is due (the module's "When it looks") until
+    ``stop_event``, whose setter calls :func:`wake_schedule_ticker`; a failed tick is logged, never fatal.
 
     ``home`` is the serve's request home, bound around every tick (``engine.home_scope``).
     """
@@ -536,7 +585,17 @@ def start_schedule_ticker(
     from agent_runtime.work import home_scope
 
     def _loop() -> None:
-        while not stop_event.wait(interval_s):
+        while not stop_event.is_set():
+            try:
+                with home_scope(home):
+                    wait_s = scheduler.seconds_to_next_look()
+            except Exception:
+                wait_s = LOOK_SECONDS
+                logger.warning("the schedules could not be read", exc_info=True)
+            _woken.wait(wait_s)
+            _woken.clear()  # before the tick reads: a change made meanwhile wakes the next wait
+            if stop_event.is_set():
+                return
             try:
                 with home_scope(home):
                     scheduler.tick()
