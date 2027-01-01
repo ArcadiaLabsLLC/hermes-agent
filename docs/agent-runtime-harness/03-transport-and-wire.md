@@ -418,7 +418,7 @@ The harness plugin adds these there, all under `plugin.eternia-harness.`:
 | `submission.lend` | what a submission needs beyond its text: skills, model text, a course credential |
 | `running.turns`, `.stop_call`, `.background_call` | what a running turn is doing, and stopping one tool call of it or leaving it in the background |
 | `suggestion.request` | [a follow-up suggestion](#optional-console-follow-up-suggestions) |
-| `app_functions.declare`, `.answer` | lets this client answer [app functions](#launcher-generated-output-invocation-identity); for a connection that named its account, `declare` on a chat nobody has written in also builds its agent ahead of the first message (`turn_run/ready_agent.py`) |
+| `app_functions.declare {tools}`, `.answer` | tells this client's [app functions](#launcher-generated-output-invocation-identity) and lets it answer them; for a connection that named its account, `declare` on a chat nobody has written in also builds its agent ahead of the first message (`turn_run/ready_agent.py`) |
 
 After `acting`, only a closed list of verbs and parameters is let through and every chat named is checked
 against that account (`chat_binding/acting_account.py`): `method_not_allowed`, `invalid_params`,
@@ -427,10 +427,15 @@ against that account (`chat_binding/acting_account.py`): `method_not_allowed`, `
 `runtime.loaded_code` (this computer only) lists what those same processes hold in code: `{contract, processes: [{process,
 modules, bytes, owners, packages: [{name, owner, modules, bytes}]}]}`; `bytes` is the source's size, not memory.
 
-`runtime.jobs.record {record: start | clock | stop}` (this computer only) is what both processes work on while Eternia's
-Insights records. Each answer is `{contract, programs: [{program: serve | chats, now_ns}]}`, `now_ns` on `time.monotonic_ns`;
-the stop adds `lost`, `names` and `jobs: [[name, rank, asked, waited, ran, parent, cpu, end, kind, thread]]`, times in
-microseconds (`observability/work_record.py`). A recording nobody asks about for ten minutes ends by itself.
+`runtime.jobs.record {record: start | clock | stop, recording: <8 to 32 hex digits>}` (this computer only) is what both
+processes work on while Eternia's Insights records. Each answer is `{contract, programs: [{program: serve | chats, life,
+now_ns, since_ns}]}` on `time.monotonic_ns`; `life` is another one in each process, `since_ns` is when it began to keep this
+recording, null where it does not. `recording` is the recording's identity: a start or a clock under the same one loses
+nothing, and a chats' process that starts meanwhile is told of it as the serve finds it. The stop adds `lost`, `names` and
+`jobs: [[name, rank, asked, waited, ran, parent, cpu, end, kind, thread]]`, times in microseconds
+(`observability/work_record.py`); `start: {created, steps: [[name, began, ran]]}`, the process's own start, kept whether or not
+anybody records (`observability/start_record.py`); and `{program, life, gone: true}` for one that joined and does not
+answer any more, so its jobs are lost. A recording nobody asks about for ten minutes ends by itself.
 
 `runtime.engines.in_use` (this computer only) lists the engine processes: `{contract, processes: [{process:
 serve | chats, this_install, answered, restarts_when_idle, engines, problems, ran}]}`.
@@ -706,9 +711,9 @@ context_id}`.
 ## Launcher generated-output invocation identity
 
 An agent can call functions of the app. The serve or the session owner asks the client over the connection
-the turn came with: `launcher.app_functions.list` once per connection (3 s), then one `launcher.*` request
-per call (300 s). A client that says again what it can do (`runtime.client.capabilities`) is asked for its
-list again. When the connection closes, open calls fail `connection_closed` and are never sent again. With
+the turn came with: one `launcher.*` request per call (300 s), each after a `launcher.app_functions.list` (3 s)
+that only tells whether that client is still there. What a turn offers is what the client told as it declared
+(`app_functions.declare {tools}`, the same shape as that list); a turn asks for nothing and waits for nobody. When the connection closes, open calls fail `connection_closed` and are never sent again. With
 several Eternias attached, each turn sees and calls only what its own connection listed.
 
 Every request carries `params._meta`, written by the runtime after whatever the model put there is removed

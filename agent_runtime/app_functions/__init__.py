@@ -43,7 +43,9 @@ _LAZY_EXPORTS: dict[str, str] = {
     "ORIGIN_LOCAL": "agent_runtime.app_functions.launcher_app_functions",
     "ORIGIN_PAIRED_DEVICE": "agent_runtime.app_functions.launcher_app_functions",
     "reading_app_function_tools": "agent_runtime.app_functions.launcher_app_functions",
-    "refresh_app_function_tools": "agent_runtime.app_functions.launcher_app_functions",
+    "app_function_entries": "agent_runtime.app_functions.launcher_app_functions",
+    "LIST_METHOD": "agent_runtime.app_functions.launcher_app_functions",
+    "hold_app_functions": "agent_runtime.app_functions.launcher_app_functions",
     "reset_launcher_link": "agent_runtime.app_functions.launcher_app_functions",
 }
 

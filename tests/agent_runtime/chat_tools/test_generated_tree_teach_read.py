@@ -20,7 +20,7 @@ import pytest
 from agent_runtime.app_functions import launcher_app_functions as laf
 from agent_runtime.chat_tools.generated_tree_teach import generated_tree_path
 from agent_runtime.chat_tools.generated_tree_teach import generated_tree_read_result as _teach
-from tests.agent_runtime.test_launcher_app_functions import _Launcher
+from tests.agent_runtime.test_launcher_app_functions import _Launcher, told
 
 _TREE_TOOLS = [
     {"name": name, "method": name.replace("_", ".", 2), "description": name,
@@ -41,7 +41,7 @@ def _clean():
 @contextmanager
 def _linked(tools=_TREE_TOOLS):
     link = laf.LauncherLink(_Launcher(tools), laf.ORIGIN_LOCAL)
-    laf.refresh_app_function_tools(link)
+    told(link)
     token = laf.bind_launcher_link(link)
     try:
         yield link

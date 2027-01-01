@@ -3,7 +3,8 @@
 A start makes half a million objects that stay: modules, classes, tool schemas. Python looks through all of them for
 garbage again and again as they grow, one and a half seconds in all, and finds next to nothing. The sweeps come back by
 themselves after :data:`SWEEPS_BACK_AFTER_S`, whatever the start did meanwhile; what nothing refers to is freed at once
-as ever. Stdlib only: ``hermes_bootstrap`` calls this before the program's own modules are imported.
+as ever. What is there by then is set aside for good: each later sweep of everything stopped all threads for 0.6 to 0.9 s
+to go through the start's objects again, and now takes a fifth of that. Stdlib only: ``hermes_bootstrap`` calls this before the program's own modules are imported.
 """
 
 from __future__ import annotations
@@ -20,13 +21,19 @@ def _starts_for_eternia(argv: list[str]) -> bool:
     return "--sessions-only" in argv or ("harness", "serve") in zip(argv, argv[1:])
 
 
+def _sweeps_back() -> None:
+    # MUTATION: leave it out and test_the_sweeps_come_back_by_themselves finds nothing set aside.
+    gc.freeze()
+    gc.enable()
+
+
 def start_without_sweeps(argv: list[str] | None = None) -> bool:
     """Whether this process is one of the two and its sweeps wait."""
     if not _starts_for_eternia(sys.argv if argv is None else argv) or not gc.isenabled():
         return False
     gc.disable()
     # MUTATION: leave the timer out and test_the_sweeps_come_back_by_themselves waits in vain.
-    back = threading.Timer(SWEEPS_BACK_AFTER_S, gc.enable)
+    back = threading.Timer(SWEEPS_BACK_AFTER_S, _sweeps_back)
     back.name, back.daemon = "memory-sweeps-back", True
     back.start()
     return True

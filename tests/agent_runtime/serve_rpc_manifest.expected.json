@@ -880,7 +880,8 @@
     ],
     "runtime.health": [],
     "runtime.jobs.record": [
-      "record"
+      "record",
+      "recording"
     ],
     "runtime.lists.subscribe": [
       "watch",

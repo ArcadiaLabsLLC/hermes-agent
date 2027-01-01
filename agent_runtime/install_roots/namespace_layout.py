@@ -41,6 +41,8 @@ from dataclasses import dataclass
 from enum import StrEnum
 from pathlib import Path
 
+from agent_runtime.vocabulary import real_path
+
 __layer__ = "models"
 
 ENV = "HERMES_NAMESPACE"
@@ -183,7 +185,7 @@ def namespace_stamp(env: Mapping[str, str] | None = None) -> str:
 
 
 def _norm(path: Path | str) -> str:
-    return os.path.normcase(os.path.realpath(os.fspath(path)))
+    return os.path.normcase(real_path(path))
 
 
 def same_path(a: Path | str, b: Path | str) -> bool:

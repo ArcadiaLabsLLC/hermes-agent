@@ -17,7 +17,8 @@ from agent_runtime.install_roots import runs_here
 from agent_runtime.serve.lifecycle.owner_loops import hold_what_eternia_has_not
 from agent_runtime.serve.lifecycle.owner_rest import let_the_owner_rest
 from agent_runtime.serve.lifecycle.owner_tool_servers import take_chats_before_tool_servers
-from agent_runtime.vocabulary import when_whole
+from agent_runtime.vocabulary import one_reading, read_once, when_whole
+from hermes_constants import hermes_home_key
 
 __layer__ = "lanes"
 __all__ = ["quicken_owner_start", "shorten_the_gateways_start"]
@@ -29,15 +30,43 @@ def quicken_owner_start() -> None:
     """Called at each profile's registration; each half takes hold once a process."""
     when_whole("agent.bedrock_adapter", "amazon-metadata", _ask_amazon_only_where_it_answers)
     when_whole("persistence.sqlite._state.dbfile", "one-look-at-a-time", _look_for_lost_logs_in_turn)
+    when_whole("tools.schemas", "one-look-at-what-is-there", _look_once_for_one_list_of_tools)
+    when_whole("hermes_cli.nous_account", "asked-once", _ask_for_the_account_once)
+
+
+def _look_once_for_one_list_of_tools(schemas) -> None:
+    """One list of an agent's tools is one question (``question_scope``): its checks share what they read."""
+    compute = schemas._compute_tool_definitions
+
+    @functools.wraps(compute)
+    def in_one_reading(*args, **kwargs):
+        with one_reading():
+            return compute(*args, **kwargs)
+
+    schemas._compute_tool_definitions = in_one_reading
+
+
+def _ask_for_the_account_once(nous_account) -> None:
+    """Whether web search may run is asked per way to search, each of which reads the whole store of sign-ins for the
+    same account: fourteen times for one list of tools, a second of computing while a person waits for a chat."""
+    ask = nous_account.get_nous_portal_account_info
+
+    @functools.wraps(ask)
+    def once(**how):
+        # A fresh answer is a fresh one. MUTATION: ask each time and test_one_list_of_tools_asks_for_the_account_once counts five.
+        return ask(**how) if how else read_once(("nous account", hermes_home_key()), ask)
+
+    nous_account.get_nous_portal_account_info = once
 
 
 def shorten_the_gateways_start() -> None:
     """What of it lies in the gateway; put on with the rest of Eternia's part (``owner_whole``)."""
-    from gateway import run, run_platform_reconcile
+    from gateway import run, run_platform_reconcile, run_runtime, run_startup
 
     _leave_messaging_platforms_unread(run_platform_reconcile.GatewayPlatformReconcileMixin)
     hold_what_eternia_has_not(run)
     take_chats_before_tool_servers(run)
+    _take_chats_before_the_engine_is_warm(run_startup.GatewayStartupMixin, run_runtime)
     let_the_owner_rest()
     if runs_here("agent_runtime.messaging.platforms"):  # no phone connects a bot
         from agent_runtime.serve.lifecycle.eternia_open import eternia_is_open
@@ -45,6 +74,31 @@ def shorten_the_gateways_start() -> None:
 
         put_the_guard_on(eternia_is_open)
         when_whole("agent.process_bootstrap", "first-turn", _load_what_a_first_turn_needs)
+
+
+def _take_chats_before_the_engine_is_warm(gateway, runtime) -> None:
+    """Upstream keeps its door shut until the code of a turn is loaded, so that no messaging app's message meets half of
+    it. An owner of chats writes a message down before its turn begins, and the turn loads what is missing itself: it
+    opens first and warms right after, by itself, whether or not anybody writes."""
+    from gateway.run_sessions_only import runner_sessions_only
+
+    warm, open_up = gateway._start_startup_warmup, runtime.publish_gateway_runtime_ready
+    if hasattr(warm, "__wrapped__"):
+        return
+
+    @functools.wraps(warm)
+    def once_it_is_open(self) -> None:
+        # MUTATION: drop the check and test_a_full_gateway_warms_before_it_opens warms nothing.
+        if not runner_sessions_only(self):
+            warm(self)
+
+    @functools.wraps(open_up)
+    def then_warm(runner) -> None:
+        open_up(runner)
+        if runner_sessions_only(runner):
+            warm(runner)
+
+    gateway._start_startup_warmup, runtime.publish_gateway_runtime_ready = once_it_is_open, then_warm
 
 
 def _leave_messaging_platforms_unread(gateway) -> None:

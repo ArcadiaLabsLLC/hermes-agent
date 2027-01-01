@@ -17,7 +17,7 @@ from pathlib import Path
 from typing import Any, Callable, Iterable, NamedTuple, Protocol
 
 from agent_runtime.store.rings import RING_LOG, ring
-from agent_runtime.vocabulary import register_process_state, safe_assignment_token
+from agent_runtime.vocabulary import read_once, register_process_state, safe_assignment_token
 
 __layer__ = "models"
 __all__ = ["OwnerChat", "OwnerHere", "OwnerWork", "chat_of_session_key", "owner_homes", "owner_in_this_process", "owner_is_not_known",
@@ -135,8 +135,16 @@ def owner_speaks_again() -> bool:
 
 def owner_work(root: Path | None = None, *, within: float = _ANSWER_WITHIN_S) -> OwnerWork:
     """What the owner of ``root`` (this process's own runtime root unless named) runs now. Never raises: a read that
-    fails, or takes longer than ``within`` seconds, is no answer."""
+    fails, or takes longer than ``within`` seconds, is no answer. Inside one question the owner is asked once: a list
+    says of every agent whether it could be deleted now."""
 
+    from hermes_constants import get_hermes_home
+
+    # MUTATION: ask each time and test_a_list_asks_the_owner_once_whatever_it_shows counts one per agent.
+    return read_once(("the owner's work", root, str(get_hermes_home())), lambda: _owner_work(root, within))
+
+
+def _owner_work(root: Path | None, within: float) -> OwnerWork:
     try:
         from gateway.control_socket import query_gateway_control_checked
         from hermes_cli.gateway_runtime import discover_gateway_endpoint

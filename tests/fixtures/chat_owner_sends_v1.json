@@ -49,7 +49,7 @@
   "media.attach_bytes": "content_base64 filename profile session_id",
   "model.options": "profile session_id",
   "plugin.eternia-harness.app_functions.answer": "frame profile session_id token",
-  "plugin.eternia-harness.app_functions.declare": "profile session_id",
+  "plugin.eternia-harness.app_functions.declare": "profile session_id tools",
   "plugin.eternia-harness.chat_owner.acting": "client_scope",
   "plugin.eternia-harness.chat_owner.adopt": "limit profile session_ids",
   "plugin.eternia-harness.chat_owner.archived": "client_scope cursor profile",

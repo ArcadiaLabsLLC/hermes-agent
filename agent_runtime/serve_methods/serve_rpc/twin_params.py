@@ -45,7 +45,7 @@ GATEWAY_ACTION_METHOD_PARAMS: dict[str, tuple[str, ...]] = {
     "runtime.gateway.attach": (),
     "runtime.gateway.stop_other": ("force", "pid", "started_at"),
     "runtime.loaded_code": (),
-    "runtime.jobs.record": ("record",),
+    "runtime.jobs.record": ("record", "recording"),
     "runtime.gateway.turn_chat": ("token",),
     "runtime.gateway.turn_token": ("origin", "session_id"),
     "runtime.gateway.devices.list": (),

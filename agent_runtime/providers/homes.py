@@ -24,6 +24,7 @@ from agent_runtime.install_roots import AUTH_HOME_ENV, get_hermes_auth_home, get
 from agent_runtime.providers.own_accounts import OwnAccounts, own_accounts
 from agent_runtime.providers.provider_entries import (
     ADDRESS as _ADDRESS, VARIABLES as _VARIABLES, listed_name, provider_entries as _provider_entries, provider_name as _provider_name)
+from agent_runtime.vocabulary import read_once
 
 __layer__ = "stores"
 
@@ -102,8 +103,10 @@ def shared_homes(own: Path | None = None) -> _Shared | None:
     held, asked = _HELD.get(), ("asked", own, root, get_hermes_home(), get_hermes_auth_home(), get_hermes_head_home())
     if held is not None and asked in held:
         return held[asked]
+    if held is None:  # no run is on hand: a list of tools or a chat's opening asks as often, for one answer
+        return read_once(asked, lambda: _shared_homes_now(own, root.resolve(), get_hermes_home()))
     shared = _shared_homes_now(own, root.resolve(), get_hermes_home())
-    if held is not None and shared is not None:
+    if shared is not None:
         held[asked] = shared
     return shared
 

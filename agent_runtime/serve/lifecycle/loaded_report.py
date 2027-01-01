@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from agent_runtime.observability import record_work, what_is_loaded
+from agent_runtime.observability import LIFE, record_work, what_is_loaded, what_it_did_at_the_start
 
 __layer__ = "lanes"
 __all__ = ["JOBS_CONTRACT", "LOADED_CONTRACT", "RECORD_WORDS", "jobs_record", "loaded_code"]
@@ -24,7 +24,11 @@ def loaded_code() -> dict[str, Any]:
     return {"contract": LOADED_CONTRACT, "processes": [{"process": "serve", **what_is_loaded()}]}
 
 
-def jobs_record(word: str) -> dict[str, Any]:
-    """``{contract, programs: [{program: serve, now_ns, ...}]}`` for one of :data:`RECORD_WORDS`
-    (``observability.work_record``)."""
-    return {"contract": JOBS_CONTRACT, "programs": [{"program": "serve", **record_work(word)}]}
+def jobs_record(word: str, identity: str | None = None) -> dict[str, Any]:
+    """``{contract, programs: [{program: serve, life, now_ns, since_ns, ...}]}`` for one of :data:`RECORD_WORDS`
+    (``observability.work_record``), at the stop with how it started, its chats among it (``observability.start_record``)."""
+    from agent_runtime.serve.registry.boot_timeline import BootTimeline
+
+    start = {"start": what_it_did_at_the_start(BootTimeline().process_start_monotonic)} if word == "stop" else {}
+    return {"contract": JOBS_CONTRACT, "programs": [
+        {"program": "serve", "life": LIFE, **record_work(word, identity), **start}]}
