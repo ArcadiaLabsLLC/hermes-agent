@@ -13,6 +13,7 @@ from __future__ import annotations
 import os
 import subprocess
 import sys
+from types import SimpleNamespace
 
 import pytest
 
@@ -314,6 +315,12 @@ def _account_home():
     return pwd.getpwuid(os.getuid()).pw_dir
 
 
+def _guarded_root():
+    """The guard's own answer: the account's ``.hermes``, or that of the HOME the whole run was given."""
+    from persistence.sqlite._state.guard import _real_platform_state_root
+    return str(_real_platform_state_root())
+
+
 def _rehomed(tmp_path, **overrides):
     env = {"PATH": os.environ.get("PATH", ""), "HERMES_HOME": str(tmp_path / "state"),
            "HOME": str(tmp_path / "user")}
@@ -331,7 +338,7 @@ def test_an_isolated_serve_on_a_sandboxed_home_reaches_the_exec(tmp_path):
 @pytest.mark.platforms("linux")
 @pytest.mark.parametrize("argv, env", [
     (lambda tmp: _ISOLATED_SERVE, lambda tmp: _rehomed(tmp, HOME=_account_home())),
-    (lambda tmp: _ISOLATED_SERVE, lambda tmp: _rehomed(tmp, HERMES_HOME=os.path.join(_account_home(), ".hermes"))),
+    (lambda tmp: _ISOLATED_SERVE, lambda tmp: _rehomed(tmp, HERMES_HOME=_guarded_root())),
     (lambda tmp: _ISOLATED_SERVE, lambda tmp: {k: v for k, v in _rehomed(tmp).items() if k != "HOME"}),
     (lambda tmp: _ISOLATED_SERVE, lambda tmp: None),
     (lambda tmp: [a for a in _ISOLATED_SERVE if a != "--isolated"], lambda tmp: _rehomed(tmp)),
@@ -344,6 +351,25 @@ def test_a_serve_the_sandbox_does_not_cover_is_refused(tmp_path, argv, env):
     with pytest.raises(RuntimeError, match="would START a hermes backend"):
         subprocess.Popen([str(tmp_path / "python3"), *argv(tmp_path)], env=env(tmp_path),
                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+@pytest.mark.platforms("linux")
+@pytest.mark.parametrize("argv", [_ISOLATED_SERVE, ["-m", "gateway.run"]], ids=["serve", "gateway"])
+def test_a_scratch_home_leaves_the_accounts_own_folder_guarded(tmp_path, monkeypatch, argv):
+    """The run's HOME is not the account's. A stand-in is the account here, and the interpreter does not exist."""
+    import pwd
+    account = tmp_path / "account"
+    monkeypatch.setattr(pwd, "getpwuid", lambda _uid: SimpleNamespace(pw_dir=str(account)))
+
+    def starts(hermes_home):
+        subprocess.Popen([str(tmp_path / "python3"), *argv], env=_rehomed(tmp_path, HERMES_HOME=str(hermes_home)),
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+    for inside in (account / ".hermes", account / ".hermes" / "profiles" / "work"):
+        with pytest.raises(RuntimeError, match="in the account's own Hermes folder"):
+            starts(inside)
+    with pytest.raises(FileNotFoundError):  # a home of the test reaches the exec
+        starts(account / "elsewhere")
 
 
 # A carve-out answers only for the command it reads: a chained second start after an allowed
