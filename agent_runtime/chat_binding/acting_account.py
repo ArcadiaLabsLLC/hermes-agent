@@ -24,6 +24,7 @@ from agent_runtime.chat_binding.authority_chat_owner import named_account
 from agent_runtime.chat_binding.opened_outside import with_a_guest
 from agent_runtime.chats import ChatNotFound, open_chat
 from agent_runtime.chats import ConversationOwnerError
+from agent_runtime.vocabulary import somebody_waits
 
 __layer__ = "lanes"
 __all__ = ["hold_connections_to_their_account"]
@@ -79,6 +80,8 @@ _QUIET = frozenset({
     "session.transcript", "session.history", "session.status", "session.usage", "session.stats", "session.control.read",
     "session.mutate", "session.interrupt", "prompt.receipt", "prompt.cancel", "prompt.resolve_unknown", "prompt.resume_queue",
     "approval.respond", "approval.pending", "subagent.list", "subagent.tail", "subagent.interrupt", "delegation.status"})
+#: A person's press, which the agents' computing stands back for.
+_PRESSES = frozenset({"approval.respond", "clarify.respond", "session.interrupt"})
 _CHANGES = frozenset({"rename", "archive", "delete", "model", "reasoning", "rewind"})
 
 
@@ -94,6 +97,13 @@ def hold_connections_to_their_account(make_agent_ready: Callable[[Any, str, Any]
 
     @functools.wraps(dispatch)
     async def held(self, request):
+        # MUTATION: leave it out and test_a_press_is_waited_for finds nobody waiting.
+        if request.get("method") not in _PRESSES:
+            return await held_to_it(self, request)
+        with somebody_waits():
+            return await held_to_it(self, request)
+
+    async def held_to_it(self, request):
         account, verb = getattr(self, _ACCOUNT, None), request.get("method")
         params = request.get("params") or {}
         # A frame without a method answers what the owner asked this connection.

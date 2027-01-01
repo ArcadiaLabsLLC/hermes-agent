@@ -17,12 +17,13 @@ import logging
 import threading
 import time
 from concurrent.futures import Future, ThreadPoolExecutor
+from contextlib import nullcontext
 from typing import Any, Callable
 
 from agent_runtime.observability import (
     A_CHATS, BEHIND, CANCELLED, FAILED, FINISHED, PERSON_WAITS, REQUEST, computed_here, work_inside, work_opened, work_passed)
 from agent_runtime.serve_process.frames import _job
-from agent_runtime.vocabulary import ServeScope, serve_scope_bound
+from agent_runtime.vocabulary import ServeScope, serve_scope_bound, waits_from_now, works_for_who_waits
 
 __layer__ = "lanes"
 
@@ -195,6 +196,10 @@ class RequestPool:
         # A command line may hold a path or a name somebody chose: it is recorded as what it is, a command.
         work = work_opened("command" if label.startswith("argv:") else label, rank, REQUEST)
 
+        # The shared lane holds work of minutes, which nobody's agents stand back for.
+        # MUTATION: leave the rank out and test_only_what_somebody_waits_for_is_waited_for counts a read ahead.
+        waited = name != "shared" and rank == PERSON_WAITS
+
         def _dropped() -> None:
             if work is not None:
                 work.ended(CANCELLED)
@@ -209,7 +214,7 @@ class RequestPool:
             with self._shared_lock:
                 self._running[name] += 1
             try:
-                with serve_scope_bound(self.scope), work_inside(work):
+                with serve_scope_bound(self.scope), work_inside(work), works_for_who_waits() if waited else nullcontext():
                     answer = fn(*args)
                 refused = False
                 return answer
@@ -228,7 +233,16 @@ class RequestPool:
                     logger.info(SHARED_LANE_SLOW_RECEIPT, name, label, queue_ms, run_ms, cpu_ms, write_ms, busy, origin)
                 self.rollup.record(name, label, origin, queue_ms, run_ms, cpu_ms, write_ms, now=ended)
 
-        return lane.put(rank, _timed, _dropped)
+        if not waited:
+            return lane.put(rank, _timed, _dropped)
+        answered = waits_from_now()
+        try:
+            future = lane.put(rank, _timed, _dropped)
+        except BaseException:
+            answered()
+            raise
+        future.add_done_callback(lambda _done: answered())
+        return future
 
     def shutdown(self, wait: bool = True) -> None:
         """Stop every lane taking work, then (``wait``) join them all."""
