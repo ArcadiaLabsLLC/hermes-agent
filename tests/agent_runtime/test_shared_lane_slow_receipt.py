@@ -71,3 +71,34 @@ def test_a_hung_shared_lane_never_starves_history_recovery(monkeypatch):
     # MUTATION: drop ``read_lane=True`` from history_pending and this reddens (None: it waited).
     assert frame is not None and frame["id"] == "req-pending", frame
     assert frame["result"] == {"pending": None}, frame
+
+
+def test_a_job_says_what_it_computed_what_it_waited_and_what_its_answer_took_to_write():
+    """Waiting inside a job is not computing, and a slow reader of the answer is neither."""
+
+    import time
+
+    from agent_runtime.serve_process.frames import _emit_deferred_reply
+
+    pool, said = RequestPool(1), []
+    pool.rollup.record = lambda *record, now: said.append(record)
+
+    class _SlowReader:
+        def emit(self, _frame) -> None:
+            time.sleep(0.12)
+
+    def build() -> dict:
+        until = time.thread_time() + 0.04
+        while time.thread_time() < until:
+            pass
+        time.sleep(0.06)
+        return {}
+
+    try:
+        pool.submit_read(_emit_deferred_reply, build, _SlowReader(), label="list", origin="test").result(5)
+    finally:
+        pool.shutdown()
+    ((lane, label, origin, queue_ms, run_ms, cpu_ms, write_ms),) = said
+    assert (lane, label, origin) == ("read", "list", "test") and queue_ms >= 0
+    # MUTATION: read the thread's clock after the answer is written, or take the answer's writing for work.
+    assert 40 <= cpu_ms <= run_ms - 55 and write_ms >= 115, (run_ms, cpu_ms, write_ms)
