@@ -10,6 +10,7 @@ import sys
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from importlib.machinery import PathFinder
 from types import SimpleNamespace
 
 import pytest
@@ -143,7 +144,9 @@ def test_a_module_loaded_at_the_same_moment_is_changed_too(monkeypatch, tmp_path
                 looked.set()
                 go_on.wait(5)
 
-    monkeypatch.setattr(sys, "meta_path", [*sys.meta_path[:-1], AfterTheLook(), sys.meta_path[-1]])
+    # Before the one that reads folders, wherever it stands: a library may have put its own behind it.
+    reads_folders = sys.meta_path.index(PathFinder)
+    monkeypatch.setattr(sys, "meta_path", [*sys.meta_path[:reads_folders], AfterTheLook(), *sys.meta_path[reads_folders:]])
     importing = threading.Thread(target=importlib.import_module, args=("just_begun_gateway",))
     importing.start()
     try:
