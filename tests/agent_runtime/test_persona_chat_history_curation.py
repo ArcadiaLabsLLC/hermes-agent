@@ -43,7 +43,7 @@ def test_a_chat_that_does_not_read_is_not_said_to_be_empty():
     row = chat_history_row({"title": "Dev chat"}, persona_id="dev", instance_id="personainst_dev",
                            session_id="persona_chat_dev", session_db=ExplodingSessionDB())
 
-    assert (row["redaction_status"], "visible_message_count" in row) == ("unknown", False)
+    assert (row["redaction_status"], "has_messages" in row) == ("unknown", False)
     assert row["last_message_preview"] == "This chat's messages could not be read."
 
 

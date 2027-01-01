@@ -17,6 +17,7 @@ import ast
 import os
 import re
 import shlex
+from pathlib import Path
 from types import MappingProxyType
 
 # The upstream guard imports ``gateway.status`` lazily, inside its subprocess wrapper.
@@ -657,6 +658,17 @@ def is_isolated_serve_module(cmd_str: str) -> bool:
     return "--isolated" in after and "--stop" not in after and "--status" not in after
 
 
+def _in_the_accounts_folder(env) -> bool:
+    """Whether the child's HERMES_HOME lies in the account's own ``.hermes``. Upstream's re-homing rule takes that folder
+    from ``HOME``, and a run with a scratch ``HOME`` then protects the scratch one alone. Windows has no such database."""
+    try:
+        import pwd
+        account = Path(pwd.getpwuid(os.getuid()).pw_dir)
+    except (ImportError, KeyError):
+        return False
+    return Path(env["HERMES_HOME"]).resolve().is_relative_to((account / ".hermes").resolve())
+
+
 def refuse_backend_spawn(name, cmd, cmd_to_string, lookalike_ok, kwargs=None, *, sandboxed_home=None) -> None:
     """Raise when *cmd* would START a hermes backend; a lookalike-marked test may start only a gateway.
 
@@ -664,9 +676,17 @@ def refuse_backend_spawn(name, cmd, cmd_to_string, lookalike_ok, kwargs=None, *,
     away from the developer's account, ``_sandboxed_gateway_child``): an isolated serve module
     under such an ``env`` is a disposable child its test reaps, as the gateway fixtures are."""
     backend = backend_spawn_subcommand(cmd, cmd_to_string, kwargs)
+    line = cmd_to_string(cmd)
+    starts = backend or (not lookalike_ok and not gateway_run_path_is_only_data(line)
+                         and gateway.status.gateway_spawn_intent_subcommand(line))
+    env = (kwargs or {}).get("env")
+    # MUTATION: leave it out and test_a_scratch_home_leaves_the_accounts_own_folder_guarded reddens.
+    if starts in ("serve", "run", "start", "restart") and sandboxed_home and sandboxed_home(env) and _in_the_accounts_folder(env):
+        raise RuntimeError(f"tests/_downstream live-system guard: blocked subprocess.{name}({cmd!r}) — this command would "
+                           "START a hermes backend in the account's own Hermes folder. Give the child a HERMES_HOME of the test.")
     # MUTATION: drop this early return -> test_an_isolated_serve_on_a_sandboxed_home_reaches_the_exec reddens.
     if (backend == "serve" and sandboxed_home is not None and is_isolated_serve_module(cmd_to_string(cmd))
-            and sandboxed_home((kwargs or {}).get("env"))):
+            and sandboxed_home(env)):
         return
     # The existing marker permits only a test-owned gateway lookalike.
     # Other backend entry points remain forbidden even in marked tests.
