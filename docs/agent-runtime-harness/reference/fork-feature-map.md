@@ -8,13 +8,13 @@ Each fork feature is one folder (its home) whose `__init__.py` is its door: the 
 
 | | files | lines |
 |---|---:|---:|
-| Mapped fork files | 1711 | 287,794 |
-| ... owned by a feature | 1711 | 287,794 |
+| Mapped fork files | 1711 | 287,793 |
+| ... owned by a feature | 1711 | 287,793 |
 | ... unowned | 0 | 0 |
 | dead | 0 | 0 |
 | copy | 0 | 0 |
 | needs rewrite | 0 | 0 |
-| good | 1537 | 262,991 |
+| good | 1537 | 262,990 |
 | not sorted yet | 174 | 24,803 |
 
 Not reached by the import graph from the entry points and not yet sorted: 0 files (0 lines). Registered calls: 404, 404 claimed by a feature. Fork commands: 130, each owned by a feature (`--check` reds an unowned file, call or command).
@@ -57,7 +57,7 @@ Counts are files / lines.
 | <a id="skills"></a>[Skills](fork_feature_map/skills.md) `skills` | L2 | Finds, resolves, installs and shows skills for every agent. | `agent_runtime/skills/`, door `agent_runtime/skills/__init__.py` (exists) | hermes | 21 / 3,597 | 0 / 0 | 0 / 0 | 0 / 0 | 21 / 3,597 | 0 / 0 | no | 13 | `TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES` |
 | <a id="skill-review"></a>[Who may change a skill](fork_feature_map/skill-review.md) `skill-review` | L2 | Keeps each skill auto (an agent may update it) or manual (only the person edits it), and the background review's prompts. | `agent_runtime/skill_review/`, door `agent_runtime/skill_review/__init__.py` (exists) | hermes | 4 / 502 | 0 / 0 | 0 / 0 | 0 / 0 | 3 / 472 | 1 / 30 | no | 1 | `TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES`, `RT-END-SKILLS-SPLITS-OUT-SKILL-REVIEW` |
 | <a id="local-llm"></a>[A chat model on this device](fork_feature_map/local-llm.md) `local-llm` | L2 | Runs a chat model on this device through the managed llama server, within the memory it may take. | `agent_runtime/local_llm/`, door `agent_runtime/local_llm/__init__.py` (exists) | machine | 12 / 2,135 | 0 / 0 | 0 / 0 | 0 / 0 | 11 / 2,106 | 1 / 29 | no | 21 | `TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES`, `RT-END-THE-OUTER-FEATURES-MOVE-TO-THEIR-FINAL-HOMES` |
-| <a id="local-inference"></a>[Small models on this device](fork_feature_map/local-inference.md) `local-inference` | L2 | Runs small ONNX models on this device for text embeddings. | `agent_runtime/local_inference/`, door `agent_runtime/local_inference/__init__.py` (exists) | machine | 5 / 557 | 0 / 0 | 0 / 0 | 0 / 0 | 5 / 557 | 0 / 0 | no | 1 | `TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES`, `RT-END-THE-OUTER-FEATURES-MOVE-TO-THEIR-FINAL-HOMES` |
+| <a id="local-inference"></a>[Small models on this device](fork_feature_map/local-inference.md) `local-inference` | L2 | Runs small ONNX models on this device for text embeddings. | `agent_runtime/local_inference/`, door `agent_runtime/local_inference/__init__.py` (exists) | machine | 5 / 556 | 0 / 0 | 0 / 0 | 0 / 0 | 5 / 556 | 0 / 0 | no | 1 | `TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES`, `RT-END-THE-OUTER-FEATURES-MOVE-TO-THEIR-FINAL-HOMES` |
 | <a id="provider-connections"></a>[Provider connections](fork_feature_map/provider-connections.md) `provider-connections` | L2 | Keeps provider connections warm and reused, and the fork's HTTP clients for them. | `agent_runtime/provider_connections/`, door `agent_runtime/provider_connections/__init__.py` (exists) | upstream | 13 / 2,503 | 0 / 0 | 0 / 0 | 0 / 0 | 13 / 2,503 | 0 / 0 | no | 0 | `TASK-HERMES-EVERY-FEATURE-DOES-ONE-JOB-BEHIND-ONE-DOOR` |
 | <a id="providers"></a>[Model providers](fork_feature_map/providers.md) `providers` | L2 | Connects agents to model providers: sign-in, keys, credential choice, routing, usage, which model and reasoning a turn runs on. | `agent_runtime/providers/`, door `agent_runtime/providers/__init__.py` (exists) | upstream | 57 / 9,040 | 0 / 0 | 0 / 0 | 0 / 0 | 50 / 7,795 | 7 / 1,245 | no | 21 | `TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES` |
 | <a id="workspace-access"></a>[Who may use a workspace](fork_feature_map/workspace-access.md) `workspace-access` | L2 | The one account access rule: who may read or change a workspace or a realm. | `agent_runtime/workspace_access/`, door `agent_runtime/workspace_access/__init__.py` (exists) | hermes | 3 / 591 | 0 / 0 | 0 / 0 | 0 / 0 | 1 / 515 | 2 / 76 | no | 0 | `TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES` |
@@ -1251,7 +1251,7 @@ Features in dependency order, lowest first (Eternia's runbook, "Lower layers fir
 | 7 | [local-llm](fork_feature_map/local-llm.md) | L2 | done | install-roots, runtime-config, secret-files, vocabulary | agent-edits, agent-readiness, chat-verbs, discussions, local-inference, providers, rpc-methods, serve, serve-methods, serve-process, speech, turn-run | 12 / 2,135 | 0 | 12 | 4 | 0 (0) |  |
 | 7 | [office](fork_feature_map/office.md) | L2 | done | install-roots, realm-kit, store, vocabulary | agent-actions, agent-lifecycle, agent-views, agents, harness-cli, phone-copies, realm-families, realm-rekey, realm-revert, realm-sync, rpc-methods, work, workspace-admin | 18 / 4,013 | 0 | 13 | 4 | 0 (0) |  |
 | 7 | [realm-git](fork_feature_map/realm-git.md) | L2 | done | install-roots, observability, realm-kit, vocabulary | course, phone-copies, project-files, realm-families, realm-membership, realm-publishing, realm-rekey, realm-revert, realm-sync, realms, rpc-methods, skill-review, skills, work, workspaces | 22 / 3,104 | 0 | 15 | 4 | 0 (0) |  |
-| 8 | [local-inference](fork_feature_map/local-inference.md) | L2 | done | install-roots, local-llm, vocabulary | rpc-methods | 5 / 557 | 0 | 1 | 3 | 0 (0) |  |
+| 8 | [local-inference](fork_feature_map/local-inference.md) | L2 | done | install-roots, local-llm, vocabulary | rpc-methods | 5 / 556 | 0 | 1 | 3 | 0 (0) |  |
 | 8 | [project-files](fork_feature_map/project-files.md) | L2 | done | namespace-admin, realm-git, realm-kit, vocabulary | agent-views, phone, rpc-methods | 20 / 2,498 | 0 | 3 | 4 | 0 (0) |  |
 | 8 | [providers](fork_feature_map/providers.md) | L2 | done | install-roots, local-llm, provider-connections, runtime-config, secret-files, store, upstream-doors, vocabulary | agent-edits, agent-readiness, agent-views, agents, chat-settings, chat-verbs, chats, command-start, harness-cli, rpc-methods, running-work, serve, serve-process, turn-run | 57 / 9,040 | 3 | 14 | 8 | 0 (0) |  |
 | 8 | [realm-membership](fork_feature_map/realm-membership.md) | L2 | done | realm-git, realm-kit, vocabulary | agent-lifecycle, course, harness-cli, realm-publishing, realm-sync, realms, rpc-methods, skills, work, workspace-access, workspace-admin, workspaces | 5 / 758 | 0 | 12 | 3 | 0 (0) |  |
