@@ -215,3 +215,14 @@ def test_a_plugin_is_named_only_where_it_is_our_own():
                        ("a_hook", "home/hooks/a_hook.py"), ("somebody", "/home/somebody/somebody.py")):
         assert called(name, lies) is None, name
     loaded_code._named.clear()
+
+
+def test_what_runs_many_times_a_second_is_one_line_a_second():
+    def words():
+        for _ in range(300):
+            with work_record.work_summed("words"):
+                _compute(0.0002)
+
+    (line,) = _lines(_recorded(*(threading.Thread(target=words) for _ in range(2))), "words")
+    asked, waited, ran, cpu = line[2], line[3], line[4], line[6]
+    assert asked > 0 and waited == 0 and 30_000 <= cpu <= 2 * ran
