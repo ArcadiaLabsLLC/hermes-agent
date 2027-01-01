@@ -99,6 +99,7 @@ order:
   - skills
   - skill-review
   - app-functions
+  - reply-stream
   - long-tool-calls
   - local-llm
   - local-inference
@@ -941,6 +942,18 @@ features:
     paths:
       - agent_runtime/agent_readiness/
     rows: [TASK-HERMES-EVERY-FEATURE-DOES-ONE-JOB-BEHIND-ONE-DOOR]
+
+  - id: reply-stream
+    name: A reply's way to its readers
+    does: >-
+      Takes each word of a reply from the turn to everybody who reads the chat, by one writer on the sockets' loop.
+    layer: L2
+    home: agent_runtime/reply_stream/
+    door: agent_runtime/reply_stream/__init__.py
+    truth: upstream
+    rows: [TASK-HERMES-EVERY-FEATURE-DOES-ONE-JOB-BEHIND-ONE-DOOR]
+    paths:
+      - agent_runtime/reply_stream/
 
   - id: long-tool-calls
     name: Tool calls that outlive their turn
