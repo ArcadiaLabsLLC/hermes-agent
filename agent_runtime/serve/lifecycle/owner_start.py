@@ -15,6 +15,7 @@ import threading
 import time
 
 from agent_runtime.install_roots import runs_here
+from agent_runtime.providers import ask_vertex_only_where_it_is_named
 from agent_runtime.serve.lifecycle.owner_loops import hold_what_eternia_has_not
 from agent_runtime.serve.lifecycle.owner_pipe import wait_at_the_pipe_until_somebody_comes
 from agent_runtime.serve.lifecycle.owner_rest import let_the_owner_rest
@@ -34,6 +35,7 @@ def quicken_owner_start() -> None:
     when_whole("persistence.sqlite._state.dbfile", "one-look-at-a-time", _look_for_lost_logs_in_turn)
     when_whole("tools.schemas", "one-look-at-what-is-there", _look_once_for_one_list_of_tools)
     when_whole("hermes_cli.nous_account", "asked-once", _ask_for_the_account_once)
+    when_whole("hermes_cli.model_switch_providers", "vertex-named", ask_vertex_only_where_it_is_named)
 
 
 def _look_once_for_one_list_of_tools(schemas) -> None:
