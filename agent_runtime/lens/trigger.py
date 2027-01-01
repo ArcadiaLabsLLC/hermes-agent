@@ -95,6 +95,7 @@ from .provenance import lens_client_message_id
 from .rules_check import RulesCheck, RulesVerdict, check_investigate, fired_values
 from .rules import Severity, is_source_broken, manifest_rule, rule_feed_ids
 from .store import LensStore
+from .store_schema import kept_open
 from .store_values import FORGE_FAILED_PREFIX, MonitorState, ReceiptOutcome, from_ms, to_ms
 from .tool import digest_opening_block, episode_title, opening_block
 from agent_runtime.vocabulary import start_serve_thread
@@ -574,9 +575,10 @@ class LensForge:
             written.clear()
             rests = False
             try:
-                self.tick()
-                store = self.store_factory()
-                rests = not store.exists() or not store.monitors()
+                with kept_open():
+                    self.tick()
+                    store = self.store_factory()
+                    rests = not store.exists() or not store.monitors()
             except Exception:
                 logger.warning("lens forge pass failed", exc_info=True)
             wait_for_work(stop_event, written, rests)

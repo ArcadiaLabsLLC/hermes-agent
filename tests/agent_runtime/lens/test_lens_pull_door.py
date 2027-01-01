@@ -44,6 +44,7 @@ from pathlib import Path
 import pytest
 
 from agent_runtime.lens.store import LensStore
+from agent_runtime.lens.store_schema import kept_open
 from agent_runtime.lens.store_values import LensStoreError, MonitorState, to_ms
 
 T0 = datetime(2026, 10, 19, 12, tzinfo=UTC)
@@ -125,11 +126,12 @@ def test_lens_read_answers_latest_and_a_bounded_range_with_explicit_gaps(operato
     from agent_runtime.lens.tool import TOOL_SERIES_ROWS, handle_lens_read, read_lens
 
     store = _sealed()
-    for minute in range(300):
-        at = T0 - timedelta(minutes=300 - minute)
-        value = None if minute % 50 == 0 else float(minute)
-        store.record("status", "latency", observed_at=at, received_at=at, value=value,
-                     reason="ok" if value is not None else "timeout")
+    with kept_open():
+        for minute in range(300):
+            at = T0 - timedelta(minutes=300 - minute)
+            value = None if minute % 50 == 0 else float(minute)
+            store.record("status", "latency", observed_at=at, received_at=at, value=value,
+                         reason="ok" if value is not None else "timeout")
 
     latest = read_lens({"monitor": "status"}, store=store, now=T0)
     assert [row["value"] for row in latest["latest"]] == [299.0]
