@@ -33,6 +33,7 @@ from dataclasses import field as dataclass_field
 from pathlib import Path
 from typing import Any
 
+from agent_runtime.vocabulary import read_once
 from hermes_constants import get_default_hermes_root, get_hermes_home
 
 from .former_roots import path_here
@@ -142,6 +143,10 @@ def machine_roots_registry_paths() -> tuple[Path, ...]:
 
 
 def _registry_stamp(path: Path) -> tuple[Any, ...]:
+    return read_once(("machine roots", str(path)), lambda: _look(path))
+
+
+def _look(path: Path) -> tuple[Any, ...]:
     try:
         stat = path.stat()
     except OSError:
@@ -161,7 +166,7 @@ def load_machine_roots(*, refresh: bool = False) -> MachineRoots:
     return _registry_at(tuple(_registry_stamp(path) for path in machine_roots_registry_paths()))
 
 
-@functools.lru_cache(maxsize=8)
+@functools.lru_cache(maxsize=128)  # one per profile: fewer than there are agents and each list reads them all again
 def _registry_at(stamps: tuple[tuple[Any, ...], ...]) -> MachineRoots:
     """The registry the files ``stamps`` name hold, in lookup order; a pure read of those file versions."""
 

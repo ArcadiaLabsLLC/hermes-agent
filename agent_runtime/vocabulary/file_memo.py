@@ -25,6 +25,7 @@ from pathlib import Path
 from typing import Any, Callable, Protocol
 
 from agent_runtime.vocabulary.process_state import register_process_state
+from agent_runtime.vocabulary.question_scope import read_once
 
 __layer__ = "models"
 
@@ -55,6 +56,10 @@ def _now_ns() -> int:
 
 
 def _stamp(path: Path) -> tuple | None:
+    return read_once(("file stamp", str(path)), lambda: _look(path))
+
+
+def _look(path: Path) -> tuple | None:
     try:
         st = path.stat()
     except OSError:
