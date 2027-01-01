@@ -123,10 +123,15 @@ def test_a_drawing_loads_the_picture_providers_the_serve_held_back(draft, tmp_pa
     monkeypatch.setattr(pipeline.provider, "_generate_image", REAL_GENERATE)
     monkeypatch.setattr(plugin_mod, "_plugin_managers_by_home", {})
     monkeypatch.setattr(plugin_mod, "_plugin_manager", None)
-    plugin_uses._reset()
-    enable_selective_load()
     try:
-        plugin_mod.discover_plugins()
+        for _serve in ("the first, which writes down what each plugin is", "this one"):
+            for manager in list(plugin_mod._plugin_managers_by_home.values()):
+                manager.unload()
+            plugin_mod._plugin_managers_by_home.clear()
+            plugin_mod._plugin_manager = None
+            plugin_uses._reset()
+            enable_selective_load()
+            plugin_mod.discover_plugins()
         assert get_provider("openai") is None, "held back at the start"
         result = rpc("rows", draft=draft, only=["idle-s"])
         assert result.get("result", {}).get("ok") is True, result

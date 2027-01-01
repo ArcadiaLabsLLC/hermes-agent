@@ -63,10 +63,12 @@ def account(program: str, watched: tuple[str, ...], home: Path) -> dict:
     env = {**os.environ, "HERMES_HOME": str(home), "HERMES_AGENT_RUNTIME_ROOT": str(home / "runtime")}
     env.pop("HERMES_HEAD_HOME", None)
     code = f"ROOT, WATCHED = {str(ROOT)!r}, {tuple(watched)!r}\n{_WATCH}{STARTS[program]}{_ACCOUNT}"
-    ran = subprocess.run([sys.executable, "-c", code], cwd=ROOT, env=env, capture_output=True, text=True, timeout=60,
-                         check=False)
-    if ran.returncode:
-        raise RuntimeError(ran.stderr[-3000:])
+    # A serve's first start in a home loads each plugin once to write down what it registers; the ordinary start is the next.
+    for _start in range(2 if program == "serve" else 1):
+        ran = subprocess.run([sys.executable, "-c", code], cwd=ROOT, env=env, capture_output=True, text=True, timeout=60,
+                             check=False)
+        if ran.returncode:
+            raise RuntimeError(ran.stderr[-3000:])
     return json.loads(ran.stdout.strip().splitlines()[-1])
 
 

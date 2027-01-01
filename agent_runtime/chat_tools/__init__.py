@@ -28,8 +28,8 @@ Which tools ride a turn
   committed manifest without importing tool code; ``toolset_manifest.json`` is that generated manifest
   (``scripts/dump_toolset_manifest.py``).
 - ``toolset_census``: toolsets a loaded plugin registered that no persona's declaration names.
-- ``plugin_uses``: which plugins a readied agent uses, so a process loads only those, each once; ``plugin_uses.json``
-  is the committed record of what Hermes's own plugins register.
+- ``plugin_uses``: which plugins a readied agent uses, so a process loads only those, each once; what each registers
+  is written down by the process that first loads it.
 - ``loop_tool_lifecycles``: stand-ins for the loop's desktop tool lifecycles an install does not ship.
 - ``generated_tree_teach``: a generated-document path handed to a host file tool is taught, never routed.
 - ``registry_probe_accounting``: counts the registry's availability probes and rounds.
@@ -89,13 +89,8 @@ _LAZY_EXPORTS: dict[str, str] = {
     "ToolsetDeclaration": "agent_runtime.chat_tools.personas",
     "validate_toolsets": "agent_runtime.chat_tools.personas",
     "admit_for_toolsets": "agent_runtime.chat_tools.plugin_uses",
-    "committed_plugin_uses": "agent_runtime.chat_tools.plugin_uses",
     "enable_selective_load": "agent_runtime.chat_tools.plugin_uses",
-    "needed": "agent_runtime.chat_tools.plugin_uses",
     "plugin_uses": "agent_runtime.chat_tools.plugin_uses",
-    "PLUGIN_USES_PATH": "agent_runtime.chat_tools.plugin_uses",
-    "PLUGIN_USES_SCHEMA_VERSION": "agent_runtime.chat_tools.plugin_uses",
-    "record_plugin_uses": "agent_runtime.chat_tools.plugin_uses",
     "registered_tool_tokens": "agent_runtime.chat_tools.tool_names",
     "_augment_chat_capabilities": "agent_runtime.chat_tools.chat_lane_scope",
     "_note_check_fn_probe": "agent_runtime.chat_tools.registry_probe_accounting",

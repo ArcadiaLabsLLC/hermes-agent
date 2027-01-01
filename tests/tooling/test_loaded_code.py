@@ -37,7 +37,7 @@ ROOM = {"serve": 1800, "chat": 2630}
 
 @pytest.mark.parametrize("program", sorted(AT_REST))
 def test_a_bare_start_holds_only_what_it_needs(program, tmp_path):
-    """About 4 s each: a fresh process's imports are what it checks. MUTATION: import ``httpx`` at the top of
+    """About 4 s a start, the serve's two: a fresh process's imports are what it checks. MUTATION: import ``httpx`` at the top of
     ``agent_runtime/chat_turn/record/summary_call_usage.py`` and the serve's case names it with its chain."""
     account = starts.account(program, tuple(AT_REST[program]), tmp_path / "home")
     held = [f"{name} ({AT_REST[program][name]}), brought by " + " -> ".join(chain or ["an import our tree did not make"])

@@ -1,36 +1,8 @@
-"""The serve loads only the plugins the readied agents use (owner 2026-11-22).
+"""The serve loads only the plugins the readied agents use (owner 2026-11-22), and each says itself what that is.
 
-``agent_runtime/chat_tools/plugin_uses.json`` records what every plugin registers, and the
-serve holds a plugin back only when that record proves no readied agent needs
-it. The record must never forget a registration: ``eternia-harness`` registers
-``skill_search`` into the builtin ``skills`` toolset, which no manifest names,
-and a record without it would let the serve drop the tool.
-
-Named mutations, red recorded 2026-11-22, each alone, restored:
-* ``"skills"`` removed from ``eternia-harness``'s committed toolsets -> "the
-  committed record holds everything each plugin registers here" red, and "a
-  plugin feeding a builtin toolset is kept" red;
-* ``plugin_uses.needed`` treating an unnamed registration as droppable -> "a
-  plugin that registers anything else is admitted" red;
-* ``hermes_cli.plugins.PluginManager._gate_manifest`` without the filter check
-  -> "a held plugin is not loaded" red;
-* ``plugin_uses.admit_for_toolsets`` never re-discovering -> "a newly needed
-  plugin is loaded on the next build" red (retired 2026-11-23 with the forced
-  re-discovery it guarded; its successor is "loaded once" below).
-
-Lane w1123a-plugins (2026-11-23), red recorded, each alone, restored:
-* ``_sync_active_manager`` without ``manager.load_admitted()`` -> "a newly
-  needed plugin is loaded once, beside the ones already loaded" red;
-* ``_live_load`` without ``_write_local_row`` -> "a plugin outside the
-  committed record is recorded on first load, then held" red;
-* ``ensure_plugin_tools_discovered`` without ``admit_for_toolsets`` -> "a tool
-  list admits the plugins of the toolsets it asks for" red;
-* the serve's warm-up back on ``get_tool_definitions(quiet_mode=True)`` ->
-  "the serve's warm-up loads only Home's agent's plugins" red;
-* ``PluginManager._gate_manifest`` without the ``_ADMIT_SKIP`` check -> "a
-  newly needed plugin is loaded once, beside the ones already loaded" red;
-* ``PluginManager._load_plugin`` never entering the load observer -> "a plugin
-  outside the committed record is recorded on first load, then held" red.
+The serve that first loads a plugin writes down what it registers (``<home>/state/plugin_uses.json``); from then on it is
+held back when that proves no readied agent needs it. The record must never forget a registration: ``eternia-harness``
+registers ``skill_search`` into the builtin ``skills`` toolset, which no manifest names.
 """
 
 from __future__ import annotations
@@ -40,7 +12,6 @@ import json
 import pytest
 
 from agent_runtime.chat_tools import plugin_uses
-from agent_runtime.chat_tools import committed_plugin_uses, needed
 
 
 @pytest.fixture(autouse=True)
@@ -66,6 +37,9 @@ _RECORD = {
 
 
 def test_a_plugin_that_registers_anything_else_is_admitted():
+    def needed(key, toolsets, record):
+        return plugin_uses._needed(key, record.get(key), toolsets)
+
     toolsets = frozenset({"file"})
     assert needed("web/a", toolsets, _RECORD) is False, "a web backend for an agent with no web tools"
     assert needed("web/a", frozenset({"web"}), _RECORD) is True
@@ -79,36 +53,38 @@ def test_a_plugin_that_registers_anything_else_is_admitted():
     assert needed("dashboard_auth/a", toolsets, _RECORD) is False, "signs people in to a dashboard no serve is"
 
 
-def test_a_plugin_feeding_a_builtin_toolset_is_kept():
-    record = committed_plugin_uses()
-    assert "skill_search" in record["eternia-harness"]["tools"]["skills"]
-    assert needed("eternia-harness", frozenset({"skills"})) is True
+def test_hermes_own_plugins_are_recorded_once_for_all_agents_and_forget_nothing(tmp_path, monkeypatch):
+    """Every agent is a home of its own; the second one loads none of them again."""
+    from agent_runtime.chat_tools import plugin_tools
+    from hermes_cli import plugins as plugin_mod
+    from hermes_constants import reset_hermes_home_override, set_hermes_home_override
 
-
-def test_the_committed_record_holds_everything_each_plugin_registers_here(tmp_path, monkeypatch):
-    """Re-record live (every in-tree plugin enabled in a throwaway home) and compare."""
-
-    import importlib.util
-    from pathlib import Path
-
-    spec = importlib.util.spec_from_file_location(
-        "dump_plugin_uses", Path(__file__).resolve().parents[2] / "scripts" / "dump_plugin_uses.py"
-    )
-    dump = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(dump)
     monkeypatch.setenv("HERMES_HOME", str(tmp_path))
-    live = dump.live_record(tmp_path)
-    assert live, "nothing loaded: the comparison would prove nothing"
-    committed = json.loads(plugin_uses.PLUGIN_USES_PATH.read_text(encoding="utf-8"))["plugins"]
-
-    def facts(row):
-        return {*row["registers"], *((toolset, tool) for toolset, tools in row["tools"].items() for tool in tools)}
-
-    missing = {
-        key: sorted(map(str, facts(row) - facts(committed.get(key, {"registers": (), "tools": {}}))))
-        for key, row in live.items() if key not in committed or facts(row) - facts(committed[key])
-    }
-    assert not missing, f"run `python scripts/dump_plugin_uses.py --write`: {missing}"
+    monkeypatch.setattr(plugin_mod, "_plugin_managers_by_home", {})
+    monkeypatch.setattr(plugin_mod, "_plugin_manager", None)
+    (tmp_path / "config.yaml").write_text("plugins:\n  enabled: [eternia-harness, eternia-lens]\n", encoding="utf-8")
+    agent = tmp_path / "profiles" / "neko"
+    agent.mkdir(parents=True)
+    (agent / "config.yaml").write_bytes((tmp_path / "config.yaml").read_bytes())
+    plugin_uses.enable_selective_load()
+    try:
+        first = plugin_tools()
+        rows = json.loads(plugin_uses.record_path(tmp_path).read_text(encoding="utf-8"))["plugins"]
+        assert "skill_search" in rows["eternia-harness"]["tools"]["skills"] and len(rows) > 20
+        unloaded = {key for key, plugin in plugin_mod.get_plugin_manager()._plugins.items()
+                    if plugin.deferred and plugin.manifest.key in rows}
+        token = set_hermes_home_override(agent)
+        try:
+            second = plugin_tools()
+            loaded = plugin_mod.get_plugin_manager()._plugins
+        finally:
+            reset_hermes_home_override(token)
+        assert second == first and {"lens_read", "skill_search"} <= set(first)
+        assert "eternia-harness" in loaded and "eternia-lens" not in loaded
+        assert unloaded and not plugin_uses.record_path(agent).exists()
+    finally:
+        for manager in list(plugin_mod._plugin_managers_by_home.values()):
+            manager.unload()
 
 
 class _Manifest:
@@ -138,7 +114,7 @@ def test_the_filter_is_installed_only_where_selective_load_is_on(monkeypatch):
     assert plugin_mod._plugin_load_filter is not None
 
 
-# ── the serve and the local record (lane w1123a-plugins) ─────────────────────
+# ── recorded, then held ──────────────────────────────────────────────────────
 
 
 def _plugin(home, name, body, version="1.0.0"):
@@ -198,14 +174,14 @@ def _new_process():
     plugin_uses._reset()
 
 
-def test_a_plugin_outside_the_committed_record_is_recorded_on_first_load_then_held(plugin_home, caplog):
+def test_a_plugin_is_recorded_on_first_load_then_held(plugin_home, caplog):
     from hermes_cli import plugins as plugin_mod
 
     plugin_uses.enable_selective_load()
     plugin_mod.discover_plugins()
-    assert sorted(_loads(plugin_home)) == ["p-ha", "p-hook", "p-lens"], "unknown to both records: loaded"
-    local = json.loads(plugin_uses.local_record_path(plugin_home).read_text(encoding="utf-8"))["plugins"]
-    assert local["p-ha"] == {"version": "2.0.1", "tools": {"p_ha": ["p_ha_state"]}, "registers": []}
+    assert sorted(_loads(plugin_home)) == ["p-ha", "p-hook", "p-lens"], "not written down: loaded"
+    local = json.loads(plugin_uses.record_path(plugin_home).read_text(encoding="utf-8"))["plugins"]
+    assert local["p-ha"].pop("of") and local["p-ha"] == {"tools": {"p_ha": ["p_ha_state"]}, "registers": []}
     assert "register_hook" in local["p-hook"]["registers"]
 
     _new_process()
@@ -217,8 +193,9 @@ def test_a_plugin_outside_the_committed_record_is_recorded_on_first_load_then_he
     assert "p-ha" not in plugin_mod.get_plugin_manager()._plugins
     assert "op=recorded" not in caplog.text, "a recorded plugin is not recorded again"
 
-    # A new version is a plugin the record does not know yet.
-    (plugin_home / "plugins" / "p-ha" / "plugin.yaml").write_text('name: p-ha\nversion: "2.1.0"\n', encoding="utf-8")
+    # Edited under the same version: its record is no longer of it.
+    with (plugin_home / "plugins" / "p-ha" / "__init__.py").open("a", encoding="utf-8") as code:
+        code.write("# one line more\n")
     _new_process()
     plugin_uses.enable_selective_load()
     plugin_mod.discover_plugins()

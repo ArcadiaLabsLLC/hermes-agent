@@ -1186,7 +1186,6 @@ sorts:
       - agent_runtime/chat_media/operator_message.py
       - agent_runtime/chat_media/patch_diff_artifacts.py
       - agent_runtime/turn_run/persona_turn_binding.py
-      - agent_runtime/chat_tools/plugin_uses.json
       - agent_runtime/chat_tools/plugin_uses.py
       - agent_runtime/turn_run/profile_runner/__init__.py
       - agent_runtime/turn_run/profile_runner/budget.py

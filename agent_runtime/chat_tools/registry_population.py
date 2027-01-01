@@ -73,10 +73,11 @@ def plugin_tools() -> dict[str, str]:
     plugin tool. Idempotent, and it imports no registrar module under ``tools/``.
     """
 
-    from agent_runtime.chat_tools.plugin_uses import held_tools
+    from agent_runtime.chat_tools.plugin_uses import held_tools, record_unloaded_platforms
     from hermes_cli.plugins import discover_plugins
 
     discover_plugins()
+    record_unloaded_platforms()
     return {**held_tools(), **{entry.name: entry.toolset for entry in registry.get_all_entries()}}
 
 

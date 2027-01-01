@@ -886,7 +886,6 @@ features:
           - agent_runtime/chat_tools/tool_defs_observability.py
           - agent_runtime/chat_tools/registry_probe_accounting.py
           - agent_runtime/chat_tools/plugin_uses.py
-          - agent_runtime/chat_tools/plugin_uses.json
       - id: chat-tools.permissions
         name: Tool permissions and approvals
         does: >-
