@@ -8,7 +8,7 @@ import os
 from pathlib import Path
 
 from agent_runtime.skills.scan import entry_stat, listing
-from agent_runtime.vocabulary import canonicalize_text_bytes, register_process_state
+from agent_runtime.vocabulary import canonicalize_text_bytes, read_once, register_process_state
 
 __layer__ = "stores"
 # Import skill_utils only inside functions: upstream's skill_utils reaches this feature's door.
@@ -100,6 +100,10 @@ def skill_package_content_hash(skill_dir: Path | None, skill_md: Path) -> str:
     mtime-cached (see ``_CONTENT_HASH_CACHE``): the returned digest is identical
     to an uncached run; repeats within a build skip re-reading unchanged files.
     """
+    return read_once(("skill package", skill_dir, skill_md), lambda: _content_hash(skill_dir, skill_md))
+
+
+def _content_hash(skill_dir: Path | None, skill_md: Path) -> str:
     base = skill_md.parent if skill_dir is None else skill_dir
     stamped = _flat_file_stamps(skill_md) if skill_dir is None else _package_file_stamps(skill_dir)
     cache_key = (str(base), tuple((relative, mtime, size) for relative, _source, mtime, size in stamped))

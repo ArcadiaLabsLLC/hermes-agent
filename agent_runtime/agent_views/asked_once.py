@@ -1,0 +1,62 @@
+"""The original's own answers about folders and the running gateway, each worked out once per question.
+
+Inside :func:`~agent_runtime.vocabulary.one_reading` only; anybody else's call goes straight through. Asked per agent, "is
+its gateway running?" works out the same few real paths dozens of times, a look at the disk for each folder of each, and at
+each look another thread may take over: with three chats at work a list waited its way through hundreds of them.
+"""
+
+from __future__ import annotations
+
+import os
+from collections.abc import Callable
+from functools import cache, partial, wraps
+from pathlib import Path
+from types import ModuleType
+from typing import Any
+
+from agent_runtime.vocabulary import in_one_reading, read_once, real_path, when_whole
+
+__layer__ = "stores"
+__all__ = ["ask_once_per_question"]
+
+#: Module -> functions that only look: at a folder, or at a process by its number.
+_ASKED = {
+    "gateway.status": ("_canonical_hermes_home", "_get_process_start_time", "_pid_exists", "_read_process_cmdline"),
+    "hermes_cli.profiles": ("named_profile_is_live",),
+    "gateway.runtime_ownership": ("canonical_home",),
+    "gateway.host_topology": ("host_gateway_topology",),
+    "hermes_constants": ("_hermes_root_of",),
+}
+#: The two that are ``Path(...).expanduser().resolve()``, with folders they have in common looked at once.
+_HOMES: dict[str, Callable[[Path | str], Path]] = {
+    "_canonical_hermes_home": lambda path: Path(real_path(Path(path).expanduser())),
+    "canonical_home": lambda path: Path(os.path.normcase(real_path(Path(path).expanduser()))),
+}
+
+
+@cache
+def ask_once_per_question() -> None:
+    """Put it in place, whenever those modules load."""
+
+    for module, names in _ASKED.items():
+        when_whole(module, "once-per-question", partial(_wrap, names=names))
+
+
+def _wrap(module: ModuleType, names: tuple[str, ...]) -> None:
+    for name in names:
+        ask = vars(module)[name]
+        if not hasattr(ask, "__wrapped__"):
+            setattr(module, name, _once(ask))
+
+
+def _once(ask: Callable[..., Any]) -> Callable[..., Any]:
+    @wraps(ask)
+    def asked(*about: Any) -> Any:
+        if not in_one_reading():
+            return ask(*about)
+        from hermes_constants import get_hermes_home
+
+        look = _HOMES.get(ask.__name__, ask)
+        return read_once((ask.__module__, ask.__name__, str(get_hermes_home()), *map(str, about)), lambda: look(*about))
+
+    return asked

@@ -6,6 +6,7 @@ import shutil
 import uuid
 from dataclasses import dataclass
 from datetime import datetime, timezone, UTC
+from functools import cache
 from pathlib import Path
 
 from agent_runtime.install_roots import CANONICAL_SHARED_SKILL_IDS, get_shared_skills_dir
@@ -37,6 +38,7 @@ class SkillInstallResult:
     ok: bool
 
 
+@cache
 def harness_skill_source_root() -> Path:
     return Path(__file__).resolve().parents[2] / "docs" / "agent-runtime-harness" / "harness-skills"
 
