@@ -40,7 +40,6 @@ __layer__ = "lanes"
 _LAZY_EXPORTS: dict[str, str] = {
     "answer": "agent_runtime.chat_history.harness_query.core",
     "chat_media_messages": "agent_runtime.chat_history.media_messages",
-    "conversation_access": "agent_runtime.chat_history.conversation_access",
     "exact_operator_agent": "agent_runtime.chat_history.operator_session_access",
     "exact_operator_target": "agent_runtime.chat_history.operator_session_access",
     "harness_query": "agent_runtime.chat_history.harness_query",
@@ -74,7 +73,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "list_instance_conversations": "agent_runtime.chat_history.instance_history",
     "logical_persona_chat_client_message_id": "agent_runtime.chat_history.read_words",
     "newest_chat": "agent_runtime.chat_history.instance_history",
-    "operator_envelopes": "agent_runtime.chat_history.operator_envelopes",
     "read_persona_chat": "agent_runtime.chat_history.instance_history",
     "read_thread": "agent_runtime.chat_history.thread_reader",
     "recall_reader": "agent_runtime.chat_history.agent_recall",
