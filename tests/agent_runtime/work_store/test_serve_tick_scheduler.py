@@ -30,7 +30,7 @@ from agent_runtime.work.boards.work_store.persona_turn import PersonaTurnExecuto
 from agent_runtime.work import Reason, WorkRefused
 from agent_runtime.work_schedules.scheduler import PersonaPrompt, RunAssignment, RunTask, Trigger
 from agent_runtime.work_schedules import ServeTickScheduler
-from agent_runtime.work_schedules.serve_scheduler import ABANDON_AFTER, ORIGIN_KEY
+from agent_runtime.work_schedules.serve_scheduler import ABANDON_AFTER, NEXT_DUE_FILE, ORIGIN_KEY
 
 from tests.agent_runtime.chat_seed import agent_with_profile
 from tests.agent_runtime.recorded_owner import recorded_owner  # noqa: F401  (fixture)
@@ -562,6 +562,24 @@ def test_a_paused_stretch_is_never_caught_up_and_counts_no_miss():
     [fire] = scheduler.tick()
     schedule_store.write_result("p", "done", at=clock.now)
     assert fire["kind"] == "schedule.fire" and _last_result(scheduler, "p")["missed"] == 0
+
+
+def test_eternia_is_told_when_the_next_one_is_due():
+    """Eternia starts this service for a due schedule, and reads when from this file while nothing runs here."""
+    scheduler, clock = _scheduler()
+
+    def told():
+        scheduler.note_next_due()
+        return json.loads((schedules_dir().parent / NEXT_DUE_FILE).read_text(encoding="utf-8"))["next_due"]
+
+    assert told() is None
+    for key, minutes in (("later", 90), ("soon", 30)):
+        schedule_ops.execute("arm", {"key": key, "trigger": {"kind": "every", "minutes": minutes},
+                                     "action": {"type": "persona_prompt", "persona_instance_id": "personainst_neko_1",
+                                                "prompt": "hi"}}, armed_by="operator", scheduler=scheduler)
+    assert told() == (clock.now + timedelta(minutes=30)).isoformat()
+    schedule_ops.execute("pause", {"key": "soon"}, armed_by="operator", scheduler=scheduler)
+    assert told() == (clock.now + timedelta(minutes=90)).isoformat()
 
 
 def test_the_serve_boot_path_and_a_clock_schedule_load_no_cron_module(tmp_path):
