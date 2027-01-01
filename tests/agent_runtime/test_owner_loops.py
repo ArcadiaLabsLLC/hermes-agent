@@ -12,7 +12,7 @@ import types
 import pytest
 
 from agent_runtime.serve.lifecycle import owner_loops
-from gateway import session_approval_mode
+from gateway import run_delivery_queue_watch, session_approval_mode
 from hermes_cli.config import read_user_config_raw
 from tui_gateway import server
 from tests.agent_runtime.session_owner import _Authority, _install, _Model, _neko, in_memory
@@ -80,13 +80,15 @@ def eternias_owner(monkeypatch):
     model = _Model()
     others = _names() | {"run_until_complete"}  # the thread the test's owner runs in
     authority = _Authority(_neko(model)[0])
+    authority.model = model
     yield authority, others
     authority.close()
     model.close()
 
 
 @pytest.mark.timeout(90)  # a real owner's start, as in its sister files
-def test_what_guards_a_person_is_never_held_and_a_window_of_hermes_own_gets_the_loops_it_lives_by(eternias_owner):
+def test_what_guards_a_person_is_never_held_and_a_window_of_hermes_own_gets_the_loops_it_lives_by(
+        eternias_owner, monkeypatch):
     """A real owner (its start takes the seconds)."""
     authority, others = eternias_owner
     runner = authority.held["runner"]
@@ -103,6 +105,16 @@ def test_what_guards_a_person_is_never_held_and_a_window_of_hermes_own_gets_the_
     unexplained = (running | names) - set(_STANDS)
     assert not unexplained, f"say in _STANDS why each of these cannot wait or end: {sorted(unexplained)}"
     assert "hosted-room-driver-supervisor" not in names
+
+    # A model that never answers: the turn's own watchdog ends it and tells the chat. ``session_stall_watcher``, which
+    # waits, ends nothing; it tells a messenger's chat.
+    answers = threading.Event()
+    authority.model.script = [{"until": answers}]
+    with monkeypatch.context() as short:
+        short.setenv("HERMES_AGENT_TIMEOUT", "1")
+        hung = authority.turn("are you there?")
+    answers.set()
+    assert hung.outcome == "failed" and "Agent inactive" in str(hung.events)
 
     # Nobody watches the disk, and still the next approval and the next list of commands go by what is on it now.
     assert "hermes-change-watcher" not in names
@@ -207,4 +219,16 @@ def test_a_loop_a_terminal_saves_is_not_forgotten(gateway, save):
 def test_a_loop_saved_before_the_start_is_found(gateway, save):
     save()
     ran = gateway()
+    assert _until(lambda: ran == _ALL), ran
+
+
+def test_a_loop_another_program_saves_is_found_within_a_minute(gateway, monkeypatch):
+    ran = gateway()
+    with monkeypatch.context() as elsewhere:
+        elsewhere.setattr(owner_loops, "_start_all", lambda _why: None)
+        _a_loop()
+    assert ran == {"async_delegation_watcher"}
+    ended = threading.Event()
+    ended.set()
+    run_delivery_queue_watch.wait_for_next_tick(ended, 60, None, None)  # the housekeeping's minute
     assert _until(lambda: ran == _ALL), ran

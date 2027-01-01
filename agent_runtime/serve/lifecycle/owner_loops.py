@@ -11,7 +11,7 @@ needed, and whoever makes that so tells it:
 
 - a window of hermes' own says who it is (``client.capabilities``, ``client.hello``; Eternia never does);
 - a ``/loop`` or ``/heartbeat`` is saved, a terminal's too, which does not say who it is;
-- one is found saved when the owner starts.
+- one is found saved when the owner starts, or at the housekeeping's minute: another program saved it, and tells nobody.
 
 What guards a person's words, a helper's result, a stop from outside or a sign-in is not held: :data:`_HELD` names all
 that is. A full gateway, and an owner somebody else started, start as before.
@@ -20,6 +20,7 @@ that is. A full gateway, and an owner somebody else started, start as before.
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import functools
 import logging
 import os
@@ -115,11 +116,12 @@ def hold_what_eternia_has_not(gateway: Any) -> None:
         waiting = _waits(self)
         if waiting is None or not waiting.hold(functools.partial(poll, self)):
             return poll(self)
-        self._retain_background_task(asyncio.get_running_loop().create_task(_look_once(gateway, waiting)))
+        _look_again(gateway, waiting)
 
     runner._spawn_supervised, runner._start_heartbeat_poller = spawns, polls
     when_whole("gateway.session_hosted_service", "rooms-wait", _hold_rooms)
-    when_whole("gateway.run_delivery_queue_watch", "no-cron-queue", _leave_the_queue_to_the_minute)
+    when_whole("gateway.run_delivery_queue_watch", "no-cron-queue",
+               functools.partial(_leave_the_queue_to_the_minute, gateway))
     when_whole("tui_gateway.server", "windows-wait", _hold_the_windows_watchers)
     when_whole("tui_gateway.connection_capabilities", "a-window-came", _hear_a_window)
     for module, save in (("hermes_cli.loops", "save_loop"), ("hermes_cli.heartbeat", "save_heartbeat")):
@@ -127,8 +129,8 @@ def hold_what_eternia_has_not(gateway: Any) -> None:
 
 
 async def _look_once(gateway: Any, waiting: _Waiting) -> None:
-    """A loop or heartbeat saved before this owner started: nobody will tell of it. A store that cannot be read may
-    hold one (``run_idle_gates`` fails open)."""
+    """A loop or heartbeat saved before this owner started, or by another program: nobody tells of it. A store that
+    cannot be read may hold one (``run_idle_gates`` fails open)."""
     from gateway.run_idle_gates import profile_has_active_heartbeat, profile_has_active_loop
     from hermes_constants import get_hermes_home
 
@@ -140,6 +142,10 @@ async def _look_once(gateway: Any, waiting: _Waiting) -> None:
     # MUTATION: never look and test_a_loop_saved_before_the_start_is_found reddens.
     if await asyncio.to_thread(saved):
         waiting.start_all("a saved loop or heartbeat was found")
+
+
+def _look_again(gateway: Any, waiting: _Waiting) -> None:
+    waiting.runner._retain_background_task(asyncio.get_running_loop().create_task(_look_once(gateway, waiting)))
 
 
 def _wrap(module: Any, name: str, make: Callable[[Callable], Callable]) -> None:
@@ -161,12 +167,17 @@ def _hold_rooms(module: Any) -> None:
     _wrap(module, "start_ready_hosted_services", make)
 
 
-def _leave_the_queue_to_the_minute(module: Any) -> None:
-    """Between its minutes the housekeeping looks each second for what a cron worker left for a messenger."""
+def _leave_the_queue_to_the_minute(gateway: Any, module: Any) -> None:
+    """Between its minutes the housekeeping looks each second for what a cron worker left for a messenger. Each minute
+    it looks for a saved loop instead."""
 
     def make(wait):
         def waits(stop_event, interval, watch, chore):
             held = _waiting is not None and not _waiting.over
+            if held:
+                # MUTATION: leave it out and test_a_loop_another_program_saves_is_found_within_a_minute reddens.
+                with contextlib.suppress(RuntimeError):  # its loop has ended: so has the owner
+                    _waiting.loop.call_soon_threadsafe(_look_again, gateway, _waiting)
             wait(stop_event, interval, None if held else watch, chore)
         return waits
 
