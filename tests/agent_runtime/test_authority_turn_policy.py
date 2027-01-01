@@ -43,8 +43,9 @@ def _lets_in(persona_id, user_id):
     from agent_runtime.messaging import run_messaging_verb
     from agent_runtime.vocabulary import PersonaInstance
 
+    # Made for its bot, so the bot answers as this one and no second copy is placed.
     copy = PersonaInstance(id=f"personainst_{persona_id}_1", persona_id=persona_id, role="agent", display_name="Base",
-                           runtime_root=str(store_root()), workspace_id="ws1")
+                           runtime_root=str(store_root()), workspace_id="ws1", spawned_by="bot.telegram")
     PersonaInstanceStore().write(copy)
     bot = {"persona_instance_id": copy.id, "platform": "telegram"}
     for verb, more in (("bot.add", bot), ("switch", {"on": True}), ("person.allow", {**bot, "user_id": user_id})):

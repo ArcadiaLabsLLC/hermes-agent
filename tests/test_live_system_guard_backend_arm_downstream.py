@@ -314,6 +314,12 @@ def _account_home():
     return pwd.getpwuid(os.getuid()).pw_dir
 
 
+def _guarded_root():
+    """The guard's own answer: the account's ``.hermes``, or that of the HOME the whole run was given."""
+    from persistence.sqlite._state.guard import _real_platform_state_root
+    return str(_real_platform_state_root())
+
+
 def _rehomed(tmp_path, **overrides):
     env = {"PATH": os.environ.get("PATH", ""), "HERMES_HOME": str(tmp_path / "state"),
            "HOME": str(tmp_path / "user")}
@@ -331,7 +337,7 @@ def test_an_isolated_serve_on_a_sandboxed_home_reaches_the_exec(tmp_path):
 @pytest.mark.platforms("linux")
 @pytest.mark.parametrize("argv, env", [
     (lambda tmp: _ISOLATED_SERVE, lambda tmp: _rehomed(tmp, HOME=_account_home())),
-    (lambda tmp: _ISOLATED_SERVE, lambda tmp: _rehomed(tmp, HERMES_HOME=os.path.join(_account_home(), ".hermes"))),
+    (lambda tmp: _ISOLATED_SERVE, lambda tmp: _rehomed(tmp, HERMES_HOME=_guarded_root())),
     (lambda tmp: _ISOLATED_SERVE, lambda tmp: {k: v for k, v in _rehomed(tmp).items() if k != "HOME"}),
     (lambda tmp: _ISOLATED_SERVE, lambda tmp: None),
     (lambda tmp: [a for a in _ISOLATED_SERVE if a != "--isolated"], lambda tmp: _rehomed(tmp)),
