@@ -28,8 +28,7 @@ Which tools ride a turn
   committed manifest without importing tool code; ``toolset_manifest.json`` is that generated manifest
   (``scripts/dump_toolset_manifest.py``).
 - ``toolset_census``: toolsets a loaded plugin registered that no persona's declaration names.
-- ``plugin_uses``: each plugin once for each agent, a provider's when somebody asks for one; what each registers
-  is written down by the process that first loads it.
+- ``plugin_uses``: each plugin once for each agent, a provider's when somebody asks for one.
 - ``loop_tool_lifecycles``: stand-ins for the loop's desktop tool lifecycles an install does not ship.
 - ``generated_tree_teach``: a generated-document path handed to a host file tool is taught, never routed.
 - ``registry_probe_accounting``: counts the registry's availability probes and rounds.
