@@ -3,7 +3,10 @@
 from __future__ import annotations
 
 import json
+import os
 import sys
+import threading
+import time
 import types
 from types import SimpleNamespace
 
@@ -51,12 +54,12 @@ def test_each_agent_is_a_number_with_what_is_kept_for_it(agents):
 
 def test_code_loaded_twice_is_counted_and_weighed(monkeypatch):
     loaded_code._named.clear()
-    lies = f"{loaded_code._ROOT}plugins/video_gen/a_private_name/__init__.py"
+    lies = loaded_code._ROOT + os.path.join("plugins", "video_gen", "a_private_name", "__init__.py")
     for number in range(4):
         _module(monkeypatch, f"hermes_plugins.a_private_name__home_{number}", lies, _ROWS=[f"{number}" + "y" * MB])
     # It lies under the program's folder and is a person's own all the same.
     for number in range(2):
-        _module(monkeypatch, f"hermes_plugins.my_notes__home_{number}", f"{loaded_code._ROOT}plugins/my-notes/__init__.py", _MINE=[f"{number}" + "z" * MB])
+        _module(monkeypatch, f"hermes_plugins.my_notes__home_{number}", loaded_code._ROOT + os.path.join("plugins", "my-notes", "__init__.py"), _MINE=[f"{number}" + "z" * MB])
     said = what_is_kept()
     rows = {row["name"]: row for row in said["copies"]}
     row = rows["plugins/video_gen"]
@@ -111,3 +114,23 @@ def test_every_object_is_told_from_its_neighbour():
     things, seen = [[] for _ in range(50_000)], kept_memory._Seen()
     # MUTATION: drop a bit more of the address and two lists that lie side by side are one.
     assert all([seen.add(thing) for thing in things]) and not any([seen.add(thing) for thing in things])
+
+
+def test_it_waits_while_somebody_else_works():
+    way = kept_memory._GivesWay(0.2)
+    over = threading.Event()
+
+    def computes():
+        while not over.is_set():
+            sum(range(200))
+
+    thread = threading.Thread(target=computes)
+    thread.start()
+    time.sleep(0.05)
+    began = time.monotonic()
+    for _ in range(50):
+        way()
+    over.set()
+    thread.join(5)
+    # It waited as long as it has patience for, and then no more.
+    assert way._patience <= 0 and time.monotonic() - began >= 0.15

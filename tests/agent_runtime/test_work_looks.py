@@ -54,14 +54,43 @@ def test_a_look_says_what_a_step_waits_for():
 
     said = _recorded(*(threading.Thread(target=computes, args=(f"computes{n}",)) for n in range(3)), threading.Thread(target=waits))
     (outer,), (inner,) = _lines(said, "outer"), _lines(said, "waits")
-    assert outer[10][1] >= 1 and outer[10] == inner[10] and sum(outer[10]) <= 0.6 / looks.LOOK_S + 2
+    assert outer[10][1] > 0 and max(outer[10]) == outer[10][1] and abs(outer[10][1] - inner[10][1]) < 20_000
+    assert sum(outer[10]) <= outer[4] and sum(inner[10]) <= inner[4]
     if sys.platform == "linux":
         assert inner[10][0] == inner[10][2] == 0
         # Three that want to compute and one that may: two of them wait for the lock at each look.
         # MUTATION: look for the lock at address 0 and all of it is "outside".
         computed = [_lines(said, f"computes{n}")[0] for n in range(3)]
-        assert sum(job[10][0] for job in computed) >= 3 and not any(job[10][1] for job in computed)
+        assert sum(job[10][0] for job in computed) > 300_000 and not any(job[10][1] for job in computed)
     assert said["look_ms"] == 40 and 0 < said["look_cpu_us"] < 200_000
+
+
+def test_a_late_look_stands_for_the_time_nobody_looked(monkeypatch):
+    record_work("start")
+    record = looks.Looks(lambda: False)
+    monkeypatch.setattr(record, "_why", lambda _native, frame: looks._why_by_its_frame(frame))
+    monkeypatch.setattr(looks, "_computed_ns", lambda _native: None)
+    done = threading.Event()
+
+    def waits():
+        with work_step("late"):
+            done.wait(5)
+
+    thread = threading.Thread(target=waits)
+    thread.start()
+    time.sleep(0.05)
+    (step,) = work_record._recording.looks.standing.values()
+    work_record._recording.looks.end()
+    record.standing, began = {thread.native_id: step}, step.began_us
+    step.stood[:] = [0, 0, 0, 0]
+    # No round was gone yet, so nobody but the step itself says which thread it is on.
+    # MUTATION: take the thread from the last round and it is "not known".
+    for at_us, passed_us in ((30_000, 200_000), (430_000, 400_000)):
+        record._look(sys._current_frames(), (began + at_us) * 1000, passed_us * 1000)
+    done.set()
+    thread.join(5)
+    record.end()
+    assert step.stood == [0, 430_000, 0, 0]
 
 
 def test_a_memory_sweep_is_a_line_and_takes_no_lock():

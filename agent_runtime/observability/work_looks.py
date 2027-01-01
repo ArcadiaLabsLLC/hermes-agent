@@ -34,7 +34,7 @@ UNSEEN = "unseen"
 HELD_US = 50_000
 #: Lines of these kinds handed over, the longest, and sweeps, the last.
 KEPT_LINES, KEPT_SWEEPS = 250, 200
-LOCK, OUTSIDE, UNKNOWN = 0, 1, 2
+LOCK, OUTSIDE, UNKNOWN, RUNNING = 0, 1, 2, 3
 _SWEEPS = ("memory.sweep.young", "memory.sweep.middle", "memory.sweep.full")
 #: What hands work to others: who works is above it.
 _HANDS_ON = frozenset(("_run_once", "_run", "_worker", "_bootstrap_inner", "run", "_work", "_runner", "_timed", "_take", "<module>"))
@@ -111,7 +111,8 @@ class Looks:
             self._let_go(native)
 
     def _look(self, frames: dict[int, Any], now_ns: int, passed_ns: int) -> None:
-        """What the open steps wait for, and whether the loops still answer."""
+        """What the open steps wait for, and whether the loops still answer. A look stands for the time since the one before,
+        so one that comes late, as with many threads at work, counts for more."""
 
         for native, loop in self._loops.items():
             if loop is not None and (frame := frames.get(self._idents[native])) is not None:
@@ -120,17 +121,19 @@ class Looks:
             computed = _computed_ns(native)
             before, self._stood_at[native] = self._stood_at.get(native), (step, computed)
             if computed is not None and before is not None and before[0] is step and (computed - before[1]) * 2 > passed_ns:
-                continue
-            why = self._why(native, frames.get(self._idents.get(native, 0)))
+                why = RUNNING
+            else:
+                why = self._why(native, frames.get(step.ident))
             # MUTATION: leave this out and a step that ended under the look is said to have waited.
-            if why is None or self.standing.get(native) is not step:
+            if self.standing.get(native) is not step:
                 continue
             while step is not None:
-                step.stood[why] += 1
+                # MUTATION: count each look alike and test_a_late_look_stands_for_the_time_nobody_looked reddens.
+                step.stood[why] += max(0, min(passed_ns // 1000, now_ns // 1000 - step.began_us))
                 step = step.outer
 
-    def _why(self, native: int, frame: Any) -> int | None:
-        """What the thread waits for now, None where it runs."""
+    def _why(self, native: int, frame: Any) -> int:
+        """What the thread waits for now, or that it runs."""
 
         if sys.platform != "linux":
             return _why_by_its_frame(frame)
@@ -139,7 +142,7 @@ class Looks:
             says = self._says[native] = os.open(f"/proc/self/task/{native}/syscall", os.O_RDONLY | os.O_CLOEXEC)
         call = os.pread(says, 64, 0).split()
         if not call or call[0] == b"running":
-            return None
+            return RUNNING
         # A futex in the interpreter's own state is its lock; any other is a lock of the program, a queue or a pool.
         if len(call) > 1 and call[0] == _FUTEX and _INTERPRETER[0] <= int(call[1], 16) < _INTERPRETER[1]:
             return LOCK
@@ -302,11 +305,18 @@ def _computed_ns(native: int) -> int | None:
         return None
 
 
+@functools.cache
+def _windows() -> Any:
+    # MUTATION: ctypes.windll here, whose calls let the lock go, and on Windows nobody looks while threads compute.
+    return ctypes.PyDLL("kernel32")
+
+
 def _cycles_ns(native: int) -> int | None:
     """Windows counts a thread's time by its clock tick of 16 ms, and its cycles exactly: those, at what this process
-    used of each so far."""
+    used of each so far. The calls keep the interpreter's lock: each that let it go cost the looks their turn, three for
+    every thread, and with three threads at work one look came in 0.6 s."""
 
-    kernel, cycles = ctypes.windll.kernel32, ctypes.c_uint64()
+    kernel, cycles = _windows(), ctypes.c_uint64()
     if not (thread := kernel.OpenThread(0x0800, False, native)):  # to ask about it, nothing else
         return None
     try:
@@ -320,5 +330,5 @@ def _cycles_ns(native: int) -> int | None:
 @functools.cache
 def _ns_a_cycle() -> float:
     cycles = ctypes.c_uint64()
-    ctypes.windll.kernel32.QueryProcessCycleTime(ctypes.c_void_p(-1), ctypes.byref(cycles))
+    _windows().QueryProcessCycleTime(ctypes.c_void_p(-1), ctypes.byref(cycles))
     return time.process_time_ns() / max(1, cycles.value)

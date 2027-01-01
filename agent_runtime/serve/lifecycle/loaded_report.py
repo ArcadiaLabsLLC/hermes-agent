@@ -30,7 +30,7 @@ def loaded_code(home: Path) -> dict[str, Any]:
     """``{contract, processes: [{process: serve | chats, modules, bytes, owners, packages, kept}]}``
     (``observability.what_is_loaded``, ``what_is_kept``). The chats' process is left out where none runs, where it does not answer, and
     where the chats run in this one."""
-    chats = _ask_the_chats(home, LOADED_VERB, timeout=30.0)  # it weighs what it holds
+    chats = _ask_the_chats(home, LOADED_VERB, timeout=45.0)  # it weighs what it holds, and lets chats go first
     rows = [{"process": "serve", **_loaded()}, *([{"process": "chats", **chats}] if chats else [])]
     return {"contract": LOADED_CONTRACT, "processes": rows}
 

@@ -42,15 +42,16 @@ _STOPS = (InterruptedError, asyncio.CancelledError, KeyboardInterrupt)
 
 class Work:
     """One job. ``line`` is what is handed over, its times in microseconds: ``[name, rank, asked, waited, ran, parent,
-    cpu, end, kind, thread]``, null where it did not happen yet or was not measured. ``stood``: how many looks found it
-    waiting for the interpreter's lock, for something outside and for what is not known; handed over where there was one."""
+    cpu, end, kind, thread]``, null where it did not happen yet or was not measured. ``stood``: the microseconds
+    the looks found it waiting for the interpreter's lock, for something outside, for what is not known, and running; handed
+    over where a look found it open."""
 
-    __slots__ = ("began_us", "cpu_ns", "key", "line", "name", "of", "outer", "stands", "stood")
+    __slots__ = ("began_us", "cpu_ns", "ident", "key", "line", "name", "of", "outer", "stands", "stood")
 
     def __init__(self, of: "_Recording", name: str, number: int, rank: int, kind: int, asked_us: int, parent: int | None) -> None:
         self.of, self.name, self.began_us, self.cpu_ns, self.key = of, name, None, None, 0
         self.outer: Work | None = None
-        self.stands, self.stood = 0, [0, 0, 0]
+        self.stands, self.ident, self.stood = 0, 0, [0, 0, 0, 0]
         self.line: list[Any] = [number, rank, asked_us, None, None, parent, None, None, kind, None]
 
     def began(self, *, here: bool = False) -> None:
@@ -58,7 +59,7 @@ class Work:
         self.began_us, self.cpu_ns = time.monotonic_ns() // 1000, time.thread_time_ns()
         self.line[3], self.line[9] = self.began_us - self.line[2], self.of.thread()
         if here:
-            self.stands = threading.get_native_id()
+            self.stands, self.ident = threading.get_native_id(), threading.get_ident()
             self.outer = self.of.looks.standing.get(self.stands)
             self.of.looks.standing[self.stands] = self
 

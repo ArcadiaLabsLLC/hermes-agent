@@ -53,10 +53,35 @@ class _Seen:
         return True
 
 
+class _GivesWay:
+    """Lets everybody else go first. Weighing computes without a pause, and whoever wants to go on meanwhile waits out the
+    interpreter's whole turn each time: a chat's first word took five seconds instead of a third of one (measured)."""
+
+    #: Objects weighed in one go: about a millisecond.
+    AT_ONCE = 400
+
+    def __init__(self, patience_s: float) -> None:
+        self._patience, self._others = patience_s, self._computed()
+
+    @staticmethod
+    def _computed() -> float:
+        return time.process_time() - time.thread_time()
+
+    def __call__(self) -> None:
+        time.sleep(0.0002)
+        # MUTATION: never wait longer and test_it_waits_while_somebody_else_works reddens.
+        while (others := self._computed()) - self._others > 0.0002 and self._patience > 0:
+            self._others = others
+            time.sleep(0.005)
+            self._patience -= 0.005
+        self._others = others
+
+
 class _Weighing:
     """Weighs things one after another; what an earlier one led to is not counted again."""
 
-    def __init__(self, built: list[tuple[int, Any]]) -> None:
+    def __init__(self, built: list[tuple[int, Any]], patience_s: float) -> None:
+        self._give_way, self._weighed = _GivesWay(patience_s), 0
         self.seen = _Seen()
         for _, agent in built:
             self.seen.add(agent)
@@ -80,6 +105,9 @@ class _Weighing:
             except Exception:  # noqa: BLE001 - an object that cannot say weighs nothing
                 pass
             todo.extend(gc.get_referents(thing))
+            self._weighed += 1
+            if self._weighed % _GivesWay.AT_ONCE == 0:
+                self._give_way()
         return weight
 
     def module(self, module: types.ModuleType) -> int:
@@ -230,7 +258,7 @@ def what_is_kept() -> dict[str, Any]:
     in which others work on: for a page that is open, never while something is measured."""
 
     began, built = time.monotonic(), _built()
-    private, weighing, code = _private(), _Weighing(built), collections.Counter()
+    private, weighing, code = _private(), _Weighing(built, 20.0), collections.Counter()
     copies, rows = _copies(weighing, code), []
     # What agents share hangs on modules: those come first, so that the first agent does not carry it.
     for key, thing in _lists().items():
@@ -264,7 +292,7 @@ class Growth:
         """``{private: [then, now], kinds: {kind: [then, now, estimated]}, lists: [[name, then, now, estimated]], looked_ms}``."""
 
         began, built, private = time.monotonic(), _built(), _private()
-        weighing = _Weighing(built)
+        weighing = _Weighing(built, 2.0)
         now = _counts(built)
         kinds: dict[str, list[int | None]] = {kind: [self._counts[kind], now[kind], None] for kind in now}
         came = [module for module in list(sys.modules.values())

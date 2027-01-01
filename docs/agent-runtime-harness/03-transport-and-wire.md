@@ -427,8 +427,9 @@ recording, null where it does not. `recording` is the recording's identity: a st
 nothing, and a chats' process that starts meanwhile is told of it as the serve finds it. The stop adds `lost`, `names` and
 `jobs: [[name, rank, asked, waited, ran, parent, cpu, end, kind, thread, stood]]`, times in microseconds
 (`observability/work_record.py`). Each `look_ms` a thread looks what the open steps wait for (`observability/work_looks.py`):
-`stood`, there only where a look found the step standing, counts those looks as `[the interpreter's lock, something outside, not
-known]`; it is a sample, never a time. From the same looks come lines beside the steps: `memory.sweep.young|middle|full`, which
+`stood`, there only where a look found the step open, is microseconds: `[waiting for the interpreter's lock, for something
+outside, for what is not known, running]`. Each look stands for the time since the one before, so what it adds up to is how much of
+`ran` was looked at; the rest nobody saw. How long a step waited is `ran - cpu`; `stood` says only for what. From the same looks come lines beside the steps: `memory.sweep.young|middle|full`, which
 stops every thread of the program; `loop.held`, an event loop that answered nobody for 50 ms or more, with what ran on it as its
 step; `unnamed.<module:function>`, what a thread computed outside any step; the 250 longest of the last two, the others counted
 in `left_out`. `parts: [[module:function, microseconds]]` is where in our code the threads were found computing, `unseen` what
