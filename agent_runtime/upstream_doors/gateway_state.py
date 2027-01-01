@@ -13,13 +13,17 @@ Hook-PR rows (each door goes when upstream publishes its name):
 
 from __future__ import annotations
 
-from collections.abc import Collection
+from collections.abc import Callable, Collection, Hashable
 from contextlib import asynccontextmanager
+from contextvars import ContextVar
 from types import SimpleNamespace
 from typing import Any
 
 __layer__ = "models"
+#: The turn on hand and what it asked already.
+_ASKED_IN: ContextVar[tuple[Any, dict[Hashable, Any]] | None] = ContextVar("asked_in_this_turn", default=None)
 __all__ = [
+    "once_a_turn",
     "the_turns_profile_read",
     "ask_which_tools_answer",
     "chat_env_names",
@@ -219,3 +223,19 @@ def the_turns_profile_read() -> tuple[Any, dict | None] | None:
     from gateway.session_policy import _TURN_PROFILE
 
     return _TURN_PROFILE.get()
+
+
+def once_a_turn[T](key: Hashable, read: Callable[[], T]) -> T:
+    """*read*'s answer, from this turn when *key* was asked in it before; outside a turn, and for the answer None, it is
+    read each time. *key* names everything the answer depends on that can differ within a turn."""
+    turn = the_turns_profile_read()
+    if turn is None:
+        return read()
+    of_turn, answers = _ASKED_IN.get() or (None, {})
+    # MUTATION: keep them past the turn and test_a_turn_resolves_its_config_once's second turn asks nothing.
+    if of_turn is not turn:
+        answers = {}
+        _ASKED_IN.set((turn, answers))
+    if (answer := answers.get(key)) is None and (answer := read()) is not None:
+        answers[key] = answer
+    return answer

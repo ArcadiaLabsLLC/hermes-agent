@@ -9,6 +9,7 @@ import subprocess
 import sys
 import threading
 import time
+from importlib.machinery import PathFinder
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from types import SimpleNamespace
 
@@ -143,7 +144,9 @@ def test_a_module_loaded_at_the_same_moment_is_changed_too(monkeypatch, tmp_path
                 looked.set()
                 go_on.wait(5)
 
-    monkeypatch.setattr(sys, "meta_path", [*sys.meta_path[:-1], AfterTheLook(), sys.meta_path[-1]])
+    # Before the one that finds it, which is not the last one where another test's module brought a finder of its own.
+    at = sys.meta_path.index(PathFinder)
+    monkeypatch.setattr(sys, "meta_path", [*sys.meta_path[:at], AfterTheLook(), *sys.meta_path[at:]])
     importing = threading.Thread(target=importlib.import_module, args=("just_begun_gateway",))
     importing.start()
     try:

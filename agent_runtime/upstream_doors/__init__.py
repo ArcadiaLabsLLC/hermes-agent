@@ -53,6 +53,7 @@ __layer__ = "models"
 _LAZY_EXPORTS: dict[str, str] = {
     "key_folders": "agent_runtime.upstream_doors.tool_guards",
     "key_names": "agent_runtime.upstream_doors.tool_guards",
+    "once_a_turn": "agent_runtime.upstream_doors.gateway_state",
     "the_turns_profile_read": "agent_runtime.upstream_doors.gateway_state",
     "PendingSteer": "agent_runtime.upstream_doors.steering",
     "RUNTIME_NOTE_ENVELOPE": "agent_runtime.upstream_doors.steering",
