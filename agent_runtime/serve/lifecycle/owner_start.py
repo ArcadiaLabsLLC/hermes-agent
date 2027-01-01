@@ -61,13 +61,12 @@ def _ask_for_the_account_once(nous_account) -> None:
 
 def shorten_the_gateways_start() -> None:
     """What of it lies in the gateway; put on with the rest of Eternia's part (``owner_whole``)."""
-    from gateway import run, run_platform_reconcile, run_runtime, run_sessions_only, run_startup
+    from gateway import run, run_platform_reconcile, run_runtime, run_startup
 
     _leave_messaging_platforms_unread(run_platform_reconcile.GatewayPlatformReconcileMixin)
     hold_what_eternia_has_not(run)
     take_chats_before_tool_servers(run)
     _take_chats_before_the_engine_is_warm(run_startup.GatewayStartupMixin, run_runtime)
-    _leave_the_wires_models_unloaded(run_sessions_only)
     let_the_owner_rest()
     if runs_here("agent_runtime.messaging.platforms"):  # no phone connects a bot
         from agent_runtime.serve.lifecycle.eternia_open import eternia_is_open
@@ -102,22 +101,6 @@ def _take_chats_before_the_engine_is_warm(gateway, runtime) -> None:
     gateway._start_startup_warmup, runtime.publish_gateway_runtime_ready = once_it_is_open, then_warm
 
 
-def _leave_the_wires_models_unloaded(sessions_only) -> None:
-    """The generated catalog checks an owner's requests as pydantic's models do (``contract_seam``)."""
-    enable = sessions_only.enable_sessions_only
-    if hasattr(enable, "__wrapped__"):
-        return
-
-    @functools.wraps(enable)
-    def with_the_catalog(runner) -> None:
-        from agent_runtime.serve_methods import wait_with_the_models
-
-        enable(runner)
-        wait_with_the_models()
-
-    sessions_only.enable_sessions_only = with_the_catalog
-
-
 def _leave_messaging_platforms_unread(gateway) -> None:
     """A sessions-only owner connects no messaging platform and refuses to reconcile one, yet its watcher's start loads
     every platform plugin on the loop that should be answering Eternia by then. A full gateway's starts as before."""
@@ -141,7 +124,7 @@ def _leave_messaging_platforms_unread(gateway) -> None:
 _A_FIRST_TURN_LOADS = (
     "agent_runtime.turn_run.authority_policy", "agent_runtime.turn_run.persona_runtime",
     "agent_runtime.turn_run.operator_turn_policy", "agent_runtime.turn_context.mission_chat_turn_context",
-    "gateway.stream_consumer", "agent.agent_init", "agent.conversation_loop",
+    "tui_gateway.contracts.registry", "gateway.stream_consumer", "agent.agent_init", "agent.conversation_loop",
     "agent.chat_completion_helpers", "agent.title_generator", "agent.subagent_lifecycle", "httpcore", "truststore",
     "agent.anthropic_adapter")
 #: Loaded with them where an agent's model speaks its messages: 16 MB that other owners do without.
