@@ -14,7 +14,7 @@ import time
 from pathlib import Path
 
 from agent_runtime.build_identity import build_stamp, running_build_status
-from agent_runtime.launcher_supervision import eternia_is_gone
+from agent_runtime.install_roots import runs_here
 from agent_runtime.serve.socket.serve_workspace_subscriptions import LIST_SUBSCRIPTIONS
 from agent_runtime.store import owner_in_this_process
 from agent_runtime.upstream_doors import checkout_revision_fingerprint, hold_queued_messages
@@ -57,11 +57,14 @@ def an_update_is_at_work(root: Path) -> bool:
 
 def hold_new_turns() -> None:
     """Put on with the rest of Eternia's part (``owner_whole``)."""
-    hold_queued_messages(_holds, _LOOKS_EVERY_S)
+    if runs_here("agent_runtime.launcher_supervision"):  # a phone's Hermes is replaced with its app, while it is closed
+        hold_queued_messages(_holds, _LOOKS_EVERY_S)
 
 
 def _eternia_would_restart_it() -> bool:
     """The chats run in the program Eternia started, and it hears there that the installed build moved."""
+    from agent_runtime.launcher_supervision import eternia_is_gone
+
     return owner_in_this_process() is not None and LIST_SUBSCRIPTIONS.has_subscribers() and not eternia_is_gone()
 
 

@@ -8,6 +8,7 @@ from types import SimpleNamespace
 
 import pytest
 
+from agent_runtime import launcher_supervision
 from agent_runtime.serve.lifecycle import files_replaced, owner_rest
 from tests.agent_runtime.one_owner import persona_turns, shared_owner
 
@@ -88,10 +89,11 @@ def test_a_message_waits_for_the_restart_while_hermes_files_are_replaced(persona
 
     on_disk.update(commit="3" * 40, stale=True)
     # MUTATION: hold whoever is there and each of these three waits out the two minutes.
-    for name, nobody in (("owner_in_this_process", lambda: None), ("eternia_is_gone", lambda: True),
-                         ("LIST_SUBSCRIPTIONS", SimpleNamespace(has_subscribers=lambda: False))):
+    for where, name, nobody in ((files_replaced, "owner_in_this_process", lambda: None),
+                                (launcher_supervision, "eternia_is_gone", lambda: True),
+                                (files_replaced, "LIST_SUBSCRIPTIONS", SimpleNamespace(has_subscribers=lambda: False))):
         with monkeypatch.context() as alone:
-            alone.setattr(files_replaced, name, nobody)
+            alone.setattr(where, name, nobody)
             assert authority.turn(f"nobody restarts it: {name}", session_id=chat).outcome == "completed"
     on_disk.update(commit="1" * 40, stale=False)
     compared.clear()
