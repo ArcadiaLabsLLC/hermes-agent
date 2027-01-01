@@ -143,7 +143,7 @@ class ServeEnding:
         # OBSERVATION that the pipe closed. ``stdin_eof`` is unreachable under
         # ``--service`` by construction — there EOF parks instead of exiting —
         # so it is a word only a launcher's stdio child can ever write.
-        self.liveness_stop.set()
+        self._stop_the_clocks()
         self._note_end(EndReason.SHUTDOWN_OP if stdio_shutdown else EndReason.STDIN_EOF)
         shutdown_frame: dict[str, Any] = {"event": "shutdown", "pid": os.getpid()}
         if stdio_shutdown:

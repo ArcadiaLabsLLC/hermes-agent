@@ -314,6 +314,7 @@ class RequestDispatch:
                 )
                 return
             self.inflight[request.key] = request
+        self.pump_bell.set()
         future = self.pool.submit(self._run, request, label=argv_label(request.argv))
         with self.inflight_lock:
             # _run may already have finished and popped the request;

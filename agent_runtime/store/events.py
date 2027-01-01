@@ -12,6 +12,7 @@ import agent_runtime.store.event_rotation as event_rotation
 from agent_runtime.install_roots import roots
 from agent_runtime.store.event_record import decode_event_record
 from agent_runtime.store.locations import lock_dir
+from agent_runtime.store.rings import RING_LOG, ring
 from agent_runtime.vocabulary import EVENT_PAYLOAD_LIMIT_BYTES, Event, payload_bytes, register_process_state
 from agent_runtime.vocabulary import (
     allowed_event_types,
@@ -145,6 +146,7 @@ class EventLog:
                         handle.write(b"\n")
                 handle.write((line + "\n").encode("utf-8"))
                 handle.flush()
+        ring(RING_LOG)
 
     def iter_from_offset(self, offset: int) -> Iterator[tuple[int, Event]]:
         # Logical-offset tailing across slices: resolve which slice(s) a logical
