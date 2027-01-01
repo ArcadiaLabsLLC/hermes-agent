@@ -6,10 +6,10 @@ gate, argument validation and confirmation (launcher
 ``docs/embedded_hermes/planned/IMPLEMENTATION_2026-09-28.md``, "Stage 7
 launcher half as landed"). This module is the agent's side of that door:
 
-* at the start of a chat turn that arrived over the serve connection, ask the
-  Launcher ``launcher.app_functions.list`` on that connection — ONCE per
-  admitted connection (the catalog is cached by sink and forgotten when the
-  connection closes or the client re-declares, so a reconnect lists afresh);
+* a Launcher that opens a chat tells its list as it declares that it answers
+  there (``app_functions.declare {tools}``), so no turn waits for it; the
+  catalog is kept by sink and forgotten when the connection closes or another
+  declares;
 * register one tool per entry (name, description and parameters exactly as
   given) in the :data:`APP_FUNCTIONS_TOOLSET` toolset;
 * a tool call is a JSON-RPC REQUEST on the same connection whose method is the
@@ -32,8 +32,7 @@ same ``id``.
 Only a connection that declared it answers ``launcher.`` requests
 (``runtime.client.capabilities {answers: ["launcher."]}``, keyed by the serve
 owner — ``stdio`` or the socket connection's key) is ever asked; any other
-client never sees the frame. A declared connection that still never answers
-the list is latched ``unanswered`` after one probe and not asked again.
+client never sees the frame.
 """
 
 from __future__ import annotations
@@ -65,6 +64,7 @@ __all__ = [
     "LauncherLink",
     "always_loaded_app_function_tools",
     "answers_launcher_requests",
+    "app_function_entries",
     "app_function_guidance_lines",
     "app_function_tool_scope",
     "app_function_tools_registered",
@@ -74,10 +74,10 @@ __all__ = [
     "declare_answerer",
     "device_local_launcher_link",
     "forget_launcher_connection",
+    "hold_app_functions",
     "latest_answerer",
     "offered_to_bound_link",
     "reading_app_function_tools",
-    "refresh_app_function_tools",
     "reset_launcher_link",
 ]
 
@@ -93,8 +93,7 @@ METHOD_PREFIX = "launcher."
 ORIGIN_LOCAL = "local"
 ORIGIN_PAIRED_DEVICE = "paired_device"
 _ORIGINS = frozenset({ORIGIN_LOCAL, ORIGIN_PAIRED_DEVICE})
-#: The list is answered from memory in the Launcher; a connection silent this
-#: long has no responder and is latched ``unanswered``.
+#: The list is asked again before a call, to hear that the Launcher is still there; it is answered from memory.
 LIST_TIMEOUT_SECONDS = 3.0
 #: A ``confirm`` entry waits for the operator's approval card, so a call gets
 #: the clarify-sized wait rather than the list's.
@@ -232,8 +231,8 @@ def call_app_function(entry: AppFunctionEntry, args: Mapping[str, Any]) -> str:
 
 class _ToolsetState:
     """What the registry holds for the toolset, which serve owners declared they answer
-    ``launcher.`` requests, which sinks never answered, and each answering
-    connection's catalog (its last list, kept until the connection goes)."""
+    ``launcher.`` requests, and each answering connection's catalog (its last list,
+    kept until the connection goes)."""
 
     def __init__(self) -> None:
         self.lock = threading.Lock()
@@ -243,9 +242,8 @@ class _ToolsetState:
         #: The machine owner's own declaring connections (``stdio_owner`` / ``local_console``), by
         #: owner, with the sink to ask them on: the device-local Eternia link's only candidates.
         self.owner_sinks: dict[str, Any] = {}
-        self.unanswered: dict[int, Any] = {}
         #: Sink, entries and an opaque memo token for this catalog's lifetime.
-        self.catalog: dict[int, tuple[Any, list[AppFunctionEntry], object]] = {}
+        self.catalog: dict[int, tuple[Any, tuple[AppFunctionEntry, ...], object]] = {}
 
 
 _state = _ToolsetState()
@@ -264,11 +262,9 @@ def declare_answerer(owner: str, answers: bool, *, owner_sink: Any = None) -> No
             _state.answerers[owner] = None
             if owner_sink is not None:
                 _state.owner_sinks[owner] = owner_sink
-        # A declaration is a client announcing itself: the catalogs and the
-        # silence latches describe connections as they were before it, and a
-        # Launcher that restarted behind the same pipe lists afresh.
+        # A client announces itself: what was held of earlier connections says nothing of it. A chat's answerer
+        # keeps its own list and holds it again at its next turn.
         _state.catalog.clear()
-        _state.unanswered.clear()
 
 
 def answers_launcher_requests(owner: str) -> bool:
@@ -370,14 +366,13 @@ def reading_app_function_tools() -> frozenset[str]:
 
 
 def forget_launcher_connection(sink: Any) -> None:
-    """The connection behind *sink* is gone: drop its catalog and silence latch,
+    """The connection behind *sink* is gone: drop its catalog,
     fail its open requests now, and remove the tools no other attached Launcher
     still declares — when no catalog is left the toolset is empty, so a turn with
     no Launcher is offered nothing stale."""
 
     with _state.lock:
         _state.catalog.pop(id(sink), None)
-        _state.unanswered.pop(id(sink), None)
         for owner in [owner for owner, held in _state.owner_sinks.items() if held is sink]:
             _state.owner_sinks.pop(owner, None)
         # Only names no surviving catalog holds go; none left empties the toolset.
@@ -481,45 +476,27 @@ def _sync_registry_union() -> None:
     _state.registered = wanted
 
 
-def refresh_app_function_tools(link: LauncherLink) -> list[str] | None:
-    """Make the registry offer *link*'s connection's app functions as tools.
+def app_function_entries(raw_tools: Any) -> tuple[AppFunctionEntry, ...]:
+    """The list a Launcher told, as entries: a malformed one is skipped and logged, never registered half-built."""
 
-    The list is asked ONCE per connection: a catalog already held for this sink
-    is re-synced into the registry (idempotent, no wire) and its names
-    returned. The registry holds the union of every attached Launcher's catalog;
-    this link's turn sees only its own entries (:func:`_sync_registry_union`). Returns the tool names, or None when the list failed. A
-    connection that stayed silent or has no such method is latched and not
-    asked again; an error reply from a real responder is not latched. A
-    malformed entry is skipped and logged, never registered half-built.
-    """
-
-    with _state.lock:
-        if id(link.sink) in _state.unanswered:
-            return None
-        held = _state.catalog.get(id(link.sink))
-        if held is not None:
-            # The registry already holds the union; a re-sync is a no-op unless a
-            # catalog was added or removed since (no generation move on a flip).
-            _sync_registry_union()
-            return [entry.name for entry in held[1]]
-    try:
-        result = link.request(LIST_METHOD, {})
-    except ClientRequestFailed as exc:
-        logger.info("launcher app functions unavailable on this connection: %s", exc.message)
-        if exc.timed_out or exc.code == _METHOD_NOT_FOUND:
-            with _state.lock:
-                _state.unanswered[id(link.sink)] = link.sink
-        return None
-    raw_tools = result.get("tools")
     entries = []
     for raw in raw_tools if isinstance(raw_tools, list) else []:
-        entry = AppFunctionEntry.parse(raw)
-        if entry is None:
+        if (entry := AppFunctionEntry.parse(raw)) is not None:
+            entries.append(entry)
+        else:
             logger.warning("launcher app function entry skipped (no name/method under launcher.): %r", raw)
-            continue
-        entries.append(entry)
+    return tuple(entries)
+
+
+def hold_app_functions(sink: Any, entries: tuple[AppFunctionEntry, ...]) -> list[str]:
+    """Make the registry offer what the connection *sink* declared, as tools; their names. Asks nobody: a turn never
+    waits for its Launcher. The registry holds the union of every attached Launcher's catalog; a turn sees only its own
+    link's entries (:func:`_sync_registry_union`)."""
+
     with _state.lock:
-        _state.catalog[id(link.sink)] = (link.sink, entries, object())
+        held = _state.catalog.get(id(sink))
+        if held is None or held[0] is not sink or held[1] != entries:
+            _state.catalog[id(sink)] = (sink, entries, object())
         _sync_registry_union()
     return [entry.name for entry in entries]
 
@@ -533,5 +510,4 @@ def _reset_for_tests() -> None:
         _state.registered = {}
         _state.answerers.clear()
         _state.owner_sinks.clear()
-        _state.unanswered.clear()
         _state.catalog.clear()

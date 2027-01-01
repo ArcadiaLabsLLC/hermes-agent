@@ -28,7 +28,7 @@ import threading
 from contextlib import contextmanager
 
 from agent_runtime.app_functions.launcher_app_functions import (
-    LIST_METHOD, LauncherLink, bind_launcher_link, forget_launcher_connection, refresh_app_function_tools,
+    LIST_METHOD, LauncherLink, app_function_entries, bind_launcher_link, forget_launcher_connection, hold_app_functions,
     reset_launcher_link)
 from agent_runtime.vocabulary import CLIENT_REQUESTS, ClientRequestFailed, is_response_frame
 
@@ -42,9 +42,11 @@ WITHDRAWN_EVENT = "app_function.withdrawn"
 
 
 class _Answerer:
-    """A session's declared answerer: the sink its requests are emitted on (``ClientRequests`` settles by sink)."""
+    """A session's declared answerer: the sink its requests are emitted on (``ClientRequests`` settles by sink), and the
+    app functions it told as it declared."""
 
-    def __init__(self, ctx, session_id: str) -> None:
+    def __init__(self, ctx, session_id: str, tools=None) -> None:
+        self.entries = app_function_entries(tools)
         self.ctx, self.session_id, self.token = ctx, session_id, secrets.token_urlsafe(32)
         #: The answerer declared after this one, and how many running turns began with this one.
         self.successor, self.turns = None, 0
@@ -93,10 +95,10 @@ class AuthorityAnswerers:
         self._lock, self._answerers = threading.Lock(), {}
 
     def declare(self, params, *, session_id=None, **_):
-        """RPC: the calling connection answers this session's app functions from now on; its token."""
+        """RPC: the calling connection answers this session's app functions (``tools``) from now on; its token."""
         if not session_id:
             raise ValueError("app_functions.declare names the session it answers for")
-        answerer = _Answerer(self._ctx, session_id)
+        answerer = _Answerer(self._ctx, session_id, params.get("tools"))
         with self._lock:
             earlier, self._answerers[session_id] = self._answerers.get(session_id), answerer
             if earlier is not None:
@@ -124,8 +126,8 @@ class AuthorityAnswerers:
 
     @contextmanager
     def turn_link(self, session_id: str, origin: str):
-        """This turn's Launcher link: the session's declared answerer with the turn's origin, its catalog listed
-        once; no link (no app function offered) when nobody declared."""
+        """This turn's Launcher link: the session's declared answerer with the turn's origin, offering what it told; no
+        link (no app function offered) when nobody declared."""
         with self._lock:
             answerer = self._answerers.get(session_id)
             if answerer is not None:
@@ -134,7 +136,8 @@ class AuthorityAnswerers:
         token = bind_launcher_link(link)
         try:
             if link is not None:
-                refresh_app_function_tools(link)
+                # MUTATION: ask the connection here and test_ready_agent's silent window costs its person 3 s.
+                hold_app_functions(answerer, answerer.entries)
             yield link
         finally:
             reset_launcher_link(token)

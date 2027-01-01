@@ -5,6 +5,7 @@ import importlib
 import importlib.util
 import json
 import socket
+import subprocess
 import sys
 import threading
 import time
@@ -33,6 +34,35 @@ def test_a_full_gateway_still_watches_its_messaging_platforms(monkeypatch):
     asyncio.run(full._start_primary_platform_watch())
     asyncio.run(for_chats._start_primary_platform_watch())
     assert started == [full]
+
+
+def test_a_full_gateway_warms_before_it_opens(monkeypatch):
+    """An owner of chats opens first and warms right behind, unasked; a full gateway keeps upstream's order."""
+    from gateway import run_runtime
+    from gateway.run_startup import GatewayStartupMixin
+
+    order = []
+    monkeypatch.setattr(GatewayStartupMixin, "_start_startup_warmup", lambda self: order.append("warm"))
+    monkeypatch.setattr(run_runtime, "publish_gateway_runtime_ready", lambda runner: order.append("open"))
+    shorten_the_gateways_start()
+    full, for_chats = GatewayStartupMixin(), GatewayStartupMixin()
+    for_chats._sessions_only = True
+    for gateway, expected in ((full, ["warm", "open"]), (for_chats, ["open", "warm"])):
+        order.clear()
+        gateway._start_startup_warmup()
+        run_runtime.publish_gateway_runtime_ready(gateway)
+        assert order == expected
+
+
+def test_one_list_of_tools_asks_for_the_account_once():
+    """Each list asks anew, and a fresh answer is never one from before."""
+    asked = []
+    account = SimpleNamespace(get_nous_portal_account_info=lambda **how: asked.append(how) or len(asked))
+    owner_start._ask_for_the_account_once(account)
+    ask = account.get_nous_portal_account_info
+    schemas = SimpleNamespace(_compute_tool_definitions=lambda: [ask(), ask(), ask(force_fresh=True), ask()])
+    owner_start._look_once_for_one_list_of_tools(schemas)
+    assert schemas._compute_tool_definitions() == [1, 1, 2, 1] and schemas._compute_tool_definitions() == [3, 3, 4, 3]
 
 
 def test_what_a_first_turn_needs_is_loaded_before_a_person_waits_for_it(monkeypatch, tmp_path):
@@ -99,6 +129,33 @@ def test_a_module_another_thread_still_imports_is_changed_when_whole(monkeypatch
         importing.join(5)
         forget_rebind("half_loaded_gateway", "test")
         sys.modules.pop("half_loaded_gateway", None)
+
+
+_A_REQUEST_DURING_THE_WARM_UP = """
+import asyncio, sys, threading, time
+from types import SimpleNamespace
+from agent_runtime.chat_binding.acting_account import _dispatched
+
+async def dispatch(connection, request):
+    from tui_gateway.contracts.registry import METHODS
+    return len(METHODS)
+
+assert "tui_gateway.contracts" not in sys.modules
+warm_up = threading.Thread(target=__import__, args=("tui_gateway.contracts",))
+warm_up.start()
+registry = "tui_gateway.contracts.registry"
+while registry not in sys.modules or getattr(sys.modules[registry].__spec__, "_initializing", False):
+    time.sleep(0)
+found = asyncio.run(_dispatched(dispatch, SimpleNamespace(), {"method": "session.create"}))
+warm_up.join()
+from tui_gateway.contracts.registry import METHODS
+print(found == len(METHODS) > 0, found)
+"""
+
+
+def test_a_request_during_the_warm_up_finds_every_method_declared():
+    ran = subprocess.run([sys.executable, "-c", _A_REQUEST_DURING_THE_WARM_UP], capture_output=True, text=True, timeout=20)
+    assert ran.stdout.startswith("True"), ran.stdout + ran.stderr
 
 
 @pytest.mark.skipif(sys.platform != "linux", reason="other systems look in one call")

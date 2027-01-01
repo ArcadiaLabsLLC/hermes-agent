@@ -1,7 +1,8 @@
 """The gate on what each Hermes program loads in a bare start (``scripts/loaded_code.py``).
 
 A package in ``AT_REST`` may not be there; the failure names it and the lines that brought it in. Move that import to
-where the package is first used. ``ROOM`` catches a big jump only, so it lies about a tenth above what was measured;
+where the package is first used. ``ROOM`` catches a big jump only, so it lies a little above what was measured (the chat's: less
+than the 117 modules upstream's newest release would add);
 an update from upstream may need more: raise the number and say why in its line. Modules, never MB: MB differ per
 computer, and one module can hold a hundred of them, which the profiler is for.
 
@@ -37,7 +38,7 @@ AT_REST = {
     },
 }
 #: Measured 2026-12-31: serve 1,812 (1,644 without its socket and discussions), chat 2,388.
-ROOM = {"serve": 2000, "chat": 2630}
+ROOM = {"serve": 2000, "chat": 2450}
 STANDS = {
     "MainThread": "waits to be told to stop",
     "gateway-publication": "waits for the listener's news",

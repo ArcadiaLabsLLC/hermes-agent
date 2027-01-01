@@ -405,7 +405,7 @@ The harness plugin adds these there, all under `plugin.eternia-harness.`:
 | `submission.lend` | what a submission needs beyond its text: skills, model text, a course credential |
 | `running.turns`, `.stop_call`, `.background_call` | what a running turn is doing, and stopping one tool call of it or leaving it in the background |
 | `suggestion.request` | [a follow-up suggestion](#optional-console-follow-up-suggestions) |
-| `app_functions.declare`, `.answer` | lets this client answer [app functions](#launcher-generated-output-invocation-identity); for a connection that named its account, `declare` on a chat nobody has written in also builds its agent ahead of the first message (`turn_run/ready_agent.py`) |
+| `app_functions.declare {tools}`, `.answer` | tells this client's [app functions](#launcher-generated-output-invocation-identity) and lets it answer them; for a connection that named its account, `declare` on a chat nobody has written in also builds its agent ahead of the first message (`turn_run/ready_agent.py`) |
 
 After `acting`, only a closed list of verbs and parameters is let through and every chat named is checked
 against that account (`chat_binding/acting_account.py`): `method_not_allowed`, `invalid_params`,
@@ -698,9 +698,9 @@ context_id}`.
 ## Launcher generated-output invocation identity
 
 An agent can call functions of the app. The serve or the session owner asks the client over the connection
-the turn came with: `launcher.app_functions.list` once per connection (3 s), then one `launcher.*` request
-per call (300 s). A client that says again what it can do (`runtime.client.capabilities`) is asked for its
-list again. When the connection closes, open calls fail `connection_closed` and are never sent again. With
+the turn came with: one `launcher.*` request per call (300 s), each after a `launcher.app_functions.list` (3 s)
+that only tells whether that client is still there. What a turn offers is what the client told as it declared
+(`app_functions.declare {tools}`, the same shape as that list); a turn asks for nothing and waits for nobody. When the connection closes, open calls fail `connection_closed` and are never sent again. With
 several Eternias attached, each turn sees and calls only what its own connection listed.
 
 Every request carries `params._meta`, written by the runtime after whatever the model put there is removed

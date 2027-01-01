@@ -27,10 +27,12 @@ PAGE = {"name": "eternia_open_page", "method": "launcher.page.open", "descriptio
 def eternia(persona_turns, monkeypatch):  # noqa: F811
     """Eternia signed in as ``MINE``: ``new()`` makes a chat with its box on screen, ``send(chat)`` is its message,
     ``kept(chat)`` the agent the gateway holds for it and ``built`` each chat an agent was built for."""
+    from agent_runtime.app_functions import launcher_app_functions
     from agent_runtime.turn_run import operator_agent_build
     from tests.agent_runtime.persona_instance_mint import mint_instance
 
     authority, model, _persona = persona_turns
+    launcher_app_functions._reset_for_tests()  # the tool registry is new for each test, what it was told before is not
     authority.identity = _owner()
     seat = mint_instance("neko").id
     world = types.SimpleNamespace(authority=authority, model=model, built=[], hold=None, seat=seat)
@@ -46,7 +48,7 @@ def eternia(persona_turns, monkeypatch):  # noqa: F811
     owner = authority.held["authority"]
 
     async def connect(account=MINE):
-        window = _Eternia({"launcher.app_functions.list": lambda _params: {"tools": [PAGE]}})
+        window = _Eternia({})  # answers nothing: no turn here calls a function
         window.rpc, window.loop = (await authority.client(window))[0], asyncio.get_running_loop()
         if account is not None:
             await window.rpc(PLUGIN + "chat_owner.acting", client_scope=account)
@@ -59,7 +61,7 @@ def eternia(persona_turns, monkeypatch):  # noqa: F811
         await window.rpc(PLUGIN + "chat_owner.stamp", session_id=chat, persona_instance_id=seat,
                          client_scope=account or MINE)
         if shown:
-            window.token = (await window.rpc(PLUGIN + "app_functions.declare", session_id=chat))["token"]
+            window.token = (await window.rpc(PLUGIN + "app_functions.declare", session_id=chat, tools=[PAGE]))["token"]
         return chat, window
 
     def kept(chat):
@@ -89,7 +91,7 @@ def test_a_new_chats_agent_is_ready_before_its_message(eternia):
     ready, store = eternia.kept(chat), authority_persistence(eternia.owner)
 
     asked = [(event.get("params") or {}).get("type") for event in window.events]
-    assert set(asked) <= {"session.info", PLUGIN + "app_function.request"}, asked
+    assert set(asked) <= {"session.info"}, asked
     assert eternia.model.requests == [] and store.admissions.list(session_id=chat, pending_only=False) == []
     assert chat_in(store, chat).root["message_count"] == 0
 
@@ -106,7 +108,7 @@ def test_a_new_chats_agent_is_ready_before_its_message(eternia):
 
     async def declare(chat):
         # A window that answers this chat only as its message goes: the turn builds its own agent.
-        _window.token = (await _window.rpc(PLUGIN + "app_functions.declare", session_id=chat))["token"]
+        _window.token = (await _window.rpc(PLUGIN + "app_functions.declare", session_id=chat, tools=[PAGE]))["token"]
 
     from agent_runtime.turn_run import ready_agent
 
@@ -115,6 +117,18 @@ def test_a_new_chats_agent_is_ready_before_its_message(eternia):
         eternia.send(usual, before=declare)
     assert eternia.built == [chat, usual]
     assert _reach(ready) == _reach(eternia.kept(usual))
+
+
+def test_a_silent_window_holds_up_no_turn_and_keeps_its_tools(eternia):
+    """It told its functions as it declared, so neither the agent's build nor the turn asks it and waits."""
+    chat, window = eternia.new()
+    # Kept a moment before the policy gives it its tools; this mark comes last.
+    wait_for(lambda: getattr(eternia.kept(chat), "_eternia_ready", None), 20, what="the agent of the new chat")
+    assert PAGE["name"] in eternia.kept(chat).valid_tool_names
+    assert eternia.send(chat).outcome == "completed" and PAGE["name"] in eternia.model.tools(-1)
+    asked = [event["params"]["payload"]["method"] for event in window.events
+             if (event.get("params") or {}).get("type") == PLUGIN + "app_function.request"]
+    assert asked == []
 
 
 def test_a_message_sent_meanwhile_waits_for_that_agent(eternia):
@@ -202,7 +216,7 @@ def test_nobody_else_gets_one(eternia):
 
     async def ask(account, refused):
         window = await eternia.connect(account)
-        await window.rpc(PLUGIN + "app_functions.declare", refused=refused, session_id=chat)
+        await window.rpc(PLUGIN + "app_functions.declare", refused=refused, session_id=chat, tools=[PAGE])
         await asyncio.sleep(0)
 
     eternia.authority.run(ask(None, False))
@@ -212,7 +226,7 @@ def test_nobody_else_gets_one(eternia):
     eternia.owner.runner._evict_cached_agent(eternia.owner.sessions[written].route)  # as after an idle hour
 
     async def again():
-        await window.rpc(PLUGIN + "app_functions.declare", session_id=written)
+        await window.rpc(PLUGIN + "app_functions.declare", session_id=written, tools=[PAGE])
         while eternia_under_way():
             await asyncio.sleep(0.02)
 

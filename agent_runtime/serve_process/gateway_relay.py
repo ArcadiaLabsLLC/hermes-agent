@@ -128,6 +128,10 @@ class GatewayRelay:
         # Before the device's first frame, so each of its messages names it.
         self._owner.send(json.dumps({"jsonrpc": "2.0", "id": "device", "method": "client.capabilities",
                                      "params": {"client": gate.label}}))
+        # Naming nobody changes no reach, which is the gate's and the subject's. It leaves out of an opened chat what
+        # ``gateway_view`` would take out again: upstream's list of every tool and skill, a second's work.
+        self._owner.send(json.dumps({"jsonrpc": "2.0", "id": "device", "params": {"client_scope": None},
+                                     "method": "plugin.eternia-harness.chat_owner.acting"}))
         self._pass_on(gate)
 
     def _pass_on(self, gate: DeviceGate) -> None:

@@ -405,7 +405,7 @@ def test_an_app_function_reaches_only_the_eternia_that_declared_it(persona_turns
         async def declare(session_id):
             await attach(session_id, intruder, eternia)  # the intruder is asked, and answers, first
             eternia.token = (await eternia.rpc("plugin.eternia-harness.app_functions.declare",
-                                               session_id=session_id))["token"]
+                                               session_id=session_id, tools=[page]))["token"]
 
         model.script = [call, {"text": "opened"}]
         turn = authority.turn(before=declare)
@@ -436,7 +436,8 @@ def test_an_app_function_reaches_only_the_eternia_that_declared_it(persona_turns
 
     async def take_over():
         await attach(session_id, newer)
-        newer.token = (await newer.rpc("plugin.eternia-harness.app_functions.declare", session_id=session_id))["token"]
+        newer.token = (await newer.rpc("plugin.eternia-harness.app_functions.declare", session_id=session_id,
+                                       tools=[page]))["token"]
         taken.set()
 
     async def then_leaves(params):
@@ -454,9 +455,8 @@ def test_an_app_function_reaches_only_the_eternia_that_declared_it(persona_turns
                          for kind in ("request", "withdrawn"))
     opened = [request["id"] for request in asked if request["method"] == "launcher.page.open"]
     assert first["refusal"] == "connection_closed" and taken_back == [{"id": opened[1]}]
-    authority.turn(session_id=session_id)  # its list is asked as the next turn starts
 
-    # Eternia declared and listed, then left without a word: the call is refused, typed.
+    # Eternia declared, then left without a word: the call is refused, typed.
     model.script = [call, {"text": "closed"}]
     authority.turn(session_id=session_id, before=lambda _session_id: setattr(newer, "live", False))
     assert json.loads(model.tool_results()[-1])["refusal"] == "no_launcher"

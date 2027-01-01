@@ -25,6 +25,8 @@ def start_programs_in_their_agents_place() -> None:
 def _after(module: str, name: str, *changes: Callable[[dict[str, str]], None]) -> None:
     def put(loaded: Any) -> None:
         owner, last, build, _wrapper = function_in(loaded, name)
+        if hasattr(build, "in_its_agents_place"):  # every profile's registration calls this
+            return
 
         @functools.wraps(build)
         def in_its_agents_place(*args: Any, **kwargs: Any) -> dict[str, str]:
@@ -33,6 +35,7 @@ def _after(module: str, name: str, *changes: Callable[[dict[str, str]], None]) -
                 change(env)
             return env
 
+        in_its_agents_place.in_its_agents_place = True  # type: ignore[attr-defined]
         setattr(owner, last, in_its_agents_place)
 
     when_whole(module, "its-agents-place", put)

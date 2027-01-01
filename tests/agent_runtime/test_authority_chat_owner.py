@@ -362,3 +362,21 @@ def _helpers_of(home, chat):
         rows = db.execute("SELECT id, model_config FROM sessions WHERE source='subagent'").fetchall()
     return [(sid, made["_subagent_id"]) for sid, config in rows
             if (made := json.loads(config or "{}")).get("_delegate_from") == chat]
+
+
+def test_an_agents_own_chat_opens_without_the_banner():
+    """A chat in an agent's own profile goes on over upstream's second connection: it is still Eternia's question."""
+    import asyncio
+    import types
+
+    from agent_runtime.chat_binding import acting_account
+
+    async def dispatch(connection, request):
+        if connection.next is not None:
+            return await acting_account._dispatched(dispatch, connection.next, request)
+        return acting_account._FOR_ETERNIA.get()
+
+    named, plain = (types.SimpleNamespace(next=types.SimpleNamespace(next=None)) for _ in range(2))
+    setattr(named, acting_account._ACCOUNT, MINE)
+    asked = [asyncio.run(acting_account._dispatched(dispatch, each, {"method": "session.resume"})) for each in (named, plain)]
+    assert asked == ["session.resume", None]
