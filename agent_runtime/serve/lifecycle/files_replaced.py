@@ -8,14 +8,12 @@ update is at work too. If no restart comes, for a reply that takes long or with 
 
 from __future__ import annotations
 
-import asyncio
-import functools
 import logging
 import time
 from pathlib import Path
 
 from agent_runtime.build_identity import build_stamp, running_build_status
-from agent_runtime.upstream_doors import checkout_revision_fingerprint
+from agent_runtime.upstream_doors import checkout_revision_fingerprint, hold_queued_messages
 
 __layer__ = "lanes"
 __all__ = ["an_update_is_at_work", "files_were_replaced", "hold_new_turns"]
@@ -55,21 +53,7 @@ def an_update_is_at_work(root: Path) -> bool:
 
 def hold_new_turns() -> None:
     """Put on with the rest of Eternia's part (``owner_whole``)."""
-    from gateway.session_authority import SessionAuthority
-
-    claim = SessionAuthority._claim_with_retry
-    if hasattr(claim, "__wrapped__"):
-        return
-
-    @functools.wraps(claim)
-    async def once_the_files_are_ours(self, ref, live):
-        while await asyncio.to_thread(_holds):
-            if self._drain_stopping(ref, live):  # this Hermes ends: the message stays for the next
-                return None
-            await asyncio.sleep(_LOOKS_EVERY_S)
-        return await claim(self, ref, live)
-
-    SessionAuthority._claim_with_retry = once_the_files_are_ours
+    hold_queued_messages(_holds, _LOOKS_EVERY_S)
 
 
 def _holds() -> bool:

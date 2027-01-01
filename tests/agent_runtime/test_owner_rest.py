@@ -76,9 +76,10 @@ def test_a_message_waits_for_the_restart_while_hermes_files_are_replaced(persona
     """A reply that runs goes on; a page of the docs holds nobody; and with no restart the chats go on by themselves."""
     authority, model, _persona = persona_turns
     chat, other = (authority.turn("hello").session_id for _ in range(2))
-    on_disk = {"commit": "1" * 40, "stale": False}
+    on_disk, compared = {"commit": "1" * 40, "stale": False}, []
     monkeypatch.setattr(files_replaced, "checkout_revision_fingerprint", lambda _root: f"git:refs/heads/main:{on_disk['commit']}")
-    monkeypatch.setattr(files_replaced, "running_build_status", lambda: SimpleNamespace(stale=on_disk["stale"]))
+    monkeypatch.setattr(files_replaced, "running_build_status",
+                        lambda: compared.append(on_disk["stale"]) or SimpleNamespace(stale=on_disk["stale"]))
     assert authority.turn("only the docs moved", session_id=chat).outcome == "completed"
 
     slow, ends = threading.Event(), []
@@ -95,9 +96,9 @@ def test_a_message_waits_for_the_restart_while_hermes_files_are_replaced(persona
     on_disk.update(commit="2" * 40, stale=True)
     before, two = len(model.requests), sends(chat, "waits")
     slow.set()
-    _until(lambda: ends == [("long", "completed")])
+    # MUTATION: leave ``hold_new_turns`` out and nobody looks at the files: the message is asked at once.
+    _until(lambda: ends == [("long", "completed")] and compared == [False, True])
     time.sleep(0.4)
-    # MUTATION: leave ``hold_new_turns`` out and it is asked at once.
     assert len(model.requests) == before
     monkeypatch.setattr(files_replaced, "HOLDS_AT_MOST_S", 0.5)
     _until(lambda: ends[1:] == [("waits", "completed")])

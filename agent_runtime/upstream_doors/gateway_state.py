@@ -3,7 +3,7 @@
 Hook-PR rows (each door goes when upstream publishes its name):
 - ``FH-UP-THE-GATEWAY-PUBLISHES-ITS-PROCESS-AND-DELIVERY-STATE``
 - ``FH-UP-THE-GATEWAY-PUBLISHES-BUNDLED-PLATFORM-NAMES``
-- ``FH-UP-THE-GATEWAY-PASS-BEFORE-A-TURN-TAKES-ITS-ROUTE-FROM-A-HOOK``
+- ``FH-UP-THE-GATEWAY-PASS-BEFORE-A-TURN-TAKES-ITS-ROUTE-FROM-A-HOOK`` (with ``hold_queued_messages``)
 - ``FH-UPSTREAM-PRS-REBASE-V0231`` (``turn_before_its_message``: a turn that ends where its agent is ready;
   ``replace_the_banner``, ``ask_which_tools_answer``: a chat opened with no terminal banner)
 - ``FH-UP-A-PROFILES-FALLBACK-MODELS-ARE-READ-THROUGH-A-HOOK`` (with ``fallback_baseline_model``)
@@ -13,7 +13,9 @@ Hook-PR rows (each door goes when upstream publishes its name):
 
 from __future__ import annotations
 
-from collections.abc import Collection
+import asyncio
+import functools
+from collections.abc import Callable, Collection
 from contextlib import asynccontextmanager
 from types import SimpleNamespace
 from typing import Any
@@ -25,6 +27,7 @@ __all__ = [
     "chat_env_names",
     "fallback_baseline_model",
     "fallback_models_read",
+    "hold_queued_messages",
     "hygiene_agent_build",
     "is_messaging_app",
     "name_running_gateway",
@@ -46,6 +49,26 @@ def chat_env_names() -> Collection[str]:
     from gateway.session_context import _VAR_MAP
 
     return _VAR_MAP
+
+
+def hold_queued_messages(held: Callable[[], bool], every_s: float) -> None:
+    """Wraps ``SessionAuthority._claim_with_retry``: while ``held`` (asked off the loop) says so, no chat takes its next
+    queued message. One that waits when the gateway ends stays queued for the next, by upstream's own rule."""
+    from gateway.session_authority import SessionAuthority
+
+    claim = SessionAuthority._claim_with_retry
+    if hasattr(claim, "__wrapped__"):
+        return
+
+    @functools.wraps(claim)
+    async def once_it_may(self, ref, live):
+        while await asyncio.to_thread(held):
+            if self._drain_stopping(ref, live):
+                return None
+            await asyncio.sleep(every_s)
+        return await claim(self, ref, live)
+
+    SessionAuthority._claim_with_retry = once_it_may
 
 
 def pid_exists(pid: int) -> bool:

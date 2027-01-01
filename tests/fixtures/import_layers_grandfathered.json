@@ -18,6 +18,7 @@
   "agent_runtime/upstream_doors/credentials.py|hermes_cli.auth_commands|_normalize_provider",
   "agent_runtime/upstream_doors/credentials.py|hermes_cli.auth_commands|_provider_base_url",
   "agent_runtime/upstream_doors/gateway_state.py|gateway.run_api|_ACTIVE_RUNNER",
+  "agent_runtime/upstream_doors/gateway_state.py|gateway.session_authority.SessionAuthority|_claim_with_retry",
   "agent_runtime/upstream_doors/gateway_state.py|gateway.session_local_inventory|_cached_session_inventory",
   "agent_runtime/upstream_doors/hosted_rooms.py|gateway.hosted_room_discussion|_TERMINAL_EVENT_KINDS",
   "agent_runtime/upstream_doors/hosted_rooms.py|gateway.hosted_room_discussion|_TURN_ID_RE",
