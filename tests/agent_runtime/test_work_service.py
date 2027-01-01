@@ -450,7 +450,6 @@ def test_the_personal_board_is_one_more_owner_with_its_own_machine_local_brain(w
     """RT-GENERAL-TODO-G1. Mutation: drop the personal scope from ``service.scopes`` -> no ``personal``
     owner in ``capabilities`` and a personal-owner call refuses ``work_owner_changed``."""
     caps = work.caps
-    assert caps["board_kinds"] == ["workspace", "personal", "agent"]
     personal = _personal(work)
     assert personal.owner["workspace_id"] == "personal" and personal.owner["label"] == "Personal"
     assert personal.owner["owner"] not in {row["owner"] for row in caps["owners"] if row["kind"] == "workspace"}

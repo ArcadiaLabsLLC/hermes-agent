@@ -36,7 +36,6 @@ WRITES = {
     "runtime.persona.toolset.approve": {"persona_id": "dev", "toolset": "web", "mode": "revoke"},
     "runtime.persona.instance.slots.set": A,
     "runtime.persona.instance.recall.set": {**A, "enabled": True},
-    "runtime.operator.conversation.model.select": {**A, "scope": "agent_default"},
     "runtime.character.appearance.set": {"kind": "instance", "id": "<team>"},
     "runtime.character.assignment.set": {"kind": "instance", "id": "<team>"},
     "runtime.character.assignment.restore_previous": {"kind": "instance", "id": "<team>"},

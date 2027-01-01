@@ -2188,7 +2188,6 @@ sorts:
       - hermes_cli/harness_parts/persona/instance_commands.py
       - hermes_cli/harness_parts/persona/lifecycle_commands.py
       - hermes_cli/harness_parts/persona/model_and_skills_commands.py
-      - hermes_cli/harness_parts/persona/slots_commands.py
       - hermes_cli/harness_parts/prompt_context_commands.py
       - hermes_cli/harness_parts/providers_commands.py
       - hermes_cli/harness_parts/query_commands.py

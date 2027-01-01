@@ -26,7 +26,6 @@ serve_verbs = lazy_module("hermes_cli.harness_parts.serve_verbs")
 __layer__ = "wiring"
 __all__ = [
     "add_config",
-    "add_contracts",
     "add_gateway",
     "add_health",
     "add_init",
@@ -369,15 +368,6 @@ def add_config(subs) -> None:
     config_show = config_subs.add_parser("show", help="Show effective Harness runtime config")
     config_show.add_argument("--json", action="store_true")
     config_show.set_defaults(func=runtime_commands._cmd_config)
-
-
-def add_contracts(subs) -> None:
-    """``hermes harness contracts``."""
-    contracts = subs.add_parser("contracts", help="Inspect canonical Mission Control event contracts")
-    contracts_subs = contracts.add_subparsers(dest="contracts_command")
-    contracts_dump = contracts_subs.add_parser("dump", help="Dump redaction-safe contract registry")
-    contracts_dump.add_argument("--json", action="store_true")
-    contracts_dump.set_defaults(func=runtime_commands._cmd_contracts_dump)
 
 
 def add_install_harness_skills(subs) -> None:

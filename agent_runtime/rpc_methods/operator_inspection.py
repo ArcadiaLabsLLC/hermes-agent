@@ -18,7 +18,7 @@ from agent_runtime.chat_verbs import (
 from agent_runtime.skills import SkillInspectionError
 from agent_runtime.serve_methods import RpcContext, defer_answer, defer_or_inline, defer_read, err, is_machine_owner, ok
 from agent_runtime.serve_methods import method
-from agent_runtime.rpc_methods.account_fence import InstancePlaces, access_check, changes, refusal
+from agent_runtime.rpc_methods.account_fence import InstancePlaces, access_check, refusal
 
 __layer__ = "lanes"
 
@@ -93,15 +93,6 @@ def _model_reply(context, answer):
 def models(rid, params: dict, context: RpcContext | None = None):
     return _inspect_off_reader(rid, params, context, "runtime.operator.conversation.models",
                                _model_reply(context, operator_model_facts))
-
-
-@method("runtime.operator.conversation.model.select", tier=TIER_CONSOLE)
-@changes("persona_instance_id", when=lambda params: params.get("scope") == "agent_default")
-def select_model(rid, params: dict, context: RpcContext | None = None):
-    from agent_runtime.chat_verbs import select_operator_model
-
-    return _inspect_off_reader(rid, params, context, "runtime.operator.conversation.model.select",
-                               _model_reply(context, select_operator_model))
 
 
 @method("runtime.operator.conversation.controls", tier=TIER_CONSOLE)

@@ -34,7 +34,6 @@ Eternia button then fails.
 | the gateway's calls (the session owner) | `apps/shared/src/gateway-contract.openrpc.json` (`scripts/gen_gateway_contracts.py`) | `test/fixtures/hermes_contracts/gateway-contract.openrpc.json` |
 | the command line | `tests/fixtures/hermes_cli_contract.json` (`scripts/dump_cli_contract.py`) | `test/features/mission_control/fixtures/hermes_cli_contract.json` |
 | a character's payload | `tests/fixtures/charsheet_payload_contract.json` (`scripts/dump_payload_contract.py`) | `test/fixtures/charsheet/payload_contract.json` |
-| recorded command answers | `tests/fixtures/response_envelopes/` (`scripts/generate_agent_runtime_response_fixtures.py`, which writes both copies) | `test/fixtures/hermes_responses/` |
 | which feature owns which call | `docs/agent-runtime-harness/reference/hermes-links.json` (`scripts/fork_feature_map.py --write`) | `docs/architecture/capability_map/hermes_links.json` |
 
 Calls the plugin adds on the session owner (`plugin.eternia-harness.*`) are registered in

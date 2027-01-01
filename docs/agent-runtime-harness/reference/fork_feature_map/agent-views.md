@@ -13,8 +13,6 @@ Calls it serves, with the Eternia entries that make each (`eternia-callers.json`
 - `runtime.agent.files.grep`: hermes-connection.per-call-reads
 - `runtime.agent.files.read`: hermes-connection.per-call-reads
 - `runtime.agent.files.tree`: hermes-connection.per-call-reads
-- `runtime.agent.files.virtual`: no Eternia caller
-- `runtime.agent.files.virtual.write`: no Eternia caller
 - `runtime.persona.get`: agent-identity.agents, hermes-connection.per-call-reads
 - `runtime.persona.instance.detail`: agent-chat.model, agent-identity.agents, hermes-connection.action-relay, hermes-connection.calls, hermes-connection.per-call-reads
 - `runtime.persona.instance.list`: agent-chat.model, agent-identity.agents, hermes-connection.per-call-reads

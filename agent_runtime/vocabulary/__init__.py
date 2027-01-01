@@ -177,7 +177,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "COMPUTER_GRANT_ACCOUNT": "agent_runtime.vocabulary.callers",
     "COMPUTER_GRANTS": "agent_runtime.vocabulary.callers",
     "contract_hash": "agent_runtime.vocabulary.event_contracts",
-    "contract_manifest": "agent_runtime.vocabulary.event_contracts",
     "CONTRACT_SCHEMA_VERSION": "agent_runtime.vocabulary.event_contracts",
     "create_exclusive": "agent_runtime.vocabulary.serde",
     "os_error_reason": "agent_runtime.vocabulary.serde",

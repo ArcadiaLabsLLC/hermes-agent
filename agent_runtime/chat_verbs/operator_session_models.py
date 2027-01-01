@@ -1,30 +1,18 @@
-"""Model controls on the existing instance and chat-session stores."""
+"""The models a chat may run on, as the picker reads them."""
 from __future__ import annotations
 
-from agent_runtime.chats import owner_row
-from agent_runtime.upstream_doors import session_next_run
+from contextlib import contextmanager
 
-from contextlib import closing, contextmanager
-from datetime import UTC, datetime
-from types import SimpleNamespace
-
-from agent_runtime.chats import chat_session_db
-from agent_runtime.chat_settings import requested_chat_model_override
 from agent_runtime.install_roots import roots
 from agent_runtime.runtime_config import load_agent_runtime_config
-from agent_runtime.chats import require_session_owner
 from agent_runtime.providers import credential_pool_snapshot
 from agent_runtime.turn_requests import chat_may_be_busy
-from agent_runtime.chat_history import OperatorConversationRefused, operator_session_read, operator_session_writer
+from agent_runtime.chat_history import OperatorConversationRefused, operator_session_read
 from agent_runtime.chat_verbs.operator_session_inspection import inspect_operator_settings, inspection_persona
-from agent_runtime.agents import PersonaInstanceStore
-from agent_runtime.chats import PersonaChatBusyError, persona_chat_root_lease
-from agent_runtime.chat_settings import (
-    chat_model_override_from_config, persist_chat_model_override, chat_session_model_config, log_model_selection)
 from agent_runtime.agent_readiness import persona_profile_context
 from agent_runtime.install_roots import resolve_persona_profile
 from agent_runtime.chat_settings import choices, session_model_facts, inventory_provider, model_key, provider_id
-from agent_runtime.chats import ChatActivity, reserve_chat_read_revision, tell_chat_activity
+from agent_runtime.chats import reserve_chat_read_revision
 
 __layer__ = "lanes"
 
@@ -82,42 +70,6 @@ def _with_local_llama_presets(payload: dict) -> dict:
     return {**payload, "providers": rows}
 
 
-def _selected_model(instance, choice: str) -> tuple[str, str, str]:
-    from hermes_cli.inventory import build_model_options_payload, load_picker_context
-    from hermes_cli.model_switch import switch_model
-
-    from agent_runtime.local_llm import PROVIDER_ID
-    from agent_runtime.local_llm import local_llama_provider_profile as provider_profile
-
-    with _model_profile(instance):
-        context = load_picker_context()
-        with credential_pool_snapshot():
-            inventory = _with_local_llama_presets(build_model_options_payload(context))
-        selection = choices(inventory).get(choice)
-        if selection is None:
-            raise OperatorConversationRefused(_unlisted_choice_reason(choice, inventory))
-        provider, model = selection
-        if provider == PROVIDER_ID and model in _local_llama_presets():
-            # A preset is loaded by the adapter's whole-turn lease (``provider.turn_scope``), not resolved
-            # here: upstream's switch resolves the managed endpoint and refuses a server that is not up yet.
-            return PROVIDER_ID, model, provider_profile().api_mode
-        bare_url = _bare_custom_endpoint(inventory, provider)
-        if bare_url:
-            # MUTATION: pass the named providers here and test_a_chat_on_another_provider_switches_to_the_
-            # model_blocks_own_endpoint reads back ``custom:test-endpoint``.
-            # Named providers are left out: upstream's ``resolve_custom_provider("custom", ...)`` answers
-            # the FIRST configured endpoint, so the pick ran on another endpoint's URL and key.
-            result = switch_model(model, context.current_provider, context.current_model,
-                current_base_url=bare_url, explicit_provider="custom", user_providers=None, custom_providers=None)
-        else:
-            result = switch_model(model, context.current_provider, context.current_model,
-                current_base_url=context.current_base_url, explicit_provider=provider,
-                user_providers=context.user_providers, custom_providers=context.custom_providers)
-        if not result.success:
-            raise OperatorConversationRefused(_model_unavailable_reason(provider, model))
-        return result.target_provider, result.new_model, result.api_mode
-
-
 def _unlisted_choice_reason(choice: str, inventory: dict) -> str:
     """Only a current inventory route can explain a missing offer. Never probe a caller-supplied slug."""
     for row in inventory.get("providers", ()):
@@ -146,7 +98,6 @@ def _bare_custom_endpoint(inventory: dict, provider: str) -> str | None:
     for row in inventory.get("providers", ()):
         if (row.get("is_user_defined") and row.get("slug") == "custom" and row.get("api_url")
                 and provider_id(row) == provider):
-            # MUTATION: return None and that test reddens ``model_unavailable`` (the seen refusal).
             return row["api_url"]
     return None
 
@@ -280,161 +231,3 @@ def _image_input_mode(instance, provider, model) -> str | None:
 def require_idle(session_id: str) -> None:
     if chat_may_be_busy(session_id):
         raise OperatorConversationRefused("conversation_busy")
-
-
-#: Where each scope's choice lands: the chat's SessionDB row, or the instance
-#: store with this chat's override cleared so the new default is what it runs.
-_SAVED = {"conversation": "session_override",
-          "agent_default": "persona_instance_store+session_override_cleared"}
-
-
-def _receipt_choice(params: dict) -> str | None:
-    model_id = params.get("model_id") if isinstance(params.get("model_id"), str) else None
-    effort = params.get("reasoning_effort")
-    if not isinstance(effort, str):
-        return model_id
-    return f"{model_id or '-'},effort={effort or 'inherit'}"
-
-
-def select_operator_model(params: dict) -> dict:
-    receipt = dict(verb="runtime.operator.conversation.model.select",
-                   target=params.get("session_id"), scope=str(params.get("scope") or "-"),
-                   chosen=_receipt_choice(params))
-    try:
-        facts = _select_operator_model(params)
-    except Exception as exc:
-        reason = getattr(exc, "reason", None) or type(exc).__name__
-        log_model_selection(**receipt, outcome=f"refused:{reason}", saved=None)
-        raise
-    saved = "session_override_cleared" if params.get("use_agent_default") is True else _SAVED[params["scope"]]
-    log_model_selection(**receipt, outcome="applied", saved=saved)
-    return facts
-
-
-def _chat_effort_request(params: dict) -> str | None:
-    """The chat-tier effort a selection carries: a level, ``""`` (inherit), or ``None`` (absent).
-
-    One chat can run quick and another deep without moving their agent default, so an effort
-    is a CONVERSATION choice only, and it travels alone (``model_id`` absent): the levels it is
-    checked against are the chat's current model's (``reasoning_capabilities``)."""
-    if "reasoning_effort" not in params:
-        return None
-    effort = params["reasoning_effort"]
-    if (not isinstance(effort, str) or params.get("scope") != "conversation"
-            or params.get("model_id") is not None or params.get("use_agent_default", False) is not False):
-        raise OperatorConversationRefused("invalid_model_selection")
-    return effort.strip().lower()
-
-
-def _check_chat_effort(params: dict, effort: str) -> None:
-    if not effort:
-        return
-    capabilities = inspect_operator_settings(params)["model"]["reasoning_capabilities"]
-    _validate_effort(capabilities, effort, strict=False)
-
-
-def _validate_effort(capabilities, effort, *, strict):
-    if capabilities.get("state") == "unsupported":
-        raise OperatorConversationRefused("reasoning_unsupported")
-    levels = capabilities.get("levels")
-    if capabilities.get("state") == "supported" and levels is not None:
-        allowed = set(levels)
-    elif strict:
-        raise OperatorConversationRefused("reasoning_capabilities_unavailable")
-    else:
-        from hermes_constants import VALID_REASONING_EFFORTS
-        allowed = {"none", *VALID_REASONING_EFFORTS}
-    if effort not in allowed:
-        raise OperatorConversationRefused("invalid_reasoning_effort")
-
-
-def _select_operator_model(params: dict) -> dict:
-    with operator_session_read(params) as (_, session):
-        # Saved here it would answer ok and change nothing: that chat's model is ``session.mutate``'s.
-        if session_next_run(session.db, params["session_id"]) is not None:
-            raise OperatorConversationRefused("model_kept_by_the_session")
-    effort = _chat_effort_request(params)
-    if effort is not None:
-        return _select_chat_effort(params, effort)
-    scope, choice = params.get("scope"), params.get("model_id")
-    inherit = params.get("use_agent_default", False)
-    if type(inherit) is not bool or scope not in ("conversation", "agent_default"):
-        raise OperatorConversationRefused("invalid_model_selection")
-    if inherit and (scope != "conversation" or choice is not None):
-        raise OperatorConversationRefused("invalid_model_selection")
-    if not inherit and not isinstance(choice, str):
-        raise OperatorConversationRefused("invalid_model_selection")
-    with operator_session_read(params) as (instance, _):
-        require_idle(params["session_id"])
-        selection = None if inherit else _selected_model(instance, choice)
-    try:
-        with persona_chat_root_lease(params["session_id"], observer_kind="model_selection"):
-            require_idle(params["session_id"])
-            _write_model(params, selection, save_default=scope == "agent_default", use_agent_default=inherit)
-    except PersonaChatBusyError as exc:
-        raise OperatorConversationRefused("conversation_busy") from exc
-    return _changed_model_facts(params)
-
-
-def _select_chat_effort(params: dict, effort: str) -> dict:
-    with operator_session_read(params):
-        require_idle(params["session_id"])
-    try:
-        with persona_chat_root_lease(params["session_id"], observer_kind="model_selection"):
-            require_idle(params["session_id"])
-            _check_chat_effort(params, effort)
-            # The owner-checked session-db writer has ONE authority (rule 15).
-            with operator_session_writer(params) as db:
-                persist_chat_model_override(session_db=db, session_id=params["session_id"],
-                                             override=_with_chat_effort(db, params["session_id"], effort or None))
-    except PersonaChatBusyError as exc:
-        raise OperatorConversationRefused("conversation_busy") from exc
-    return _changed_model_facts(params)
-
-
-def _changed_model_facts(params: dict) -> dict:
-    tell_chat_activity(params["session_id"], ChatActivity.MODEL_CHANGED, params.get("persona_instance_id"))
-    return operator_model_facts(params)
-
-
-def _with_chat_effort(db, session_id: str, effort: str | None, base: dict | None = None) -> dict:
-    """The chat override with *effort* as its effort tier; *base* (default: the stored override)
-    keeps its model tier. A result naming nothing clears the override."""
-    if base is None:
-        base = chat_model_override_from_config(chat_session_model_config(db, session_id)) or {}
-    if not (base.get("provider") or base.get("model") or effort):
-        return {"schema_version": 1, "clear": True}
-    return {"schema_version": 1, "provider": base.get("provider"), "model": base.get("model"),
-            "reasoning_effort": effort, "source": "operator", "scope": "mission_control_chat_session",
-            "updated_at": datetime.now(UTC).isoformat()}
-
-
-def _write_model(params: dict, selection: tuple[str, str, str] | None, *, save_default: bool,
-                 use_agent_default: bool = False) -> None:
-    from hermes_cli.config import is_managed
-
-    if save_default and is_managed():
-        raise OperatorConversationRefused("managed_model_default")
-    provider, model, api_mode = selection if selection is not None else (None, None, None)
-    with operator_session_read(params) as (instance, session):
-        scope = session.scope
-    db = chat_session_db.open_chat_session_db(scope, access=chat_session_db.SessionDbAccess.WRITE)
-    if db is None:
-        raise OperatorConversationRefused("session_db_unavailable")
-    with closing(db):
-        require_session_owner(owner_row(db, params["session_id"]), params.get("client_scope"))
-        if save_default:
-            PersonaInstanceStore().update_profile(instance.id, provider=provider,
-                model=model, api_mode=api_mode, requested_by="operator")
-        inherit = save_default or use_agent_default
-        override = requested_chat_model_override(SimpleNamespace(
-            provider=None if inherit else provider, model=None if inherit else model,
-            use_agent_default=inherit))
-        if save_default:
-            # Saving the agent default clears this chat's MODEL tier; its own effort stays
-            # (a chat model pick keeps it in persist_chat_model_override; only "use the agent
-            # default" resets both).
-            kept = chat_model_override_from_config(chat_session_model_config(db, params["session_id"])) or {}
-            if kept.get("reasoning_effort"):
-                override = _with_chat_effort(db, params["session_id"], kept["reasoning_effort"], base={})
-        persist_chat_model_override(session_db=db, session_id=params["session_id"], override=override)

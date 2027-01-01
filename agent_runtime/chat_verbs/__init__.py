@@ -13,8 +13,7 @@ Modules:
 - ``chat_chrome``: connects a Chrome of its own to one chat, or closes it.
 - ``delegation_settings``: reads and sets the delegation defaults of a conversation's agent.
 - ``return_summary``: posts a child agent's distilled summary back into the chat it was spawned from.
-- ``operator_session_models``: lists the models a console session may use and selects one for an instance, a chat
-  or a team member.
+- ``operator_session_models``: lists the models a chat may run on, and names a pick as the session owner does.
 - ``session_picks``: a saved local model, the agent's own endpoint and "use the agent's default", picked in a chat on
   the session owner.
 
@@ -46,7 +45,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "operator_session_models": "agent_runtime.chat_verbs.operator_session_models",
     "outward_model_facts": "agent_runtime.chat_verbs.operator_session_models",
     "respond_operator_approval": "agent_runtime.chat_verbs.operator_session_controls",
-    "select_operator_model": "agent_runtime.chat_verbs.operator_session_models",
     "set_operator_control": "agent_runtime.chat_verbs.operator_session_controls",
 }
 

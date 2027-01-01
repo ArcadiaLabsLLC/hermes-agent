@@ -64,14 +64,6 @@ def validate_event_payload(event_type: str, payload: object) -> tuple[str, ...]:
     )
 
 
-def contract_manifest() -> dict[str, Any]:
-    return {
-        "schema_version": CONTRACT_SCHEMA_VERSION,
-        "events": event_catalog(),
-        "contract_hash": contract_hash(),
-    }
-
-
 def contract_hash() -> str:
     payload = {
         "schema_version": CONTRACT_SCHEMA_VERSION,

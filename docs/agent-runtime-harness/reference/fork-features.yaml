@@ -2106,7 +2106,6 @@ features:
       - harness health
       - harness verify
       - harness config *
-      - harness contracts *
       - harness query
       - harness init
       - harness install-harness-skills

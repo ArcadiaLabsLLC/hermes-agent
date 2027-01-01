@@ -20,7 +20,7 @@ and whose it is are ``chats``', below; undoing a chat is ``chat-undo``, above. I
 - ``messages``: opens one saved chat for a caller, after checking the caller owns it.
 - ``mission_goals``: reads the root goals from the same chat heads as saved chats and checks a requested goal is
   visible.
-- ``mission_list``: one live projection of those goals for the mission deck, attention list and exact navigation.
+- ``mission_list``: the account's missions as Eternia lists them, the most urgent first.
 - ``operator_envelopes``: strips the composed runtime and skill envelopes from operator text for display, keeping
   its media markers.
 - ``operator_session_access``: resolves which operator chat a console call addresses and opens the checked read
@@ -91,8 +91,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "MISSION_PARAMS": "agent_runtime.chat_history.mission_list",
     "MissionRefused": "agent_runtime.chat_history.mission_goals",
     "require_mission_goal": "agent_runtime.chat_history.mission_goals",
-    "Root": "agent_runtime.chat_history.mission_goals",
-    "roots": "agent_runtime.chat_history.mission_goals",
     "visible_goal_ids": "agent_runtime.chat_history.mission_goals",
 }
 

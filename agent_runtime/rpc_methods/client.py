@@ -42,8 +42,7 @@ def _runtime_client_capabilities(rid: Any, params: dict, context: RpcContext | N
     # The machine owner's own connection may be this device's Eternia for a request with no turn
     # (``device_local_launcher_link``); a paired device, a peer or a computer never is. The sink
     # is the one this connection's replies go out on (``emit`` is its bound method).
-    # MUTATION: pass every caller's sink and test_agent_files_virtual_tree's paired-device test
-    # asks the phone's own Eternia for this device's tree.
+    # MUTATION: pass every caller's sink and test_a_paired_devices_own_eternia_is_never_taken_for_this_devices reddens.
     owner_sink = getattr(context.emit, "__self__", None) if is_machine_owner(context.caller) else None
     declare_answerer(owner, METHOD_PREFIX in answers, owner_sink=owner_sink)
     return ok(rid, {"contract": 1, "answers": [ns for ns in KNOWN_NAMESPACES if ns in answers]})

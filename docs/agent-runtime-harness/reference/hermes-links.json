@@ -151,8 +151,6 @@
     "harness persona instance steer",
     "harness persona list",
     "harness persona show",
-    "harness persona slots set",
-    "harness persona slots show",
     "harness persona tool-diff"
    ],
    "pushes": []
@@ -174,8 +172,6 @@
     "runtime.agent.files.grep",
     "runtime.agent.files.read",
     "runtime.agent.files.tree",
-    "runtime.agent.files.virtual",
-    "runtime.agent.files.virtual.write",
     "runtime.persona.get",
     "runtime.persona.instance.detail",
     "runtime.persona.instance.list",
@@ -264,7 +260,6 @@
     "runtime.operator.conversation.history.preview",
     "runtime.operator.conversation.history.status",
     "runtime.operator.conversation.list",
-    "runtime.operator.conversation.model.select",
     "runtime.operator.conversation.models",
     "runtime.operator.conversation.redo.apply",
     "runtime.operator.conversation.redo.available",
@@ -1299,7 +1294,6 @@
    "commands": [
     "harness",
     "harness config show",
-    "harness contracts dump",
     "harness execution-identity",
     "harness health",
     "harness init",

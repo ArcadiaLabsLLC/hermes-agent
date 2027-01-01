@@ -353,9 +353,6 @@ def test_a_new_chats_model_and_speed_are_the_ones_its_turns_run(
     ran = model.requests[-1]
     assert (shown["effective_model"], shown["effective_reasoning_effort"]) == (ran["model"], ran["reasoning_effort"]) \
         == ("gpt-6.1-sol", "low")
-    # The old engine's picker would save a choice no turn of this chat reads.
-    assert _reason(_call(CONVERSATION + "model.select", **chat, client_scope=MINE, scope="conversation",
-                         use_agent_default=True)) == "model_kept_by_the_session"
 
     # Its agent's other chats and tools find it: the default thread is this chat, and what it runs is read there.
     from agent_runtime.agents import PersonaInstanceStore, resolve_default_chat_session_id_for_instance

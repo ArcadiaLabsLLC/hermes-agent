@@ -1,8 +1,5 @@
-"""The CLI verb runner a store-backed ``harness`` verb shares: run, print, or render the refusal.
-
-D1.08. ``persona slots`` and ``workspace slots`` ran the same body — call the
-store, print its object envelope, and turn a typed store refusal into
-``emit_harness_error(..., message="<reason>: <detail>")``.
+"""The CLI verb runner of the ``workspace slots`` verbs: call the store, print its object envelope, and turn a
+typed store refusal into ``emit_harness_error(..., message="<reason>: <detail>")``.
 Each caller names its refusal types; anything it does not name propagates.
 """
 

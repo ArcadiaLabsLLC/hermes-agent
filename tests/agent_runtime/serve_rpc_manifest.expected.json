@@ -36,8 +36,6 @@
     "runtime.agent.files.grep",
     "runtime.agent.files.read",
     "runtime.agent.files.tree",
-    "runtime.agent.files.virtual",
-    "runtime.agent.files.virtual.write",
     "runtime.agent.place",
     "runtime.agent.retire",
     "runtime.agent.templates",
@@ -260,7 +258,6 @@
     "runtime.operator.conversation.level",
     "runtime.operator.conversation.level.set",
     "runtime.operator.conversation.list",
-    "runtime.operator.conversation.model.select",
     "runtime.operator.conversation.models",
     "runtime.operator.conversation.permissions",
     "runtime.operator.conversation.redo.apply",
@@ -490,16 +487,6 @@
       "depth",
       "glob",
       "offset"
-    ],
-    "runtime.agent.files.virtual": [
-      "client_scope",
-      "verb",
-      "args"
-    ],
-    "runtime.agent.files.virtual.write": [
-      "client_scope",
-      "verb",
-      "args"
     ],
     "runtime.agent.place": [
       "persona_id",
@@ -953,13 +940,8 @@
     ],
     "runtime.mission.list": [
       "client_scope",
-      "cursor",
-      "expected_item_revision",
       "install_id",
-      "limit",
-      "mission_id",
-      "mode",
-      "workspace_id"
+      "limit"
     ],
     "runtime.operator.conversation.list": [
       "all_accounts",

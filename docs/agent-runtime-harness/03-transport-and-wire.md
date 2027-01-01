@@ -549,24 +549,12 @@ refusal, `message_invalid`, is final. The number has one owner, `chat_media/oper
 `model_is_default`, the thinking level and where it comes from, the picture mode, the lane that pays for the
 next turn, token `usage`, and `provider_usage` per provider.
 
-`runtime.operator.conversation.model.select` takes one of these:
-
-| Send | Does |
-| --- | --- |
-| `scope: "conversation", model_id` | this chat only |
-| `scope: "conversation", use_agent_default: true` | clears this chat's choice |
-| `scope: "agent_default", model_id` | saves the agent's default and clears this chat's choice; not on a managed install |
-| `scope: "conversation", reasoning_effort` | this chat's thinking level; an empty one follows the agent |
-
-The chat must be idle (`conversation_busy`), and a chat whose next run is already fixed answers
-`model_kept_by_the_session`. The answer is the new facts. It can be `response_too_large` after the choice was
-saved. Another refusal says why the model cannot be used: `sign_in_required`, `login_expired`,
-`chosen_credential_unusable`, or `model_unavailable` when the cause is not proven.
+The pick itself is the session owner's `session.mutate`.
 
 Compare `read_revision` only within one connection, account and chat, and drop a read older than one you
-have. After a change the chat's readers get `runtime.lists.changed {kind: chats, change: model_changed}`.
+have.
 
-`runtime.operator.conversation.controls` and `.control.set` do the same for `approval_mode` and
+`runtime.operator.conversation.controls` and `.control.set` read and set `approval_mode` and
 `service_tier`. A write names the provider and model it was decided for and is refused `model_changed` when
 they moved; other refusals are `setting_managed` and `setting_unavailable`.
 
@@ -681,20 +669,11 @@ the next one. Refusals: `invalid_request`, `no_goal` (4001).
 ### Root chat missions
 
 A mission is a saved chat with a goal. `runtime.mission.list` (console; `chat_history/mission_list.py`) takes
-`install_id`, `client_scope` and optionally `workspace_id`.
-
-| `mode` | Answers |
-| --- | --- |
-| `operational` (default) | every mission you may read |
-| `attention` | those that wait on a person |
-| `exact` | one, by `workspace_id` and `mission_id`; `expected_item_revision` guards it (`stale_item`) |
-
-Lists take `limit` 1–100 (default 5) and a `cursor` (`stale_cursor`: start over). The most urgent come first.
-Each row gives `phase`, `urgency` (0 is first), `needs_attention`, `next_action` and, for `open_console`, the
-exact `target` to open. The phases that want a person are `awaiting_input`, `failed` and `blocked`; then come
-`in_progress`, `unknown` and `ready`. `summary` counts the whole selection, not the page. A read that could
-not finish is an error with no rows, so keep what is shown and try again. Nothing announces that this list
-moved: read it again when it is shown.
+`install_id`, `client_scope` and `limit` (1–100, default 100) and answers every mission you may read, the most
+urgent first. Each row gives `mission_id`, `title`, `workspace_id`, `phase` and, when its chat can be opened, the
+`target`. The phases that want a person are `awaiting_input`, `failed` and `blocked`; then come `in_progress`,
+`unknown` and `ready`. A read that could not finish is an error with no rows, so keep what is shown and try
+again. Nothing announces that this list moved: read it again when it is shown.
 
 ### Optional Console follow-up suggestions
 
@@ -766,7 +745,7 @@ The read calls behind each screen ask the owning feature (`rpc_methods/agent_rea
 | `workspaces` | `workspace_id`, `realm_id`, `change` | a workspace, its folders or its last use moved |
 | `realms` | `realm_id`, `change` | a realm moved |
 | `agents` | `persona_instance_id` and `workspace_ids`, or `persona_id`; `change: retired` when the agent was removed | a placement or a profile moved |
-| `chats` | `persona_instance_id`, `session_id`, `change` | created, deleted, archived, unarchived, renamed, titled, moved, `standing_rule_changed`, `turn_started`, `turn_ended`, `asked`, `answered`, `approvals_changed`, `permission_changed`, `tools_changed`, `model_changed` |
+| `chats` | `persona_instance_id`, `session_id`, `change` | created, deleted, archived, unarchived, renamed, titled, moved, `standing_rule_changed`, `turn_started`, `turn_ended`, `asked`, `answered`, `approvals_changed`, `permission_changed`, `tools_changed` |
 | `calls` | | [a call](#the-call-one-connection-between-two-devices) came or went; operator only |
 | `build` | | this install's own build moved |
 | `boards` | `workspace_id`, `change` | a task board's sync brought `rows`, its commit `times` are known, or what of it is `unsent` moved. Hermes fetches only when a board is read: nothing here runs on a timer |
