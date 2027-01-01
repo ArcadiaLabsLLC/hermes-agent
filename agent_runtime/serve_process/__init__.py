@@ -52,7 +52,7 @@ Lanes:
   and the skill install.
 - ``drain``: the drain: its state, the deadline policy and the lane that sends the one terminal frame and
   watches the exit.
-- ``request_pool``: the serve's request workers.
+- ``request_pool``: the serve's work manager: its request workers and who goes next.
 - ``lanes``: runs one argv request end to end on the pool, and lets the method lane put a deferred reply on it.
 - ``work_engine``: starts the serve's Work executor, scheduler and shared-chat fold.
 - ``lens_session_turn``: runs a Lens Episode's turn on the session authority: its own private chat, its limits lent.

@@ -307,7 +307,8 @@ class ArgvLanes:
             if getattr(build, "lane", None) == READ_LANE:
                 # MUTATION: send reads to ``self.pool.submit`` and
                 # test_a_hung_shared_lane_never_starves_the_chat_list reddens.
-                self.pool.submit_read(_emit_deferred_reply, build, sink, label=label, origin=origin)
+                self.pool.submit_read(_emit_deferred_reply, build, sink, label=label, origin=origin,
+                                      wanted=lambda: not getattr(sink, "gone", False))
             elif getattr(build, "lane", None) == ANSWER_LANE:
                 self.pool.submit_answer(_emit_deferred_reply, build, sink, label=label, origin=origin)
             else:
@@ -332,7 +333,7 @@ class ArgvLanes:
                 return False
             self.inflight[reply.key] = reply
         try:
-            self.pool.submit(self._run_long_reply, reply, build, sink, label=label, origin=origin)
+            self.pool.submit(self._run_long_reply, reply, build, sink, label=label, origin=origin, long_run=True)
         except RuntimeError:
             with self.inflight_lock:
                 self.inflight.pop(reply.key, None)

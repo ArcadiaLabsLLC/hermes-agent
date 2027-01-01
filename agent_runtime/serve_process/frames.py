@@ -212,6 +212,12 @@ class _SafeSink:
         self._target = target
         self.write_failures = 0
 
+    @property
+    def gone(self) -> bool:
+        """The client hung up: nobody reads what would be written here."""
+
+        return bool(getattr(self._target, "closed", False))
+
     def emit(self, frame: dict[str, Any]) -> None:
         try:
             self._target.emit(frame)

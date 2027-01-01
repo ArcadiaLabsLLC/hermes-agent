@@ -94,6 +94,10 @@ the rest of `run_ms` is waiting: for a file, for a lock, or for its turn in the 
 `origin` is the request's optional `{action, caller, trigger}`, beside `params`: ids only, written
 `<action>/<caller>/<trigger>`, `-` when absent (`serve_rpc/request_origin.py`).
 
+Its `trigger` also ranks a request in its lane's queue (`rank_of`): what was read ahead (`launch_read_ahead`) or asked by a
+clock (`timer:`) starts after work of minutes, and that after everything else. A running job is never interrupted. A
+waiting read whose client hung up is dropped and recorded as cancelled.
+
 ### Create, writes, boot
 
 - `agent_create_phases persona=… instance_ms=… phases=… pid=…` (`agent_lifecycle/agent_create_phases.py`):

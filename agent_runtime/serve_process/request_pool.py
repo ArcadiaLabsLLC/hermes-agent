@@ -3,17 +3,24 @@
 A bounded read a person waits on runs on its own lane (:meth:`RequestPool.submit_read`), so work parked on the
 shared one cannot starve it; a person's Allow, Deny or Stop runs on a third (:meth:`RequestPool.submit_answer`),
 which neither work nor reads take. :class:`RequestPool` keeps one ``submit`` / ``shutdown`` face; the drain joins them all.
+
+Within a lane the next free worker takes the waiting job with the highest rank, the oldest first (:func:`rank_of`).
+A rank decides who starts next and nothing else: a job that runs is never interrupted. A waiting read whose client
+hung up is dropped; anything that may change something runs, as its person left believing it does.
 """
 
 from __future__ import annotations
 
+import heapq
+import itertools
 import logging
 import threading
 import time
 from concurrent.futures import Future, ThreadPoolExecutor
 from typing import Any, Callable
 
-from agent_runtime.observability import FAILED, FINISHED, PERSON_WAITS, REQUEST, work_inside, work_opened, work_passed
+from agent_runtime.observability import (
+    A_CHATS, BEHIND, CANCELLED, FAILED, FINISHED, PERSON_WAITS, REQUEST, work_inside, work_opened, work_passed)
 from agent_runtime.serve_process.frames import _job
 from agent_runtime.vocabulary import ServeScope, serve_scope_bound
 
@@ -93,6 +100,51 @@ def _top(counts: dict[str, int]) -> str:
     return ",".join(f"{name}:{count}" for name, count in ranked) or "-"
 
 
+def rank_of(origin: str, *, long_run: bool = False) -> int:
+    """Who waits for a request: nobody for what Eternia reads ahead or asks by a clock (the ``trigger`` of its
+    ``request_origin`` token), nobody by the second for work of minutes, else a person."""
+
+    trigger = origin.rsplit("/", 1)[-1]
+    if trigger == "launch_read_ahead" or trigger.startswith("timer:"):
+        return BEHIND
+    return A_CHATS if long_run else PERSON_WAITS
+
+
+def _always() -> bool:
+    return True
+
+
+class _Lane(ThreadPoolExecutor):
+    """Workers that take the waiting job with the highest rank first. Each job put in is one turn of a worker."""
+
+    def __init__(self, workers: int, prefix: str) -> None:
+        super().__init__(max_workers=workers, thread_name_prefix=prefix)
+        self._jobs: list[tuple[int, int, Future, Callable[[], Any], Callable[[], None]]] = []
+        self._numbers, self._jobs_lock = itertools.count(), threading.Lock()
+
+    def put(self, rank: int, work: Callable[[], Any], dropped: Callable[[], None]) -> Future:
+        """*work* in its turn. ``dropped`` is told instead when the future was cancelled first."""
+
+        job = (rank, next(self._numbers), future := Future(), work, dropped)
+        with self._jobs_lock:  # a refused turn leaves no job behind
+            self.submit(self._take)
+            heapq.heappush(self._jobs, job)
+        return future
+
+    def _take(self) -> None:
+        with self._jobs_lock:
+            _rank, _number, future, work, dropped = heapq.heappop(self._jobs)
+        if not future.set_running_or_notify_cancel():
+            dropped()
+            return
+        try:
+            result = work()
+        except BaseException as failure:
+            future.set_exception(failure)
+        else:
+            future.set_result(result)
+
+
 class RequestPool:
     """The shared request lane (``size`` workers), the read lane (:data:`READ_LANE_WORKERS`) and the answer lane
     (:data:`ANSWER_LANE_WORKERS`)."""
@@ -102,46 +154,54 @@ class RequestPool:
         #: The serve's scope every job here runs bound to (``vocabulary.serve_scope``): a pool worker
         #: starts with an empty context, so without it a request would read no serve's owners.
         self.scope = scope
-        self.shared = ThreadPoolExecutor(max_workers=workers, thread_name_prefix="harness-serve")
-        self.reads = ThreadPoolExecutor(max_workers=READ_LANE_WORKERS, thread_name_prefix="harness-serve-read")
-        self.answers = ThreadPoolExecutor(max_workers=ANSWER_LANE_WORKERS, thread_name_prefix="harness-serve-answer")
+        self.shared = _Lane(workers, "harness-serve")
+        self.reads = _Lane(READ_LANE_WORKERS, "harness-serve-read")
+        self.answers = _Lane(ANSWER_LANE_WORKERS, "harness-serve-answer")
         self._shared_lock = threading.Lock()
         self._running = {"shared": 0, "read": 0, "answer": 0}
         #: Every job counted, one line per lane per minute (``lane_rollup``).
         self.rollup = LaneRollup()
 
-    def submit(self, fn: Callable[..., Any], *args: Any, label: str = "-", origin: str = "-") -> Future:
+    def submit(self, fn: Callable[..., Any], *args: Any, label: str = "-", origin: str = "-",
+               long_run: bool = False) -> Future:
         """Work on the shared lane, timed: a wait or a run past :data:`SHARED_LANE_SLOW_MS` logs
         ``shared_lane_slow`` (its label, its times and the workers busy when it was
         submitted), so a deferred reply the client gave up on (``rpc_timeout``) names what held
         the lane (lane w1123k-chatissues)."""
 
-        return self._timed_submit(self.shared, "shared", fn, args, label, origin)
+        return self._timed_submit(self.shared, "shared", fn, args, label, origin, rank_of(origin, long_run=long_run))
 
-    def submit_read(self, fn: Callable[..., Any], *args: Any, label: str = "-", origin: str = "-") -> Future:
+    def submit_read(self, fn: Callable[..., Any], *args: Any, label: str = "-", origin: str = "-",
+                    wanted: Callable[[], bool] = _always) -> Future:
         """A bounded read a person waits on (``serve_rpc.protocol.defer_read``: the chat list, a
         console inspection, history recovery) on the read lane (:data:`READ_LANE_WORKERS`), which no
         argv request ever takes, so work parked on a busy chat cannot starve it. Timed like
-        :meth:`submit` (``lane=read``)."""
+        :meth:`submit` (``lane=read``). Once ``wanted`` says no, a read still waiting is dropped in its turn."""
 
-        return self._timed_submit(self.reads, "read", fn, args, label, origin)
+        return self._timed_submit(self.reads, "read", fn, args, label, origin, rank_of(origin), wanted)
 
     def submit_answer(self, fn: Callable[..., Any], *args: Any, label: str = "-", origin: str = "-") -> Future:
         """A person's answer to what an agent waits on, or their Stop (``serve_rpc.protocol.defer_answer``), on the
         answer lane. Only work that itself never waits for the shared lane may run here. Timed like :meth:`submit`
         (``lane=answer``)."""
 
-        return self._timed_submit(self.answers, "answer", fn, args, label, origin)
+        return self._timed_submit(self.answers, "answer", fn, args, label, origin, PERSON_WAITS)
 
-    def _timed_submit(self, lane: ThreadPoolExecutor, name: str, fn: Callable[..., Any],
-                      args: tuple[Any, ...], label: str, origin: str = "-") -> Future:
+    def _timed_submit(self, lane: _Lane, name: str, fn: Callable[..., Any], args: tuple[Any, ...], label: str,
+                      origin: str, rank: int, wanted: Callable[[], bool] = _always) -> Future:
         submitted = time.monotonic()
         with self._shared_lock:
             busy = self._running[name]
         # A command line may hold a path or a name somebody chose: it is recorded as what it is, a command.
-        work = work_opened("command" if label.startswith("argv:") else label, PERSON_WAITS, REQUEST)
+        work = work_opened("command" if label.startswith("argv:") else label, rank, REQUEST)
+
+        def _dropped() -> None:
+            if work is not None:
+                work.ended(CANCELLED)
 
         def _timed() -> Any:
+            if not wanted():
+                return _dropped()
             _job.made, refused = None, True
             if work is not None:
                 work.began()
@@ -168,7 +228,7 @@ class RequestPool:
                     logger.info(SHARED_LANE_SLOW_RECEIPT, name, label, queue_ms, run_ms, cpu_ms, write_ms, busy, origin)
                 self.rollup.record(name, label, origin, queue_ms, run_ms, cpu_ms, write_ms, now=ended)
 
-        return lane.submit(_timed)
+        return lane.put(rank, _timed, _dropped)
 
     def shutdown(self, wait: bool = True) -> None:
         """Stop every lane taking work, then (``wait``) join them all."""
