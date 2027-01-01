@@ -101,6 +101,14 @@ def test_its_mission_is_told_as_the_chat_is(world):  # noqa: F811
     assert told == [False, True, True]
 
 
+    def whole(who):
+        return _as(who)("runtime.mission.list", {"install_id": _install()})["result"]["complete"]
+
+    assert whole(MEMBER) and whole(None)
+    world["backend"]["up"] = False
+    assert not whole(MEMBER) and whole(None)  # one is left out, and the list says so
+
+
 def test_a_chat_that_records_its_account_is_that_accounts_as_before(world):  # noqa: F811
     chat = _chat(world["team"], owner=MEMBER)
     every = READS + SETS_LEVEL

@@ -40,6 +40,7 @@ __layer__ = "lanes"
 # name -> module owning it: the single source of truth for __all__ and __getattr__.
 _LAZY_EXPORTS: dict[str, str] = {
     "AgentReach": "agent_runtime.chat_history.agent_reach",
+    "StandingReach": "agent_runtime.chat_history.agent_reach",
     "answer": "agent_runtime.chat_history.harness_query.core",
     "chat_media_messages": "agent_runtime.chat_history.media_messages",
     "conversation_access": "agent_runtime.chat_history.conversation_access",

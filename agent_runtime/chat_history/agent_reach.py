@@ -10,12 +10,14 @@ from __future__ import annotations
 
 from collections.abc import Callable
 import logging
+import time
 from typing import Any
 
-from agent_runtime.workspace_access import Access, AccessCheck, AccessReader, Intent
+from agent_runtime.vocabulary import register_process_state
+from agent_runtime.workspace_access import Access, AccessCheck, AccessReader, Intent, add_answer_listener
 
 __layer__ = "lanes"
-__all__ = ["AgentReach", "placed_agent"]
+__all__ = ["AgentReach", "StandingReach", "placed_agent"]
 
 logger = logging.getLogger(__name__)
 
@@ -31,24 +33,35 @@ def placed_agent(instance_id: str) -> Any:
 
 
 class AgentReach:
-    """One request's answers: each realm's membership is asked at most once."""
+    """One request's answers: each realm's membership is asked at most once. ``unasked``: one of them was never given,
+    so a list that leaves its chat out may not say it is complete."""
 
     def __init__(self, reader: Callable[[], AccessReader]):
         self._reader = reader
         self._checks: dict[Intent, AccessCheck] = {}
+        self.unasked = False
 
     def refuses(self, instance_id: str, *, change: bool = False) -> str | None:
         """Why the account may not read the agent's chat, or ``change`` what the agent may do in it; else ``None``."""
-        try:
-            told, unable = self._answer(instance_id, change)
-        except Exception:
-            logger.warning("where the agent %s of a chat is placed could not be read", instance_id, exc_info=True)
-            told, unable = Access.UNKNOWN, False
+        told, unable = self._told(instance_id, change)
         if told is Access.ALLOWED:
             return None
         if told is Access.UNKNOWN:
             return "membership_unavailable"
         return "role_insufficient" if unable else "session_not_found"  # as for a chat that is not there
+
+    def reads(self, instance_id: str) -> Access:
+        """The rule's answer for reading the agent's chat."""
+        return self._told(instance_id, False)[0]
+
+    def _told(self, instance_id: str, change: bool) -> tuple[Access, bool]:
+        try:
+            told, unable = self._answer(instance_id, change)
+        except Exception:
+            logger.warning("where the agent %s of a chat is placed could not be read", instance_id, exc_info=True)
+            told, unable = Access.UNKNOWN, False
+        self.unasked = self.unasked or told.unasked
+        return told, unable
 
     def _answer(self, instance_id: str, change: bool) -> tuple[Access, bool]:
         read, agent = self._check(Intent.READ), placed_agent(instance_id)
@@ -77,3 +90,45 @@ class AgentReach:
         except (NotFound, FileNotFoundError):  # deleted since: no account's, as the rule reads it
             return None
         return realm if realm is not None and realm.server_id else None
+
+
+#: How long a subscription goes on with an answer nobody gave news about: a realm may drop a member from afar.
+_STANDS_SECONDS = 60.0
+
+
+class _News:
+    """Counts the membership answers this process got, whoever asked."""
+
+    def __init__(self) -> None:
+        self.reset()
+
+    def reset(self) -> None:
+        self.count = 0
+
+    def heard(self) -> None:
+        self.count += 1
+
+
+_NEWS = _News()
+register_process_state(__name__, _NEWS.reset, holds=("_NEWS",))
+
+
+class StandingReach:
+    """One subscription's answers, each realm asked once, until there is news: a realm, a workspace or an agent moved
+    (:meth:`forget`), or the backend answered anybody about a membership."""
+
+    def __init__(self) -> None:
+        add_answer_listener(_NEWS.heard)
+        self.forget()
+
+    def forget(self) -> None:
+        self._reach, self._for = None, None
+
+    def reads(self, reader: AccessReader, instance_id: str) -> Access:
+        standing = self._for
+        # MUTATION: ask afresh each time and test_asked_pushes' busy chat asks the backend for every notice.
+        if standing is None or standing[:2] != (reader, _NEWS.count) or time.monotonic() > standing[2]:
+            self._reach, standing = AgentReach(lambda: reader), (reader, _NEWS.count, time.monotonic() + _STANDS_SECONDS)
+        told = self._reach.reads(instance_id)
+        self._for = (reader, _NEWS.count, standing[2])  # its own ask is no news
+        return told

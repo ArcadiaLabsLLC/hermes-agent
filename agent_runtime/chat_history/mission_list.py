@@ -9,7 +9,7 @@ import secrets
 import threading
 import time
 
-from agent_runtime.chats import request_client_scope
+from agent_runtime.chats import current_chat_principal, request_client_scope
 from agent_runtime.chat_history.mission_goals import MissionRefused, Root, installation, roots
 from agent_runtime.store import OwnerWork, owner_work
 
@@ -154,6 +154,13 @@ def _mission_page(rows, query, params, scope):
     return page, cursor
 
 
+def _left_out_unasked():
+    """A chat was left out because nobody could say whether the account reaches its agent."""
+    asker = current_chat_principal()
+    # MUTATION: answer False and test_its_mission_is_told_as_the_chat_is' list says it is whole while nobody answers.
+    return bool(asker and asker.agent_reach and asker.agent_reach.unasked)
+
+
 def list_missions(params):
     revision = _next_revision()
     query = _mission_query(params)
@@ -172,7 +179,7 @@ def list_missions(params):
             if "expected_item_revision" in params and params["expected_item_revision"] != rows[0][1]["item_revision"]:
                 raise MissionRefused("stale_item")
         items, cursor = _mission_page(rows, query, params, scope)
-        return {"scope": query, "revision": revision, "complete": cursor is None, "fresh": True,
+        return {"scope": query, "revision": revision, "complete": cursor is None and not _left_out_unasked(), "fresh": True,
                 "generated_at": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
                 "next_cursor": cursor, "summary": _mission_summary(rows), "items": items}
     except MissionRefused:

@@ -187,11 +187,44 @@ def test_a_notice_that_needs_no_backend_passes_an_ask_that_hangs(world, monkeypa
     monkeypatch.setattr(realm_membership, "_request_json", slow)
     _agents_moved()
     assert asked.wait(5)
-    list_changes.publish_chat_change("personainst_dev_1", "chat", "created", None)
+    list_changes.publish_chat_change("personainst_dev_1", "chat", "created", MEMBER)
     wait_until(lambda: member, timeout=3)
     answer.set()
     all_told()
     assert [frame["params"]["kind"] for frame in member] == ["chats", "agents"]
+
+
+def test_a_chat_that_records_no_account_is_heard_of_as_its_agent_is_read(world, monkeypatch):  # noqa: F811
+    heard, asks = {STRANGER: [], MEMBER: [], None: []}, []
+    for who, sink in heard.items():
+        assert "result" in call(who, LISTS, emit=sink.append)
+    backend = realm_membership._request_json
+    monkeypatch.setattr(realm_membership, "_request_json", lambda *a, **kw: asks.append(1) or backend(*a, **kw))
+
+    def moved(agent, *changes):
+        for change in changes:
+            list_changes.publish_chat_change(agent, "chat", change, None)
+            all_told()
+        told = [[frame["params"]["change"] for frame in heard[who] if frame["params"]["kind"] == "chats"]
+                for who in (STRANGER, MEMBER, None)]
+        for sink in heard.values():
+            sink.clear()
+        return told
+
+    assert moved(world["local"], "renamed") == [["renamed"]] * 3 and asks == []  # of no team: nobody is asked
+    busy = ["turn_started", "asked", "answered", "turn_ended"]
+    assert moved(world["team"], *busy) == [[], busy, busy]
+    assert len(asks) == 1
+    for sink in heard.values():
+        sink.clear()
+    world["backend"]["up"] = False
+    publish_list_change(list_changes.ListKind.REALMS, {"realm_id": world["realm"], "change": "realm.updated"})
+    all_told()
+    assert moved(world["team"], "turn_started") == [[], [], ["turn_started"]]  # the realm moved: asked anew
+    world["backend"]["up"] = True
+    assert "result" in call(MEMBER, "runtime.workspace.get", workspace_id=TEAM)  # somebody else's ask was answered
+    wait_until(lambda: heard[MEMBER], timeout=5)
+    assert heard[STRANGER] == [] and "turn_started" in str(heard[MEMBER])
 
 
 def test_a_busy_agent_does_not_fill_the_lane_of_an_account_that_waits(world, heard, monkeypatch):

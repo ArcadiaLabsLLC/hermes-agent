@@ -95,7 +95,7 @@ class ChatRecord:
 
     def require_owner(self, client_scope: str | None, *, change: bool = False) -> str | None:
         """The account that owns the chat, or the one owner rule's ``ConversationOwnerError``. A chat that records none
-        follows its agent for a paired caller (``ChatPrincipal.agent_refusal``); ``change``: the call changes what the
+        follows its agent for a paired caller (``ChatPrincipal.agent_reach``); ``change``: the call changes what the
         agent may do in it."""
         for row in (self.root, self.row):
             require_session_owner(row, client_scope)
@@ -109,9 +109,9 @@ def refused_for_its_agent(owner: str | None, instance_id: str | None, *, change:
     """Why this request's paired account does not reach a chat that records no account, by its agent; ``None`` where it
     does, where the chat records one and where the request is no paired account's."""
     asker = current_chat_principal()
-    if owner is not None or not instance_id or asker is None or asker.agent_refusal is None:
+    if owner is not None or not instance_id or asker is None or asker.agent_reach is None:
         return None
-    return asker.agent_refusal(instance_id, change=change)
+    return asker.agent_reach.refuses(instance_id, change=change)
 
 
 def row_metadata(row: Mapping[str, Any]) -> dict[str, Any]:
