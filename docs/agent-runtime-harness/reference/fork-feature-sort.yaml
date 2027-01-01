@@ -1251,6 +1251,7 @@ sorts:
       - agent_runtime/chat_tools/tool_blocks.py
       - agent_runtime/chat_tools/refused_calls.py
       - agent_runtime/chat_tools/tool_needs.py
+      - agent_runtime/chat_tools/browser_to_open.py
     kind: good
     why: "Rebuilt: every run's blocked-tool set lives in one owned ToolBlockStore (its lock, session map and context variable), declared with its reset."
     by: rebuild (w1127m-hmdoors-chat-tools-2)

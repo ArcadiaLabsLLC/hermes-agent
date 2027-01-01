@@ -34,10 +34,13 @@ def ensure_plugin_tools_discovered(enabled_toolsets=None) -> bool:
     every toolset), so the list never misses a plugin it asks for; elsewhere a no-op.
     """
     try:
+        from agent_runtime.chat_tools.browser_to_open import ask_for_a_browser_to_open
         from agent_runtime.chat_tools.plugin_uses import admit_for_toolsets
         from agent_runtime.upstream_doors import tool_registry_generation
         from hermes_cli.plugins import discover_plugins
 
+        # MUTATION: drop it and test_a_browser_tool_is_ready_only_with_a_browser_to_open has it ready with none.
+        ask_for_a_browser_to_open()
         before = tool_registry_generation()
         # MUTATION: drop this admission and test_plugin_uses' "a tool list
         # admits the plugins of the toolsets it asks for" reddens.

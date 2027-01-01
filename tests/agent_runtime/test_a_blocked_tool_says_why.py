@@ -134,6 +134,47 @@ def test_a_chrome_tool_names_the_running_chrome_it_needs(monkeypatch):
         assert told.code == "cannot_run" and rows[name]["needs"]["text"] in told.text
 
 
+@pytest.mark.timeout(20)
+def test_a_browser_tool_is_ready_only_with_a_browser_to_open(monkeypatch, tmp_path):
+    from agent_runtime.chat_tools import compute_tool_surface
+    from tools.registry import invalidate_check_fn_cache
+
+    program, looked = tmp_path / "chromium", []
+    monkeypatch.setenv("HERMES_DISABLE_LAZY_INSTALLS", "1")
+    for name in ("BROWSER_CDP_URL", "BU_CDP_URL", "BU_CDP_WS"):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setattr("browser.session_cloud.get_cloud_provider", lambda: None)
+    monkeypatch.setattr("hermes_cli.browser_runtime.chromium_executable", lambda *, allow_override=True: looked.append(1)
+                        or (str(program) if program.exists() else None))
+    monkeypatch.setattr("tools.browser_use_cli._find_cli", lambda: ["harness"])
+
+    def listed():
+        receipt = compute_tool_surface(enabled_toolsets=["browser-use"]).receipt()
+        return next((state, receipt[state]["browser_exec"]) for state in ("eager", "deferred", "unavailable")
+                    if "browser_exec" in receipt[state])
+
+    invalidate_check_fn_cache()
+    state, row = listed()
+    assert (state, row["needs"]["code"]) == ("unavailable", "no_browser") and "Connect Chrome" in row["needs"]["text"]
+    assert row["needs"]["text"] in refused_calls.why_refused("browser_exec").text
+    times = len(looked)
+    assert tool_needs.cannot_run("browser_exec") and len(looked) == times  # remembered, not looked for at each list
+    with monkeypatch.context() as running:  # heard at once, while "none" is still remembered
+        running.setenv("BROWSER_CDP_URL", "http://127.0.0.1:9")
+        assert not tool_needs.cannot_run("browser_exec")
+    assert tool_needs.cannot_run("browser_exec")
+    program.write_text("", encoding="utf-8")
+    invalidate_check_fn_cache()
+    assert listed()[0] != "unavailable"
+    program.unlink()
+    monkeypatch.delenv("HERMES_DISABLE_LAZY_INSTALLS")  # the first call may fetch one
+    monkeypatch.setattr("browser.launcher._autoinstall_attempted", False)
+    monkeypatch.setattr("browser.launcher.running_in_docker", lambda: False)
+    monkeypatch.setattr("pm.lazy_installs_allowed", lambda: True)
+    invalidate_check_fn_cache()
+    assert not tool_needs.cannot_run("browser_exec")
+
+
 def test_a_tool_the_config_always_sends_names_the_setting(monkeypatch):
     from hermes_constants import get_hermes_home
 

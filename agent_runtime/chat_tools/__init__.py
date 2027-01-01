@@ -49,6 +49,7 @@ Tool permissions and approvals
 - ``tool_blocks``: a run's blocked tools, bound per session and enforced at construction, on the wire and at the call.
 - ``refused_calls``: why a call did not run, said to the agent, the live chat and the stored chat alike.
 - ``tool_needs``: what a tool that cannot run here needs.
+- ``browser_to_open``: the browser tool is ready only where there is a browser it can open.
 - ``document_helper``: a document ``read_file`` turns into text is read by a short-lived helper program.
 - ``program_surroundings``: an agent's code and tool servers start with that agent's own temp folder and settings.
 - ``chat_chrome``: one chat's own Chrome, started when a person asks and reached by that chat's own turns alone.

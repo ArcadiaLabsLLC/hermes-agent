@@ -901,6 +901,7 @@ features:
           - agent_runtime/chat_tools/tool_blocks.py
           - agent_runtime/chat_tools/refused_calls.py
           - agent_runtime/chat_tools/tool_needs.py
+          - agent_runtime/chat_tools/browser_to_open.py
           - agent_runtime/chat_tools/chat_chrome.py
           - agent_runtime/chat_tools/approval_surface_policy.py
           - agent_runtime/chat_tools/other_shells.py
