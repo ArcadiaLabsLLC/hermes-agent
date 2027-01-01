@@ -415,7 +415,9 @@ def test_work_left_in_the_background_is_told_once_where_it_was_asked_for(desk, t
     (tmp_path / "go").touch()
     wait_until(lambda: "it is ready" in desk.texts()[-1], timeout=20)
     assert "BUILT" in str(desk.model.requests[-1]["messages"][-1]) and len(desk.model.requests) == 3
-    assert [str(sent["chat_id"]) for sent in desk.app.sent] == [str(OWNER)] * 2 and "hunter2" not in desk.texts()[1]
+    # Hermes says beside it that the work ended, where that falls into the last moment of the turn that began it.
+    assert ["it is ready" in text for text in desk.texts()].count(True) == 1 and "hunter2" not in str(desk.texts())
+    assert {str(sent["chat_id"]) for sent in desk.app.sent} == {str(OWNER)}
 
 
 def test_a_bot_stops_with_eternia_unless_it_was_told_to_go_on(desk):
