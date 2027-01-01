@@ -32,6 +32,9 @@ __all__ = ["RECOVERY_MODES", "recover_serve"]
 
 #: The recovery verb's modes.
 RECOVERY_MODES = ("status", "restart", "stop")
+#: How long a serve may take to greet and say which one it is. One that is halted or hangs never does, and a busy one
+#: answers that from a thread of its own; only what it is asked afterwards may take as long as a running answer.
+GREETS_WITHIN_S = 10.0
 
 
 def recover_serve(
@@ -151,7 +154,7 @@ def _result(status: str, reason: str | None = None, **facts: Any) -> dict[str, A
 
 def _connect_recovery_owner(root: Path, target: SocketTarget, deadline: float) -> ServeSocketClient | None:
     token = read_token(root)
-    remaining = deadline - time.monotonic()
+    remaining = min(deadline - time.monotonic(), GREETS_WITHIN_S)
     if not token or not target.boot_id or remaining <= 0:
         return None
     client = ServeSocketClient(target.host, target.port, timeout_seconds=remaining)
@@ -186,6 +189,7 @@ def _request_drain(
     ``drain_for_restart`` (refused only by a chat turn or a long run). ``None`` once the drain completed."""
     # MUTATION: always send drain_for_restart and test_a_busy_serve_refuses_if_idle_naming_its_hold reddens.
     op = "drain_if_idle" if if_idle else "drain_for_restart"
+    connection.wait_up_to(max(0.1, deadline - time.monotonic()))
     connection.send({"op": op, "force": True, "boot_id": expected, "id": "recover-drain"})
     while time.monotonic() < deadline:
         frame = connection.read_frame()

@@ -378,7 +378,8 @@ A restart is a drain and a new start (`hermes harness serve recover`,
 | `drain_for_restart`, a person's restart | a chat replies or a character is being generated. |
 | `drain` | nothing |
 
-Over the socket each needs `"force": true`. Reads and other short requests hold none of them: a drain waits for those anyway. The `busy` frame's `held_by` is the
+A serve that does not greet within 10 s is answered as `unavailable` and nothing is ended; once it has greeted, a drain keeps
+the whole deadline (90 s). Over the socket each needs `"force": true`. Reads and other short requests hold none of them: a drain waits for those anyway. The `busy` frame's `held_by` is the
 answer `drain_if_idle` would get.
 
 ## Shutdown
