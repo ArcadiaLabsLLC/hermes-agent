@@ -46,7 +46,7 @@ def test_no_chat_connection_and_no_tool_of_an_agent_has_the_call():
 
 def test_it_says_names_and_sizes_and_nothing_else():
     (row,) = _ask(LOCAL_CONSOLE)["result"]["processes"]
-    assert set(row) == {"process", "modules", "bytes", "owners", "packages"} and row["modules"] > 100
+    assert set(row) == {"process", "modules", "bytes", "owners", "packages", "kept"} and row["modules"] > 100
     for package in row["packages"]:
         assert set(package) == {"name", "owner", "modules", "bytes"} and re.fullmatch(r"[\w.-]+", package["name"])
 

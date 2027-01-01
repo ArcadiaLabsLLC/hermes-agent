@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from agent_runtime.observability import LIFE, record_work, what_is_loaded, what_it_did_at_the_start
+from agent_runtime.observability import LIFE, record_work, what_is_kept, what_is_loaded, what_it_did_at_the_start
 
 __layer__ = "lanes"
 __all__ = ["JOBS_CONTRACT", "LOADED_CONTRACT", "RECORD_WORDS", "jobs_record", "loaded_code"]
@@ -20,8 +20,9 @@ RECORD_WORDS = ("start", "clock", "stop")
 
 
 def loaded_code() -> dict[str, Any]:
-    """``{contract, processes: [{process: serve, modules, bytes, owners, packages}]}`` (``observability.what_is_loaded``)."""
-    return {"contract": LOADED_CONTRACT, "processes": [{"process": "serve", **what_is_loaded()}]}
+    """``{contract, processes: [{process: serve, modules, bytes, owners, packages, kept}]}``
+    (``observability.what_is_loaded``, ``what_is_kept``)."""
+    return {"contract": LOADED_CONTRACT, "processes": [{"process": "serve", **what_is_loaded(), "kept": what_is_kept()}]}
 
 
 def jobs_record(word: str, identity: str | None = None) -> dict[str, Any]:

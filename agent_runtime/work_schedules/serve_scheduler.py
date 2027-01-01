@@ -60,6 +60,7 @@ Pinned by ``tests/agent_runtime/work_store/test_serve_tick_scheduler.py``, ``tes
 
 from __future__ import annotations
 
+import json
 import logging
 import threading
 from collections.abc import Callable, Mapping
@@ -67,7 +68,9 @@ from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from typing import Any
 from agent_runtime.turn_requests import SCHEDULE_ORIGIN_KEY
+from agent_runtime.install_roots import store_root
 from agent_runtime.observability import receipts
+from agent_runtime.vocabulary import write_json_atomic
 from agent_runtime.store import RING_SCHEDULES, owner_runs_chat, ring, schedules_lock, wake_on
 from agent_runtime.work import GoalMode, Reason, RowRef, WorkRefused, this_machine
 from agent_runtime.work_schedules import schedule_clock, schedule_store
@@ -79,11 +82,13 @@ from agent_runtime.work_schedules.scheduler import (
 from agent_runtime.vocabulary import start_serve_thread
 
 __layer__ = "lanes"
-__all__ = ["ABANDON_AFTER", "DEFAULT_MAX_PARALLEL", "LOOK_SECONDS", "MAX_COUNTED_SLOTS", "ORIGIN_KEY", "ServeTickScheduler",
-           "fire_request_id", "start_schedule_ticker", "wake_schedule_ticker"]
+__all__ = ["ABANDON_AFTER", "DEFAULT_MAX_PARALLEL", "LOOK_SECONDS", "MAX_COUNTED_SLOTS", "NEXT_DUE_FILE", "ORIGIN_KEY",
+           "ServeTickScheduler", "fire_request_id", "start_schedule_ticker", "wake_schedule_ticker"]
 
 logger = logging.getLogger(__name__)
 
+#: In the store's root, ``{"next_due": ISO time | null}``: when Eternia has to start this service by itself.
+NEXT_DUE_FILE = "schedules_next_due.json"
 #: The longest the ticker sleeps.
 LOOK_SECONDS = 60.0
 DEFAULT_MAX_PARALLEL = 4
@@ -364,6 +369,24 @@ class ServeTickScheduler:
                  if record.enabled and record.owner_machine == mine and (due := self._due_at(record)) and due > now]
         return min([LOOK_SECONDS, *ahead])
 
+    def note_next_due(self) -> None:
+        """Keep :data:`NEXT_DUE_FILE` true: when the soonest schedule of this machine is due, for Eternia, which starts
+        this service for it and cannot ask while it does not run. Written only when it moved."""
+
+        mine = self._mine()
+        due = [self._due_at(record) or record.armed_at for record in schedule_store.load_all()
+               if record.enabled and record.owner_machine == mine
+               and (record.next_fire or record.trigger.kind is TriggerKind.WHEN_IDLE)]
+        now = {"next_due": min(due).astimezone(UTC).isoformat() if due else None}
+        path = store_root() / NEXT_DUE_FILE
+        try:
+            if json.loads(path.read_text(encoding="utf-8")) == now:
+                return
+        except (OSError, ValueError):
+            pass
+        # MUTATION: leave it unwritten and test_eternia_is_told_when_the_next_one_is_due reddens.
+        write_json_atomic(path, now)
+
     @staticmethod
     def _due_at(record: ScheduleRecord) -> datetime | None:
         if record.idle_since is not None:
@@ -592,6 +615,7 @@ def start_schedule_ticker(*, stop_event: threading.Event, scheduler: ServeTickSc
         while not stop_event.is_set():
             try:
                 with home_scope(home):
+                    scheduler.note_next_due()
                     wait_s = scheduler.seconds_to_next_look()
             except Exception:
                 wait_s = LOOK_SECONDS

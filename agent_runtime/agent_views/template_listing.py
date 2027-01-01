@@ -31,6 +31,7 @@ from agent_runtime.agents import (
     not_checked_readiness, offered, persona_profiles, profile_avatar_version, readied_persona_ids)
 from agent_runtime.agent_actions import action_inventory, project_agent_read
 from agent_runtime.install_roots import resolve_persona_profile
+from agent_runtime.store import chats_run_here
 from agent_runtime.vocabulary import AgentPersona, PersonaInstance, one_reading
 from agent_runtime.agent_views.asked_once import ask_once_per_question
 from agent_runtime.agent_views.roster import runtime_personas_by_id
@@ -103,7 +104,8 @@ def _gateway_running(owner: AgentPersona, observed: dict[Path, bool]) -> bool:
         return False
     home = binding.profile_home or get_hermes_home()
     if home not in observed:
-        observed[home] = resolve_gateway_liveness(
+        # MUTATION: leave it out and test_a_profile_whose_chats_run_here_is_running_without_a_look looks at its files.
+        observed[home] = chats_run_here(home) or resolve_gateway_liveness(
             profile_dir=home, pid_probe=partial(get_running_pid, cleanup_stale=False),
         ).running
     return observed[home]

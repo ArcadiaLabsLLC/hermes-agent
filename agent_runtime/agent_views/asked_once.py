@@ -25,6 +25,7 @@ _ASKED = {
     "hermes_cli.profiles": ("named_profile_is_live",),
     "gateway.runtime_ownership": ("canonical_home",),
     "gateway.host_topology": ("host_gateway_topology",),
+    "pm.paths": ("install_stamp_path",),
 }
 #: The two that are ``Path(...).expanduser().resolve()``, with folders they have in common looked at once.
 _HOMES: dict[str, Callable[[Path | str], Path]] = {
@@ -40,6 +41,14 @@ def ask_once_per_question() -> None:
     for module, names in _ASKED.items():
         when_whole(module, "once-per-question", partial(_wrap, names=names))
     when_whole("hermes_constants", "a-root-for-each-home", _keep_a_root_for_each_home)
+    when_whole("pm.paths", "one-program-folder", _keep_the_programs_folder)
+
+
+def _keep_the_programs_folder(paths: ModuleType) -> None:
+    """Where this program's own code lies is where it lay when it was loaded; a turn and a list ask dozens of times."""
+
+    if not hasattr(paths.repo_root, "__wrapped__"):
+        paths.repo_root = cache(paths.repo_root)
 
 
 _ROOTS: dict[tuple[str, str], Path] = {}

@@ -20,7 +20,7 @@ from concurrent.futures import Future, ThreadPoolExecutor
 from typing import Any, Callable
 
 from agent_runtime.observability import (
-    A_CHATS, BEHIND, CANCELLED, FAILED, FINISHED, PERSON_WAITS, REQUEST, work_inside, work_opened, work_passed)
+    A_CHATS, BEHIND, CANCELLED, FAILED, FINISHED, PERSON_WAITS, REQUEST, computed_here, work_inside, work_opened, work_passed)
 from agent_runtime.serve_process.frames import _job
 from agent_runtime.vocabulary import ServeScope, serve_scope_bound
 
@@ -204,8 +204,8 @@ class RequestPool:
                 return _dropped()
             _job.made, refused = None, True
             if work is not None:
-                work.began()
-            started, computed = time.monotonic(), time.thread_time_ns()
+                work.began(here=True)
+            started, computed = time.monotonic(), computed_here()
             with self._shared_lock:
                 self._running[name] += 1
             try:
@@ -215,7 +215,7 @@ class RequestPool:
                 return answer
             finally:
                 ended = time.monotonic()
-                made, cpu, refused = _job.made or (ended, time.thread_time_ns(), refused)
+                made, cpu, refused = _job.made or (ended, computed_here(), refused)
                 with self._shared_lock:
                     self._running[name] -= 1
                 queue_ms, run_ms, write_ms = (started - submitted) * 1e3, (made - started) * 1e3, (ended - made) * 1e3

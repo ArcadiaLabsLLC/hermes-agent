@@ -56,6 +56,7 @@ Credentials and pools:
   ``auth_extensions`` stores.
 - ``pool_snapshot``: within one call, loads each provider's credential pool once and reuses that snapshot.
 - ``provider_refusal_verdict``: a provider's own verdict on a request it declined to run, read off the typed error it left.
+- ``vertex_named``: has the model picker ask Google Vertex's adapter only where a key file or a project is named.
 - ``probes``: checks whether a provider is ready to run a turn, choosing credentials in-context without saving the
   choice.
 - ``source_card``: the dashboard's Anthropic account card: which credential source is in effect and which one it
@@ -169,6 +170,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "ENGINES_CHANGED": "agent_runtime.providers.engine_changes",
     "engines_here": "agent_runtime.providers.packs",
     "tell_engine_changes": "agent_runtime.providers.engine_changes",
+    "ask_vertex_only_where_it_is_named": "agent_runtime.providers.vertex_named",
     "install_provider_dependency": "agent_runtime.providers.dependencies",
     "join_engine_packs": "agent_runtime.providers.packs",
     "memo_auth_reader": "agent_runtime.providers.pool_snapshot",

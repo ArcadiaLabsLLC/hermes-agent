@@ -9,6 +9,7 @@ from types import SimpleNamespace
 import pytest
 
 from agent_runtime.observability import work_record as record
+from agent_runtime.observability.work_looks import KEPT_LINES, KEPT_SWEEPS, Looks
 from agent_runtime.serve.lifecycle import loaded_report
 from agent_runtime.serve_methods import serve_rpc
 from agent_runtime.serve_process.frames import _emit_deferred_reply
@@ -26,7 +27,8 @@ def _ask(caller, word="start"):
 
 
 @pytest.fixture(autouse=True)
-def nothing_recorded():
+def nothing_recorded(monkeypatch):
+    monkeypatch.setattr(Looks, "lines", lambda self: [])  # what is seen beside the steps: test_work_looks
     yield
     record.record_work("stop")
 

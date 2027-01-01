@@ -107,6 +107,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "OwnerChat": "agent_runtime.store.session_owner",
     "OwnerWork": "agent_runtime.store.session_owner",
     "OwnerHere": "agent_runtime.store.session_owner",
+    "chats_run_here": "agent_runtime.store.session_owner",
     "owner_in_this_process": "agent_runtime.store.session_owner",
     "owner_runs_here": "agent_runtime.store.session_owner",
     "chat_of_session_key": "agent_runtime.store.session_owner",

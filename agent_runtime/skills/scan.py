@@ -7,15 +7,21 @@ import os
 from collections.abc import Iterator
 from pathlib import Path
 
-from agent_runtime.vocabulary import real_path
+from agent_runtime.vocabulary import read_once, real_path
 
 __layer__ = "stores"
 # Import skill_utils only inside functions: upstream's skill_utils reaches this feature's door.
 
 
 def listing(directory: str) -> list[os.DirEntry]:
-    """One directory's entries, or none when it cannot be listed."""
+    """One directory's entries, or none when it cannot be listed. Inside one reading each folder is listed once, and an
+    entry keeps what it was asked: the root's look and the package's hash share it."""
 
+    # MUTATION: list it each time and test_a_list_looks_a_few_times_at_the_disk passes its room.
+    return read_once(("folder", directory), lambda: _listed(directory))
+
+
+def _listed(directory: str) -> list[os.DirEntry]:
     try:
         with os.scandir(directory) as entries:
             return list(entries)

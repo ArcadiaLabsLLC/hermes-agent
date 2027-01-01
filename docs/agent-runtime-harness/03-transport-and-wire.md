@@ -412,15 +412,32 @@ against that account (`chat_binding/acting_account.py`): `method_not_allowed`, `
 `conversation_owner_changed`, `not_found`, `conversation_owner_unreadable`.
 
 `runtime.loaded_code` (this computer only) lists what those same processes hold in code: `{contract, processes: [{process,
-modules, bytes, owners, packages: [{name, owner, modules, bytes}]}]}`; `bytes` is the source's size, not memory.
+modules, bytes, owners, packages: [{name, owner, modules, bytes}], kept}]}`; `bytes` is the source's size, not memory. `kept` is
+what they keep in memory (`observability/kept_memory.py`): `{private, counts: {agents, built, messages, threads, store_files},
+code: {ours | engine | libraries | python: estimated}, copies: [{name, files, copies, extra, estimated}], lists: [{name, entries, estimated}], agents: [{agent, built, messages,
+estimated: {messages, tools, prompts, rest}}], looked_ms}`. `private` is what the process alone holds, null where the system does
+not say; it and the counts are exact. `estimated` is bytes, each object counted once, so the estimates add up and what `private`
+has beyond them is not named. `copies` is code loaded more than once, `extra` the modules more than needed; `lists` the largest
+lists held by a module; `agents` carries a number for each, in the order they came, never a name or a home.
 
 `runtime.jobs.record {record: start | clock | stop, recording: <8 to 32 hex digits>}` (this computer only) is what both
 processes work on while Eternia's Insights records. Each answer is `{contract, programs: [{program: serve | chats, life,
 now_ns, since_ns}]}` on `time.monotonic_ns`; `life` is another one in each process, `since_ns` is when it began to keep this
 recording, null where it does not. `recording` is the recording's identity: a start or a clock under the same one loses
 nothing, and a chats' process that starts meanwhile is told of it as the serve finds it. The stop adds `lost`, `names` and
-`jobs: [[name, rank, asked, waited, ran, parent, cpu, end, kind, thread]]`, times in microseconds
-(`observability/work_record.py`); `start: {created, steps: [[name, began, ran]]}`, the process's own start, kept whether or not
+`jobs: [[name, rank, asked, waited, ran, parent, cpu, end, kind, thread, stood]]`, times in microseconds
+(`observability/work_record.py`). Each `look_ms` a thread looks what the open steps wait for (`observability/work_looks.py`):
+`stood`, there only where a look found the step open, is microseconds: `[waiting for the interpreter's lock, for something
+outside, for what is not known, running]`. Each look stands for the time since the one before, so what it adds up to is how much of
+`ran` was looked at; the rest nobody saw. How long a step waited is `ran - cpu`; `stood` says only for what. From the same looks come lines beside the steps: `memory.sweep.young|middle|full`, which
+stops every thread of the program; `loop.held`, an event loop that answered nobody for 50 ms or more, with what ran on it as its
+step; `unnamed.<module:function>`, what a thread computed outside any step; the 250 longest of the last two, the others counted
+in `left_out`. `parts: [[module:function, microseconds]]` is where in our code the threads were found computing, `unseen` what
+was over before the look. `look_cpu_us` is what looking cost. `grown`
+is what came into memory: `{private: [then, now], kinds: {modules | built | messages | threads | store_files: [then, now,
+estimated bytes more]}, lists: [[name, then, now, estimated bytes more]], looked_ms: [at the start, at the stop]}`; both looks lie
+outside what is recorded. Also
+at the stop: `start: {created, steps: [[name, began, ran]]}`, the process's own start, kept whether or not
 anybody records (`observability/start_record.py`); and `{program, life, gone: true}` for one that joined and does not
 answer any more, so its jobs are lost. A recording nobody asks about for ten minutes ends by itself.
 

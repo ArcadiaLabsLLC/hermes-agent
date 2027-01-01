@@ -1101,6 +1101,7 @@ features:
           - agent_runtime/providers/signin.py
           - agent_runtime/providers/source_card.py
           - agent_runtime/providers/usage_source.py
+          - agent_runtime/providers/vertex_named.py
           - agent_runtime/providers/usage_lanes/
       - id: providers.models
         name: Model choice

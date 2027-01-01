@@ -20,7 +20,7 @@ from agent_runtime.store.rings import RING_LOG, ring
 from agent_runtime.vocabulary import read_once, register_process_state, safe_assignment_token
 
 __layer__ = "models"
-__all__ = ["OwnerChat", "OwnerHere", "OwnerWork", "chat_of_session_key", "owner_homes", "owner_in_this_process", "owner_is_not_known",
+__all__ = ["OwnerChat", "OwnerHere", "OwnerWork", "chat_of_session_key", "chats_run_here", "owner_homes", "owner_in_this_process", "owner_is_not_known",
            "owner_profile_home", "owner_runs_chat", "owner_runs_here", "owner_speaks_again", "owner_work", "shown_work",
            "turn_name"]
 
@@ -63,6 +63,13 @@ def owner_runs_here(owner: OwnerHere | None) -> None:
 
 def owner_in_this_process() -> OwnerHere | None:
     return _here
+
+
+def chats_run_here(home: Path) -> bool:
+    """Whether the gateway in this process serves ``home``: told from memory, at no look on the disk."""
+
+    running = None if _here is None else _here.running()
+    return running is not None and running[0].session_authorities.for_home(home) is not None
 
 
 _silent = False  # somebody was shown "not known" because the owner did not answer, and was not told better yet
