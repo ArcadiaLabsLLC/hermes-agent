@@ -1,0 +1,125 @@
+"""The person closes Eternia while agents answer. One serve as Eternia starts its own (bound to it), with made-up agents:
+what runs is finished, what waits for the person or has not begun is there at the next start."""
+
+from __future__ import annotations
+
+import json
+import sys
+import threading
+
+import pytest
+
+from tests.agent_runtime.session_owner import in_memory
+from tests.agent_runtime.test_one_program import _Desktop
+from tests.hermes_cli.test_harness_serve_parent_watch import _owner
+from tests.waiting import wait_until
+
+
+class _ByWords(list):
+    """The reply to a request by the last thing the person said in it; then ``done``."""
+
+    def __init__(self, model, said):
+        self.model, self.said = model, said
+
+    def __bool__(self):
+        return True
+
+    def pop(self, _at):
+        words = str([m["content"] for m in self.model.requests[-1]["messages"] if m["role"] == "user"][-1])
+        script = next((script for text, script in self.said.items() if text in words), [])
+        return script.pop(0) if script else {"text": "done"}
+
+
+@pytest.mark.timeout(150)
+@pytest.mark.live_system_guard_bypass  # a real serve, whose home and root are this test's own folder
+def test_eternia_closes_while_agents_answer():
+    desktop, owners, seq = _Desktop(in_memory(), approvals="manual"), [], iter(range(1, 99))
+
+    def eternia(state, owner):
+        number = next(seq)
+        desktop.process.stdin.write(json.dumps({
+            "op": "launcher_beat", "id": f"beat-{number}", "seq": number, "pid": owner.pid, "state": state,
+            "window_visible": True, "executable": sys.executable, "build": {"commit": "test"}, "supervise": False}) + "\n")
+        desktop.process.stdin.flush()
+        desktop.frame(lambda frame: frame.get("event") == "launcher_beat_ok" and frame.get("seq") == number)
+
+    def quits(owner):
+        eternia("quitting", owner)
+        desktop.process.stdin.write(json.dumps({"op": "drain", "id": "quit"}) + "\n")
+        desktop.process.stdin.flush()
+        desktop.frame(lambda frame: frame.get("event") == "drain_deferred" and frame["reason"] == "answers_end_first")
+        owner.kill()
+        owner.wait(10)
+
+    def asked_for(text):
+        return [body for body in desktop.model.requests if text in str(body["messages"][-1]["content"])]
+
+    def last_words(text):
+        return [str(m["content"]) for body in desktop.model.requests if text in str(body["messages"]) for m in body["messages"]
+                if m["role"] == "tool"]
+
+    first, last = threading.Event(), threading.Event()
+    gone = desktop.root / "gone"
+    gone.mkdir()
+    desktop.model.script = _ByWords(desktop.model, {
+        "kiwi-one": [{"held": first, "text": "the first answer"}],
+        "kiwi-two": [{"held": last, "text": "the last answer"}],
+        "kiwi-ask": [{"tool": "clarify", "args": {"questions": [{"question": "Red or blue?", "choices": ["Red", "Blue"]}]}},
+                   {"text": "Red or blue?"}],
+        "kiwi-delete": [{"tool": "terminal", "args": {"command": f"rm -rf {gone}"}}, {"text": "I wait for your yes."}]})
+    try:
+        owners.append(_owner())
+        desktop.start("--service", "--parent-pid", str(owners[0].pid))
+        desktop.frame(lambda frame: frame.get("event") == "ready")
+        eternia("running", owners[0])
+
+        # Closed and opened again before the answer is over: the same Hermes, and the chat goes on.
+        chat = desktop.send("base", text="kiwi-one")
+        quits(owners[0])
+        desktop.send("base", chat, "kiwi-then", until=("queued",))
+        owners.append(_owner())
+        eternia("running", owners[1])
+        first.set()
+        # MUTATION: keep the gates closed when Eternia is back and this message is never answered.
+        wait_until(lambda: asked_for("kiwi-then"), timeout=20, what="the message that waited")
+
+        # Closed for good.
+        chat = desktop.send("base", text="kiwi-two")
+        desktop.send("base", text="kiwi-ask")
+        desktop.send("neko", text="kiwi-delete")
+        desktop.send("base", chat, "kiwi-later", until=("queued",))
+        wait_until(lambda: len(desktop.ask("runtime.gateway.attach")) and desktop.model.requests and len(
+            [1 for text in ("kiwi-two", "kiwi-ask", "kiwi-delete") if asked_for(text)]) == 3, timeout=20, what="three answers that run")
+        quits(owners[1])
+        desktop.process.stdin.close()
+        # MUTATION: let the two wait for the person and the last answer ends with Hermes still there.
+        wait_until(lambda: any("closed Eternia" in told for told in last_words("kiwi-ask"))
+                   and any("closed Eternia" in told for told in last_words("kiwi-delete")), timeout=20, what="both to be told")
+        assert desktop.process.poll() is None
+        last.set()
+        assert desktop.process.wait(40) == 0, desktop.log.read_text(encoding="utf-8")[-3000:]
+        assert not asked_for("kiwi-later") and gone.is_dir()
+
+        facts = [json.loads(path.read_text(encoding="utf-8").splitlines()[-1])
+                 for path in desktop.root.glob("profiles/*/turn_facts/*.jsonl")]
+        assert not any(line.get("cut_off") for line in facts), facts
+        waiting = desktop.terminal(
+            "import json\nfrom agent_runtime.turn_requests import open_clarify_tickets\n"
+            "print(json.dumps([[t['question'], t['choices']] for t in open_clarify_tickets(strict=True)]))",
+            HERMES_HOME=desktop.env["HERMES_HOME"])
+        assert len(waiting) == 2 and any(question == "Red or blue?" and "Blue" in choices for question, choices in waiting), waiting
+        assert any("May I go on" in question and f"rm -rf {gone}" in question for question, choices in waiting), waiting
+
+        # The next start answers what waited.
+        desktop.start()
+        wait_until(lambda: asked_for("kiwi-later"), timeout=40, what="the message that had not begun")
+        desktop.process.stdin.close()
+        assert desktop.process.wait(40) == 0
+    finally:
+        first.set()
+        last.set()
+        for started in (*owners, *filter(None, [desktop.process])):
+            if started.poll() is None:
+                started.kill()
+                started.wait(10)
+        desktop.model.close()

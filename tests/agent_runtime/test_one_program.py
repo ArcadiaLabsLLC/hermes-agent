@@ -84,7 +84,9 @@ class _InTurns(list):
 
 
 class _Desktop:
-    def __init__(self, box: Path):
+    process = None
+
+    def __init__(self, box: Path, approvals="off"):
         self.model, self.root, self.bearers = _Model(), box / "hermes", set()
         handler, bearers = self.model.server.RequestHandlerClass, self.bearers
 
@@ -112,7 +114,7 @@ class _Desktop:
             (home / "config.yaml").write_text(json.dumps({
                 "_config_version": 999, "model": {"default": f"{name}-model", "provider": "custom:planted", "context_length": 128000},
                 "providers": {"planted": {"api": self.model.base_url, "key_env": "PLANTED_KEY"}},
-                "approvals": {"mode": "off"}, "terminal": {"timeout": TIMEOUTS[name]},
+                "approvals": {"mode": approvals}, "terminal": {"timeout": TIMEOUTS[name]},
                 "mcp_servers": {"look": {"command": sys.executable, "args": [
                     str(box / "meeting" / "tool_server.py"), str(box / "meeting" / "met.py"), name]}},
                 # Upstream's gateway copies this one into its surroundings as it loads.
@@ -123,17 +125,21 @@ class _Desktop:
         (self.meeting / "met.py").write_text(_MET, encoding="utf-8")
         (self.meeting / "tool_server.py").write_text(_LOOK, encoding="utf-8")
         (self.root / "config.yaml").write_text(json.dumps({"agent_runtime": {"mcp_admission": {"enabled": True}}}), encoding="utf-8")
-        self.frames, self.log = [], box / "serve.err"
-        self.process = subprocess.Popen(
-            [sys.executable, "-m", "hermes_cli.main", "harness", "serve", "--ndjson"], cwd=REPO, env=self.env,
-            creationflags=no_window(), stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=self.log.open("wb"), text=True)
-        self._heard = threading.Condition()
-        threading.Thread(target=self._read, daemon=True).start()
+        self.log = box / "serve.err"
 
-    def _read(self):
-        for line in self.process.stdout:
+    def start(self, *argv):
+        self.frames = []
+        self.process = subprocess.Popen(
+            [sys.executable, "-m", "hermes_cli.main", "harness", "serve", "--ndjson", *argv], cwd=REPO, env=self.env,
+            creationflags=no_window(), stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=self.log.open("ab"), text=True)
+        self._heard = threading.Condition()
+        threading.Thread(target=self._read, args=(self.process.stdout, self.frames), daemon=True).start()
+        return self
+
+    def _read(self, lines, frames):
+        for line in lines:
             with self._heard:
-                self.frames.append(json.loads(line))
+                frames.append(json.loads(line))
                 self._heard.notify_all()
 
     def frame(self, wanted, within=60):
@@ -148,8 +154,8 @@ class _Desktop:
         self.process.stdin.flush()
         return self.frame(lambda frame: frame.get("id") == name and ("result" in frame or "error" in frame))
 
-    async def _sent(self, agent):
-        """One message to a new chat of *agent*, over the line Eternia dials, until its turn has ended."""
+    async def _sent(self, agent, chat=None, text="go", until=("terminal", "unknown")):
+        """One message to a new chat of *agent*, over the line Eternia dials, until its turn has ended; the chat."""
         import websockets
         from hermes_cli.gateway_client import GATEWAY_WS_TICKET_PREFIX
 
@@ -164,14 +170,20 @@ class _Desktop:
                 assert "result" in said, said
                 return said["result"]
 
-            chat = (await rpc("session.create", source="gui", follow_profile_config=True,
-                              request_id=uuid.uuid4().hex))["session_id"]
-            await rpc("plugin.eternia-harness.chat_owner.stamp", session_id=chat, persona_instance_id=self.seats[agent],
-                      client_scope="a" * 64)
-            sent = await rpc("prompt.submit", session_id=chat, text="go", submission_id=uuid.uuid4().hex)
-            while (await rpc("prompt.receipt", session_id=chat, admission_id=sent["admission_id"]))["status"] not in (
-                    "terminal", "unknown"):
+            if chat is None:
+                chat = (await rpc("session.create", source="gui", follow_profile_config=True,
+                                  request_id=uuid.uuid4().hex))["session_id"]
+                await rpc("plugin.eternia-harness.chat_owner.stamp", session_id=chat,
+                          persona_instance_id=self.seats[agent], client_scope="a" * 64)
+            else:
+                await rpc("session.resume", session_id=chat)
+            sent = await rpc("prompt.submit", session_id=chat, text=text, submission_id=uuid.uuid4().hex)
+            while (await rpc("prompt.receipt", session_id=chat, admission_id=sent["admission_id"]))["status"] not in until:
                 await asyncio.sleep(0.1)
+            return chat
+
+    def send(self, agent, chat=None, text="go", until=("started",)):
+        return asyncio.run(asyncio.wait_for(self._sent(agent, chat, text, until), 60))
 
     def turn(self, agent, *script):
         """What its tools answered."""
@@ -211,7 +223,7 @@ class _Desktop:
 
 @pytest.fixture(scope="module")
 def desktop():
-    made = _Desktop(in_memory())
+    made = _Desktop(in_memory()).start()
     yield made
     made.process.stdin.close()
     # MUTATION: leave its chats out of the serve's end and the root still names an owner.

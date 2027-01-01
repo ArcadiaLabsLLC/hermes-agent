@@ -33,7 +33,7 @@ person's queued messages lists them all in ``submission_ids``. A line holds:
   turn that called ``todo_list``, and None when it left no plan. The chat's newest line with the key is its plan now.
 - ``unread_steers``: what a person added to the turn, one text each time, that nobody read: they stopped it, or
   it ended before its first step. Secrets masked; absent when there is none.
-- ``clarify_request``: the question a turn nobody watched ended with. ``question_waits``, beside it as the line is told
+- ``clarify_request``: the question a turn ended with that nobody watched, or whose person had closed Eternia. ``question_waits``, beside it as the line is told
   and read (never kept): true while it is the chat's newest line, false once a person skipped it. A skip is a line of
   its own, ``question_skipped``: the question's submission id (:func:`skip_question`).
 - ``notices``: the harness notices steered into the turn (``code``, ``title``, ``text``).
@@ -52,8 +52,10 @@ from collections.abc import Iterable
 from pathlib import Path
 from typing import Any
 
+from agent_runtime.vocabulary import register_process_state
+
 __layer__ = "lanes"
-__all__ = ["REFUSED_CALLS", "answered_with", "far_pictures", "forget_turn_facts", "keep_far_pictures", "note_plan_call", "own_message", "own_words",
+__all__ = ["REFUSED_CALLS", "answered_with", "far_pictures", "forget_turn_facts", "keep_far_pictures", "leave_question_open", "note_plan_call", "own_message", "own_words",
            "read_turn_facts", "record_turn_facts", "skip_question", "skipped_question_note"]
 
 logger = logging.getLogger(__name__)
@@ -81,6 +83,9 @@ _SPENT_ATTR = "_turn_spent_and_left"
 _LEFT_WORDS = {"tests": "command", "commits": "command", "files": "path"}
 
 
+#: What a running turn asked the person who closed Eternia, by its chat, until the turn's line is written.
+_left: dict[str, dict[str, Any]] = {}
+register_process_state(__name__, _left.clear, holds=("_left",))
 #: A chat's newest line decides whether its question waits: a skip looks and writes in one step.
 _WRITING = threading.Lock()
 
@@ -223,13 +228,27 @@ def _spent_and_left(agent: Any, answered: dict[str, Any]) -> dict[str, Any]:
 
 
 def _question_of_the_turn(turn: Any) -> dict[str, Any]:
-    """The question a turn nobody watches ended with, for whoever sent it (``MissionChatClarifyCapture``)."""
+    """The question the turn ended with, for whoever sent it: one nobody watches (``MissionChatClarifyCapture``), or one
+    whose person closed Eternia (:func:`leave_question_open`)."""
 
-    capture = getattr(getattr(getattr(turn, "request", None), "clarify_callback", None), "__self__", None)
-    asked = getattr(capture, "request", None)
+    request = getattr(turn, "request", None)
+    capture = getattr(getattr(request, "clarify_callback", None), "__self__", None)
+    asked = _left.pop(str(getattr(request, "root_chat_session_id", "")), None) or getattr(capture, "request", None)
     # MUTATION: answer {} and test_a_question_asked_back_is_answered_in_its_thread never reaches the asker.
     # The agent that asked: ``clarify_waiting`` lists the question while it is not answered.
-    return {"clarify_request": asked, "persona_instance_id": turn.request.persona_instance_id} if isinstance(asked, dict) else {}
+    return {"clarify_request": asked, "persona_instance_id": request.persona_instance_id} if isinstance(asked, dict) else {}
+
+
+def leave_question_open(session_id: str, question: str, choices: list[str]) -> None:
+    """The running turn of ``session_id`` ends with ``question``, which nobody is there to answer. One it asks besides
+    joins it, and then no choice answers them all."""
+
+    chat = _chat_root(session_id)
+    before = _left.get(chat)
+    if before is None:
+        _left[chat] = {"question": question, **({"choices": list(choices)} if choices else {})}
+    elif question not in before["question"]:
+        _left[chat] = {"question": f"{before['question']}\n\n{question}"}
 
 
 def question_asked_back(submission_id: str) -> dict[str, Any] | None:
