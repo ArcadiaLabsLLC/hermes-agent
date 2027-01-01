@@ -74,7 +74,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "list_instance_conversations": "agent_runtime.chat_history.instance_history",
     "logical_persona_chat_client_message_id": "agent_runtime.chat_history.read_words",
     "newest_chat": "agent_runtime.chat_history.instance_history",
-    "operator_envelopes": "agent_runtime.chat_history.operator_envelopes",
     "read_persona_chat": "agent_runtime.chat_history.instance_history",
     "read_thread": "agent_runtime.chat_history.thread_reader",
     "recall_reader": "agent_runtime.chat_history.agent_recall",

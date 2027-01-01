@@ -39,7 +39,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "list_accepts": "agent_runtime.peer_calls.reverse_lane.accepts",
     "record_accept": "agent_runtime.peer_calls.reverse_lane.accepts",
     "reoffer": "agent_runtime.peer_calls.reverse_lane.offer",
-    "revoke_install_grants": "agent_runtime.peer_calls.grants",
     "withdraw_accept": "agent_runtime.peer_calls.reverse_lane.offer",
 }
 

@@ -10,7 +10,7 @@ Decides which named call runs, and for whom.
 - **authorization** (Who may call what): Decides whether a caller may run a call and hands the features it guards the authority that proves it, and tells which live connections are your devices.
 - **gateway** (The wiring on upstream's gateway server): Prepares upstream's gateway server's connector aliases, installs the fork's gateway methods, and renders the contracts the TypeScript generator reads.
 - **contracts** (The gateway contract registry): Which gateway contract registry the process validates its wire against, and the generated catalog.
-Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 26 / 3,798; not sorted yet 0 / 0.
+Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 26 / 3,796; not sorted yet 0 / 0.
 
 ## Dependencies
 
@@ -31,7 +31,7 @@ Each file's job is its line in its package's docstring (`scripts/fork_feature_jo
 
 | file | job | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---|---:|---|---|---|---|---|
-| `agent_runtime/serve_methods/__init__.py` |  |  | 126 | good | move whole | Part folder docstrings and the two per-call pushes (lane w1127m-hmdoors-serve). | harness-cli, peer-calls, public-access, rpc-methods, serve-process, upstream | tui_gateway/ (3) |
+| `agent_runtime/serve_methods/__init__.py` |  |  | 124 | good | move whole | Part folder docstrings and the two per-call pushes (lane w1127m-hmdoors-serve). | harness-cli, peer-calls, public-access, rpc-methods, serve-process, upstream | tui_gateway/ (3) |
 | `agent_runtime/serve_methods/authorization/__init__.py` |  | authorization | 22 | good | move whole | Call authorization (docs/agent-runtime-harness/03-transport-and-wire.md § The authority a guarded feature takes): the answer shape and the AuthorizedCaller a guarded feature requires at L0, the serve's one mint and its connection check in serve_methods/authorization; new code, one job each. |  |  |
 | `agent_runtime/serve_methods/authorization/authority.py` | ``authorize``, the decision plus the one mint of an ``AuthorizedCaller`` on an allow; the serve's dispatch and the CLI entry call it, and guarded features take the token it mints. | authorization | 73 | good | move whole | Call authorization (docs/agent-runtime-harness/03-transport-and-wire.md § The authority a guarded feature takes): the answer shape and the AuthorizedCaller a guarded feature requires at L0, the serve's one mint and its connection check in serve_methods/authorization; new code, one job each. | vocabulary |  |
 | `agent_runtime/serve_methods/authorization/callers.py` | who a live connection is (``caller_for_connection``, the one place a connection becomes an ``RpcCaller``) and whether a caller is this machine's owner (``is_machine_owner``) or you, the signed-in user, on any of your devices (``is_signed_in_user``). | authorization | 180 | good | move whole | Call authorization (docs/agent-runtime-harness/03-transport-and-wire.md § The authority a guarded feature takes): the answer shape and the AuthorizedCaller a guarded feature requires at L0, the serve's one mint and its connection check in serve_methods/authorization; new code, one job each. |  |  |

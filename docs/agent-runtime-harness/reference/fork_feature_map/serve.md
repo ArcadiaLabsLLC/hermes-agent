@@ -9,7 +9,7 @@ Carries Eternia's calls to the long-running Hermes process: its socket and pushe
 - **socket** (The socket): One durable socket per runtime root: its hello and connections, the CLI relay, request control, and its pushes and subscriptions.
 - **registry** (Which serves run): Which serves run on this root, who started them, their secret and boot timeline.
 - **lifecycle** (Local serve recovery and gateway listener): Reconciles the desktop gateway in place and reports its live address, recovers an authenticated serve on request, and says when the serve is busy or idle.
-Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 41 / 7,625; not sorted yet 17 / 2,513.
+Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 41 / 7,621; not sorted yet 17 / 2,513.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.engines.in_use`: hermes-connection.providers, hermes-connection.serve-session
@@ -43,7 +43,7 @@ Each file's job is its line in its package's docstring (`scripts/fork_feature_jo
 
 | file | job | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---|---:|---|---|---|---|---|
-| `agent_runtime/serve/__init__.py` |  |  | 176 | good | move whole | w1219am-hmowners: a behaviour-free door, a docstring over a lazy name table (or a docstring-only inner folder note); the agents, console and serve doors still list private names for the CLI and tests, and the agents/identity and workspaces docstrings miss modules, trimmed when each feature next moves | harness-cli, peer-calls, plugin-doors, public-access, rpc-methods, serve-process |  |
+| `agent_runtime/serve/__init__.py` |  |  | 172 | good | move whole | w1219am-hmowners: a behaviour-free door, a docstring over a lazy name table (or a docstring-only inner folder note); the agents, console and serve doors still list private names for the CLI and tests, and the agents/identity and workspaces docstrings miss modules, trimmed when each feature next moves | harness-cli, peer-calls, plugin-doors, public-access, rpc-methods, serve-process |  |
 | `agent_runtime/serve/lifecycle/__init__.py` |  | lifecycle | 32 | good | move whole | Part folder docstrings and the two per-call pushes (lane w1127m-hmdoors-serve). |  |  |
 | `agent_runtime/serve/lifecycle/account_left.py` | asked before each turn and tool call: may this process still work in its account's folder. | lifecycle | 60 | not sorted yet |  |  |  |  |
 | `agent_runtime/serve/lifecycle/engine_report.py` | which engine folders this serve and the chats' process really import from (``runtime.engines.in_use``). | lifecycle | 54 | not sorted yet |  |  |  |  |

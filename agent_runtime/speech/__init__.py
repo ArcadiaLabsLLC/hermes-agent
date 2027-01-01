@@ -34,7 +34,6 @@ __layer__ = "models"  # holds no code and imports nothing at load; each name's o
 
 # name -> module owning it (the single source of truth for __all__ and __getattr__).
 _LAZY_EXPORTS: dict[str, str] = {
-    "SPEECH_CONTRACT": "agent_runtime.speech.contract",
     "SpeechEngines": "agent_runtime.speech.engines",
     "SpeechRefused": "agent_runtime.speech.contract",
     "SpeechService": "agent_runtime.speech.service",

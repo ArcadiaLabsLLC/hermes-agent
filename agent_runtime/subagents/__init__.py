@@ -27,7 +27,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "inspect_settings": "agent_runtime.subagents.settings",
     "METHOD_PARAMS": "agent_runtime.subagents.params",
     "OPERATIONS": "agent_runtime.subagents.model",
-    "OPERATOR_IDENTITY_PARAMS": "agent_runtime.subagents.params",
     "reach_every_listed_helper": "agent_runtime.subagents.reach",
     "read_settings": "agent_runtime.subagents.settings",
     "Refusal": "agent_runtime.subagents.model",

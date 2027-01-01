@@ -18,7 +18,6 @@ __layer__ = "models"
 _LAZY_EXPORTS: dict[str, str] = {
     "build_media_scope": "agent_runtime.device_media.media_handles.scope",
     "ContextFileRefusal": "agent_runtime.device_media.media_handles.save",
-    "ContextFileSaved": "agent_runtime.device_media.media_handles.save",
     "fetch_remote_artifact": "agent_runtime.device_media.media_proxy",
     "read_artifact_bytes": "agent_runtime.device_media.media_handles.scope",
     "read_peer_media": "agent_runtime.device_media.media_handles.scope",

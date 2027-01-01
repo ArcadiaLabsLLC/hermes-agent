@@ -28,10 +28,6 @@ __layer__ = "lanes"
 _LAZY_EXPORTS: dict[str, str] = {
     "show": "agent_runtime.workspace_admin.workspace_slot_show",
     "COPY_SCOPES": "agent_runtime.workspace_admin.workspace_template",
-    "DefaultRealmRefused": "agent_runtime.workspace_admin.default_realm",
-    "RealmManageRefused": "agent_runtime.workspace_admin.realm_manage",
-    "TemplateWorkspaceNotFound": "agent_runtime.workspace_admin.workspace_create",
-    "WorkspaceCreationReason": "agent_runtime.workspace_admin.workspace_create",
     "WorkspaceCreationRefused": "agent_runtime.workspace_admin.workspace_create",
     "WorkspaceManageRefused": "agent_runtime.workspace_admin.workspace_manage",
     "activate_realm": "agent_runtime.workspace_admin.scope_activation",
