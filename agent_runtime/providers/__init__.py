@@ -98,7 +98,6 @@ Models and reasoning:
 
 - ``api_mode``: decides which API mode (wire) a provider and model pair runs on, one rule for a saved pick and a
   turn.
-- ``cache_policy``: the one authority for a session's prompt-cache policy at the snapshot boundary.
 - ``default_model``: ``runtime.default_model.set`` and ``.get``: reads and writes the serve profile's default
   model and provider, and seeds it after sign-in; and writes an agent's model into its own profile's block.
 - ``effort``: reads the reasoning effort an assembled provider request carries, as the one word a receipt logs.
@@ -229,7 +228,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "refused_key_error": "agent_runtime.providers.login_expiry",
     "request_effort": "agent_runtime.providers.effort",
     "reset_outlasts_retries": "agent_runtime.providers.retry_wait",
-    "resolve_cache_policy": "agent_runtime.providers.cache_policy",
     "resolve_chosen_anthropic_token": "agent_runtime.providers.anthropic_source",
     "runtime_health": "agent_runtime.providers.health",
     "save_control_capabilities": "agent_runtime.providers.reasoning_control_catalog",

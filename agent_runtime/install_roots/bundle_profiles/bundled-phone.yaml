@@ -590,6 +590,7 @@ packaging:
     - agent.lsp
     - agent.verify
     - agent.copilot_acp_client
+    - agent.acp_client
     - bots.desktop
     - hermes_cli.working_diff
     - approval.detection.self_repo_guard

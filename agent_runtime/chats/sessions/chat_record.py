@@ -16,7 +16,7 @@ from pathlib import Path
 from typing import Any
 
 from agent_runtime.chats.sessions import chat_session_db
-from agent_runtime.chats.sessions.chat_scope_model import ChatHeadSource, ChatSessionScope, same_path
+from agent_runtime.chats.sessions.chat_scope_model import ChatHeadSource, ChatSessionScope, same_path, without_path
 from agent_runtime.chats.sessions.continuation_owner import TERMINAL_SOURCES
 from agent_runtime.chats.sessions.conversation_owner import UNSTAMPED, recorded_client_scope, require_session_owner
 from agent_runtime.chats.sessions.episode_marks import owner_row
@@ -161,7 +161,7 @@ def _profile_store_scopes() -> list[ChatSessionScope]:
     from hermes_cli.profiles import get_profile_dir, list_profile_names
 
     head = chat_session_db.chat_session_db_path().parent
-    homes = [home for name in list_profile_names() if not same_path(home := get_profile_dir(name), head)]
+    homes = list(without_path(map(get_profile_dir, list_profile_names()), head))
     return [ChatSessionScope(home, ChatHeadSource.INSTANCE_RECORDED) for home in (*homes, head)]
 
 
@@ -174,11 +174,12 @@ def profile_at(home: Path) -> str | None:
 
 
 @contextmanager
-def open_chat_stores() -> Iterator[list[tuple[ChatSessionScope, Any | None]]]:
-    """Every chat store opened read-only, the chat head's last; ``None`` for one that is there and did not open."""
+def open_chat_stores(*, plain: bool = False) -> Iterator[list[tuple[ChatSessionScope, Any | None]]]:
+    """Every chat store opened read-only, the chat head's last; ``None`` for one that is there and did not open.
+    ``plain``: for a caller that never searches, as ``chat_session_db.open_chat_session_db`` says."""
 
     with ExitStack() as readers:
-        stores = ((scope, readers.enter_context(chat_session_db.chat_session_db_read_scope(scope)))
+        stores = ((scope, readers.enter_context(chat_session_db.chat_session_db_read_scope(scope, plain=plain)))
                   for scope in _profile_store_scopes())
         # Asked of the few that did not open alone: a list opens every agent's store, each once.
         yield [(scope, db) for scope, db in stores
@@ -206,7 +207,8 @@ def open_chat(session_id: str, *, likely_home: Path | None = None) -> Iterator[t
         unread = moved = False
         *homes, head = _profile_store_scopes()
         if likely_home is not None:
-            homes.sort(key=lambda scope: not same_path(scope.head_home, likely_home))
+            others = set(without_path((scope.head_home for scope in homes), likely_home))
+            homes.sort(key=lambda scope: scope.head_home in others)
         for scope in (*homes, head):
             with chat_session_db.chat_session_db_read_scope(scope) as db:
                 if db is None:

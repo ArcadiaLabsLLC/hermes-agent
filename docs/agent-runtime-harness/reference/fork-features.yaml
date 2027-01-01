@@ -1118,7 +1118,6 @@ features:
           - agent_runtime/providers/reasoning_control_catalog.py
           - agent_runtime/providers/effort.py
           - agent_runtime/providers/default_model.py
-          - agent_runtime/providers/cache_policy.py
           - agent_runtime/providers/picker_policy.py
       # Final feature live-turn (L2): home agent_runtime/live_turn/, door agent_runtime/live_turn/__init__.py with
       # its door classes; slot: chat-turn's slot, above it (TARGET_MAP_REVIEW). Its files have not moved yet.
@@ -2025,6 +2024,7 @@ features:
     paths:
       - agent_runtime/upstream_doors/__init__.py
       - agent_runtime/upstream_doors/sessions.py
+      - agent_runtime/upstream_doors/plain_reader.py
       - agent_runtime/upstream_doors/moved_home.py
       - agent_runtime/upstream_doors/checkpoints.py
       - agent_runtime/upstream_doors/mcp_client.py

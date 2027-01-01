@@ -10,7 +10,7 @@ Decides which tools a chat lane sees and may run: toolsets, permissions, approva
 - **permissions** (Tool permissions and approvals): What a chat may do without asking and what it must ask, its blocked tools, and a coordinator's budget.
 - **terminal** (The agent's terminal): The terminal safety envelope, its timeouts, and guards against risky commands.
 
-Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 40 / 8,692; not sorted yet 4 / 741.
+Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 40 / 8,692; not sorted yet 4 / 745.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.persona.permission.preview`: hermes-connection.per-call-reads
@@ -27,7 +27,7 @@ Extraction: done (`RT-PKG-WHAT-AN-AGENTS-TURN-MAY-USE-LIVES-IN-ONE-FOLDER-BEHIND
 
 - Waits on: agent-readiness, agents, app-functions, build-identity, chat-binding, chats, install-roots, mcp, runtime-config, skills, store, tool-guards, upstream-doors, vocabulary.
 - Waited on by: agent-views, chat-history, chat-settings, chat-verbs, harness-cli, lens, rpc-methods, serve-process, turn-context, turn-run.
-- Uses (links): vocabulary (69), install-roots (32), mcp (26), tool-guards (14), upstream-doors (9), app-functions (8), runtime-config (6), agents (4), chats (4), skills (4), chat-binding (2), store (2), agent-readiness (1), build-identity (1).
+- Uses (links): vocabulary (69), install-roots (33), mcp (26), tool-guards (14), upstream-doors (9), app-functions (8), runtime-config (6), agents (4), chats (4), skills (4), chat-binding (2), store (2), agent-readiness (1), build-identity (1).
 - Used by (links): agent-views (18), turn-run (15), chat-verbs (9), chat-settings (8), harness-cli (8), rpc-methods (7), lens (6), serve-process (6), turn-context (4), chat-history (2).
 
 ### Upward edges it owns
@@ -47,7 +47,7 @@ Each file's job is its line in its package's docstring (`scripts/fork_feature_jo
 | `agent_runtime/chat_tools/bundled_toolsets.py` | the bundled edition's toolset refusal, the per-agent opt-in record and the packager's check that a bundle profile disables only real toolsets. | scope | 242 | good | move whole | Used, no copy, no design fault found: policy tables, the terminal envelope package and the fork seams each do one job (the dead check found agent_runtime/chat_tools/toolset_scan.py and toolset_manifest.json reached by scripts/dump_toolset_manifest.py and agent_runtime/chat_tools/toolset_manifest.py, so they stay). |  |  |
 | `agent_runtime/chat_tools/capability_account.py` | one persona's capability account, from its permission posture, chat-lane drops and envelope view. | scope | 100 | good | move whole | Used, no copy, no design fault found: policy tables, the terminal envelope package and the fork seams each do one job (the dead check found agent_runtime/chat_tools/toolset_scan.py and toolset_manifest.json reached by scripts/dump_toolset_manifest.py and agent_runtime/chat_tools/toolset_manifest.py, so they stay). |  |  |
 | `agent_runtime/chat_tools/capability_block.py` | what a lane's capability account says, assembled from facts already resolved. | scope | 168 | good | move whole | Used, no copy, no design fault found: policy tables, the terminal envelope package and the fork seams each do one job (the dead check found agent_runtime/chat_tools/toolset_scan.py and toolset_manifest.json reached by scripts/dump_toolset_manifest.py and agent_runtime/chat_tools/toolset_manifest.py, so they stay). |  |  |
-| `agent_runtime/chat_tools/chat_chrome.py` | one chat's own Chrome, started when a person asks and reached by that chat's own turns alone. | permissions | 326 | not sorted yet |  |  |  |  |
+| `agent_runtime/chat_tools/chat_chrome.py` | one chat's own Chrome, started when a person asks and reached by that chat's own turns alone. | permissions | 330 | not sorted yet |  |  |  |  |
 | `agent_runtime/chat_tools/chat_lane_bundle.py` | one chat-lane visibility resolve per turn, reused across turns by identity. | scope | 603 | good | move whole | Used, no copy, no design fault found: policy tables, the terminal envelope package and the fork seams each do one job (the dead check found agent_runtime/chat_tools/toolset_scan.py and toolset_manifest.json reached by scripts/dump_toolset_manifest.py and agent_runtime/chat_tools/toolset_manifest.py, so they stay). |  |  |
 | `agent_runtime/chat_tools/chat_lane_defer.py` | tools a persona never calls ride the bridge listing instead of the turn. | scope | 41 | good | move whole | Used, no copy, no design fault found: policy tables, the terminal envelope package and the fork seams each do one job (the dead check found agent_runtime/chat_tools/toolset_scan.py and toolset_manifest.json reached by scripts/dump_toolset_manifest.py and agent_runtime/chat_tools/toolset_manifest.py, so they stay). |  |  |
 | `agent_runtime/chat_tools/chat_lane_scope.py` | which toolsets a chat turn enables, which tools it blocks, and its MCP admission line. | scope | 409 | good | move whole | Used, no copy, no design fault found: policy tables, the terminal envelope package and the fork seams each do one job (the dead check found agent_runtime/chat_tools/toolset_scan.py and toolset_manifest.json reached by scripts/dump_toolset_manifest.py and agent_runtime/chat_tools/toolset_manifest.py, so they stay). |  |  |

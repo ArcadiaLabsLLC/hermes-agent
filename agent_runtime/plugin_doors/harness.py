@@ -121,7 +121,7 @@ DOOR: dict[str, str] = {
     "log_call_effort": "agent_runtime.observability",
     "transform_skill_view_result": "agent_runtime.skills",
     "on_post_api_request": "agent_runtime.chat_turn",
-    "call_failed": "agent_runtime.observability.work_record",
+    "call_ended": "agent_runtime.observability.work_record",
     "helpers_turns_are_steps": "agent_runtime.observability.work_record",
     "work_step": "agent_runtime.observability.work_record",
     "read_documents_in_a_helper": "agent_runtime.chat_tools",

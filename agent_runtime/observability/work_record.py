@@ -8,6 +8,7 @@ ended: never words of a chat, a command, a path, a key or a name somebody else c
 
 from __future__ import annotations
 
+import asyncio
 import functools
 import threading
 import time
@@ -21,7 +22,7 @@ from agent_runtime.vocabulary import when_whole
 
 __layer__ = "models"
 __all__ = ["A_CHATS", "BEHIND", "CANCELLED", "FAILED", "FEATURE", "FINISHED", "PERSON_WAITS", "REQUEST", "TURN",
-           "call_failed", "helpers_turns_are_steps", "record_work", "work_inside", "work_opened", "work_passed",
+           "call_ended", "helpers_turns_are_steps", "record_work", "work_inside", "work_opened", "work_passed",
            "work_step"]
 
 #: Who waits for it, and what it is.
@@ -32,6 +33,8 @@ FINISHED, CANCELLED, FAILED = 0, 1, 2
 #: Lines kept. The control socket carries 512 KB in one answer, a line takes up to 80 bytes.
 KEPT = 6000
 SILENT_S = 600.0
+#: What a person's stop raises in the code it stops.
+_STOPS = (InterruptedError, asyncio.CancelledError, KeyboardInterrupt)
 
 
 class Work:
@@ -128,7 +131,7 @@ def work_inside(work: Work | None) -> Iterator[None]:
 @contextmanager
 def work_step(name: str, rank: int | None = None, kind: int | None = None, *, call: Hashable = None) -> Iterator[None]:
     """A named step that runs on this thread, with what it computed. Of the job it is inside, else one of its own.
-    *call* is what :func:`call_failed` finds it by; it is handed to nobody."""
+    *call* is what :func:`call_ended` finds it by; it is handed to nobody."""
 
     if _recording is None or (recording := _kept_for()) is None:
         yield
@@ -142,16 +145,24 @@ def work_step(name: str, rank: int | None = None, kind: int | None = None, *, ca
         with work_inside(step):
             yield
         how = FINISHED
+    except BaseException as broke:
+        # The plugin middleware wraps what the call itself raised, so a stop is the cause of what arrives here.
+        if isinstance(broke, _STOPS) or isinstance(broke.__cause__, _STOPS):
+            how = CANCELLED
+        raise
     finally:
+        if step.line[7] is not None:  # who ran it gave up on it before its thread came back
+            how = step.line[7]
         step.ended(how, cpu_ns=time.thread_time_ns() - (step.cpu_ns or 0))
 
 
-def call_failed(call: Hashable, failed: bool) -> None:
-    """A tool answers in words also where it failed, and who ran it says so only after the step has ended."""
+def call_ended(call: Hashable, status: str | None) -> None:
+    """A tool answers in words also where it failed or was stopped, and who ran it says so beside the step."""
 
     recording = _recording
-    if recording is not None and (step := recording.calls.pop(call, None)) is not None and failed:
-        step.line[7] = FAILED
+    if recording is None or (step := recording.calls.pop(call, None)) is None or status in (None, "ok", "success"):
+        return
+    step.line[7] = CANCELLED if status == "cancelled" else FAILED
 
 
 def helpers_turns_are_steps() -> None:
@@ -176,7 +187,9 @@ def _step_around_a_helper(child_run: Any) -> None:
         try:
             with work_inside(work):
                 answer = awaiting(self)
-            how = FAILED if answer[1] is not None else FINISHED  # what went wrong is handed back, not raised
+            result, wrong = answer[0] or {}, answer[1]  # what went wrong is handed back, not raised
+            how = (FAILED if wrong is not None or result.get("failed") and not result.get("interrupted")
+                   else CANCELLED if result.get("interrupted") else FINISHED)
             return answer
         finally:
             work.ended(how)

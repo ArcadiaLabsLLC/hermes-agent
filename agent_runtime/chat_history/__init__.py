@@ -59,7 +59,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "canonical_chat_persona_id": "agent_runtime.chat_history.read_words",
     "chat_history_row": "agent_runtime.chat_history.history_rows",
     "chat_in_lane": "agent_runtime.chat_history.agent_recall",
-    "chat_lineage_aggregate": "agent_runtime.chat_history.history_rows",
+    "session_usage": "agent_runtime.chat_history.history_rows",
     "chat_owner_refusal": "agent_runtime.chat_history.messages",
     "chats_with": "agent_runtime.chat_history.instance_history",
     "ChatSessionReadRefused": "agent_runtime.chat_history.messages",

@@ -61,7 +61,8 @@ def test_a_recording_holds_requests_and_turns_with_their_steps_and_no_word_of_an
 
     sink, pool = SimpleNamespace(emit=lambda frame: time.sleep(0.01)), RequestPool(1)
 
-    async def told(_authority, _session, _admission, running):
+    async def told(execution, _authority, _session, _admission, running):
+        execution.state = "projected"
         return await running
 
     async def turn(_authority, _ref, _row):
@@ -95,6 +96,30 @@ def test_a_recording_holds_requests_and_turns_with_their_steps_and_no_word_of_an
     request, write, turned, heavy = jobs[0], jobs[1], jobs[4], jobs[5]
     assert write[4] >= 9_000 > request[4] >= request[6] - 1 >= -1  # writing is no work; each is rounded
     assert turned[6] is None and turned[4] >= heavy[4] >= 9_000 > heavy[6] and heavy[9] != turned[9]
+
+
+@pytest.mark.parametrize("status, end", [("ok", record.FINISHED), ("cancelled", record.CANCELLED), ("error", record.FAILED),
+                                         ("timeout", record.FAILED), ("blocked", record.FAILED)])
+def test_a_tool_ends_as_who_ran_it_says(status, end):
+    record.record_work("start")
+    with record.work_step("tool", call="told after"):
+        pass
+    record.call_ended("told after", status)
+    with record.work_step("tool", call="told before"):  # given up on: its thread still runs and ends later
+        record.call_ended("told before", status)
+    # MUTATION: let the step's own end win and a tool a person stopped, whose thread came back later, is FINISHED.
+    assert [job[7] for job in record.record_work("stop")["jobs"]] == [end, end]
+
+
+@pytest.mark.parametrize("handed_back, end", [
+    (({"final_response": "looked"}, None, False), record.FINISHED), (({"interrupted": True}, None, False), record.CANCELLED),
+    (({"failed": True}, None, False), record.FAILED), ((None, {"error": "x"}, False), record.FAILED)])
+def test_a_helpers_turn_ends_as_its_result_says(handed_back, end):
+    child_run = SimpleNamespace(_ChildRun=type("Run", (), {"await_child": lambda self: handed_back}))
+    record._step_around_a_helper(child_run)
+    record.record_work("start")
+    assert child_run._ChildRun().await_child() == handed_back
+    assert [job[7] for job in record.record_work("stop")["jobs"]] == [end]
 
 
 def test_it_keeps_nothing_unasked_loses_the_oldest_and_ends_by_itself_when_its_recorder_is_gone(monkeypatch):
