@@ -16,6 +16,7 @@ __all__ = [
     "transcript_rows",
     "conversation_messages",
     "is_session_store",
+    "read_through",
     "session_active_transcript_counts",
     "session_chain_search_where",
     "session_check_transcript_write_guards",
@@ -101,6 +102,18 @@ def session_store_holder(store: object):
 def session_store_replaced(store: object) -> bool:
     """``StoreHolder._db_file_was_replaced``: another file, or none, is where the one this handle has open was."""
     return session_store_holder(store)._db_file_was_replaced()
+
+
+def read_through(store: object):
+    """A handle of its own, for reading, on the store *store* holds open; None when that one is closed or its file was
+    replaced. What is set on it or closes it leaves *store* as it is."""
+    from persistence_assembly import Persistence
+
+    try:
+        bound = store._bound_store()
+    except (AttributeError, RuntimeError):
+        return None
+    return None if session_store_replaced(store) else Persistence(store.scope, read_only=True, bind=lambda: bound, release=lambda: None)
 
 
 def is_session_store(store: object) -> bool:

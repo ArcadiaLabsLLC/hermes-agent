@@ -20,12 +20,24 @@ from agent_runtime.store import OwnerChat, owner_work, shown_work
 from agent_runtime.vocabulary import PersonaInstance, read_json, read_once, register_process_state
 
 __layer__ = "stores"
-__all__ = ["agent_in_turn", "agents_in_turn"]
+__all__ = ["agent_in_turn", "agents_in_turn", "chats_agent_changed"]
 
 #: Seconds a list goes by the agent a busy chat's row named. Ten busy chats are ten stores opened for each list otherwise.
+#: A move made here is seen at once (:func:`chats_agent_changed`); the seconds are for a row written by another program.
 _NAMED_FOR_S = 10.0
 _named: dict[tuple[Path, str], tuple[float, str]] = {}
-register_process_state(__name__, _named.clear, holds=("_named",))
+_changes = 0  # how often a chat went to another agent: what was read before is not kept after
+
+
+def chats_agent_changed() -> None:
+    """A chat's row was given another agent: what the lists remember of any chat is read anew."""
+
+    global _changes
+    _changes += 1
+    _named.clear()
+
+
+register_process_state(__name__, chats_agent_changed, holds=("_named", "_changes"))
 
 
 def agents_in_turn(instances: Iterable[PersonaInstance]) -> frozenset[str] | None:
@@ -43,13 +55,14 @@ def agents_in_turn(instances: Iterable[PersonaInstance]) -> frozenset[str] | Non
     return frozenset(instance.id for instance in _running(instances, chats, _shown_agent))
 
 
-def agent_in_turn(instance: PersonaInstance, *, but_in: str | None = None) -> bool:
+def agent_in_turn(instance: PersonaInstance, *, but_in: str | None = None, offered: bool = False) -> bool:
     """Whether ``instance`` may have a turn in flight: what a guard asks, so an owner that does not answer is yes.
-    ``but_in``: a chat whose own turn does not count."""
+    ``but_in``: a chat whose own turn does not count. ``offered``: a list says what could be done now, and the deed asks
+    for itself; who works is the owner's answer of this moment as well, which agent a chat belongs to is remembered."""
 
     work = owner_work()
     return not work.answered or bool(_running((instance,), tuple(
-        chat for chat in work.chats if chat.session_id != but_in)))
+        chat for chat in work.chats if chat.session_id != but_in), _shown_agent if offered else None))
 
 
 def _running(instances: Iterable[PersonaInstance], chats: tuple[OwnerChat, ...],
@@ -72,7 +85,9 @@ def _shown_agent(chat: OwnerChat) -> str | None:
         return named
     for old in [old for old, (at, _) in tuple(_named.items()) if now - at >= _NAMED_FOR_S]:
         _named.pop(old, None)
-    if read := _named_agent(chat):
+    changes = _changes
+    # MUTATION: keep it whatever happened meanwhile and the test's chat moved while its row was read stays its old agent's.
+    if (read := _named_agent(chat)) and changes == _changes:
         _named[key] = now, read
     return read
 

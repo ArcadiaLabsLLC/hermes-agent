@@ -239,6 +239,22 @@ def test_a_busy_chats_agent_is_read_once_for_many_lists_and_each_time_for_a_guar
     assert len(read) == 1
     # MUTATION: let the guard go by what a list remembers and it counts one here.
     assert [in_turn.agent_in_turn(agents[0]) for _ in range(2)] == [True, True] and len(read) == 3
+    # MUTATION: let an offer ask as the guard does and ten busy chats are ten stores opened for each list.
+    offers = lambda: [in_turn.agent_in_turn(agent, offered=True) for agent in agents]
+    assert offers() == [True, False] and len(read) == 3
+    monkeypatch.setattr(in_turn, "owner_work", lambda: OwnerWork())  # the turn ended: no second old
+    assert offers() == [False, False]
+    monkeypatch.setattr(in_turn, "owner_work", lambda: OwnerWork((chat,)))
+
+    def moved_while_it_is_read(chat):
+        in_turn.chats_agent_changed()
+        return agents[0].id
+
+    in_turn.chats_agent_changed()
+    monkeypatch.setattr(in_turn, "_named_agent", moved_while_it_is_read)
+    offers()
+    monkeypatch.setattr(in_turn, "_named_agent", lambda chat: agents[1].id)
+    assert offers() == [False, True]
 
 
 def test_a_profile_whose_chats_run_here_is_running_without_a_look(tmp_path, monkeypatch):

@@ -43,6 +43,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "chat_session_db_read_scope": "agent_runtime.chats.sessions.chat_session_db",
     "chat_session_scope": "agent_runtime.chats.sessions.chat_session_scope",
     "chat_session_store_exists": "agent_runtime.chats.sessions.chat_session_db",
+    "chat_store_reader": "agent_runtime.chats.sessions.chat_session_db",
     "chat_session_writer_owner": "agent_runtime.chats.sessions.chat_session_writer",
     "FROM_OWNER": "agent_runtime.chats.sessions.owner_events",
     "owner_prompt_opened": "agent_runtime.chats.sessions.owner_events",

@@ -44,7 +44,7 @@ Extraction: done (`RT-END-CHATS-AND-CHARACTERS-MOVE-TO-THEIR-FINAL-FEATURES`); w
 
 - Waits on: agents, chat-binding, chat-media, chat-settings, chat-tools, chat-turn, chats, install-roots, mcp, runtime-config, store, turn-requests, upstream-doors, vocabulary, workspace-access, workspaces.
 - Waited on by: agent-actions, agent-edits, agent-requests, chat-undo, chat-verbs, device-media, devices, discussions, harness-cli, old-chats, prompt-observability, rpc-methods, serve-methods, serve-process, shared-chats, turn-run, work, work-schedules.
-- Uses (links): chats (67), vocabulary (30), agents (23), upstream-doors (16), store (6), workspace-access (6), chat-turn (4), chat-media (3), chat-settings (3), install-roots (3), mcp (3), chat-binding (2), chat-tools (2), runtime-config (2), turn-requests (2), workspaces (2).
+- Uses (links): chats (68), vocabulary (30), agents (23), upstream-doors (16), store (6), workspace-access (6), chat-turn (4), chat-media (3), chat-settings (3), install-roots (3), mcp (3), chat-binding (2), chat-tools (2), runtime-config (2), turn-requests (2), workspaces (2).
 - Used by (links): chat-undo (27), chat-verbs (23), rpc-methods (16), agent-requests (12), devices (4), harness-cli (4), serve-methods (4), prompt-observability (3), work (3), agent-actions (2), agent-edits (2), serve-process (2), shared-chats (2), device-media (1), discussions (1), old-chats (1), turn-run (1), work-schedules (1).
 
 ### Upward edges it owns

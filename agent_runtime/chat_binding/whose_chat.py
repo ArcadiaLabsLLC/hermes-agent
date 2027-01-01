@@ -15,8 +15,8 @@ from pathlib import Path
 from typing import Any
 
 from agent_runtime.chats import (
-    PERSONA_CHAT_SESSION_SOURCE, ConversationOwnerError, chat_holder, chat_in, open_chat, owner_admits, owner_row, row_metadata,
-    session_client_scope)
+    PERSONA_CHAT_SESSION_SOURCE, ConversationOwnerError, chat_holder, chat_in, chat_store_reader, open_chat, owner_admits,
+    owner_row, row_metadata, session_client_scope)
 from agent_runtime.observability import work_step
 from agent_runtime.vocabulary import PERSONA_CHAT_SCRATCH_SOURCE
 
@@ -90,9 +90,7 @@ def readable_profile_chats(home: Path, session_ids: Iterable[str], *, client_sco
     ``owner_admits`` reads None as its operator). A continuation is judged with the chat it continues. ``reads_agent``:
     for a paired account, whether it reads the agent of a chat that records no account."""
 
-    from persistence_assembly import open_persistence_reader
-
-    with work_step(STEP), open_persistence_reader(home) as db:
+    with work_step(STEP), chat_store_reader(home) as db:
         roots = {item: next(iter(db.lineage.lineage(item)), item) for item in {*session_ids} if item}
         open_ = {item for item in {*roots, *roots.values()} if _account_chat_listed(
             owner_row(db, item), client_scope, reads_agent)}

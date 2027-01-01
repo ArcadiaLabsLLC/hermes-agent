@@ -24,6 +24,7 @@ from agent_runtime.serve.lifecycle.owner_token_memo import remember_counts_by_co
 from agent_runtime.serve.lifecycle.owner_sleep import sleep_until_told
 from agent_runtime.serve.lifecycle.owner_tool_servers import take_chats_before_tool_servers
 from agent_runtime.serve.lifecycle.turns_stand_back import turns_stand_back
+from agent_runtime.serve.lifecycle.turn_steps import name_a_turns_steps
 from agent_runtime.vocabulary import one_reading, read_once, when_whole
 from hermes_constants import hermes_home_key
 
@@ -44,6 +45,7 @@ def quicken_owner_start() -> None:
     when_whole("agent.model_metadata", "counts-by-contents", remember_counts_by_contents)
     when_whole("tui_gateway.transport", "one-writer", one_writer_for_every_word)
     turns_stand_back()
+    name_a_turns_steps()
 
 
 def _look_once_for_one_list_of_tools(schemas) -> None:
