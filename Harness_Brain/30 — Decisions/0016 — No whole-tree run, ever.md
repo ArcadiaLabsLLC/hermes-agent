@@ -17,7 +17,7 @@ tags: [adr, tests, gate]
 > too. `--scope full` is retired.
 
 > [!note] One later ruling runs more (owner 2026-11-08)
-> The once-a-day run, `scripts/daily_full_run.sh`, runs every test file `scripts/run_tests.sh` finds except the skip list's (`scripts/daily_suite_files.py`): upstream's files too. It is no landing gate and pushes nothing.
+> The once-a-day run, `scripts/daily_full_run.sh`, runs every test file except the skip list's (`run_tests_bundled.sh --scope features`): upstream's files too. It is no landing gate and pushes nothing.
 
 ## Context
 
@@ -35,4 +35,4 @@ and a whole-tree pass re-proves upstream code the change did not touch. Upstream
 - Upstream files still run when a change reaches them, and when named on the command line.
 - `--scope features` runs every fork file plus every upstream file not on the skip list (so
   [[0015 — Upstream features the fork does not ship leave the suite and the boot path]]'s unused files
-  stay out): an on-demand measurement on a quiet box, never a gate (owner 2026-10-17).
+  stay out): the daily run's suite step and an on-demand measurement on a quiet box, never a gate (owner 2026-10-17).

@@ -50,7 +50,7 @@ included.
 | release merge | `--since-merge <sha> tests` | the same, for what the merge itself produced |
 | judging a red | `--confirm-red <file>` | that file alone, on HEAD and on `origin/main` |
 | once a day | `bash scripts/daily_full_run.sh` | every file not on the skip list |
-| measuring the suite | `--scope features tests`, quiet box | the same files bundled; never a gate |
+| measuring the suite | `--scope features tests`, quiet box | the daily run's files, as it runs them; never a gate |
 
 ## run_tests.sh, the per-file runner
 
@@ -72,7 +72,7 @@ included.
 
 ## run_tests_bundled.sh, the landing gate
 
-It packs up to 20 files in one process, runs 12 processes (`DEFAULT_JOBS`; do not raise it) and gives a slow file
+It packs up to 20 files in one process, runs 12 processes (`DEFAULT_JOBS`, measured on a 16-thread box; do not raise it) and gives a slow file
 its own. It refuses node ids. Exit 0: every file passed; 1: a red; 2: usage, or the scope cannot be known.
 
 **Give it `tests`, never three directories**: it searches only what it is given, so the short form misses the
@@ -167,6 +167,12 @@ dynamic import: the gate does.
 `bash scripts/daily_full_run.sh --out=<dir>` (owner 2026-11-08); Eternia's daily run calls it. Steps: `suite` (every
 file less the skip list), `gates` (prepush's list), `doc-cite`, `tooling` (`tests/tooling`). Every step runs
 after a red. `--dry-run` prints the plan, `--only=<step>,…` runs a part.
+
+`suite` runs grouped, through `run_tests_bundled.sh --scope features --no-cache` (owner 2026-12-31). It takes a
+heavy slot and can wait for one. Its workers are counted once, when the run starts: one per idle processor and
+GB of free memory, less 4 processors and 8 GB, at least 4; `DAILY_JOBS` overrides. A file that fails only in
+its group is no red; `summary.txt` names it (`in a group:`) for `scripts/test_bundles_unbundled.txt`. The run
+never activates an environment: without a usable Python (`HERMES_PYTHON`, else the shared venv) it refuses.
 
 Read `<dir>/summary.txt`: each red and the row it owes, each test that started and never finished, each test
 of 10 s or more, and the ten slowest (owner 2026-11-20). Times per test are in `<dir>/<step>.timings.json`.
