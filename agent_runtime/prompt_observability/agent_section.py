@@ -50,7 +50,7 @@ def _chat_reader(session_id):
         yield db
 
 
-def _section(*, roster, session_id=None, catalog_sink=None) -> dict:
+def _section(*, roster, session_id=None, catalog_sink=None, skill_text=False) -> dict:
     """The section over *roster*: the runtime personas and the chat *session_id*'s store, under one runtime resolution
     (owner ruling 2026-11-22)."""
 
@@ -64,6 +64,7 @@ def _section(*, roster, session_id=None, catalog_sink=None) -> dict:
             persona_instances=roster,
             session_db=session_db,
             catalog_sink=catalog_sink,
+            skill_text=skill_text,
         )
 
 
@@ -71,29 +72,33 @@ def _section(*, roster, session_id=None, catalog_sink=None) -> dict:
 _PAGE = 100
 
 
-def _sent_situation(session_db: Any, session_id: str | None) -> dict[str, Any]:
+def _sent_situation(session_db: Any, session_id: str | None, *, skill_text: bool) -> dict[str, Any]:
     """What stood beside the newest message of the chat that has a stored note, read from the message itself and never
     put together again; ``{}`` when none has. Lines, so that the panel's plain view is readable: joined, they are the
     request's own text.
 
     ``newest_message`` is false when something was sent after it that keeps no note, such as a message with a picture,
     whose note goes with its request alone. When the note only says that the situation is unchanged,
-    ``unchanged_since`` is the earlier message that holds it in full."""
+    ``unchanged_since`` is the earlier message that holds it in full. A shortened chat is read through all its parts,
+    from the one in use. ``skill_text``: see ``note_in``."""
 
     from agent_runtime.turn_context import note_in
-    from agent_runtime.upstream_doors import transcript_rows
-    from persistence.conversation.messages import TranscriptRead
+    from agent_runtime.upstream_doors import session_store, transcript_rows
+    from persistence.conversation.messages import TranscriptRead, TranscriptView
+    from session_rules.turns import is_compaction_summary_message
 
     shown: dict[str, Any] = {}
     if session_db is None or not session_id:
         return shown
+    # MUTATION: read the id given and test_a_shortened_chat_shows_its_newest_situation says day.
+    tip = session_store(session_db).lineage.resolve_resume_target(session_id)
     newest, offset = True, 0
     while True:
-        rows = transcript_rows(session_db, session_id, TranscriptRead(
-            limit=_PAGE, offset=offset, latest=True, tool_preview_chars=1))
+        rows = transcript_rows(session_db, tip, TranscriptRead(
+            view=TranscriptView.DISPLAY, include_lineage=True, limit=_PAGE, offset=offset, latest=True, tool_preview_chars=1))
         for row in reversed(rows):
-            if (note := note_in(row)) is None:
-                newest = newest and row.get("role") != "user"
+            if (note := note_in(row, skill_text=skill_text)) is None:
+                newest = newest and (row.get("role") != "user" or is_compaction_summary_message(row))
                 continue
             stood = {"sent_at": row.get("timestamp"), "text": note["text"].split("\n")}
             if shown:
@@ -137,7 +142,8 @@ def prompt_observability_for_instance(instance_id: str, *, reader, session_id: s
         if (chat or not reader.unbounded) and not (reader.admits(chat) and chat_agent(chat) == token):
             return None
         roster = [replace(item, default_chat_session_id=chat) for item in roster if item.id == token]
-        section = _section(roster=roster, session_id=chat)
+        # A device or another computer gets the skills as its lists show them, by name; here they are read whole.
+        section = _section(roster=roster, session_id=chat, skill_text=reader.operator)
     except ChatNotFound:
         return None
     if not reader.unbounded:
@@ -178,6 +184,7 @@ def prompt_observability_section(
     session_db: Any | None = None,
     catalog_sink: dict[str, list[dict[str, Any]]] | None = None,
     skill_resolver: _SkillObservabilityResolver | None = None,
+    skill_text: bool = False,
 ) -> dict[str, Any]:
     """The section over *persona_instances*, a row each. *session_db*: the store that holds their chats."""
 
@@ -187,6 +194,7 @@ def prompt_observability_section(
         session_db=session_db,
         catalog_sink=catalog_sink,
         skill_resolver=skill_resolver,
+        skill_text=skill_text,
     ).build()
 
 
@@ -199,6 +207,8 @@ class SectionBuild:
     session_db: Any | None = None
     catalog_sink: dict[str, list[dict[str, Any]]] | None = None
     skill_resolver: _SkillObservabilityResolver | None = None
+    #: Whether a sent note is shown with the text of its skills.
+    skill_text: bool = False
 
     def build(self) -> dict[str, Any]:
         contexts = self.built_contexts()
@@ -233,7 +243,8 @@ class SectionBuild:
                     goal_id=getattr(instance, "goal_id", None),
                     session_db=self.session_db,
                     situational_hud=_sent_situation(
-                        self.session_db, getattr(instance, "default_chat_session_id", None)),
+                        self.session_db, getattr(instance, "default_chat_session_id", None),
+                        skill_text=self.skill_text),
                     workspace=workspace_files(instance),
                     instance_skill_overrides=(
                         list(getattr(instance, "skill_overrides", None) or [])

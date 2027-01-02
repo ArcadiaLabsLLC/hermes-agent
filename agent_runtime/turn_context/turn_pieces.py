@@ -25,7 +25,7 @@ __all__ = ["BLOCK_TAGS", "PIECES", "Piece", "TurnFacts", "TurnTalk", "note_in", 
 
 logger = logging.getLogger(__name__)
 
-SITUATION_TAG = "runtime_context"
+SITUATION_TAG, SKILLS_TAG = "runtime_context", "skill_preload"
 _UNREAD = "- Could not be read for this turn, so it is missing here and not empty: "
 
 
@@ -83,14 +83,14 @@ class Piece:
 
 
 def _skills(facts: TurnFacts) -> str:
-    return _resolve_skill_preload(
-        persona=facts.persona, session_id=facts.session_id, native_history=facts.history, resolvers=facts.resolvers)
+    return _resolve_skill_preload(persona=facts.persona, session_id=facts.session_id, native_history=facts.history,
+                                  resolvers=facts.resolvers, unread=facts.unread)
 
 
 #: In the order the model reads them. The tool servers stay a voice of their own beside the tools: their refusals resolve
 #: at a different point and are gated on the admission kill switch.
 PIECES: tuple[Piece, ...] = (
-    Piece("skills", _skills, tag="skill_preload"),
+    Piece("skills", _skills, tag=SKILLS_TAG),
     Piece("time limit", lambda facts: render_turn_budget_line(facts.wall_budget)),
     Piece("tool limits", lambda facts: render_capability_block(facts.capability)),
     Piece("tool servers", lambda facts: facts.resolvers.admission_line(facts.persona, session_id=facts.session_id)),
@@ -113,10 +113,11 @@ def unread_line(names: Iterable[str]) -> str:
     return _UNREAD + named if named else ""
 
 
-def note_in(row: Mapping[str, Any]) -> dict[str, Any] | None:
+def note_in(row: Mapping[str, Any], *, skill_text: bool = True) -> dict[str, Any] | None:
     """What stood in the note of a stored message, or ``None`` for one stored without: ``text``, to the letter;
     ``whole``, whether the situation is in it and not only said to be unchanged; ``unread``, the names of what was
-    missing. The person's own words are never read for it."""
+    missing. The person's own words are never read for it. ``skill_text`` false: the skills by name alone, and that
+    their text is left out."""
 
     sent, words = row.get("api_content"), row.get("content")
     if row.get("role") != "user" or not isinstance(sent, str):
@@ -129,6 +130,11 @@ def note_in(row: Mapping[str, Any]) -> dict[str, Any] | None:
         return None
     text = sent[min(starts):max(ends)]
     situation = text[text.rfind(f"<{SITUATION_TAG} "):]
+    skills = text.find(f"<{SKILLS_TAG} ")
+    if not skill_text and skills >= 0 and 'delivery="unchanged"' not in (opening := text[skills:].split("\n", 1)[0]):
+        end = text.rfind(f"</{SKILLS_TAG}>")
+        # MUTATION: keep the text and test_a_paired_device_reads_its_skills_by_name reads the skill.
+        text = f"{text[:skills]}{opening}\n(The text of these skills is left out here.)\n{text[end:]}"
     missing = next((line[len(_UNREAD):] for line in situation.splitlines() if line.startswith(_UNREAD)), "")
     return {"text": text, "whole": 'delivery="snapshot"' in situation.split("\n", 1)[0],
             "unread": missing.split(", ") if missing else []}

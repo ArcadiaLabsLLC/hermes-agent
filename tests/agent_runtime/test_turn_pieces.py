@@ -11,6 +11,7 @@ from agent_runtime.agents import AgentStore, PersonaInstanceStore
 from agent_runtime.turn_context import MissionChatTurnResolvers, TurnGiven, bind_turn_resolvers, given_to_turn
 from agent_runtime.vocabulary import AgentPersona
 from persistence.conversation.messages import NewMessage
+from persistence.conversation.sessions import NewSession
 from session_rules.turns import COMPRESSED_SUMMARY_METADATA_KEY
 from tests._downstream.state_db_scope import open_test_store
 from tests.agent_runtime.chat_seed import fixture
@@ -70,6 +71,10 @@ def test_going_back_to_an_earlier_state_is_told(told):
     for kept in ([day, _SUMMARY, night_again], [day, _SUMMARY], [_SUMMARY]):
         assert _whole(told("day", kept), "day"), kept
     assert not _whole(told("day", [day, _SUMMARY, chat[6]]), "day")  # nothing else was read since
+    # Each kind of block by itself: a note without skills says nothing of the skills the summary took.
+    bare = told("day", [_SUMMARY], required_preload_skills=lambda _skills: [])
+    after = told("day", [day, _SUMMARY, bare])["api_content"]
+    assert "RULES OF THE day" in after and "realm day" not in after
     # A turn in which nothing could be read changed nothing.
     nothing = told("day", [day], situational_hud=lambda *_a, **_k: {})
     assert "Situation unavailable" in nothing["api_content"] and not _whole(told("day", [day, nothing]), "day")
@@ -126,7 +131,7 @@ def _shown(chat, *rows):
 
 @pytest.mark.parametrize(("broken", "pointed", "missing"), [
     (None, True, []), ("realm", True, ["realm"]), ("workspace", True, ["workspace"]),
-    ("workspace", False, ["workspace", "agents here"]), ("agents", True, ["agents here"]), ("skills", True, ["skills"]),
+    ("workspace", False, ["workspace", "agents here"]), ("agents", True, ["agents here"]), ("skills", True, ["skill rules"]),
 ])
 def test_one_unreadable_store_costs_only_itself(told, seated, monkeypatch, broken, pointed, missing):
     from dataclasses import replace
@@ -139,7 +144,7 @@ def test_one_unreadable_store_costs_only_itself(told, seated, monkeypatch, broke
         _break(monkeypatch, store, "active_id")
     if broken == "agents":
         _break(monkeypatch, PersonaInstanceStore, "list_all")
-    skills = {"build_preloaded_skills_prompt": lambda *_a, **_k: 1 / 0} if broken == "skills" else {}
+    skills = {"build_preloaded_skills_prompt": None} if broken == "skills" else {}  # the real loader; none is installed
     row = told(instance=seat if pointed else replace(seat, workspace_id=None), situational_hud=None, **skills)
     sent = row["api_content"]
     assert "You: Builder" in sent and "Dropped on this lane" in sent and "- MCP: none." in sent
@@ -150,6 +155,34 @@ def test_one_unreadable_store_costs_only_itself(told, seated, monkeypatch, broke
     assert ("Could not be read" in sent) == bool(missing)
     monkeypatch.setattr(PersonaInstanceStore, "list_all", lambda self: [seat])  # readable again when the panel opens
     assert _shown(chat, row)["could_not_be_read"] == missing
+
+
+def test_a_skill_switched_off_is_not_missing(told, seated):
+    from hermes_constants import get_hermes_home
+
+    (get_hermes_home() / "config.yaml").write_text("skills:\n  disabled: [rules]\n", encoding="utf-8")
+    sent = told(build_preloaded_skills_prompt=None, required_preload_skills=lambda _skills: ["rules", "gone"])["api_content"]
+    assert sent.split("not empty: ")[1].splitlines()[0] == "skill gone"
+
+
+def test_a_shortened_chat_shows_its_newest_situation(told, seated):
+    """Shortened, a chat goes on in a part of its own; the panel is still asked for the chat."""
+    from hermes_constants import get_hermes_home
+
+    chat, _seat = seated
+    day, night = told("day"), told("night")
+    _shown(chat, day)
+    with closing(open_test_store(get_hermes_home() / "state.db")) as db:
+        db.sessions.end(chat, "compression")
+        db.sessions.create(NewSession(session_id="part_2", source="agent_runtime_persona_chat", parent_session_id=chat))
+        db.messages.append("part_2", NewMessage(role="user", content=_SUMMARY["content"], compressed_summary=True))
+    shown = _shown(chat)  # nothing was sent since
+    assert "- Scope: realm day · workspace no workspace" in shown["text"] and shown["newest_message"]
+    with closing(open_test_store(get_hermes_home() / "state.db")) as db:
+        for row in (night, told("night", [night])):
+            db.messages.append("part_2", NewMessage(**row))
+    shown = _shown(chat)
+    assert shown["newest_message"] and "realm night" in str(shown["unchanged_since"]) and "realm day" not in str(shown)
 
 
 def test_the_panel_shows_what_the_model_got(told, seated):
@@ -186,6 +219,27 @@ def test_the_panel_shows_nobody_anothers_text(told, shared, tmp_path):  # noqa: 
         answer = call(account, "runtime.prompt_observability.agent", instance_id="personainst_builder", session_id=chat)
         return str(answer["result"])
 
-    assert "AURORA" in read(A, a) and "BOREAS" not in read(A, a) and "BOREAS" in read(B, b)
+    assert "realm AURORA" in read(A, a) and "BOREAS" not in read(A, a) and "realm BOREAS" in read(B, b)
     for account, chat in ((A, b), (B, a)):
         assert "AURORA" not in read(account, chat) and "BOREAS" not in read(account, chat)
+
+
+def test_a_paired_device_reads_its_skills_by_name(told, shared):  # noqa: F811
+    """This computer reads what was sent whole, its own account named or not."""
+    from agent_runtime.serve_methods import serve_rpc
+    from agent_runtime.vocabulary import LOCAL_CONSOLE
+
+    a, _b, _ = shared
+    AgentStore().save(AgentPersona(id="builder", display_name="Builder", role="builder"))
+    row = told("day")
+    whole = row["api_content"].removeprefix("hello\n\n")
+    here = [_shown(a, row)]
+    named = dict(instance_id="personainst_builder", session_id=a, client_scope=A)
+    answer = serve_rpc.handle_request(dict(jsonrpc="2.0", id=1, method="runtime.prompt_observability.agent", params=named),
+                                      serve_rpc.RpcContext(caller=LOCAL_CONSOLE))
+    here.append(answer["result"]["chat_contexts"][0]["situational_hud"])
+    assert ["\n".join(shown["text"]) for shown in here] == [whole, whole]
+    [context] = call(A, "runtime.prompt_observability.agent", **named)["result"]["chat_contexts"]
+    device = "\n".join(context["situational_hud"]["text"])
+    assert "RULES OF THE" not in str(context) and 'skills="rules"' in device
+    assert device == whole.replace("RULES OF THE day", "(The text of these skills is left out here.)")

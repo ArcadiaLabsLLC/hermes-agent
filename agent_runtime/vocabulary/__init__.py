@@ -447,6 +447,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "canonical_persona_instance_id": "agent_runtime.vocabulary.persona_identity",
     "chat_session_is_foreign_to_instance": "agent_runtime.vocabulary.persona_identity",
     "chat_session_owner_instance_id": "agent_runtime.vocabulary.persona_identity",
+    "CHAT_SHORTENED": "agent_runtime.vocabulary.row_envelopes",
     "display_name_for_profile": "agent_runtime.vocabulary.persona_identity",
     "is_machine_local_instance": "agent_runtime.vocabulary.instance_kind",
     "normalize_persona_id": "agent_runtime.vocabulary.persona_identity",

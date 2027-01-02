@@ -100,20 +100,19 @@ def own_character() -> Any:
 
 def _as_sent(history: Iterable[Any]) -> list[dict[str, Any]]:
     """The notes the agent got beside the chat's messages, none of the person's own words: a block they typed says
-    nothing of what it was told. Where the chat was shortened and no message after the summary has a note, none counts:
-    what the summary took may have been newer than what is left."""
+    nothing of what it was told. Where the chat was shortened, ``CHAT_SHORTENED`` stands."""
 
     from agent_runtime.turn_context.turn_pieces import note_in
+    from agent_runtime.vocabulary import CHAT_SHORTENED
     from session_rules.turns import is_compaction_summary_message
 
-    rows, before_the_summary = [], 0
+    rows = []
     for row in history:
         if is_compaction_summary_message(row):
-            before_the_summary = len(rows)
+            rows.append(CHAT_SHORTENED)
         if isinstance(row, dict) and (note := note_in(row)) is not None:
             rows.append({"role": "user", "content": note["text"]})
-    # MUTATION: answer every row and test_going_back_to_an_earlier_state_is_told's shortened chat says "unchanged".
-    return rows if len(rows) > before_the_summary else []
+    return rows
 
 
 def carry_turn_note(agent: Any, message: Any, note: str, kwargs: dict[str, Any]) -> tuple[Any, str]:

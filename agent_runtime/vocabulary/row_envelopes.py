@@ -16,6 +16,8 @@ from typing import Any, Callable, Iterable
 __layer__ = "policy"
 
 
+#: Stands in a history given to the two delivery choices where the chat was shortened.
+CHAT_SHORTENED = {"role": "shortened"}
 RUNTIME_CONTEXT_DELIVERY_SNAPSHOT = "snapshot"
 RUNTIME_CONTEXT_DELIVERY_UNCHANGED = "unchanged"
 RUNTIME_CONTEXT_DELIVERY_UNAVAILABLE = "unavailable"
@@ -79,11 +81,16 @@ def _agent_holds(
     """Whether the newest block of a kind (*block* reads a row's) says *revision* and its full text is still in the chat.
 
     An earlier full text of the same revision is not enough: the agent read another one since. A chat shortened in
-    between can have lost that other text while a later "unchanged" still names its revision, so those count too. One
-    that said only that nothing could be read changed nothing.
+    between can have lost that other text while a later "unchanged" still names its revision, so those count too; with
+    no block of this kind after it (``CHAT_SHORTENED``), what it lost may have been newer than what is left. One that
+    said only that nothing could be read changed nothing.
     """
 
+    seen = False
     for row in reversed(list(native_history or ())):
+        # MUTATION: pass it by and test_going_back_to_an_earlier_state_is_told's shortened chats say "unchanged".
+        if row == CHAT_SHORTENED and not seen:
+            return False
         if not isinstance(row, dict) or str(row.get("role") or "").lower() != "user":
             continue
         metadata = block(row.get("content"))
@@ -92,6 +99,7 @@ def _agent_holds(
         # MUTATION: go on to the row before and test_going_back_to_an_earlier_state_is_told's third turn says "unchanged".
         if metadata.get("revision") != revision:
             return False
+        seen = True
         if metadata.get("delivery") == RUNTIME_CONTEXT_DELIVERY_SNAPSHOT:
             return True
     return False
