@@ -185,6 +185,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "provider_base_url": "agent_runtime.upstream_doors.credentials",
     "publish_module": "agent_runtime.upstream_doors.module_publish",
     "read_codex_tokens": "agent_runtime.upstream_doors.credentials",
+    "fixed_effort_without_the_clock": "agent_runtime.upstream_doors.model_transports",
     "openai_tool_aliases": "agent_runtime.upstream_doors.model_transports",
     "rebind_config_reference": "agent_runtime.upstream_doors.moved_home",
     "reasoning_caps_disk_load": "agent_runtime.upstream_doors.model_transports",

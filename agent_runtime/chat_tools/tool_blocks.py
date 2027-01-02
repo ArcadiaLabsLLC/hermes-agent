@@ -211,9 +211,15 @@ def drop_blocked_request_tools(request: Any, *, session_id: Any = None) -> dict[
     tools = [entry for entry in request["tools"] if own_tool_name(entry) not in block]
     if len(tools) == len(request["tools"]):
         return None
-    if not tools:
-        return {key: value for key, value in request.items() if key not in ("tools", "tool_choice", "parallel_tool_calls")}
-    return {**request, "tools": tools}
+    kept = {**request, "tools": tools} if tools else {
+        key: value for key, value in request.items() if key not in ("tools", "tool_choice", "parallel_tool_calls")}
+    if not any(isinstance(entry, dict) and entry.get("type") == "clock" for entry in tools):
+        from agent_runtime.upstream_doors import fixed_effort_without_the_clock
+
+        # OpenAI refuses an effort that lasts over turns where its clock is not offered.
+        # MUTATION: leave it out and test_an_effort_that_needs_the_clock_goes_with_it reddens.
+        fixed_effort_without_the_clock(kept)
+    return kept
 
 
 def prune_agent_tools(agent: Any, names: Iterable[Any] | None) -> None:

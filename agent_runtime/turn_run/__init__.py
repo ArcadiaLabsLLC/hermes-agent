@@ -43,7 +43,8 @@ holds what upstream's gateway asks of a turn and ``profile_runner/`` the parts o
 - ``ready_agent``: A new chat's agent, built before its first message through the turn's own steps.
 - ``refused_call_records``: The calls Hermes refused in a chat, recorded as it refuses them and joined to its rows.
 - ``run_budget``: ONE per-run budget authority — "what bounded this turn?", answered once.
-- ``side_runs``: Refuses a run upstream starts beside an agent's chat, which none of the agent's rules would hold.
+- ``side_runs``: Refuses a run upstream starts beside an agent's chat, which none of the agent's rules would hold,
+  and a review of a chat that may use some tools only.
 - ``story_turn``: Refuses a story's agent the calls that hand words to another chat, a board or a person outside, and puts a person's line before an opening where the model is asked.
 - ``submission_lends``: What Eternia lends one message's turn on the session authority, in memory only: the
   composer's skills, an app surface's added text and the course grant.
@@ -117,6 +118,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "safe_operator_result": "agent_runtime.turn_run.profile_runner.operator_redaction",
     "session_info_scope": "agent_runtime.turn_run.gateway.session_info_scope",
     "settle_lost_automation": "agent_runtime.turn_run.lost_automation",
+    "hold_reviews_to_their_chat": "agent_runtime.turn_run.side_runs",
     "side_run_refusal": "agent_runtime.turn_run.side_runs",
     "STORY_STAYS_HERE": "agent_runtime.turn_run.story_turn",
     "story_call_refusal": "agent_runtime.turn_run.story_turn",

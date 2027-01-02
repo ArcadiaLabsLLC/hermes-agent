@@ -18,6 +18,7 @@ import functools
 import json
 import os
 from contextlib import contextmanager
+from dataclasses import replace
 
 from agent_runtime.turn_run.turn_starter import (
     _as_for_a_persons_message, _attendance, _sent_from_an_app, _turn_requester)
@@ -273,8 +274,8 @@ def _prepare(turn, seen):
 
 
 def _offer_its_tools(turn, turn_runner, guest, left_out=()):
-    """Sets the toolsets the turn is offered, and answers the tools it is refused. ``left_out``: the memory tools the
-    chat's own switch takes away."""
+    """Sets the toolsets the turn is offered, and answers the tools it is refused. ``left_out``: the tools the chat's
+    own memory switch takes away."""
     from agent_runtime.chat_tools import AllToolsBut, as_block
     from agent_runtime.turn_run.guest_turn import TOOLS
     from agent_runtime.turn_run.operator_turn_runtime import _blocked_tool_names_for_run, _enabled_toolsets_for_run
@@ -366,7 +367,7 @@ def _policy(turn_runner, run, record, lent, seen, held):
     agents: list = []
     # MUTATION: leave it out and test_an_ordinary_message_opens_no_chat_for_its_level counts the openings.
     held.enter_context(story_in_hand(chat, (root, ctx.session_id)))
-    left_out = () if guest else talk_only.memory_left_out(store, root, chat)
+    left_out = () if guest or talk_only.remembers(store, root, chat) else talk_only.PAST_CHATS
     given, folder_is_chosen = TurnGiven(), (
         bool(run.get("workdir")) or chosen_folder(store, chat, active_policy()) is not None)
     # MUTATION: pass no instance and test_what_looks_the_running_turn_up's row tool finds no calling agent.
@@ -383,6 +384,9 @@ def _policy(turn_runner, run, record, lent, seen, held):
         request = as_a_guest(request, agents[0], ctx.message)
     else:
         request = talk_only.as_talk(request, ctx.message)
+        if left_out:
+            # MUTATION: leave it out and test_a_chat_that_remembers_nothing_is_sent_no_outside_memory reddens.
+            request = replace(request, skip_memory=True)
     held.enter_context(invocation)
     held.enter_context(own_character())
     _validate_workdir(request.workdir)
@@ -403,8 +407,8 @@ def _policy(turn_runner, run, record, lent, seen, held):
         scope.enter_context(_local_model(turn_runner, request, seen))
         _prepare(turn, seen)
         blocked = _offer_its_tools(turn, turn_runner, guest, left_out)
-        scope.enter_context(look_back_asks(functools.partial(
-            talk_only.look_back_refuses, persona_id=request.terminal_envelope_scope.persona_id, root=root,
+        scope.enter_context(look_back_asks(talk_only.look_back(
+            persona_id=request.terminal_envelope_scope.persona_id, root=root,
             mode=request.terminal_envelope_scope.permission_mode)))
         scope.enter_context(bound_tool_block(blocked, session_ids=(ctx.session_id, request.session_id)))
         scope.enter_context(_lens_limits(run, record, request, ProfileRunnerError))

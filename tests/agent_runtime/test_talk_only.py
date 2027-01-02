@@ -221,31 +221,104 @@ def _off_for_the_agent(_authority, _chat, persona):
     AgentStore().save(dataclasses.replace(persona, include_profile_memory=False))
 
 
-@pytest.mark.parametrize("change", [
-    lambda authority, chat, _persona: _remembers(authority, chat, "automatic"),
-    lambda _authority, chat, persona: _level(persona, "unbounded")(chat),
-    _off_for_the_agent], ids=["switch", "level", "agent"])
+def _for_one_reply(persona):
+    from agent_runtime.chat_tools import ChatToolPermissionStore
+
+    return lambda chat: ChatToolPermissionStore().set(
+        persona_id=persona.id, session_id=chat, mode="talk_only", reason="test", turns_remaining=1)
+
+
+@pytest.mark.parametrize(("held", "change"), [
+    (_level, lambda authority, chat, _persona: _remembers(authority, chat, "automatic")),
+    (_level, lambda _authority, chat, persona: _level(persona, "unbounded")(chat)),
+    (_level, _off_for_the_agent),
+    (_for_one_reply, lambda _authority, chat, persona: _level(persona, "read_only")(chat)),
+    (_for_one_reply, None)], ids=["switch", "level", "agent", "level_after_one_reply", "nothing_after_one_reply"])
 def test_the_look_back_saves_nothing_after_a_change(
-        each_message_is_looked_back_at, persona_turns, monkeypatch, change):  # noqa: F811
-    """What the person changes between the reply and the save counts: it is changed here as the look back asks its model."""
+        each_message_is_looked_back_at, persona_turns, monkeypatch, held, change):  # noqa: F811
+    """What the person changes between the reply and the save counts: it is changed here as the look back asks its model.
+    A level for one reply that is over was changed by nobody."""
     from agent import background_review
+    from gateway.session_persistence import authority_persistence
 
     authority, model, persona = persona_turns
     _with_notes(persona)
     model.script = [{"text": "hello"}, {"tool": "memory", "args": {"target": "user", "operations": [
         {"action": "add", "content": "Her cat is called Biscuit"}]}}, {"text": "done"}]
-    chat, which = [], background_review._review_tool_whitelist
+    chat, which, begun = [], background_review._review_tool_whitelist, []
 
     def begins(*args):
-        change(authority, chat[0], persona)
-        return which(*args)
+        begun.append(which(*args))
+        if change is not None:
+            # As a turn ends upstream writes the chat's whole record back as it read it: what is set meanwhile is lost.
+            sessions = authority_persistence(authority.held["authority"]).sessions
+            wait_for(lambda: "gateway_runtime" in (sessions.get(chat[0]).model_config or {}))
+            change(authority, chat[0], persona)
+        return begun[-1]
 
+    hold = held(persona, "talk_only") if held is _level else held(persona)
     monkeypatch.setattr(background_review, "_review_tool_whitelist", begins)
-    authority.turn(before=lambda session_id: (chat.append(session_id), _level(persona, "talk_only")(session_id)))
+    authority.turn(before=lambda session_id: (chat.append(session_id), hold(session_id)))
     wait_for(lambda: len(model.requests) >= 3)
     notes = authority.home / "memories" / "USER.md"
-    assert "changed since that reply" in model.tool_results()[-1]
-    assert not notes.exists() or "Biscuit" not in notes.read_text(encoding="utf-8")
+    assert ("changed since that reply" in model.tool_results()[-1]) is (change is not None)
+    assert (notes.exists() and "Biscuit" in notes.read_text(encoding="utf-8")) is (change is None)
+
+
+def test_a_chat_that_remembers_nothing_is_sent_no_outside_memory(persona_turns, monkeypatch):  # noqa: F811
+    """With every tool: an outside memory is asked and told at each turn of an agent built with one."""
+    from agent import agent_init
+
+    authority, model, persona = persona_turns
+    _with_notes(persona)
+    built, init = [], agent_init._init_memory
+    monkeypatch.setattr(agent_init, "_init_memory", lambda agent, cfg, skip_memory, *more, **how: (
+        built.append(skip_memory), init(agent, cfg, skip_memory, *more, **how))[1])
+    chat = authority.turn().session_id
+    for memory in ("automatic", "both", "off"):
+        _remembers(authority, chat, memory)
+        authority.turn(session_id=chat)
+        assert ("memory" in model.tools(-1)) is (memory == "both")
+    assert built == [False, True, False, True]
+
+
+@pytest.mark.parametrize("gone", [False, True], ids=["agent_loaded", "agent_gone"])
+def test_a_review_does_not_get_round_its_chats_level(persona_turns, gone):  # noqa: F811
+    """``/review`` and ``/refine``, typed and asked for by a button; a chat with all tools has both."""
+    from agent_runtime.turn_run.side_runs import NOTES_REFUSED, REVIEW_REFUSED
+
+    authority, model, persona = persona_turns
+    _with_notes(persona)
+    chat = authority.turn("hello").session_id
+
+    def ask(command, typed):
+        if gone:
+            authority.held["runner"]._agent_cache.clear()
+        if typed:
+            return str(authority.turn(f"/{command}", session_id=chat).events)
+
+        async def press():
+            rpc, _transport = await authority.client()
+            await rpc("session.resume", session_id=chat)
+            return await rpc("slash.exec", session_id=chat, command=f"/{command}")
+
+        return str(authority.run(press()))
+
+    asked = len(model.requests)
+    for mode in ("talk_only", "read_only"):
+        _level(persona, mode)(chat)
+        for command in ("review", "refine"):
+            for typed in (False, True):
+                assert REVIEW_REFUSED in ask(command, typed), (mode, command, typed)
+    _level(persona, "unbounded")(chat)
+    _remembers(authority, chat, "automatic")
+    assert NOTES_REFUSED in ask("refine", typed=False)
+    assert len(model.requests) == asked and not model.without_tools
+    _remembers(authority, chat, "tools")
+    for command in ("refine", "review"):
+        told = ask(command, typed=False)
+        assert REVIEW_REFUSED not in told and NOTES_REFUSED not in told
+    wait_for(lambda: len(model.requests) >= asked + 2)
 
 
 def test_a_story_nobody_chose_a_level_for_only_talks(persona_turns):  # noqa: F811

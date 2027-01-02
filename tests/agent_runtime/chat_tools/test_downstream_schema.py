@@ -89,3 +89,17 @@ def test_plugin_registers_the_middleware_and_returns_the_rewrite():
     result = callback(request=request, session_id="s", api_mode="anthropic_messages")
     assert result["request"]["tools"][0]["description"] == BRIEF_DESCRIPTIONS["clarify"]
     assert callback(request={"messages": []}) is None
+
+
+def test_an_effort_that_needs_the_clock_goes_with_it():
+    """OpenAI's own API refuses the one without the other, and the clock is a tool nobody allowed."""
+    from agent_runtime.chat_tools.tool_blocks import AllToolsBut, bound_tool_block, drop_blocked_request_tools
+
+    lasting = {"effort": "persistent", "experimental": {"persistent": {}}}
+    request = {"tools": [{"type": "clock"}, {"type": "function", "name": "memory"}], "reasoning": lasting}
+    with bound_tool_block(frozenset({"memory"})):
+        assert drop_blocked_request_tools(request)["reasoning"] == lasting
+    for allowed in ({"memory"}, ()):
+        with bound_tool_block(AllToolsBut(allowed)):
+            assert drop_blocked_request_tools(request)["reasoning"] == {"effort": "max"}
+    assert request["reasoning"] == lasting

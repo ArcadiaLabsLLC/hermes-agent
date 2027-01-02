@@ -25,13 +25,13 @@ import sys
 from pathlib import Path
 
 __layer__ = "stores"  # it reads the chat a skill is loaded for
-__all__ = ["OWN_TOOLS_REFUSED", "OwnShellRefused", "brings_tools_of_its_own", "hold_other_shells",
+__all__ = ["OWN_TOOLS_REFUSED", "OwnShellRefused", "brings_tools_of_its_own", "chat_names_its_tools", "hold_other_shells",
            "hold_programs_with_own_tools"]
 
 REFUSED = ("This agent has no shell on this computer, and the Codex app brings one of its own. Allow the terminal for "
            "this agent, or choose another runtime for its model")
 
-OWN_TOOLS_REFUSED = ("This chat may only read, and the program behind its model works with tools of its own that can change "
+OWN_TOOLS_REFUSED = ("This chat may use some tools only, and the program behind its model works with tools of its own that can change "
                      "files and run commands. Choose another model for this chat, or let the chat use all tools")
 
 
@@ -127,8 +127,8 @@ def _shown_as_text(expand):
     return held
 
 
-def _is_read_only(name: str) -> bool:
-    """Whether the saved chat a skill is loaded for is on a mode that names its tools. *name*: its session id, or its gateway route."""
+def chat_names_its_tools(name: str) -> bool:
+    """Whether the saved chat a skill is loaded for, or a review asked for, is on a mode that names its tools. *name*: its session id, or its gateway route."""
     from agent_runtime.agents import profile_personas
     from agent_runtime.chat_tools.tool_permissions import permission_options_for_subject
     from agent_runtime.chats import ChatNotFound, open_chat
@@ -156,7 +156,7 @@ def _as_its_chat_may(preprocess):
     def held(content, skill_dir, session_id=None, *rest, **more):
         from agent_runtime.chat_tools.tool_blocks import AllToolsBut, bound_tool_block
 
-        if "!`" not in str(content or "") or not session_id or _names_its_tools() or not _is_read_only(session_id):
+        if "!`" not in str(content or "") or not session_id or _names_its_tools() or not chat_names_its_tools(session_id):
             return preprocess(content, skill_dir, session_id, *rest, **more)
         with bound_tool_block(AllToolsBut(())):
             return preprocess(content, skill_dir, session_id, *rest, **more)

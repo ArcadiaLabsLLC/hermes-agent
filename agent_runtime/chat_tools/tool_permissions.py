@@ -269,11 +269,13 @@ class ChatToolPermissionStore:
                     item.pop(ended, None)
             if within is not None:
                 # MUTATION: write ``within`` alone and test_a_branch_whose_chats_approvals_do_not_read_keeps_its_level reads files.
-                for part in ("mode", "standing_mode"):
-                    if part in item:
-                        held = normalize_permission_mode(item[part])
-                        item[part] = both_allow(within, chat_default_mode(session_id)[0]
-                                                if held == PERMISSION_MODE_PROFILE_DEFAULT else held)
+                # MUTATION: write the standing mode only where there is one and test_a_branch_held_within_a_limit_keeps_it_for_good
+                # is on the full default once its chat's own limit is over.
+                modes = {"mode": item.get("mode"), "standing_mode": _standing_mode(item, _key(persona_id, session_id))}
+                for part, held in modes.items():
+                    held = normalize_permission_mode(held)
+                    item[part] = both_allow(within, chat_default_mode(session_id)[0]
+                                            if held == PERMISSION_MODE_PROFILE_DEFAULT else held)
             raw[_key(persona_id, to)] = {**item, "persona_id": persona_id, "session_id": to}
             atomic_json_write(self.path, raw, indent=2, sort_keys=True)
         return True
@@ -480,6 +482,7 @@ def permission_options_for_subject(
     runtime_root: str | None = None,
     store: ChatToolPermissionStore | None = None,
     story: bool | None = None,
+    in_the_turn: bool = True,
 ) -> ToolVisibilityOptions:
     """The ONE resolution of "what may this chat turn do", for a persona id or a profile subject.
 
@@ -488,9 +491,10 @@ def permission_options_for_subject(
     downstream — chat toolsets, blocked tool names, the MCP admission mode, the
     terminal-envelope scope, the HUD, ``persona tool-diff`` previews — reads this
     one answer. ``story``: as :func:`chat_default_mode` takes it, which is asked only for a chat with no level of its own.
+    ``in_the_turn``: whether what the running turn holds counts before the store; no for what the chat has by now.
     """
 
-    held = turn_grant(subject, session_id)  # a running turn's own answer, which its count no longer shows
+    held = turn_grant(subject, session_id) if in_the_turn else None  # a running turn's own answer, which its count no longer shows
     record = held.permission if held else (store or ChatToolPermissionStore()).get(persona_id=subject, session_id=session_id)
     if _record_expresses_opinion(record):
         mode = effective_permission_mode(record.mode)

@@ -238,12 +238,14 @@ Two questions, answered together by `agent_runtime/chat_tools/tool_permissions.p
   cannot be read (`chats.is_story`).
 - **Two limits at once** (one for some replies over a standing one, a branch held within another mode) allow what both allow:
   `vocabulary/permission_modes.py::both_allow`. `talk_only` and `read_only` together leave the search of past chats.
-- **How the chat remembers** is its setup's `memory`: on `automatic` and `off` the `memory` and `session_search` tools are
-  left out on every level (`turn_run/talk_only.py::memory_left_out`). An agent whose profile memory is off has no `memory`
-  tool whatever it says.
+- **How the chat remembers** is its setup's `memory`: on `automatic` and `off` a turn runs as one of an agent whose profile
+  memory is off (no saved notes, no `memory` tool, no outside memory) and has no `session_search`, on every level
+  (`turn_run/talk_only.py::remembers`). An agent whose profile memory is off has no notes whatever it says.
 - **`talk_only`** has those two tools at most, sent themselves and never behind tool search. Skills, workspace guidance, the
   folder's files and the tool servers leave the turn with the tools, and a stored system prompt is made again once. The look
   back after a turn may keep notes and no more, asks again at each save, and is off where it would run on another model.
+- **`/review` and `/refine`** work beside the chat with all tools, so they are refused in words where the mode names its
+  tools, and `/refine` where the chat keeps no notes (`turn_run/side_runs.py`).
 
 What the lane then ships (`agent_runtime/chat_tools/chat_lane_scope.py`):
 
