@@ -386,7 +386,7 @@ def _policy(turn_runner, run, record, lent, seen, held):
         turn.waits_for_servers = functools.partial(_say_what_it_waits_for, turn_runner)
         scope.enter_context(_local_model(turn_runner, request, seen))
         _prepare(turn, seen)
-        turn.tail += "" if guest else remembered(root, ctx, _history(ctx), turn.runtime.get("api_mode"))
+        turn.tail += "" if guest else remembered(chat, store, ctx, _history(ctx), turn.runtime.get("api_mode"))
         blocked = _offer_its_tools(turn, turn_runner, guest)
         scope.enter_context(bound_tool_block(blocked, session_ids=(ctx.session_id, request.session_id)))
         scope.enter_context(_lens_limits(run, record, request, ProfileRunnerError))
