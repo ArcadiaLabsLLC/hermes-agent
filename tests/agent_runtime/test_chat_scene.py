@@ -71,6 +71,16 @@ def test_a_writer_keeps_to_its_own_part(chat):  # noqa: F811
     assert _scene(root, "Back.", 1)["reason"] == "scene_revision_conflict"
 
 
+def test_the_controls_say_whether_it_is_a_story(chat):  # noqa: F811
+    root = chat["session_id"]
+    assert inspect("controls", chat)["result"]["story"] is False
+    assert "result" in rpc("runtime.persona.chat.begin", {"session_id": root, "client_scope": OWNER, "story": True})
+    assert inspect("controls", chat)["result"]["story"] is True
+    with chat_store() as db:
+        db.sessions.patch_model_config(root, {"story": "perhaps"})
+    assert inspect("controls", chat)["result"]["story"] is None
+
+
 def test_two_writers_at_once_and_no_more_than_there_is_room_for(placed_agent):  # noqa: F811
     root = create(placed_agent, "race")
     with ThreadPoolExecutor(8) as all_at_once:

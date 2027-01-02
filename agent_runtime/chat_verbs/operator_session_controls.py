@@ -5,7 +5,7 @@ from agent_runtime.install_roots import roots
 from agent_runtime.runtime_config import load_agent_runtime_config
 from agent_runtime.chat_history import (
     OperatorConversationRefused, exact_operator_target, inspection_identity, operator_session_read)
-from agent_runtime.chats import reserve_chat_read_revision
+from agent_runtime.chats import is_story, reserve_chat_read_revision
 from agent_runtime.chats import ConversationOwnerError, request_client_scope
 from agent_runtime.chat_settings import chat_scene, chat_setup, chat_standing_rule
 from agent_runtime.chat_history import ChatSessionReadRefused, existing_chat_session
@@ -28,6 +28,14 @@ from agent_runtime.store import OwnerChat, owner_work
 __layer__ = "lanes"
 
 
+def _story(db, root: str) -> bool | None:
+    """Whether the chat is a story, whose memory is its own whatever its setup says; ``None``: it cannot be told."""
+    try:
+        return is_story(db, root)
+    except ValueError:
+        return None
+
+
 def operator_control_facts(params: dict) -> dict:
     selection = inspect_operator_settings(params)["model"]
     with operator_session_read(params) as (instance, session):
@@ -46,7 +54,8 @@ def operator_control_facts(params: dict) -> dict:
         return {**inspection_identity(params, session.owner), "controls": controls,
                 "standing_rule": chat_standing_rule(session.db, params["session_id"]),
                 "scene": chat_scene(session.db, params["session_id"]),
-                "setup": chat_setup(session.db, params["session_id"])}
+                "setup": chat_setup(session.db, params["session_id"]),
+                "story": _story(session.db, params["session_id"])}
 
 
 def set_operator_control(params: dict) -> dict:
