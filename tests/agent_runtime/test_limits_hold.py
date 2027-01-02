@@ -161,4 +161,4 @@ def test_every_place_asks_what_the_mode_allows(mode, qa_persona, monkeypatch):  
     monkeypatch.setattr("agent_runtime.chats.open_chat",
                         lambda name, **_how: nullcontext((SimpleNamespace(root={"id": name}), None)))
     monkeypatch.setattr("agent_runtime.chats.is_story", lambda _store, _chat: False)
-    assert other_shells._is_read_only("chat") is not later
+    assert other_shells.chat_names_its_tools("chat") is not later
