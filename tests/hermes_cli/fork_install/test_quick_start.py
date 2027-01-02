@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import collections
+import importlib.metadata
 import os
 import subprocess
 import sys
@@ -85,6 +86,40 @@ def test_the_shipped_plugins_are_looked_through_once_a_start(tmp_path, monkeypat
     assert len(looks) == 4
     monkeypatch.setattr(manifests_parsed_once, "_LOOKED_THROUGH_FOR_S", -1.0)
     assert look(Path(shipped), "bundled", skip_names={"a"}) == [["found 5"]]
+
+
+def test_what_is_installed_is_asked_once_a_start(tmp_path, monkeypatch):
+    from hermes_cli import plugins_discovery
+
+    hold_to_shipped_plugins()
+    asked, read = [], importlib.metadata.entry_points
+    monkeypatch.setattr(importlib.metadata, "entry_points", lambda **how: asked.append(1) or read(**how))
+    monkeypatch.syspath_prepend(str(tmp_path))
+
+    def found():
+        return [(each.name, each.version) for each in plugins_discovery.discover_entrypoint_manifests()
+                if each.name == "weather"]
+
+    assert [found() for _agent in range(6)] == [[]] * 6 and len(asked) == 1
+    library = tmp_path / "weather-1.0.dist-info"
+    library.mkdir()
+    (library / "METADATA").write_text("Metadata-Version: 2.1\nName: weather\nVersion: 1.0\n", encoding="utf-8")
+    (library / "entry_points.txt").write_text("[hermes_agent.plugins]\nweather = weather\n", encoding="utf-8")
+    os.utime(tmp_path, ns=(1, 1))  # a clock too coarse to tell is not what this is about
+    assert [found() for _agent in range(6)] == [[("weather", "1.0")]] * 6 and len(asked) == 2
+
+
+def test_the_platforms_that_come_along_are_looked_at_once_a_start(monkeypatch):
+    from gateway import config
+
+    hold_to_shipped_plugins()
+    read, looked = config._bundled_platform_manifest_name, []
+    monkeypatch.setattr(config, "_bundled_platform_manifest_name", lambda folder: looked.append(folder) or read(folder))
+    monkeypatch.setenv("HERMES_BUNDLED_PLUGINS", str(ROOT / "plugins" / ".." / "plugins"))  # not what another test asked
+    (names, aliases), *others = (Platform._scan_bundled_plugin_platforms() for _agent in range(5))
+    assert "slack" in names and len(looked) == len(names)
+    names.add("its own")
+    assert all("its own" not in theirs for theirs, _aliases in others)
 
 
 _CHILD = """
