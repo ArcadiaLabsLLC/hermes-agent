@@ -136,6 +136,11 @@ def __dir__() -> list[str]:
     return sorted(set(globals()) | set(__all__))
 
 
+# Eternia asks it of this program alone, to keep no columns for the marks under a line of an error report (3 MB). What an
+# agent runs in its terminal keeps them.
+# MUTATION: leave it and test_what_hermes_starts_keeps_the_marks_of_its_error_reports reddens.
+os.environ.pop("PYTHONNODEBUGRANGES", None)
+
 if "HERMES_RECORD_LOADS" in os.environ:  # before the program's own packages load
     from hermes_cli.fork_install.load_watch import record_if_asked
 
