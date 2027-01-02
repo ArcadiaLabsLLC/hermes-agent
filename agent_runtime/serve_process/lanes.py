@@ -36,7 +36,7 @@ from agent_runtime.serve_process.frames import (
     _request_sink,
 )
 from agent_runtime.serve_process.manifest import _is_gateway
-from agent_runtime.serve_methods import ANSWER_LANE, READ_LANE
+from agent_runtime.serve_methods import ANSWER_LANE, READ_LANE, SHOWN_LANE
 
 __layer__ = "lanes"
 
@@ -304,12 +304,13 @@ class ArgvLanes:
             # MUTATION: drop this arm and test_a_character_generation_holds_every_restart reddens.
             if getattr(build, "long_run", False):
                 return self._spawn_long_reply(build, sink, label=label, origin=origin)
-            if getattr(build, "lane", None) == READ_LANE:
+            if (lane := getattr(build, "lane", None)) in (READ_LANE, SHOWN_LANE):
                 # MUTATION: send reads to ``self.pool.submit`` and
                 # test_a_hung_shared_lane_never_starves_the_chat_list reddens.
-                self.pool.submit_read(_emit_deferred_reply, build, sink, label=label, origin=origin,
-                                      wanted=lambda: not getattr(sink, "gone", False))
-            elif getattr(build, "lane", None) == ANSWER_LANE:
+                submit = self.pool.submit_read if lane == READ_LANE else self.pool.submit_shown
+                submit(_emit_deferred_reply, build, sink, label=label, origin=origin,
+                       wanted=lambda: not getattr(sink, "gone", False))
+            elif lane == ANSWER_LANE:
                 self.pool.submit_answer(_emit_deferred_reply, build, sink, label=label, origin=origin)
             else:
                 self.pool.submit(_emit_deferred_reply, build, sink, label=label, origin=origin)

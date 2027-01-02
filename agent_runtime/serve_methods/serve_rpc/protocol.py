@@ -150,6 +150,7 @@ __all__ = [
     "ERR_NOT_FOUND",
     "JSONRPC_VERSION",
     "READ_LANE",
+    "SHOWN_LANE",
     "RPC_CONTRACT_VERSION",
     "RUNTIME_STOPPING",
     "RpcContext",
@@ -157,6 +158,7 @@ __all__ = [
     "defer_or_inline",
     "defer_or_refuse",
     "defer_read",
+    "defer_shown",
     "deferred_reply",
     "failed_frame",
     "handler_failed",
@@ -396,6 +398,23 @@ def defer_answer(rid: Any, method_name: str, context: RpcContext | None, build: 
     reply = deferred_reply(rid, method_name, build)
     # MUTATION: drop this mark and test_an_answer_and_a_stop_wait_for_nobodys_work reddens.
     reply.lane = ANSWER_LANE
+    if context is not None and context.spawn_reply is not None and context.spawn_reply(reply):
+        return DEFERRED
+    return reply()
+
+
+#: The ``lane`` a :func:`defer_shown` reply carries.
+SHOWN_LANE = "shown"
+
+
+def defer_shown(rid: Any, method_name: str, context: RpcContext | None, build: Callable[[], dict]) -> dict:
+    """:func:`defer_or_inline` for what is long to compute and only shown (``vocabulary.only_shown``): it waits for a start
+    and for a message on its way, so it has a lane of its own, where it holds up no other work, and comes one after
+    another. Nothing that may write, and nothing that asks another computer, which may take a quarter of a minute."""
+
+    reply = deferred_reply(rid, method_name, build)
+    # MUTATION: drop this mark and test_what_is_only_shown_holds_up_no_other_work waits for it.
+    reply.lane = SHOWN_LANE
     if context is not None and context.spawn_reply is not None and context.spawn_reply(reply):
         return DEFERRED
     return reply()

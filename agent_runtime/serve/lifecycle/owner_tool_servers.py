@@ -2,7 +2,8 @@
 
 Upstream's gateway asks every profile's servers in turn before it starts, a minute for one that never answers: a
 messaging bot has nobody waiting. An owner of chats has, and each turn looks after its own servers
-(``agent_runtime.mcp``). The search begins once the chats are open (``chats_first``). Upstream's two functions are wrapped where its bootstrap reads them.
+(``agent_runtime.mcp``). It begins once a chat can be written in, and lets a message on its way go first. Upstream's two
+functions are wrapped where its bootstrap reads them.
 """
 
 from __future__ import annotations
@@ -10,8 +11,6 @@ from __future__ import annotations
 import asyncio
 import functools
 from pathlib import Path
-
-from agent_runtime.serve.lifecycle.chats_first import CHATS
 
 __layer__ = "lanes"
 __all__ = ["take_chats_before_tool_servers"]
@@ -32,7 +31,7 @@ def take_chats_before_tool_servers(gateway) -> None:
         # MUTATION: drop the check and test_a_full_gateway_looks_for_its_tool_servers_first reddens.
         if not sessions_only_active():
             return await search(config)
-        START_SEARCHES.begin(_a_look_for_each_profile(gateway, config), when=CHATS.when_open)
+        START_SEARCHES.begin(_a_look_for_each_profile(gateway, config))
 
     @functools.wraps(close)
     async def after_the_search(*args, **kwargs) -> bool:

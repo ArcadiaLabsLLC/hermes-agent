@@ -32,7 +32,7 @@ from agent_runtime.serve.lifecycle.stop_words import say_a_stop_plainly
 from agent_runtime.serve.lifecycle.turns_stand_back import turns_stand_back
 from agent_runtime.serve.lifecycle.turn_steps import name_a_turns_steps
 from agent_runtime.store import modules_first_turns_loaded
-from agent_runtime.vocabulary import one_reading, or_leave, read_once, when_whole
+from agent_runtime.vocabulary import one_reading, only_shown, or_leave, read_once, when_whole
 from hermes_constants import hermes_home_key
 
 __layer__ = "lanes"
@@ -194,6 +194,13 @@ def _read_hermes_words() -> None:
         logger.debug("Hermes' words were not read ahead of the first turn", exc_info=True)
 
 
+def _load(name: str) -> None:
+    try:
+        importlib.import_module(name)
+    except Exception:  # an optional library this install has not, or one the turn itself will name
+        logger.debug("%s was not loaded ahead of the first turn", name, exc_info=True)
+
+
 def _load_what_a_first_turn_needs(bootstrap) -> None:
     """Beside upstream's own warm-up of the OpenAI library, which begins once the owner takes chats and which nothing
     waits for. A turn that comes meanwhile loads as before."""
@@ -209,12 +216,13 @@ def _load_what_a_first_turn_needs(bootstrap) -> None:
             warm()
             begun = time.monotonic()
             # MUTATION: load it always and test_anthropics_library_waits_for_an_agent_that_uses_it finds it unasked.
-            for name in (*_A_FIRST_TURN_LOADS, *_what_the_agents_models_need(), *modules_first_turns_loaded()):
-                try:
-                    importlib.import_module(name)
-                except Exception:  # an optional library this install has not, or one the turn itself will name
-                    logger.debug("%s was not loaded ahead of the first turn", name, exc_info=True)
+            for name in (*_A_FIRST_TURN_LOADS, *modules_first_turns_loaded()):
+                _load(name)
             _read_hermes_words()
+            # MUTATION: load them with the rest and test_other_agents_models_wait_for_a_message_on_its_way finds them first.
+            with only_shown("what the agents' models need"):  # a message on its way loads its own model's part itself
+                for name in _what_the_agents_models_need():
+                    _load(name)
             logger.info("first turn's modules loaded in %.1fs", time.monotonic() - begun)
 
     bootstrap.warm_openai_sdk = and_the_rest

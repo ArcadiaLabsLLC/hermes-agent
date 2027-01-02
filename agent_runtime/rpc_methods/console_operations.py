@@ -5,7 +5,7 @@ from functools import partial
 from agent_runtime.rpc_methods.artifact_readers import artifact_reader
 
 from agent_runtime.vocabulary import TIER_CONSOLE, TIER_READ, Refusal, one_reading, only_shown
-from agent_runtime.serve_methods import err, ok, defer_or_inline, ERR_INVALID_PARAMS, ERR_CONFLICT
+from agent_runtime.serve_methods import err, ok, defer_or_inline, defer_shown, ERR_INVALID_PARAMS, ERR_CONFLICT
 from agent_runtime.rpc_methods.identity import edit_reply
 from agent_runtime.serve_methods import method
 from agent_runtime.serve_methods import read_text
@@ -42,7 +42,7 @@ def _operation(rid, params, context, name, run, *, shown=False):
         except Exception as exc:
             return err(rid, ERR_CONFLICT, "The operation could not complete.",
                        {"reason": "operation_failed", "error_class": type(exc).__name__})
-    return defer_or_inline(rid, name, context, execute)
+    return (defer_shown if shown else defer_or_inline)(rid, name, context, execute)
 
 
 def _console_model(params, instance):

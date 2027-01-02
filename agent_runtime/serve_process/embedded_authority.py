@@ -36,7 +36,7 @@ from concurrent.futures import Future
 from pathlib import Path
 from typing import Any, Callable
 
-from agent_runtime.vocabulary import function_in, start_serve_thread
+from agent_runtime.vocabulary import function_in, start_ends_in, start_goes_first, start_serve_thread
 from hermes_constants import SCRATCH_DIR_MARKER_ENV, SCRATCH_TMP_ENV_VARS, apply_scratch_tmp_env
 
 __layer__ = "lanes"
@@ -179,6 +179,7 @@ class EmbeddedAuthority:
     def _ensure_running(self) -> None:
         if not self._running:
             self._running, self._gateway = True, Future()
+            start_goes_first()
             self.thread = start_serve_thread(self._run, name="hermes-embedded-authority")
 
     def running(self) -> tuple[Any, asyncio.AbstractEventLoop] | None:
@@ -235,6 +236,7 @@ class EmbeddedAuthority:
             logger.error("the embedded session authority ended: %s", exc, exc_info=getattr(exc, "other", None) is None)
             reason, refused = f"the chat engine could not run: {type(exc).__name__}: {exc}", getattr(exc, "reason", None)
             other = getattr(exc, "other", None)
+        start_ends_in(0)  # one that was refused has no chat to wait for
         with self._lock:
             self._running, self._wake, self._stop = False, None, None
             unanswered, self._waiting = self._waiting, deque()
