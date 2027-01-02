@@ -14,6 +14,7 @@ from agent_runtime.serve import release_all
 from agent_runtime.turn_context import MissionChatTurnResolvers, TurnGiven, bind_turn_resolvers, given_to_turn
 from agent_runtime.upstream_doors import transcript_rows
 from agent_runtime.vocabulary import AgentPersona
+from persistence.conversation.sessions import NewSession
 from session_rules.turns import COMPRESSED_SUMMARY_METADATA_KEY
 from tests._downstream.state_db_scope import open_test_store
 from tests.agent_runtime.chat_seed import call as history_call
@@ -21,7 +22,7 @@ from tests.agent_runtime.chat_seed import chat_store
 from tests.agent_runtime.chat_seed import fixture as attachment_fixture
 from tests.agent_runtime.one_owner import persona_turns, shared_owner  # noqa: F401  (fixtures)
 from tests.agent_runtime.persona_instance_mint import mint_instance
-from tests.agent_runtime.placed_agent import OTHER, OWNER, chat_head, placed_agent, qa_persona, rpc  # noqa: F401  (fixtures)
+from tests.agent_runtime.placed_agent import OTHER, OWNER, PERSONA, chat_head, placed_agent, qa_persona, rpc  # noqa: F401  (fixtures)
 from tests.agent_runtime.test_authority_turn_account import _made
 from tests.agent_runtime.test_authority_turn_requester import _owner
 from tests.agent_runtime.test_chat_list_moves_push import _Watcher
@@ -180,6 +181,55 @@ def test_a_branch_keeps_the_scene_and_the_setup(tmp_path, monkeypatch):
         made = branch["result_session_id"]
         assert chat_scene(db, made) == [{"by": "you", "text": "A quiet office.", "revision": 1}] == chat_scene(db, root)
         assert chat_setup(db, made) == {"memory": "both", "narrators": [], "revision": 1}
+
+
+def test_a_setup_goes_along_and_a_scene_does_not(placed_agent, told):  # noqa: F811
+    """Into every chat upstream makes from one: read before the chat is stamped with whose it is, and after."""
+    from agent_runtime.chat_binding import stamp_chat_owner
+    from agent_runtime.chat_settings import chat_scene, chat_setup
+
+    root, off = create(placed_agent, "goes-on"), {"memory": "off", "narrators": []}
+    with chat_store() as db:
+        def after(mark, origin, **config):
+            name = f"local-{mark}-{len(made)}"
+            made.append(name)
+            db.sessions.create(NewSession(session_id=name, source="gui", parent_session_id=origin,
+                                          model_config={mark: origin, **config}))
+            return name
+
+        def remembers(chat):
+            return chat_setup(db, chat)["memory"]
+
+        def stamp(chat):
+            stamp_chat_owner({"client_scope": OWNER}, session_id=chat, agent=(PERSONA, placed_agent["persona_instance_id"]))
+
+        made: list[str] = []
+        assert remembers(after("_reset_from", root)) == "tools"
+        _set("setup", root, 0, setup=off), _scene(root, "A quiet office.", 0)
+        for mark in ("_branched_from", "_reset_from", "_delegate_from"):
+            assert (remembers(chat := after(mark, root)), chat_scene(db, chat)) == ("off", []), mark
+            if mark != "_delegate_from":
+                stamp(chat)
+                assert (remembers(chat), chat_scene(db, chat)) == ("off", []), mark
+        # It has its own from then on, one chosen before it was stamped too.
+        assert _set("setup", chat := after("_reset_from", root), 1, setup={**off, "memory": "both"})["memory"] == "both"
+        stamp(chat)
+        assert (remembers(chat), remembers(root)) == ("both", "off")
+        # The next part of a compressed chat says whose it is; what the person set since stands on the first.
+        db.sessions.end(root, "compression")
+        part = after("_compressed_from", root, client_scope=OWNER, mission_chat_root_id=root,
+                     persona_instance_id=placed_agent["persona_instance_id"])
+        assert remembers(after("_reset_from", part)) == "off"
+        # What cannot be read never gives the tools.
+        lost = after("_reset_from", root)
+        db.sessions.patch_model_config(lost, {"_reset_from": "a chat that is gone"})
+        assert remembers(lost) == "off"
+        stamp(lost)
+        assert remembers(lost) == "off" and _set("setup", lost, 1, setup=None)["memory"] == "tools"
+        db.sessions.patch_model_config(lost, {"setup": {"memory": "sometimes"}})
+        assert remembers(lost) == "off"
+        # A branch of upstream's has the old scene in its messages, and none of its own.
+        assert "No scene now" in _block(told(made[1], [told(root)]))
 
 
 @pytest.mark.timeout(180)  # a real gateway start

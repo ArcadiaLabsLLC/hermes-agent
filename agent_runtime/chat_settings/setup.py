@@ -1,6 +1,7 @@
 """A chat's setup: how the chat remembers and which narrators it has. Hermes obeys it, so it is a short fixed list.
 
-Kept on the chat as one fact (``chat_facts``), always whole.
+Kept on the chat as one fact (``chat_facts``), always whole. A chat that goes on from this one (a branch, ``/new``, a
+helper's) starts with it (``chats``' ``KEPT_BY_CONTINUATIONS``) and has its own from then on.
 
 * :func:`chat_setup` — the setup a turn and a read go by.
 * :func:`set_chat_setup` — the one writer.
@@ -8,14 +9,17 @@ Kept on the chat as one fact (``chat_facts``), always whole.
 
 from __future__ import annotations
 
+import logging
 from collections.abc import Mapping
 from typing import Any
 
-from agent_runtime.chat_settings.chat_facts import ChatFact, ChatFactRefused, chat_fact, set_chat_fact
+from agent_runtime.chat_settings.chat_facts import ChatFact, ChatFactRefused, fact_in, set_chat_fact, stored_config
 from agent_runtime.vocabulary import ERR_INVALID_PARAMS
 
 __layer__ = "stores"
 __all__ = ["chat_setup", "set_chat_setup"]
+
+logger = logging.getLogger(__name__)
 
 #: How a chat remembers: with its memory tools, by what Hermes looks up for it, by both, or not at all.
 _MEMORY_WAYS = ("tools", "automatic", "both", "off")
@@ -39,10 +43,20 @@ _SETUP = ChatFact("setup", "setup", "setup_changed", _setup)
 
 
 def chat_setup(session_db: Any, root_session_id: str) -> dict[str, Any]:
-    """``{"memory", "narrators", "revision"}`` of chat root *root_session_id*; never set, and for a chat nobody has: the
-    memory tools, no narrators, revision 0. Raises ``ValueError`` on an unreadable record."""
+    """``{"memory", "narrators", "revision"}`` of chat root *root_session_id*, its own or the one it goes on with, stamped
+    or not. Never set, and for a chat nobody has: the memory tools, no narrators, revision 0. One that does not read is
+    ``off``, never the tools."""
 
-    return chat_fact(_SETUP, session_db, root_session_id) or {**_NEVER_SET, "revision": 0}
+    from agent_runtime.chats import owner_row
+
+    row = owner_row(session_db, root_session_id)
+    try:
+        kept = None if row is None else fact_in(_SETUP, stored_config(row.get("model_config")))
+    except ValueError:
+        # MUTATION: answer _NEVER_SET and test_a_setup_goes_along_and_a_scene_does_not's unreadable one has the tools.
+        logger.warning("the setup of chat %s does not read, so it remembers nothing", root_session_id, exc_info=True)
+        kept = {"memory": "off", "narrators": [], "revision": 0}
+    return kept or {**_NEVER_SET, "revision": 0}
 
 
 def _checked(setup: Any) -> dict[str, Any]:
