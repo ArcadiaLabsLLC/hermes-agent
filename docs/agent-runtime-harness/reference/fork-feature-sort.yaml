@@ -1099,6 +1099,7 @@ sorts:
       - agent_runtime/chat_history/agent_reach.py
       - agent_runtime/chat_history/agent_recall.py
       - agent_runtime/chat_history/automatic_recall.py
+      - agent_runtime/chat_history/everyday_words.py
       - agent_runtime/old_chats/__init__.py
       - agent_runtime/old_chats/legacy_adoption.py
       - agent_runtime/old_chats/old_chat_parts.py

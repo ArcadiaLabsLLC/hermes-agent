@@ -27,7 +27,7 @@ from agent_runtime.vocabulary import ERR_INVALID_PARAMS
 from session_rules.turns import STEER_MARKER_OPEN
 
 __layer__ = "stores"
-__all__ = ["ONLY_AN_OPENING", "begin_chat", "in_a_story", "sends_saved_notes"]
+__all__ = ["MACHINES_KINDS", "ONLY_AN_OPENING", "begin_chat", "in_a_story", "sends_saved_notes"]
 
 _BEGINS, _STORY = "begins", "story"
 #: They sit on the chat's row, which lists read whole: the longest opening in characters, the most lore files and the
@@ -39,13 +39,13 @@ _OPENING_MAX_CHARS, _LORE_MAX, _LORE_ID_MAX_CHARS = 16_000, 32, 200
 #: the restart of a turn that was cut off, whose message has a row of its own. Any other kind is a person's words, one
 #: nobody here knows included: words sent into a running turn (``steer``), a message the provider refused
 #: (``content_refused``).
-_A_MACHINES_KINDS = ("hidden", "internal_notification", "process_complete", "async_delegation_complete", "plugin_card",
-                     "model_switch", "personality_switch", "auto_continue")
+MACHINES_KINDS = ("hidden", "internal_notification", "process_complete", "async_delegation_complete", "plugin_card",
+                  "model_switch", "personality_switch", "auto_continue")
 
 _STEER = STEER_MARKER_OPEN.replace("'", "''")
 #: A ``messages`` row somebody said. A turn whose notices are muted stores every row ``hidden``, a person's words sent
 #: into it too: those keep the mark they were sent with.
-_SAID = (f"(COALESCE(display_kind,'') NOT IN ({','.join(repr(kind) for kind in _A_MACHINES_KINDS)}) "
+_SAID = (f"(COALESCE(display_kind,'') NOT IN ({','.join(repr(kind) for kind in MACHINES_KINDS)}) "
          f"OR (role='user' AND display_kind='hidden' AND substr(content,1,{len(STEER_MARKER_OPEN)})='{_STEER}'))")
 
 #: Whether a person wrote in chat :id, or sent it a message that waits or runs. Rows an undo took back count too.

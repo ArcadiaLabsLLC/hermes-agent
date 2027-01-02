@@ -80,6 +80,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "ONLY_AN_OPENING": "agent_runtime.chat_settings.chat_beginning",
     "sends_saved_notes": "agent_runtime.chat_settings.chat_beginning",
     "log_model_selection": "agent_runtime.chat_settings.persona_chat_session",
+    "MACHINES_KINDS": "agent_runtime.chat_settings.chat_beginning",
     "MAX_PASSES": "agent_runtime.chat_settings.chat_goal",
     "next_turn_model_selection": "agent_runtime.chat_settings.persona_chat_session",
     "persona_chat_native_history": "agent_runtime.chat_settings.persona_chat_session",

@@ -11,6 +11,7 @@ and whose it is are ``chats``', below; undoing a chat is ``chat-undo``, above. I
 - ``automatic_recall``: finds the lines of saved chats that share telling words with a message, for a turn that is
   reminded without tools.
 - ``chat_list``: one chat's lean list row.
+- ``everyday_words``: which words of a message tell what it is about.
 - ``harness_query/``: the one read-only core answering roster, instance, sessions and live QA questions for the
   in-turn ``harness_query`` tool and the ``hermes harness query`` verb.
 - ``chat_pages``: reads a saved chat's rows by the page, for a window that opens a long one by its end.
