@@ -46,6 +46,9 @@ DEPENDENCIES = {
         "_installed_desktop_apps",
         "_run_pre_update_backup",
     },
+    # After a pull by hand: the folders it emptied, and where Windows keeps each browser Hermes can drive.
+    "hermes_cli.main_web_build": {"_prune_dropped_directories"},
+    "hermes_cli.browser_connect": {"_BROWSERS"},
     RECOVERY: {"git_operation_in_progress", "interrupted_pull_marker", "is_object_id"},
 }
 
