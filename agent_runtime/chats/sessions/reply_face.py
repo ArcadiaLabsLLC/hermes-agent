@@ -1,16 +1,18 @@
 """The face a reply begins with (``[face:amusement]``), taken off before anybody reads the reply.
 
 An agent that has faces (``characters.face_names``) is told to begin its reply with one. :func:`wear_faces` puts the
-reader on its agent for one turn, and :func:`take_off` is the one place that knows the tag:
+reader on its agent for one turn, and :func:`take_off` is the one place that knows the tag. Two places meet an answer
+first, and everything behind them reads it without its tag:
 
 - The stream: upstream holds the start of each answer back while it may be an echoed summary. The same hold
-  (:class:`_FaceHold`) waits for the tag, and no longer than what has come may still be one. Screens, speech and
-  messaging apps are behind it.
-- Whole texts (the saved message, the words before a tool call, the final answer, what a stop left): they all go through
-  the agent's ``_strip_think_blocks``.
-- What upstream cleans with neither, its summary at the step limit and the codex app-server's replies: the plugin's
-  ``transform_llm_output`` (:func:`reply_without_face`) and the saved row (:func:`keep_face`).
-- A side question, a suggestion and the look back run on a copy of the agent that was told the same: it wears them too.
+  (:class:`_FaceHold`) waits for the tag, and no longer than what has come may still be one.
+- The whole answer, as the provider's transport hands it over (:class:`_Cleans`): each piece of one that was cut at the
+  output limit, the summary at the step limit, and what is kept of it for the model.
+
+A program that runs the turn itself (codex app-server) has no such transport: its messages are cleaned as they are shown
+(``_strip_think_blocks``), as the final answer (the plugin's ``transform_llm_output``, :func:`reply_without_face`) and as
+they are saved (:func:`keep_face`). A side question, a suggestion and the look back run on a copy of the agent that was
+told the same: it wears them too.
 
 Only the start of an answer is read: a tag further on is text, and so is one that never closes. An answer that is nothing
 but a tag, or the beginning of one, is an empty answer.
@@ -20,6 +22,7 @@ from __future__ import annotations
 
 import functools
 import re
+import weakref
 from collections.abc import Sequence
 from typing import Any
 
@@ -29,12 +32,15 @@ __layer__ = "stores"
 __all__ = ["keep_face", "reply_without_face", "take_off", "wear_faces"]
 
 NEUTRAL = "neutral"
-_TAG = r"\s*\[face:[ \t]?([\w-]{1,32})[ \t]?\]"
+#: Words with spaces between them are a name too, a made-up one: no picture is called so.
+_TAG = r"\s*\[face:([\w -]{1,34})\]"
 _TAGS = re.compile(rf"(?:{_TAG})+\s*", re.IGNORECASE)
 _FIRST = re.compile(_TAG, re.IGNORECASE)
-_CUT_OFF = re.compile(r"\s*\[face:[ \t]?[\w-]{0,32}[ \t]?", re.IGNORECASE)
+_CUT_OFF = re.compile(r"\s*\[face: ?[\w-]{0,32}", re.IGNORECASE)
 #: What may still become a tag: at most 40 characters of one, and the spaces around it.
-_MAYBE = re.compile(rf"(?:{_TAG})*\s*(?:\[(?:f(?:a(?:c(?:e(?::[ \t]?[\w-]{{0,32}}[ \t]?)?)?)?)?)?)?", re.IGNORECASE)
+_MAYBE = re.compile(rf"(?:{_TAG})*\s*(?:\[(?:f(?:a(?:c(?:e(?::[\w -]{{0,34}})?)?)?)?)?)?", re.IGNORECASE)
+#: How an answer ends that the next one goes on with.
+_GOES_ON = ("length", "incomplete")
 
 
 def take_off(text: str) -> tuple[str | None, str]:
@@ -43,17 +49,24 @@ def take_off(text: str) -> tuple[str | None, str]:
         return None, "" if _CUT_OFF.fullmatch(text) else text
     before = text[: len(text) - len(text.lstrip())]  # the blank line upstream puts between an answer and the one before
     rest = text[tags.end():]
-    return _FIRST.match(text)[1].lower(), before + rest if rest else ""
+    return _FIRST.match(text)[1].strip().lower(), before + rest if rest else ""
 
 
 class _FaceHold(HandoffStreamHold):
     """Upstream's hold of an answer's start, which waits for the tag first and puts the face on the first words."""
 
     def __init__(self, names: Sequence[str], turn_runner: Any) -> None:
-        self.names, self.face = frozenset(names), None
-        #: The turn whose chat is told, its way to tell it, and the face it was not told yet.
-        self._turn = None if turn_runner is None or turn_runner._ctx.mute_notification_reply else turn_runner
-        self._publish, self._owed = getattr(self._turn, "_publish_execution", None), None
+        self.names = frozenset(names)
+        told = turn_runner is not None and not turn_runner._ctx.mute_notification_reply
+        #: The turn whose chat is told. Weak: a kept agent outlives its turn.
+        self._turn = weakref.ref(turn_runner) if told else lambda: None
+        #: Of the answer under way: the face its stream began with, and the one its chat was told.
+        self.live: str | None = None
+        self._told: str | None = None
+        #: The face of a piece that the next one goes on with.
+        self.before: str | None = None
+        #: ``{text: face}`` of answers that came whole and are not saved yet.
+        self.born: dict[str, str] = {}
         super().__init__()
 
     def reset(self) -> None:
@@ -78,30 +91,104 @@ class _FaceHold(HandoffStreamHold):
 
     def _begun(self) -> str:
         (name, text), self._start = take_off(self._start or ""), None
-        self.face = self._owed = self.known(name)
-        if self._turn is not None:
+        self.live = self.known(name) if name is not None else self.before or NEUTRAL
+        if (turn := self._turn()) is not None:
             # In place for one piece: no word after it meets any of this.
-            self._turn._publish_execution = self._with_the_face
+            turn._publish_execution = self._with_the_face
         return text
 
-    def known(self, name: str | None) -> str:
+    def known(self, name: str) -> str:
         return name if name in self.names else NEUTRAL
 
     def _with_the_face(self, event: str, payload: dict[str, Any]) -> Any:
-        if event != "message.delta" or payload.get("text") is None or self._turn is None:
-            return self._publish(event, payload)
-        face, self._owed = self._owed, None
-        self._turn._publish_execution = self._publish
-        return self._publish(event, {**payload, "face": face} if face else payload)
+        if (turn := self._turn()) is None:
+            return False
+        publish = type(turn)._publish_execution.__get__(turn)
+        if event != "message.delta" or payload.get("text") is None:
+            return publish(event, payload)
+        del turn._publish_execution
+        self._told = self.live
+        return publish(event, {**payload, "face": self.live})
 
-    def saved(self, name: str | None) -> str:
-        """The face of a whole answer. Where no stream brought it, the chat is told now, by a piece without text."""
-        face = self.known(name)
-        if (self._owed or self.face != face) and self._turn is not None:
-            self._turn._publish_execution = self._publish
-            self._publish("message.delta", {"text": "", "face": face})
-        self.face = self._owed = None
+    def came_whole(self, text: str, name: str | None) -> None:
+        """An answer, *text* without its tag. One that names no face has the one its stream began with."""
+        text = text.strip()
+        if text and text not in self.born:
+            # MUTATION: leave ``live`` out and test_an_answer_keeps_its_face_when_it_is_cut's lost connection is neutral.
+            self.born[text] = self.known(name) if name is not None else self.live or self.before or NEUTRAL
+        self.live = None
+
+    def tell(self, face: str, text: str) -> None:
+        """Where no stream brought the face, the chat is told it now, by a piece without text. A reply that says nothing
+        on purpose has none."""
+        from gateway.response_filters import is_intentional_silence_response
+
+        if (turn := self._turn()) is None:
+            return
+        vars(turn).pop("_publish_execution", None)
+        if self._told != face and not is_intentional_silence_response(text):
+            turn._publish_execution("message.delta", {"text": "", "face": face})
+            self._told = face
+
+    def built(self, text: str, goes_on: bool) -> str:
+        """The face of an answer that is made a message now."""
+        face = self.born.pop(text.strip(), None) or self.live or NEUTRAL
+        self.tell(face, text)
+        self._told, self.before = None, face if goes_on else None
         return face
+
+
+class _ProgramsHold(_FaceHold):
+    """For a program that runs the turn itself: nothing resets the hold between its messages, but upstream begins a new
+    list of what it streamed after each."""
+
+    def __init__(self, agent: Any, names: Sequence[str], turn_runner: Any) -> None:
+        self._agent, self._streamed = agent, None
+        agent._current_streamed_assistant_text = ""  # so there is a list
+        super().__init__(names, turn_runner)
+
+    def feed(self, text: str) -> str:
+        if (streamed := self._agent._streamed_assistant_text_parts) is not self._streamed:
+            self._streamed = streamed
+            self.reset()
+        return super().feed(text)
+
+
+class _Cleans:
+    """A provider's transport whose answers come without their tag."""
+
+    def __init__(self, transport: Any, hold: _FaceHold, strip: Any) -> None:
+        self._transport, self._hold, self._strip = transport, hold, strip
+
+    def __getattr__(self, name: str) -> Any:
+        return getattr(self._transport, name)
+
+    def normalize_response(self, response: Any, **how: Any) -> Any:
+        from session_rules.turns import flatten_message_text
+
+        answer = self._transport.normalize_response(response, **how)
+        content = flatten_message_text(answer.content)
+        shown = self._strip(content)  # without the thinking some models put before it
+        name, text = take_off(shown)
+        if text != shown and content.endswith(shown):
+            answer.content = content[: len(content) - len(shown)] + text
+        self._hold.came_whole(text, name)
+        for kept in ("codex_message_items", "anthropic_content_blocks", "bedrock_content_blocks"):
+            if items := (answer.provider_data or {}).get(kept):
+                answer.provider_data = {**answer.provider_data, kept: [_cleaned(item) for item in items]}
+        return answer
+
+
+def _cleaned(item: Any) -> Any:
+    """What a provider wants back of its answer, its words without the tag. One that is only a tag stays: a provider
+    refuses empty words."""
+    if not isinstance(item, dict):
+        return item
+    if isinstance(item.get("content"), list):
+        return {**item, "content": [_cleaned(part) for part in item["content"]]}
+    if isinstance(item.get("text"), str) and (text := take_off(item["text"])[1]).strip():
+        return {**item, "text": text}
+    return item
 
 
 def _worn(agent: Any) -> _FaceHold | None:
@@ -113,27 +200,34 @@ def wear_faces(agent: Any, names: Sequence[str], turn_runner: Any) -> None:
     """For the turn that begins: *agent*'s answers begin with one of *names*, and its chat is told each answer's face with
     the first words of it (``face`` on that ``message.delta``). No names: nothing is put on the agent."""
     if _worn(agent) is not None:  # a kept agent's, from the turn before
-        for name in ("_stream_handoff_hold", "_strip_think_blocks", "_build_assistant_message"):
+        for name in ("_stream_handoff_hold", "_strip_think_blocks", "_build_assistant_message", "_get_transport"):
             delattr(agent, name)
     if not names:
         return
     _copies_wear_them_too()
-    hold = _FaceHold(names, turn_runner)
-    strip, build = agent._strip_think_blocks, agent._build_assistant_message
+    program = agent.api_mode == "codex_app_server"
+    hold = _ProgramsHold(agent, names, turn_runner) if program else _FaceHold(names, turn_runner)
+    strip, build, transport = agent._strip_think_blocks, agent._build_assistant_message, agent._get_transport
 
     def strip_and_take_off(content: Any) -> str:
         return take_off(strip(content))[1]
 
     def build_with_face(assistant_message: Any, finish_reason: str) -> dict[str, Any]:
-        message = build(assistant_message, finish_reason)
+        from gateway.response_filters import is_intentional_silence_response
         from session_rules.turns import flatten_message_text
 
-        name, _text = take_off(strip(flatten_message_text(getattr(assistant_message, "content", None))))
+        message = build(assistant_message, finish_reason)
         if message.get("content"):
-            _mark(message, hold.saved(name))
+            text = strip_and_take_off(flatten_message_text(getattr(assistant_message, "content", None)))
+            face = hold.built(text, finish_reason in _GOES_ON)
+            if not is_intentional_silence_response(text):
+                _mark(message, face)
         return message
 
-    agent._stream_handoff_hold = hold
+    def cleaning_transport(*mode: Any) -> Any:
+        return _Cleans(transport(*mode), hold, strip)
+
+    agent._stream_handoff_hold, agent._get_transport = hold, cleaning_transport
     agent._strip_think_blocks, agent._build_assistant_message = strip_and_take_off, build_with_face
 
 
@@ -143,26 +237,37 @@ def _mark(message: dict[str, Any], face: str) -> None:
 
 def keep_face(agent: Any, message: dict[str, Any], content: Any) -> Any:
     """*content* as it is saved; its face goes to ``display_metadata.face``, which no model is sent. Most answers were
-    marked as they were built: this is for one that was stopped, and for those upstream saves by another way."""
+    marked as they were built: this is for one that was stopped or cut, and for those upstream saves by another way."""
     hold = _worn(agent)
     if hold is None or message.get("role") != "assistant" or not isinstance(content, str) or not content:
         return content
     name, text = take_off(content)
-    if text and "face" not in (message.get("display_metadata") or {}):
-        stopped = (message.get("display_metadata") or {}).get("interrupted")
-        if name or stopped:
-            _mark(message, hold.face if stopped and hold.face else hold.saved(name))
+    shown = message.get("display_metadata") or {}
+    if text and "face" not in shown:
+        face = hold.born.get(text.strip()) or (hold.known(name) if name is not None else None)
+        if face is None and (shown.get("interrupted") or message.get("finish_reason") in _GOES_ON):
+            face = hold.live or hold.before
+        if face is None and isinstance(hold, _ProgramsHold):
+            face = NEUTRAL
+        if face is not None:
+            _mark(message, face)
     return text
 
 
 def reply_without_face(response_text: Any = None, session_id: str = "", **_context: Any) -> str | None:
-    """``transform_llm_output``: the final answer where a tag is still on it, None (leave it) everywhere else."""
+    """``transform_llm_output``: the final answer where a tag is still on it, None (leave it) everywhere else. An answer
+    nobody made a message of (a program's own, the summary at the step limit) tells its chat its face here; its row,
+    saved after this, finds it in ``born``."""
     from agent_runtime.vocabulary import current_persona_turn_agent
 
     agent = current_persona_turn_agent()
-    if _worn(agent) is None or session_id != agent.session_id or not isinstance(response_text, str):
+    if (hold := _worn(agent)) is None or session_id != agent.session_id or not isinstance(response_text, str):
         return None
-    _name, text = take_off(response_text)
+    name, text = take_off(response_text)
+    if name is not None or isinstance(hold, _ProgramsHold):
+        hold.came_whole(text, name)
+    if (face := hold.born.get(text.strip())) is not None:
+        hold.tell(face, text)
     return text if text != response_text else None
 
 

@@ -9,8 +9,14 @@ import types
 import pytest
 
 from agent.memory_context import StreamingContextScrubber
+from agent.agent_runtime_helpers import strip_think_blocks
+from agent.codex_runtime import make_codex_app_server_event_bridge
 from agent.stream_delivery import StreamDeliveryMixin, settle_handoff_hold
 from agent.think_scrubber import StreamingThinkScrubber
+from agent.transports import get_transport
+from agent.transports.types import NormalizedResponse
+from agent.turn_final_response import _absorb_continuation_fragments
+from agent.turn_truncation import normalize_response_for_agent
 from agent_runtime.chats import project_native_message, reply_without_face, wear_faces
 from agent_runtime.serve_methods import RpcContext, handle_request
 from agent_runtime.vocabulary import STDIO_OWNER, bind_persona_turn_agent
@@ -72,55 +78,82 @@ def test_the_person_gets_the_face_and_never_its_tag(persona_turns):
     assert answer_side_question("when?", [], parent_agent=agent) == "On Tuesday."
 
 
+class _Chat:
+    def __init__(self):
+        self.pieces, self._ctx = [], types.SimpleNamespace(mute_notification_reply=False)
+
+    def _publish_execution(self, event, payload):
+        self.pieces.append((payload.get("face"), payload["text"]))
+
+
 class _Agent(StreamDeliveryMixin):
     """Upstream's way of a reply to its readers, without a model."""
 
     session_id, _current_turn_id, model, provider, platform = "s", "", "", "", ""
-    reasoning_callback = _stream_callback = None
+    reasoning_callback = _stream_callback = interim_assistant_callback = None
+    _persona_chat_client_message_id = "m"
 
-    def __init__(self, names):
+    def __init__(self, names, api_mode="chat_completions"):
         self._stream_think_scrubber, self._stream_context_scrubber = StreamingThinkScrubber(), StreamingContextScrubber()
-        self.pieces, self.chat = [], types.SimpleNamespace(
-            _ctx=types.SimpleNamespace(mute_notification_reply=False), _publish_execution=self._told)
+        self.api_mode, self.chat = api_mode, _Chat()
         self.stream_delta_callback = lambda text: self.chat._publish_execution("message.delta", {"text": text})
         wear_faces(self, names, self.chat)
 
-    def _told(self, event, payload):
-        self.pieces.append((payload.get("face"), payload["text"]))
+    pieces = property(lambda self: self.chat.pieces)
+
+    def _get_transport(self):
+        return get_transport("chat_completions")
 
     def _strip_think_blocks(self, content):
-        return content or ""
+        return strip_think_blocks(self, content)
 
     def _build_assistant_message(self, message, finish_reason):
         return {"role": "assistant", "content": self._strip_think_blocks(message.content).strip()}
 
     def streams(self, *pieces):
-        """What the chat gets of an answer that came in *pieces*, and the message that is saved of it."""
+        """What the chat gets of an answer that comes in *pieces*."""
         self.pieces.clear()
         self._claim_stream_writer()
         self._current_streamed_assistant_text = ""
         for piece in pieces:
             self._fire_stream_delta(piece)
         settle_handoff_hold(self, deliver=True)
-        return self.pieces, self._build_assistant_message(types.SimpleNamespace(content="".join(pieces)), "stop")
+        return list(self.pieces)
+
+    def whole(self, text, finish="stop"):
+        """The answer as upstream's loop reads it from its provider."""
+        return normalize_response_for_agent(self, types.SimpleNamespace(usage=None, choices=[types.SimpleNamespace(
+            finish_reason=finish, message=types.SimpleNamespace(content=text, tool_calls=None))]))
+
+    def message(self, text, finish="stop"):
+        """The message that is made of it, and what its chat is told meanwhile."""
+        self.pieces.clear()
+        made = self._build_assistant_message(self.whole(text, finish), finish)
+        return made["content"], made.get("display_metadata"), list(self.pieces)
+
+    def saves(self, row):
+        _role, content = project_native_message(self, row, row["content"], 3)
+        return content, row.get("display_metadata")
 
 
 @pytest.mark.parametrize(("pieces", "face", "words"), [
     (("[fa", "ce:jo", "y]", " ", "Hi", " you"), "joy", ["Hi", " you"]),
     (("[face:joy][Face: joy ]Hi",), "joy", ["Hi"]),
-    (("[face:joy Hi", " you"), "neutral", ["[face:joy Hi", " you"]),  # it never closes: text
+    (("[face:mildly amused] Hi",), "neutral", ["Hi"]),  # no picture is called so
+    (("[face:joy Hi, ", "you"), "neutral", ["[face:joy Hi, ", "you"]),  # it never closes: text
     (("Hi ", "[face:joy] you"), "neutral", ["Hi ", "[face:joy] you"]),  # further on: text
     (("[a link](x)",), "neutral", ["[a link](x)"]),
 ])
 def test_a_tag_is_taken_off_however_it_comes(pieces, face, words):
-    told, saved = _Agent(("joy",)).streams(*pieces)
-    assert told == [(face, words[0]), *((None, word) for word in words[1:])]
-    assert saved == {"role": "assistant", "content": "".join(words), "display_metadata": {"face": face}}
+    agent = _Agent(("joy",))
+    assert agent.streams(*pieces) == [(face, words[0]), *((None, word) for word in words[1:])]
+    assert agent.message("<think>which?</think>" + "".join(pieces)) == ("".join(words), {"face": face}, [])
 
 
 @pytest.mark.parametrize("reply", ["[face:joy]", "[face:joy]\n", "[face:jo"])
 def test_a_reply_that_is_only_a_tag_is_an_empty_reply(reply):
-    assert _Agent(("joy",)).streams(reply) == ([], {"role": "assistant", "content": ""})
+    agent = _Agent(("joy",))
+    assert agent.streams(reply) == [] and agent.message(reply) == ("", None, [])
 
 
 def test_a_reply_waits_only_for_what_may_be_a_tag():
@@ -136,34 +169,85 @@ def test_a_reply_waits_only_for_what_may_be_a_tag():
                 return at - 1
         return None
 
-    assert [held(text) for text in ("Hi", "[x", "[facts", "[face: joy!", "[face:joy Hi")] == [0, 1, 4, 10, 10]
-    assert held("[face: " + "a" * 60) == 39 and held("[face: " + "a" * 32 + " b") == 40  # the longest there is
-    assert agent.chat._publish_execution == agent._told  # the next word meets nothing of ours
+    assert [held(text) for text in ("Hi", "[x", "[facts", "[face: joy!", "[face:joy Hi,")] == [0, 1, 4, 10, 12]
+    assert held("[face:" + "a" * 60) == 40  # the longest there is
+    assert "_publish_execution" not in vars(agent.chat)  # the next word meets nothing of ours
 
 
 def test_an_answer_no_stream_brought_still_has_its_face():
     agent = _Agent(("joy",))
-    saved = agent._build_assistant_message(types.SimpleNamespace(content="[face:joy] Hi"), "stop")
-    assert (agent.pieces, saved["content"], saved["display_metadata"]) == ([("joy", "")], "Hi", {"face": "joy"})
-    # Upstream's summary at the step limit and a program's own reply are cleaned on no other way.
+    assert agent.message("[face:joy] Hi") == ("Hi", {"face": "joy"}, [("joy", "")])
+    assert agent.message("And you?") == ("And you?", {"face": "neutral"}, [("neutral", "")])
+    assert agent.message("[SILENT]") == ("[SILENT]", None, [])  # it says nothing on purpose
+
+    agent.pieces.clear()
     with bind_persona_turn_agent(agent):
-        assert reply_without_face(response_text="[face:joy] Summed up [face:joy].", session_id="s") == "Summed up [face:joy]."
-        assert reply_without_face(response_text="Summed up [face:joy].", session_id="s") is None
+        # The summary at the step limit: no message is built of it, and its row is saved after the plugin's look at it.
+        summary = agent.whole("[face:joy] Summed up [face:joy].").content
+        assert summary == "Summed up [face:joy]." and reply_without_face(response_text=summary, session_id="s") is None
+        assert agent.pieces == [("joy", "")]
+        assert agent.saves({"role": "assistant", "content": summary}) == (summary, {"face": "joy"})
         assert reply_without_face(response_text="[face:joy] A helper's.", session_id="another") is None
-    agent._persona_chat_client_message_id = "m"
-    row = {"role": "assistant", "content": "[face:joy] Summed up."}
-    assert project_native_message(agent, row, row["content"], 3) == ("assistant", "Summed up.")
-    assert row["display_metadata"] == {"face": "joy"}
-    agent._claim_stream_writer()
-    agent._fire_stream_delta("[face:joy] Hal")
-    stopped = {"role": "assistant", "content": "Hal", "display_metadata": {"interrupted": True}}
-    project_native_message(agent, stopped, "Hal", 4)
-    assert stopped["display_metadata"] == {"interrupted": True, "face": "joy"}
 
     wear_faces(agent, (), None)  # its pictures are gone: the next turn is an ordinary one
-    assert agent.streams("[face:joy] Hi") == ([(None, "[face:joy] Hi")], {"role": "assistant", "content": "[face:joy] Hi"})
+    assert agent.streams("[face:joy] Hi") == [(None, "[face:joy] Hi")]
+    assert agent.message("[face:joy] Hi") == ("[face:joy] Hi", None, [])
     with bind_persona_turn_agent(agent):
         assert reply_without_face(response_text="[face:joy] Hi", session_id="s") is None
+
+
+def test_an_answer_keeps_its_face_when_it_is_cut():
+    agent = _Agent(("joy", "sad"))
+    first, second = "[face:joy] The first half", "[face:joy] goes on to its end."
+    parts = []
+    for text in (first, "of the story"):  # cut at the output limit, twice; the second names no face
+        assert agent.streams(text)[0][0] == "joy"
+        answer = agent.whole(text, "length")
+        parts.append((answer.content, False))
+        assert agent._build_assistant_message(answer, "length")["display_metadata"] == {"face": "joy"}
+    agent.streams(second)
+    joined, _ = _absorb_continuation_fragments(agent.whole(second).content, parts, [])
+    assert joined == "The first half\nof the story\ngoes on to its end."
+
+    # The connection is lost and what came is all there is; a person stops the answer.
+    agent.streams("[face:sad] Hal")
+    agent._claim_stream_writer()
+    assert agent.message("Hal") == ("Hal", {"face": "sad"}, [])
+    agent.streams("[face:sad] Hal")
+    stopped = {"role": "assistant", "content": "Hal", "display_metadata": {"interrupted": True}}
+    assert agent.saves(stopped) == ("Hal", {"interrupted": True, "face": "sad"})
+
+
+@pytest.mark.parametrize("show_commentary", [True, False])
+def test_each_message_of_a_program_that_runs_the_turn_has_its_face(show_commentary):
+    agent = _Agent(("joy", "sad"), "codex_app_server")
+    agent.show_commentary = show_commentary
+    hears = make_codex_app_server_event_bridge(agent)
+    said = ["[face:joy] Let me look.", "[face:sad] Not there.", "No tag."]
+    for text in said:
+        for piece in (text[:8], text[8:14], text[14:]):
+            hears({"method": "item/agentMessage/delta", "params": {"delta": piece}})
+        hears({"method": "item/completed", "params": {"item": {"type": "agentMessage", "text": text}}})
+    told = [(face, text) for face, text in agent.pieces if face]
+    assert [face for face, _ in told] == ["joy", "sad", "neutral"] and "[face" not in str(agent.pieces)
+    agent.pieces.clear()
+    said.append("[face:sad] Bye.")
+    with bind_persona_turn_agent(agent):  # upstream's order: the final answer, then the rows
+        said[-1] = reply_without_face(response_text=said[-1], session_id="s")
+    assert agent.pieces == [("sad", "")]
+    assert [agent.saves({"role": "assistant", "content": text}) for text in said] == [
+        ("Let me look.", {"face": "joy"}), ("Not there.", {"face": "sad"}), ("No tag.", {"face": "neutral"}),
+        ("Bye.", {"face": "sad"})]
+    assert agent.pieces == [("sad", "")]  # what is saved is not told again
+
+
+def test_what_a_provider_wants_back_has_no_tag(monkeypatch):
+    agent = _Agent(("joy",))
+    words = {"type": "message", "phase": "commentary", "content": [{"type": "output_text", "text": "[face:joy] Hi"}]}
+    monkeypatch.setattr(type(get_transport("chat_completions")), "normalize_response", lambda *_: NormalizedResponse(
+        "[face:joy] Hi", None, "stop", provider_data={"codex_message_items": [words]}))
+    answer = normalize_response_for_agent(agent, None)
+    assert (answer.content, answer.codex_message_items[0]["content"][0]["text"]) == ("Hi", "Hi")
 
 
 def test_a_face_is_a_picture_of_that_folder_and_nothing_else(tmp_path, monkeypatch):
