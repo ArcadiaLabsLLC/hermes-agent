@@ -39,6 +39,7 @@ from agent_runtime.work_schedules.scheduler import RunAssignment, RunTask, Trigg
 from agent_runtime.work import engine_hooks, scheduler_hooks
 from agent_runtime.work_schedules import ServeTickScheduler
 from agent_runtime.work import REQUEST_ID
+from tests.agent_runtime.job_chats import every_job_has_a_chat
 
 from work_store_support import bind_here, declare_slots, slot_decl
 
@@ -68,6 +69,11 @@ class _Executor:
     def start_from(self, a, origin, workdir=None):
         self.started.append(a)
         return LentRun("root", f"work:{a.request_id}", dict(origin))
+
+
+@pytest.fixture(autouse=True)
+def chats(monkeypatch):
+    every_job_has_a_chat(monkeypatch)
 
 
 @pytest.fixture

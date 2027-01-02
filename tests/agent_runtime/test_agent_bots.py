@@ -308,8 +308,8 @@ def test_a_guests_chat_never_is_the_agents_current_one(desk, monkeypatch):
     assert store.get(agent).default_chat_session_id is None
 
     sent, client = len(desk.app.sent), AuthorityClient(desk.runner, desk.owner.loop)
-    client.create_chat(desk.home, agent, title="mine", request_id="mine", client_scope=MINE)
-    run = PersonaTurnExecutor().submit_message(client, agent, "water the plants", key="daily", fire_id="d:1", origin={})
+    mine = client.create_chat(desk.home, agent, title="mine", request_id="mine", client_scope=MINE)
+    run = PersonaTurnExecutor().submit_message(client, agent, "water the plants", chat_id=mine, key="daily", fire_id="d:1", origin={})
     wait_until(lambda: "water the plants" in str(desk.model.requests), timeout=20)
     asker = store.get(agent)
     asker.id, asker.default_chat_session_id = f"{agent}2", None

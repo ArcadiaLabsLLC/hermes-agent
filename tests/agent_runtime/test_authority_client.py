@@ -308,15 +308,16 @@ def test_a_row_and_a_schedule_each_run_once_and_an_until_done_row_is_continued_b
         raise AssertionError(asked())
 
     def fire():
-        return turns.submit_message(client, agent, "/yolo water the plants", key="Daily", fire_id="daily:1", origin={})
+        return turns.submit_message(client, agent, "/yolo water the plants", chat_id=session_id, key="Daily", fire_id="daily:1", origin={})
 
     def claim(request_id, title):
         brief = Brief(title=title, objective=title, tests=(f"test -f {finished}",))
         return turns.submit_from(client, Assignment((RowRef("repo", "q.md", "RT-1"),), agent, brief, request_id,
                                                     goal_mode=GoalMode.UNTIL_DONE), {})
 
-    run = fire()  # an agent that never chatted: its home chat is made first
-    session_id = run.root_session_id
+    session_id = turns._ready_on(client, agent, "first")[1]  # an agent that never chatted: its home chat is made
+    run = fire()
+    assert run.root_session_id == session_id
     with open_persistence(profile_scope(home=home)) as db:
         assert {db.sessions.get(session_id).model_config.get(key) for key in STAMP_KEYS} >= {
             session_id, persona.id, agent}
@@ -375,9 +376,9 @@ def test_an_older_home_chat_is_taken_over_only_for_a_run_on_the_session_authorit
     client = AuthorityClient(authority.held["runner"], authority.loop)
     with persona_chat_root_lease(chat), pytest.MonkeyPatch.context() as patch, pytest.raises(WorkRefused) as busy:
         patch.setattr("agent_runtime.old_chats.legacy_adoption._WAIT_S", 0.0)
-        turns.submit_message(client, agent, "water the plants", key="Daily", fire_id="daily:1", origin={})
+        turns.submit_message(client, agent, "water the plants", chat_id=chat, key="Daily", fire_id="daily:1", origin={})
     assert busy.value.reason is Reason.UNAVAILABLE and stored() == before  # the fire stays due
-    run = turns.submit_message(client, agent, "water the plants", key="Daily", fire_id="daily:1", origin={})
+    run = turns.submit_message(client, agent, "water the plants", chat_id=chat, key="Daily", fire_id="daily:1", origin={})
     assert run.run_id == f"{chat}/sched:daily:1" and stored()[1] == (None, True)
     for _ in range(600):
         if model.requests:
@@ -419,7 +420,8 @@ def test_the_switch_alone_sends_a_row_and_a_schedule_to_the_chats_owner(persona_
     watered, worked = threading.Event(), threading.Event()
     model.script = [{"held": watered, "text": "watered"}]
     scheduler = ServeTickScheduler(executor=turns, machine=lambda: "machine-a", clock=lambda: at)
-    scheduler.arm("daily", Trigger.at_utc(at), PersonaPrompt(agent, "water the plants"))
+    scheduler.arm("daily", Trigger.at_utc(at), PersonaPrompt(agent, "water the plants"),
+                  chat_id=turns._ready_on(client, agent, "first")[1])
     [fire] = scheduler.tick(at)
     assert fire["refused"] is None and [run.run_id for run in lent_runs("schedule")] == [fire["run_id"]]
 

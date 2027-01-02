@@ -34,7 +34,7 @@ __all__ = [
 
 #: Every refusal a SCHEDULER may raise (plan §2.3).
 REFUSALS: frozenset[Reason] = frozenset({
-    Reason.SCHEDULE_INVALID, Reason.CAP_REACHED, Reason.DRAIN_BEGUN, Reason.ROW_CHANGED, Reason.ROW_GONE,
+    Reason.SCHEDULE_INVALID, Reason.NEEDS_CHAT, Reason.CAP_REACHED, Reason.DRAIN_BEGUN, Reason.ROW_CHANGED, Reason.ROW_GONE,
 })
 
 KEY = re.compile(r"^[A-Za-z0-9_.:-]{1,120}$")

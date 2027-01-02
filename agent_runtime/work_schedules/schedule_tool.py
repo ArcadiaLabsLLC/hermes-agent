@@ -40,6 +40,9 @@ SCHEDULE_MANAGE_SCHEMA: dict[str, Any] = {
             "action": {"type": "string", "enum": list(SCHEDULE_VERBS)},
             "key": {"type": "string", "description": "Schedule key (letters, digits, _ . : -); arm joins an existing key."},
             "persona_instance_id": {"type": "string", "description": "arm: the instance whose chat receives the prompt."},
+            "chat_id": {"type": "string", "description": "arm: the saved chat every run goes to. Left out: this chat for a "
+                                                         "schedule of your own, the agent's current one for another's."},
+            "title": {"type": "string", "description": "arm: what the person sees it called."},
             "prompt": {"type": "string", "description": "arm: the message the turn starts with."},
             "run_task": {
                 "type": "object",
@@ -73,13 +76,39 @@ def _arm_action(args: dict[str, Any]) -> dict[str, Any]:
     return {"type": "persona_prompt", "persona_instance_id": instance, "prompt": args.get("prompt") or ""}
 
 
-def _root_is_readable(args: dict[str, Any], session_id: Any) -> bool:
-    """Whether the chat a schedule waits for is one the asking agent may read, as ``runtime.schedule`` asks of a client."""
+def _unread_chat(args: dict[str, Any], session_id: Any) -> str | None:
+    """Which argument names a chat the asking agent may not read, as ``runtime.schedule`` asks of a client."""
     from agent_runtime.chat_history import recall_reader
 
     trigger = args.get("trigger")
-    root = trigger.get("root") if isinstance(trigger, dict) else None
-    return not root or str(root) in recall_reader(session_id).readable([str(root)])
+    named = {"trigger.root": trigger.get("root") if isinstance(trigger, dict) else None, "chat_id": args.get("chat_id")}
+    for name, chat in named.items():
+        if chat and str(chat) not in recall_reader(session_id).readable([str(chat)]):
+            return name
+    return None
+
+
+def _chat_of(instance_id: str, agent: str, session_id: Any) -> str | None:
+    """The chat a schedule for ``instance_id`` runs in when none is named: the one ``agent`` is asked in, or another
+    agent's current one."""
+    from agent_runtime.agents import PersonaInstanceStore
+
+    if instance_id == agent and session_id:
+        return str(session_id)
+    try:
+        return PersonaInstanceStore().get(instance_id).default_chat_session_id
+    except (OSError, ValueError):
+        return None
+
+
+def _chat_to_start_in(params: dict[str, Any], agent: str, session_id: Any) -> str | None:
+    """:func:`_chat_of` for a new schedule; None for one that is there already, which keeps its own."""
+    from agent_runtime.work_schedules import schedule_store
+
+    key = str(params.get("key") or "")
+    if not key or schedule_store.load_one(key) is not None:
+        return None
+    return _chat_of(str(params["action"]["persona_instance_id"]), agent, session_id)
 
 
 def _calling_agent() -> str | None:
@@ -104,18 +133,21 @@ def handle_schedule_manage(args: dict[str, Any], **kwargs: Any) -> str:
         params["ends"] = args.get("ends")
         params["skip_while_running"] = args.get("skip_while_running")
         params["enabled"] = args.get("enabled")
+        params["title"] = args.get("title")
     asker = turn_requester()
     try:
         # MUTATION: skip this and test_what_is_the_accounts_own's agent lists them for another account's phone.
         if not turn_is_on_own_account(asker):
             raise accounts_own_refusal()
         # MUTATION: skip this and test_an_agent_uses_the_schedules_for_its_own_account_alone arms one on a chat that is not there.
-        if op == "arm" and not _root_is_readable(args, kwargs.get("session_id")):
-            raise WorkRefused(Reason.SCHEDULE_INVALID, "trigger.root names no saved chat that you can read")
+        if op == "arm" and (unread := _unread_chat(args, kwargs.get("session_id"))) is not None:
+            raise WorkRefused(Reason.SCHEDULE_INVALID, f"{unread} names no saved chat that you can read")
         agent = _calling_agent()
         if agent is None and op != "list":
             raise WorkRefused(Reason.DENIED, "only an agent's own turn sets or changes a schedule")
         who = f"tool:schedule_manage:{agent or '-'}"
+        if op == "arm":
+            params["chat_id"] = args.get("chat_id") or _chat_to_start_in(params, agent, kwargs.get("session_id"))
         device = device_note(peer_store_root(), asker.device_id) if asker is not None and asker.device_id else None
         return json.dumps(execute(op, params, armed_by=who, own_only=True, device=device), default=str)
     except WorkRefused as refusal:

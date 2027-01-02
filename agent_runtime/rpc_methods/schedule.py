@@ -38,9 +38,10 @@ def _schedule_reply(rid: Any, op: str, params: dict, context: Any) -> dict:
         raise accounts_own_refusal()
     trigger = params.get("trigger") if op == "arm" else None
     root = trigger.get("root") if isinstance(trigger, dict) else None
-    # A schedule that waits for a chat to go idle says when it does.
-    if root and (refusal := chat_owner_refusal(str(root), params.get("client_scope"))) is not None:
-        return err(rid, ERR_CONFLICT, refusal["error"], {"reason": refusal["error_kind"]})
+    # A schedule that waits for a chat to go idle says when it does, and one that runs in a chat writes there.
+    for chat in filter(None, (root, params.get("chat_id"))):
+        if (refusal := chat_owner_refusal(str(chat), params.get("client_scope"))) is not None:
+            return err(rid, ERR_CONFLICT, refusal["error"], {"reason": refusal["error_kind"]})
     # The arm pins a task's note: a hook the boards hand in.
     caller = context.caller if context is not None else None
     device = device_note(peer_store_root(), caller.device_id) if caller is not None and caller.device_id else None

@@ -1,0 +1,74 @@
+"""The one chat a scheduled job runs in: whether it can run there, and which agent copy holds the chat now.
+
+Asked when the job is set or changed, and again at each run. A chat that is gone is ``needs_chat``: the scheduler pauses
+the job, which says why, until somebody chooses another chat. Every other no refuses that run alone."""
+
+from __future__ import annotations
+
+from typing import NamedTuple
+
+from agent_runtime.work import Reason, WorkRefused, scheduled_runs_account
+
+__layer__ = "lanes"
+__all__ = ["JobChat", "chat_to_run_in"]
+
+NO_CHAT = "it needs a chat: choose the chat it runs in"
+DELETED = "its chat was deleted"
+ARCHIVED = "its chat is archived"
+NO_COPY = "the agent copy that had its chat was removed"
+
+
+class JobChat(NamedTuple):
+    chat_id: str
+    #: The copy that holds the chat now: a chat that moved takes its jobs along.
+    instance_id: str
+    #: The account the chat names; None for none.
+    account: str | None
+
+
+def chat_to_run_in(chat_id: str | None) -> JobChat:
+    from agent_runtime.agents import PersonaInstanceStore
+    from agent_runtime.chats import ChatNotFound, ConversationOwnerError, open_chat, recorded_client_scope
+
+    if not chat_id:
+        raise WorkRefused(Reason.NEEDS_CHAT, NO_CHAT)
+    try:
+        with open_chat(chat_id) as (chat, _):
+            root, holder, from_an_app = chat.root, chat.instance_id, chat.from_an_app
+            account = recorded_client_scope(root)
+    except ChatNotFound as gone:
+        # MUTATION: answer DELETED for both and test_a_store_that_does_not_open_pauses_no_job reddens.
+        if gone.reason != "session_not_found":
+            raise WorkRefused(Reason.UNAVAILABLE, "its chat could not be read") from gone
+        raise WorkRefused(Reason.NEEDS_CHAT, DELETED) from gone
+    except ConversationOwnerError as unread:
+        raise WorkRefused(Reason.DENIED, "whose chat it is could not be read") from unread
+    # The idle sweep's own archive puts away nothing a person put away.
+    if root.get("archived") and not root.get("auto_archived"):
+        raise WorkRefused(Reason.NEEDS_CHAT, ARCHIVED)
+    if from_an_app:
+        raise WorkRefused(Reason.DENIED, "somebody writes to the agent there from a messaging app; choose another chat")
+    if not holder:
+        raise WorkRefused(Reason.NEEDS_CHAT, "its chat is no agent's")
+    try:
+        PersonaInstanceStore().get(holder)
+    except FileNotFoundError as gone:
+        raise WorkRefused(Reason.NEEDS_CHAT, NO_COPY) from gone
+    except (OSError, ValueError) as unread:
+        raise WorkRefused(Reason.UNAVAILABLE, f"{holder} could not be read") from unread
+    _refuse_anothers_chat(account)
+    return JobChat(str(root["id"]), holder, account)
+
+
+def _refuse_anothers_chat(account: str | None) -> None:
+    """A job's words are this computer's account's own: its chat is no other account's, and one that names none will do
+    only while every paired device is on this account (``accounts_own.scheduled_runs_account``)."""
+    from agent_runtime.devices import account_signed_in_here, is_namespace_account
+
+    must_name = scheduled_runs_account()
+    # MUTATION: drop either arm and test_a_job_keeps_to_the_accounts_own_chats reddens.
+    if must_name is not None and account != must_name:
+        raise WorkRefused(Reason.OTHER_ACCOUNT, "A device of another account could read that chat. Choose one of your "
+                                                "own account's chats.")
+    if account is not None and account_signed_in_here() and not is_namespace_account(account):
+        raise WorkRefused(Reason.OTHER_ACCOUNT, "That chat belongs to another account.")

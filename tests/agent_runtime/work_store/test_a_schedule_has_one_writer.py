@@ -18,6 +18,8 @@ from agent_runtime.work import GoalMode
 from agent_runtime.work_schedules import ServeTickScheduler, schedule_ops, schedule_store
 from agent_runtime.work_schedules.scheduler import RunTask, Trigger
 
+from tests.agent_runtime.job_chats import every_job_has_a_chat
+
 T0 = datetime(2026, 10, 18, 12, 0, tzinfo=UTC)
 TASK = RunTask("ws-1", "repo", "RT-N", "inst-1", GoalMode.NONE, note="queue.md")
 PROMPT = {"persona_instance_id": "inst-2", "prompt": "the new words"}
@@ -27,12 +29,20 @@ import json, os, sys
 from agent_runtime.work_schedules import handle_schedule_manage
 from agent_runtime.work_schedules import schedule_tool
 schedule_tool._calling_agent = lambda: "inst-2"
+from agent_runtime.work_schedules import serve_scheduler
+from agent_runtime.work_schedules.job_chat import JobChat
+serve_scheduler.chat_to_run_in = lambda chat: JobChat(chat or "chat-1", "inst-2", None)
 print("ready", flush=True)
 for line in sys.stdin:
     env, args = json.loads(line)
     os.environ.update(env)
     print(handle_schedule_manage(args), flush=True)
 """
+
+
+@pytest.fixture(autouse=True)
+def chats(monkeypatch):
+    every_job_has_a_chat(monkeypatch)
 
 
 @pytest.fixture(scope="module")

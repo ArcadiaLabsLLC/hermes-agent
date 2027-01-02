@@ -1221,8 +1221,19 @@ A slot with none of these is red.
 `runtime.schedule.arm`, `.disarm`, `.list`, `.pause` and `.resume` drive `work_schedules/serve_scheduler.py`.
 Upstream's own cron and its `cronjob_manage` tool are something else.
 
-`arm` takes a `key`, a `trigger` and an `action`. Arming a key that exists returns it; `replace: true`
-changes it, and a paused one stays paused. `enabled` says otherwise: true turns it on, false arms it paused.
+`arm` takes a `key`, a `trigger`, an `action`, the `chat_id` of the saved chat it runs in and, if wanted, a `title`.
+Arming a key that exists returns it; `replace: true` changes it: a `chat_id` or `title` left out stays, and a paused
+one stays paused. `enabled` says otherwise: true turns it on, false arms it paused.
+
+**A schedule belongs to one chat.** Every run goes there, whatever chat its agent is in, as the agent copy that holds
+the chat then; `action.persona_instance_id` is who held it when it was set or last ran. The chat is asked about when the
+schedule is set or changed and again at each run (`work_schedules/job_chat.py`):
+
+- No chat chosen (`chat_id` null, as in a schedule of before), a chat that was deleted or archived, or one whose copy
+  was removed is `needs_chat`. Setting it is refused; a schedule that stands pauses, and its `last_result` (`paused`)
+  says which.
+- A chat of another account, or one that names no account while a device of another account is paired, is
+  `other_account`. That run is refused; the schedule stays on.
 
 | Trigger `kind` | Fires |
 | --- | --- |
@@ -1231,7 +1242,7 @@ changes it, and a paused one stays paused. `enabled` says otherwise: true turns 
 
 | Action `type` | Does |
 | --- | --- |
-| `persona_prompt` | sends the prompt to the agent's own chat |
+| `persona_prompt` | sends the prompt to the schedule's chat |
 | `run_task` | claims a task and works it, built from the task as it reads at that moment |
 | `run_assignment` | the same for a fixed assignment |
 

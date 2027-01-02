@@ -38,3 +38,5 @@ class Assignment:
     goal_gates: bool = True
     #: Skills the row lends the run (``skills:`` segment) — derived, never a second store.
     skills: tuple[str, ...] = ()
+    #: The saved chat the run works in, as a schedule names it; None: its agent's current one.
+    chat_id: str | None = None

@@ -21,6 +21,7 @@ from agent_runtime.work.boards.work_store.executor import GoalMode
 from agent_runtime.work import Op, apply as apply_line, archive_note_for, find, parse_note, row_defects
 from agent_runtime.work import Reason, WorkRefused
 from agent_runtime.work import Receipt
+from tests.agent_runtime.job_chats import every_job_has_a_chat
 from tests.agent_runtime.work_engine_support import LendingExecutor
 
 WS = "ws_work_test"
@@ -79,6 +80,11 @@ def board(tmp_path):
         board = Board(WS, "repo", tmp_path, BRAIN, "main", None, True, True, False, tmp_path)
         return FakeWriter(tmp_path), board
     return make
+
+
+@pytest.fixture(autouse=True)
+def chats(monkeypatch):
+    every_job_has_a_chat(monkeypatch)
 
 
 @pytest.fixture(autouse=True)

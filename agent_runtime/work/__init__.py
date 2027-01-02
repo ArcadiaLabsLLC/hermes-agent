@@ -27,6 +27,7 @@ __layer__ = "stores"
 # last segment exports the module itself.
 _LAZY_EXPORTS: dict[str, str] = {
     "accounts_own_refusal": "agent_runtime.work.boards.work_store.accounts_own",
+    "scheduled_runs_account": "agent_runtime.work.boards.work_store.accounts_own",
     "activity": "agent_runtime.work.boards.work_store.activity",
     "apply": "agent_runtime.work.boards.work_store.grammar.edits",
     "archive_note_for": "agent_runtime.work.boards.work_store.grammar.notes",

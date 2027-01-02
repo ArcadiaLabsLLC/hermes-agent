@@ -11,7 +11,7 @@ Manual by default: nothing fires unless an operator armed it (``runtime.schedule
 
 * **State is files** (``schedule_store``): every verb and every tick reads ``store/schedules/``; the
   ticker holds nothing of its own.
-* **A fire is one lent turn** of the agent's home chat on its session owner, which holds it behind a running reply
+* **A fire is one lent turn** of the chat the schedule names (``job_chat``) on its session owner, which holds it behind a running reply
   and never steers (RT-D3 by construction); the run's origin names the schedule, which is what the
   ``running_work`` ``scheduled_turn`` lane reads. A ``RunAssignment`` goes through the row door the serve
   binds (``engine.fire_row``: claim, start the row's turn; ``door_unbound`` until it does); the agent marks the
@@ -74,6 +74,7 @@ from agent_runtime.vocabulary import write_json_atomic
 from agent_runtime.store import RING_SCHEDULES, owner_runs_chat, ring, schedules_lock, wake_on
 from agent_runtime.work import GoalMode, Reason, RowRef, WorkRefused, this_machine
 from agent_runtime.work_schedules import schedule_clock, schedule_store
+from agent_runtime.work_schedules.job_chat import JobChat, chat_to_run_in
 from agent_runtime.work_schedules.monitor_look import monitor_look
 from agent_runtime.work_schedules.schedule_store import ScheduleRecord
 from agent_runtime.work_schedules.scheduler import (
@@ -102,7 +103,7 @@ ORIGIN_KEY = SCHEDULE_ORIGIN_KEY
 #: Set when a verb of this process changed a schedule, and at the serve's end: the ticker looks at once.
 _woken = threading.Event()
 #: What only an edit, or the resume of a ``WHEN_IDLE`` schedule, changes.
-_ARMED_AS = ("armed_at", "trigger", "action", "ends_after_fires", "ends_until", "skip_while_running")
+_ARMED_AS = ("armed_at", "trigger", "action", "ends_after_fires", "ends_until", "skip_while_running", "title")
 _ONE_SHOT = frozenset({TriggerKind.AT, TriggerKind.WHEN_IDLE})
 #: Refusals that pass by themselves: the fire waits for the next tick.
 _FOR_NOW = frozenset({Reason.DRAIN_BEGUN, Reason.UNAVAILABLE, Reason.UNKNOWN, Reason.INDEX_LOCKED, Reason.PUSH_CONTENDED})
@@ -193,6 +194,14 @@ def _per_fire(record: ScheduleRecord) -> Action:
     return RunAssignment(replace(action.assignment, request_id=request_id))
 
 
+def _held_by(action: Action, instance_id: str) -> Action:
+    """``action`` with the copy that holds the schedule's chat as its agent."""
+
+    if isinstance(action, RunAssignment):
+        return RunAssignment(replace(action.assignment, persona_instance_id=instance_id))
+    return replace(action, persona_instance_id=instance_id)
+
+
 class ServeTickScheduler:
     """The ``Scheduler`` contract over ``store/schedules/``, fired by :meth:`tick`."""
 
@@ -225,7 +234,7 @@ class ServeTickScheduler:
         #: The ``armed_by`` whose schedules alone this view changes, when an agent asks; None: every one.
         self.only_of: str | None = None
         self._ticking = threading.Lock()
-        self._fires: dict[type, Callable[[ScheduleRecord, Any, str, dict[str, Any]], dict[str, Any]]] = {
+        self._fires: dict[type, Callable[[ScheduleRecord, JobChat, Any, str, dict[str, Any]], dict[str, Any]]] = {
             PersonaPrompt: self._fire_prompt, RunAssignment: self._fire_assignment,
             RunTask: self._fire_task,
         }
@@ -234,10 +243,12 @@ class ServeTickScheduler:
 
     def arm(self, key: str, trigger: Trigger, action: Action, *, armed_by: str = "operator",
             replace: bool = False, ends: tuple[int | None, datetime | None] = (None, None),
-            skip_while_running: bool | None = None, enabled: bool | None = None) -> Armed:
+            skip_while_running: bool | None = None, enabled: bool | None = None, chat_id: str | None = None,
+            title: str | None = None) -> Armed:
         """Idempotent by key: a second arm JOINS the first and returns it unchanged — unless ``replace``,
         which overwrites the record under the key (an edit: new trigger, new action, ``next_fire`` from now).
-        ``enabled`` False arms it paused, True turns a paused one on; None leaves an edited one as it was."""
+        ``enabled`` False arms it paused, True turns a paused one on; None leaves an edited one as it was, as it does
+        for ``chat_id`` and ``title``. A new one names its chat, whose agent runs it."""
 
         if not KEY.match(str(key or "")):
             raise WorkRefused(Reason.SCHEDULE_INVALID, f"schedule key {key!r}")
@@ -251,6 +262,7 @@ class ServeTickScheduler:
             # MUTATION: drop ``or replaced`` and test_serve_tick_scheduler's "replace overwrites" reddens.
             if existing is None or replaced:
                 self._refuse_anothers(existing)
+                chat = chat_to_run_in(chat_id or (existing.chat_id if existing else None))
                 now = self._clock()
                 if not replaced:
                     schedule_store.remove(key)  # a result file a removed schedule's late settle left behind
@@ -259,10 +271,12 @@ class ServeTickScheduler:
                 if replaced and on and not existing.enabled:
                     self._clear_own_pause(key)
                 skip = isinstance(action, RunTask) and skip_while_running is not False
-                existing = ScheduleRecord(key, trigger, action, _NEXT_FIRE[trigger.kind](trigger, now), now,
+                existing = ScheduleRecord(key, trigger, _held_by(action, chat.instance_id), _NEXT_FIRE[trigger.kind](trigger, now), now,
                                           owner_machine=self._machine(), armed_by=armed_by,
                                           ends_after_fires=ends[0], ends_until=ends[1], skip_while_running=skip,
-                                          fires=existing.fires if replaced else 0, device=self.device, enabled=on)
+                                          fires=existing.fires if replaced else 0, device=self.device, enabled=on,
+                                          chat_id=chat.chat_id,
+                                          title=title if title is not None else existing.title if replaced else "")
                 schedule_store.save(existing)
                 joined = False
             else:
@@ -352,7 +366,7 @@ class ServeTickScheduler:
                     continue
                 # MUTATION: skip this and test_a_removed_devices_schedule_pauses fires on.
                 if record.device and self._device_is_gone(record.device):
-                    out += self._pause_for_its_device(record, now)
+                    out += self._pause_itself(record, now, DEVICE_REMOVED, "device_removed")
                 elif self._ended(record, record.next_fire, now):
                     if schedule_store.change(record, None):
                         out.append(self._say_ended(record))
@@ -467,11 +481,13 @@ class ServeTickScheduler:
         return noted_device_is_gone(peer_store_root(), device)
 
     @staticmethod
-    def _pause_for_its_device(record: ScheduleRecord, now: datetime) -> list[dict[str, Any]]:
+    def _pause_itself(record: ScheduleRecord, now: datetime, why: str, reason: str) -> list[dict[str, Any]]:
+        """``why`` is what its ``last_result`` tells the person."""
+
         if not schedule_store.change(record, record.evolve(enabled=False, held_since=None, idle_since=None)):
             return []
-        schedule_store.write_result(record.key, schedule_store.PAUSED, at=now, detail=DEVICE_REMOVED)
-        return [receipts.emit("schedule.pause", key=record.key, next_fire=record.next_fire, reason="device_removed")]
+        schedule_store.write_result(record.key, schedule_store.PAUSED, at=now, detail=why)
+        return [receipts.emit("schedule.pause", key=record.key, next_fire=record.next_fire, reason=reason)]
 
     @staticmethod
     def _say_ended(record: ScheduleRecord) -> dict[str, Any]:
@@ -503,10 +519,16 @@ class ServeTickScheduler:
         fire_id = f"{record.key}:{_stamp(record.next_fire or record.armed_at)}"
         origin = {ORIGIN_KEY: record.key, "fire": fire_id, "fired_at": now.isoformat(timespec="seconds")}
         waited = int((now - record.held_since).total_seconds()) if record.held_since else 0
+        running = record
         try:
-            result, refused = self._fires[type(record.action)](record, _per_fire(record), fire_id, origin), None
+            # MUTATION: run it with the action as armed and test_a_moved_chats_job_runs_with_the_copy_that_has_it_now reddens.
+            chat = chat_to_run_in(record.chat_id)
+            running = record.evolve(action=_held_by(record.action, chat.instance_id))
+            result, refused = self._fires[type(record.action)](running, chat, _per_fire(running), fire_id, origin), None
         except WorkRefused as refusal:
             result, refused = {}, refusal
+        if refused is not None and refused.reason is Reason.NEEDS_CHAT:
+            return self._pause_itself(record, now, refused.detail, Reason.NEEDS_CHAT.value)
         # MUTATION: drop this and test_serve_tick_scheduler's fire refused for now is lost.
         if refused is not None and refused.reason in _FOR_NOW:
             if record.held_since is None:
@@ -530,7 +552,7 @@ class ServeTickScheduler:
         skipped = waits or (bool(live_run) and record.skip_while_running)
         # MUTATION: count every fire (``fires + 1`` unconditionally) and test_serve_tick_scheduler's "a refused
         # fire counts nothing" reddens.
-        after = record.evolve(next_fire=nxt, last_fire=now, held_since=None, idle_since=None,
+        after = running.evolve(next_fire=nxt, last_fire=now, held_since=None, idle_since=None,
                               fires=record.fires + (1 if refused is None else 0), missed=_missed_slots(record, now))
         if skipped:
             schedule_store.write_result(record.key, "skipped", at=now, run_id=None if waits else str(live_run),
@@ -567,16 +589,16 @@ class ServeTickScheduler:
             self._executor = PersonaTurnExecutor(draining=lambda: not self._can_dispatch())
         return self._executor
 
-    def _fire_prompt(self, record: ScheduleRecord, action: PersonaPrompt, fire_id: str, origin: dict[str, Any]) -> dict[str, Any]:
+    def _fire_prompt(self, record: ScheduleRecord, chat: JobChat, action: PersonaPrompt, fire_id: str,
+                     origin: dict[str, Any]) -> dict[str, Any]:
         origin = {"owner": None, "gateway": False, **origin}
         from agent_runtime.turn_requests import AuthorityClient
 
-        message, account = action.prompt, {}
+        message = action.prompt
         if action.monitor_id is not None:
-            message, owner = monitor_look(record, action, self._clock())
-            account = {"client_scope": owner}
-        run = self._turns().submit_message(AuthorityClient(), action.persona_instance_id, message,
-                                           key=record.key, fire_id=fire_id, origin=origin, **account)
+            message = monitor_look(record, action, chat.account, self._clock())
+        run = self._turns().submit_message(AuthorityClient(), action.persona_instance_id, message, chat_id=chat.chat_id,
+                                           key=record.key, fire_id=fire_id, origin=origin)
         return {"run_id": run.run_id}
 
     def _row_door(self) -> Callable[..., Any]:
@@ -584,13 +606,16 @@ class ServeTickScheduler:
             raise WorkRefused(Reason.DOOR_UNBOUND, "no Work executor is bound to this serve")
         return self._start_row
 
-    def _fire_assignment(self, _record: ScheduleRecord, action: RunAssignment, fire_id: str, origin: dict[str, Any]) -> dict[str, Any]:
+    def _fire_assignment(self, _record: ScheduleRecord, chat: JobChat, action: RunAssignment, fire_id: str,
+                         origin: dict[str, Any]) -> dict[str, Any]:
         a = action.assignment
         if len(a.rows) != 1 or not a.rows[0].note:
             raise WorkRefused(Reason.SCHEDULE_INVALID, "a scheduled assignment needs one row with its queue note")
-        return {"run_id": self._row_door()(a.rows[0], a.persona_instance_id, a.request_id, a.goal_mode, origin).run_id}
+        return {"run_id": self._row_door()(a.rows[0], a.persona_instance_id, a.request_id, a.goal_mode, origin,
+                                           chat_id=chat.chat_id).run_id}
 
-    def _fire_task(self, record: ScheduleRecord, action: RunTask, fire_id: str, origin: dict[str, Any]) -> dict[str, Any]:
+    def _fire_task(self, record: ScheduleRecord, chat: JobChat, action: RunTask, fire_id: str,
+                   origin: dict[str, Any]) -> dict[str, Any]:
         """The row as it reads at THIS fire. A run of a repeating schedule is marked so the row tool's ``done``
         releases the row for the next fire, and is not started while the row asks the owner a question
         (``task_not_ready`` with ``data.waits_on_owner``)."""
@@ -601,7 +626,8 @@ class ServeTickScheduler:
         repeats = record.trigger.kind in _REPEATING
         request_id = fire_request_id(record.key, record.next_fire or record.armed_at)
         run = start_row(RowRef(action.slot, action.note, action.task_id), action.persona_instance_id, request_id,
-                        GoalMode(action.goal_mode), origin, workspace_id=action.workspace_id, repeats=repeats)
+                        GoalMode(action.goal_mode), origin, workspace_id=action.workspace_id, repeats=repeats,
+                        chat_id=chat.chat_id)
         return {"run_id": run.run_id, "request_id": request_id}
 
 

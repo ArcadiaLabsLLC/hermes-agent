@@ -33,17 +33,21 @@ from agent_runtime.work_schedules import ServeTickScheduler
 from agent_runtime.work_schedules.serve_scheduler import ABANDON_AFTER, NEXT_DUE_FILE, ORIGIN_KEY
 
 from tests.agent_runtime.chat_seed import agent_with_profile
+from tests.agent_runtime.job_chats import every_job_has_a_chat
 from tests.agent_runtime.recorded_owner import recorded_owner  # noqa: F401  (fixture)
 
 ROOT = "persona_chat_root_sched"
 T0 = datetime(2026, 10, 18, 12, 0, tzinfo=UTC)
-PROMPT = PersonaPrompt("personainst_neko_1", "Morning: read the queue and say what is READY.")
+AGENT = "personainst_neko_1"
+PROMPT = PersonaPrompt(AGENT, "Morning: read the queue and say what is READY.")
 
 
 @pytest.fixture(autouse=True)
-def sent(recorded_owner):  # noqa: F811
+def sent(recorded_owner, monkeypatch):  # noqa: F811
     """What the owner of the agent's chat was sent."""
-    agent_with_profile("neko")
+    home, agent = agent_with_profile("neko")
+    chat = recorded_owner.create_chat(home, agent.id, title="neko", request_id="open")
+    every_job_has_a_chat(monkeypatch, agent=agent.id, chat=chat)
     return recorded_owner.sent
 
 
@@ -118,7 +122,7 @@ def test_a_fire_refused_for_now_stays_due_under_its_own_id_and_one_refused_for_g
         raise answers.pop(0)
 
     scheduler, _ = _scheduler(start_row=door)
-    scheduler.arm("job", trigger, RunTask("ws-1", "repo", "RT-N", "inst-1", note="q.md"))
+    scheduler.arm("job", trigger, RunTask("ws-1", "repo", "RT-N", AGENT, note="q.md"))
     first, second, last = (scheduler.tick(T0 + timedelta(minutes=5 + n)) for n in range(3))
     assert [r["kind"] for r in first] == ["schedule.queued"] and second == []  # still due, said once
     assert len(calls) == 3 and len(set(calls)) == 1  # each try is the same run
@@ -269,7 +273,7 @@ def test_run_assignment_fire_without_a_bound_row_door_is_refused_and_advanced():
     """A RunAssignment is the row door's (``engine.fire_row``); with no door bound it never queues an
     orphan run whose settle nobody writes back (RT-SCHEDULE-RUN-ASSIGNMENT-CLAIM)."""
 
-    action = RunAssignment(Assignment((RowRef("repo", "q.md", "RT-N"),), "inst-1", Brief(title="n", objective="n"),
+    action = RunAssignment(Assignment((RowRef("repo", "q.md", "RT-N"),), AGENT, Brief(title="n", objective="n"),
                                       "ws:repo:RT-N:y"))
     scheduler, _ = _scheduler()
     scheduler.arm("orphan", Trigger.at_utc(T0), action)
@@ -308,7 +312,7 @@ def test_a_scheduled_assignment_names_one_row_with_its_queue_note():
     brief = Brief(title="n", objective="n")
     for key, rows in (("none", ()), ("two", (RowRef("repo", "q.md", "RT-A"), RowRef("repo", "q.md", "RT-B"))),
                       ("bare", (RowRef("repo", "", "RT-A"),))):
-        scheduler.arm(key, Trigger.at_utc(T0), RunAssignment(Assignment(rows, "inst-1", brief, f"ws:{key}")))
+        scheduler.arm(key, Trigger.at_utc(T0), RunAssignment(Assignment(rows, AGENT, brief, f"ws:{key}")))
     fires = scheduler.tick(T0)
     assert [f["refused"] for f in fires] == [Reason.SCHEDULE_INVALID.value] * 3 and calls == []
 
@@ -318,7 +322,7 @@ def test_a_run_task_the_bind_left_without_a_note_is_refused_at_its_fire():
 
     calls = []
     scheduler, _ = _scheduler(start_row=_row_door(calls), bind_task=lambda action: dataclasses.replace(action, note=None))
-    scheduler.arm("unbound", Trigger.every(5), RunTask("ws-1", "repo", "RT-N", "inst-1"))
+    scheduler.arm("unbound", Trigger.every(5), RunTask("ws-1", "repo", "RT-N", AGENT))
     [fire] = scheduler.tick(T0 + timedelta(minutes=5))
     assert fire["refused"] == Reason.SCHEDULE_INVALID.value and calls == []
 
@@ -330,7 +334,7 @@ def test_each_fire_of_a_repeating_assignment_runs_under_its_own_request_id():
 
     adopted = []
     scheduler, _ = _scheduler(start_row=_row_door(adopted))
-    armed = Assignment((RowRef("repo", "q.md", "RT-N"),), "inst-1", Brief(title="n", objective="n"), "ws:repo:RT-N:r")
+    armed = Assignment((RowRef("repo", "q.md", "RT-N"),), AGENT, Brief(title="n", objective="n"), "ws:repo:RT-N:r")
     scheduler.arm("repeat", Trigger.every(5), RunAssignment(armed))
     scheduler.tick(T0 + timedelta(minutes=5))
     scheduler.tick(T0 + timedelta(minutes=10))
@@ -341,7 +345,7 @@ def test_each_fire_of_a_repeating_assignment_runs_under_its_own_request_id():
 
 # ── RT-SCHEDULE-RUN-TASK-REPEATS ──
 
-TASK = RunTask("ws-1", "repo", "RT-N", "inst-1", GoalMode.UNTIL_DONE, note="queue.md")
+TASK = RunTask("ws-1", "repo", "RT-N", AGENT, GoalMode.UNTIL_DONE, note="queue.md")
 
 
 def _row_door(calls, refuse=None):
@@ -360,12 +364,12 @@ def test_each_fire_of_a_run_task_asks_the_row_door_under_key_at_fire_stamp():
 
     calls = []
     scheduler, _ = _scheduler(start_row=_row_door(calls))
-    scheduler.arm("nightly", Trigger.every(5), TASK)
+    scheduler.arm("nightly", Trigger.every(5), TASK, chat_id="chat-7")
     [first] = scheduler.tick(T0 + timedelta(minutes=5))
     scheduler.tick(T0 + timedelta(minutes=10))
     assert [c[2] for c in calls] == ["nightly:20261018T120500Z", "nightly:20261018T121000Z"]
-    assert all((c[0], c[1], c[3]) == (RowRef("repo", "queue.md", "RT-N"), "inst-1", GoalMode.UNTIL_DONE)
-               and c[5] == {"workspace_id": "ws-1", "repeats": True} and c[4][ORIGIN_KEY] == "nightly" for c in calls)
+    assert all((c[0], c[1], c[3]) == (RowRef("repo", "queue.md", "RT-N"), AGENT, GoalMode.UNTIL_DONE)
+               and c[5] == {"workspace_id": "ws-1", "repeats": True, "chat_id": "chat-7"} and c[4][ORIGIN_KEY] == "nightly" for c in calls)
     assert first["refused"] is None and first["run_id"] == "root/work-nightly:20261018T120500Z"
     assert schedule_store.load_one("nightly").action == TASK, "the record still carries the action as armed"
     once = []
@@ -411,7 +415,7 @@ def test_an_edit_leaves_a_paused_schedule_paused():
 
     def armed(**more):
         return schedule_ops.execute("arm", {"key": "p", "trigger": {"kind": "every", "minutes": 7}, "replace": True, "action": {
-            "type": "persona_prompt", "persona_instance_id": "inst-1", "prompt": "ping"}, **more},
+            "type": "persona_prompt", "persona_instance_id": AGENT, "prompt": "ping"}, **more},
             armed_by="operator", scheduler=scheduler)["schedule"]["enabled"]
 
     assert (armed(), armed(enabled=True), armed(), armed(enabled=False)) == (False, True, True, False)
@@ -597,6 +601,9 @@ from types import SimpleNamespace
 import agent_runtime.serve_process.boot
 from agent_runtime.work_schedules import schedule_ops
 from agent_runtime.work_schedules.serve_scheduler import ServeTickScheduler
+from agent_runtime.work_schedules import serve_scheduler
+from agent_runtime.work_schedules.job_chat import JobChat
+serve_scheduler.chat_to_run_in = lambda _named: JobChat("chat-1", "inst-1", None)
 now = [datetime(2027, 1, 4, 12, tzinfo=UTC)]
 turns = SimpleNamespace(submit_message=lambda *_a, **_k: SimpleNamespace(run_id="r"))
 scheduler = ServeTickScheduler(executor=turns, clock=lambda: now[0], machine=lambda: "machine-a")

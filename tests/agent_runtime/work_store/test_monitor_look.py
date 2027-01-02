@@ -9,7 +9,6 @@ from datetime import UTC, datetime, timedelta
 import pytest
 
 from agent_runtime.lens import LensPrincipal, LensStore, MonitorState
-from agent_runtime.work.boards.work_store.persona_turn import _names_account
 from agent_runtime.work_schedules import ServeTickScheduler, execute, schedule_store
 from agent_runtime.work_schedules.scheduler import PersonaPrompt
 from tests.agent_runtime.chat_seed import agent_with_profile
@@ -31,13 +30,14 @@ class _Rig:
         self.store.create(_monitor(persona_id="neko"), workspace_id=workspace)
         self.store.seal("status")
         self.store.set_state("status", MonitorState.ENABLED)
+        self.chat = owner.chat
         self.scheduler = ServeTickScheduler(machine=lambda: "machine-a", clock=lambda: self.now)
 
     def read(self, value: float, at: datetime) -> None:
         self.store.record("status", "api", observed_at=at, received_at=at, value=value, reason="ok")
 
     def arm(self, by: str = "operator", **more) -> None:
-        execute("arm", {**ARM, **more}, armed_by=by, scheduler=self.scheduler)
+        execute("arm", {**ARM, "chat_id": self.chat, **more}, armed_by=by, scheduler=self.scheduler)
 
     def fire(self) -> str:
         """An hour on: what the agent was sent, or why it was sent nothing."""
@@ -56,6 +56,7 @@ class _Rig:
 @pytest.fixture
 def owner(recorded_owner):  # noqa: F811
     agent_with_profile("neko")
+    recorded_owner.chat = _chat_of(recorded_owner, MINE)
     return recorded_owner
 
 
@@ -121,29 +122,19 @@ def test_an_agents_tool_cannot_name_a_monitor_and_takes_it_off_what_it_overwrite
 ])
 def test_another_accounts_or_workspaces_monitor_is_refused(owner, monkeypatch, rig_of, why):
     monkeypatch.setattr("agent_runtime.devices.own_account_scope", lambda: MINE)
-    _chat_of(owner, MINE)
+    monkeypatch.setattr("agent_runtime.work_schedules.job_chat._refuse_anothers_chat", lambda _account: None)
     rig = _Rig(owner, **rig_of)
     rig.arm()
     detail = rig.fire()
     assert detail.startswith("monitor_unreadable: ") and why in detail
 
 
-@pytest.mark.parametrize("current", [None, THEIRS])
-def test_a_chat_that_does_not_name_the_account_is_not_sent_the_readings(owner, current):
-    """They go to the agent's chat for scheduled runs, stamped with the monitor's account, and to it again."""
-    chat = _chat_of(owner, current)
+@pytest.mark.parametrize("named", [None, THEIRS])
+def test_a_chat_that_does_not_name_the_account_is_not_sent_the_readings(owner, named):
+    owner.chat = _chat_of(owner, named)
     rig = _Rig(owner)
     rig.arm()
-    assert "[LENS LOOK" in rig.fire() and "[LENS LOOK" in rig.fire()
-    [first, again] = [sent["session_id"] for sent in owner.sent]
-    assert first == again != chat and _names_account(first, MINE)
-
-
-def test_a_chat_that_names_the_account_is_sent_the_readings(owner):
-    chat = _chat_of(owner, MINE)
-    rig = _Rig(owner)
-    rig.arm()
-    assert "[LENS LOOK" in rig.fire() and owner.sent[0]["session_id"] == chat
+    assert "not of the monitor's account" in rig.fire()
 
 
 @pytest.mark.parametrize("state", [MonitorState.PAUSED, MonitorState.RETIRED])
@@ -151,15 +142,12 @@ def test_a_monitor_that_does_not_run_starts_nothing(owner, state):
     rig = _Rig(owner)
     rig.arm()
     rig.store.set_state("status", state)
-    assert f"the monitor is {state.value}" in rig.fire() and owner.made == []
+    assert f"the monitor is {state.value}" in rig.fire()
 
 
 def _chat_of(owner, client_scope: str | None) -> str:
-    """The agent's home chat, already there and recorded as this account's (None: no account's)."""
-    from agent_runtime.agents import PersonaInstanceStore
-    from agent_runtime.chat_binding import bind_chat
+    """A chat of the agent, recorded as this account's (None: no account's)."""
     from hermes_cli.profiles import get_profile_dir
 
-    chat = owner.create_chat(get_profile_dir("neko"), AGENT, title="neko", request_id="open", client_scope=client_scope)
-    bind_chat(PersonaInstanceStore(), persona_id="neko", session_id=chat, persona_instance_id=AGENT)
-    return chat
+    return owner.create_chat(get_profile_dir("neko"), AGENT, title="neko", request_id=f"of-{client_scope}",
+                             client_scope=client_scope)

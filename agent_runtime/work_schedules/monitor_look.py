@@ -17,10 +17,11 @@ __layer__ = "lanes"
 PERSON = "operator"
 
 
-def monitor_look(record: ScheduleRecord, action: PersonaPrompt, now: datetime) -> tuple[str, str]:
-    """``(the message, the monitor's account)``; the agent's chat must be that account's."""
+def monitor_look(record: ScheduleRecord, action: PersonaPrompt, chat_account: str | None, now: datetime) -> str:
+    """The message. ``chat_account``: the account the schedule's chat names, which must be the monitor's."""
 
     from agent_runtime.agents import PersonaInstanceStore
+    from agent_runtime.devices import own_account_scope
     from agent_runtime.lens import LensPrincipal, LensRefusal, LensStore, MonitorState, look_message
     from agent_runtime.vocabulary import NotFound
 
@@ -34,6 +35,12 @@ def monitor_look(record: ScheduleRecord, action: PersonaPrompt, now: datetime) -
         owner = LensStore().owner_of(action.monitor_id)
         if owner is None:
             raise no("the monitor belongs to no account")
+        # MUTATION: skip this and test_monitor_look's look for another account than this computer's is sent.
+        if own_account_scope() not in (None, owner):
+            raise no("the monitor is not of this computer's account")
+        # MUTATION: skip this and test_a_chat_that_does_not_name_the_account_is_not_sent_the_readings reddens.
+        if chat_account != owner:
+            raise no("the schedule's chat is not of the monitor's account")
         store = LensStore(principal=LensPrincipal(owner))
         monitor = store.get(action.monitor_id)
     except LensRefusal as gone:
@@ -47,4 +54,4 @@ def monitor_look(record: ScheduleRecord, action: PersonaPrompt, now: datetime) -
     # MUTATION: drop this and test_monitor_look's agent of another workspace is sent the readings.
     if not workspace or workspace != monitor["workspace_id"]:
         raise no("the agent is not in the monitor's workspace")
-    return look_message(store, monitor["sealed"]["manifest"], action.prompt, since=record.last_fire, now=now), owner
+    return look_message(store, monitor["sealed"]["manifest"], action.prompt, since=record.last_fire, now=now)

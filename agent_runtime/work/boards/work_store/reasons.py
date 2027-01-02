@@ -55,6 +55,8 @@ class Reason(StrEnum):
     SCHEDULE_INVALID = "schedule_invalid"
     # ``runtime.schedule.pause | resume`` on a key nothing is armed under.
     SCHEDULE_NOT_FOUND = "schedule_not_found"
+    # A schedule's chat is not chosen, deleted or archived, or nobody holds it: it waits for another chat.
+    NEEDS_CHAT = "needs_chat"
     # A schedule's message was to carry a Lens monitor's readings, and this run may not have them.
     MONITOR_UNREADABLE = "monitor_unreadable"
     # The goal door's (dispatcher plan §5; B3): a verb that needs a goal on a root holding none.

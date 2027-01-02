@@ -7,6 +7,9 @@ loses nothing. They are not one process either: whoever writes holds ``schedules
 (``armed_at`` for the ``WHEN_IDLE`` give-up, ``idle_since``, ``held_since`` for an over-cap fire's
 ``waited_s``). Its JSON is the wire ``runtime.schedule.list`` answers and the Launcher mirrors.
 
+``chat_id`` is the saved chat its runs go to and ``title`` what the person calls it. A record of before has neither: it
+needs a chat, and runs nothing until one is chosen.
+
 A record also carries how it ends (``ends_after_fires`` / ``ends_until``, the wire's ``ends``), how many
 fires started a run (``fires``) and ``skip_while_running`` (``RT-SCHEDULE-PAUSE-END-AND-LAST-RESULT``).
 
@@ -91,6 +94,7 @@ def _assignment_wire(action: RunAssignment) -> dict[str, Any]:
     wire = asdict(action.assignment)
     wire["rows"] = [ref.items() for ref in action.assignment.rows]
     wire["goal_mode"] = action.assignment.goal_mode.value
+    del wire["chat_id"]  # the record's own
     return {"type": "run_assignment", "assignment": wire}
 
 
@@ -212,6 +216,9 @@ class ScheduleRecord:
     missed: int = 0
     #: The paired device that armed or resumed it (``devices.device_note``); ``None``: this computer, or an old record.
     device: Mapping[str, str] | None = None
+    #: The saved chat it runs in (``job_chat``).
+    chat_id: str | None = None
+    title: str = ""
 
     def armed(self) -> Armed:
         return Armed(self.key, self.trigger, self.action, self.next_fire, self.last_fire, self.enabled,
@@ -228,6 +235,7 @@ class ScheduleRecord:
                 "held_since": _stamp(self.held_since),
                 "ends": {"after_fires": self.ends_after_fires, "until": _stamp(self.ends_until)},
                 "fires": self.fires, "skip_while_running": self.skip_while_running, "missed": self.missed,
+                "chat_id": self.chat_id, "title": self.title,
                 **({"device": dict(self.device)} if self.device else {})}
 
     @classmethod
@@ -240,7 +248,7 @@ class ScheduleRecord:
                    held_since=_when(raw.get("held_since")),
                    **dict(zip(("ends_after_fires", "ends_until"), ends_from_wire(raw.get("ends")), strict=True)),
                    fires=int(raw.get("fires") or 0), skip_while_running=bool(raw.get("skip_while_running", False)),
-                   missed=int(raw.get("missed") or 0),
+                   missed=int(raw.get("missed") or 0), chat_id=raw.get("chat_id") or None, title=str(raw.get("title") or ""),
                    device=raw["device"] if isinstance(raw.get("device"), Mapping) else None)
 
 

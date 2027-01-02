@@ -109,12 +109,13 @@ def test_a_schedules_prompt_is_refused_by_cron_mode_and_runs_when_a_person_set_i
     monkeypatch.setattr(turn_requests, "AuthorityClient", lambda: authority.sender)
     scheduler = ServeTickScheduler(machine=lambda: "here")
     agent = mint_instance(authority.persona).id
+    chat = authority.sender.create_chat(authority.home, agent, title="tidy", request_id="tidy")
 
     def fire(key):
         asked = len(model.requests)
         model.script = [_removes(victim), {"text": "ok"}]
         now = datetime.now(UTC)
-        scheduler.arm(key, Trigger.at_utc(now), PersonaPrompt(agent, "tidy up"))
+        scheduler.arm(key, Trigger.at_utc(now), PersonaPrompt(agent, "tidy up"), chat_id=chat)
         [receipt] = scheduler.tick(now)
         assert receipt["refused"] is None
         wait_until(lambda: len(model.requests) == asked + 2, timeout=60)

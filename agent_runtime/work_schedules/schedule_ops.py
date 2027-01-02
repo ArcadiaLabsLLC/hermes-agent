@@ -9,6 +9,10 @@ look, so a verb needs no handle on the running ticker. Refusals raise ``WorkRefu
 record already under the key (an edit) where a plain second arm joins it. A run_task may supply its
 queue note; otherwise the scheduler binds it from the board when creating the record.
 
+``arm`` takes ``chat_id``, the saved chat every run goes to, and a ``title``; an edit that leaves one out keeps it. The
+agent that holds the chat runs it, whatever copy ``action`` names. A schedule of before, with ``chat_id`` null, runs
+nothing until an edit names one (``needs_chat``).
+
 ``arm`` also takes ``ends`` (``{after_fires: <int >= 1> | null, until: <aware ISO time> | null}``) and
 ``skip_while_running`` (default true for a ``run_task``). ``enabled``: false arms it paused, true turns a paused one on;
 without it a replaced schedule stays paused or on, as it was. ``pause`` / ``resume`` take ``key`` and answer
@@ -36,11 +40,15 @@ __layer__ = "lanes"
 __all__ = ["SUPPORTS", "execute"]
 
 #: What this scheduler serves, as ``runtime.schedule.list`` says it: ``run_task`` (the action), ``replace``
-#: (``arm``'s overwrite), ``pause`` (the pause and resume verbs), ``ends`` and ``skip_while_running`` (``arm``'s
+#: (``arm``'s overwrite), ``chat`` (``arm``'s ``chat_id`` and ``title``), ``pause`` (the pause and resume verbs), ``ends`` and ``skip_while_running`` (``arm``'s
 #: fields), ``last_result`` (on every record), ``monitor_readings`` (a ``persona_prompt``'s ``monitor_id``: that Lens
 #: monitor's readings are written into the message at each fire).
-SUPPORTS: tuple[str, ...] = ("run_task", "replace", "pause", "ends", "skip_while_running", "last_result",
+SUPPORTS: tuple[str, ...] = ("run_task", "replace", "chat", "pause", "ends", "skip_while_running", "last_result",
                             "monitor_readings")
+
+
+#: The longest ``chat_id`` or ``title``.
+_WORDS = 200
 
 
 def _schedule_key(params: Mapping[str, Any]) -> str:
@@ -63,9 +71,17 @@ def _arm(scheduler: ServeTickScheduler, params: Mapping[str, Any], armed_by: str
         raise WorkRefused(Reason.INVALID, "action is required")
     scheduler.arm(key, _trigger(params.get("trigger")), schedule_store.action_from_wire(raw_action), armed_by=armed_by,
                   replace=params.get("replace") is True, ends=schedule_store.ends_from_wire(params.get("ends")),
-                  skip_while_running=_flag(params, "skip_while_running"), enabled=_flag(params, "enabled"))
+                  skip_while_running=_flag(params, "skip_while_running"), enabled=_flag(params, "enabled"),
+                  chat_id=_words(params, "chat_id"), title=_words(params, "title"))
     record = schedule_store.load_one(key)
     return {"schedule": None if record is None else schedule_store.record_wire(record)}
+
+
+def _words(params: Mapping[str, Any], name: str) -> str | None:
+    value = params.get(name)
+    if value is not None and (not isinstance(value, str) or len(value) > _WORDS):
+        raise WorkRefused(Reason.SCHEDULE_INVALID, f"{name} is at most {_WORDS} characters")
+    return None if value is None else " ".join(value.split())
 
 
 def _flag(params: Mapping[str, Any], name: str) -> bool | None:

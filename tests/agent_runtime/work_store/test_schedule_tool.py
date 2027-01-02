@@ -22,6 +22,7 @@ from agent_runtime.work_schedules import schedule_store, schedule_tool
 from agent_runtime.work_schedules import handle_schedule_manage
 
 from tests.agent_runtime._serve_rpc_manifest import expected_manifest
+from tests.agent_runtime.job_chats import every_job_has_a_chat
 
 PLUGIN = Path(__file__).resolve().parents[3] / "plugins" / "eternia-harness" / "__init__.py"
 VERBS = ("arm", "disarm", "list", "pause", "resume")
@@ -35,6 +36,7 @@ def turn_of(monkeypatch):
     def of(agent):
         monkeypatch.setattr(schedule_tool, "_calling_agent", lambda: agent)
     of("inst-1")
+    every_job_has_a_chat(monkeypatch)
     return of
 
 

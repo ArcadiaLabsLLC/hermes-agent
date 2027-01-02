@@ -101,7 +101,8 @@ def start_refusal(executor: Any, workspace_id: str, persona_instance_id: str) ->
 
 def start_row_turn(executor: Any, workspace_id: str, row: Row, writer: Any, *, persona: str,
                    claim_request: str = "", goal_mode: GoalMode | str = GoalMode.NONE,
-                   origin: Mapping[str, Any] | None = None, workdir: str | None = None) -> Any:
+                   origin: Mapping[str, Any] | None = None, workdir: str | None = None,
+                   chat_id: str | None = None) -> Any:
     """Start a claimed row's turn: check it may start, render the row's brief, queue it on the agent's chat.
 
     Claims (``store.claim``, a drop on the active column) and schedule fires (:func:`fire_row`) both call it.
@@ -122,7 +123,8 @@ def start_row_turn(executor: Any, workspace_id: str, row: Row, writer: Any, *, p
                   objective=until_done.objective(row.title, body) if keeps_going else body or row.title,
                   inputs=(row.raw, *(f"`{pointer}`" for pointer in row.pointers)), constraints=(_CONSTRAINT,),
                   tests=until_done.gate_commands(body) if keeps_going else ())
-    assignment = Assignment((row.ref,), persona, brief, request_id, goal_mode=goal_mode, skills=row.skills)
+    assignment = Assignment((row.ref,), persona, brief, request_id, goal_mode=goal_mode, skills=row.skills,
+                            chat_id=chat_id)
     run = executor.start_from(assignment, {**dict(origin or {}), WORKSPACE_ORIGIN_KEY: workspace_id}, workdir=workdir)
     receipts.emit("work.run_start", ref=asdict(row.ref), request_id=request_id, workspace_id=workspace_id,
                   persona_instance_id=persona, run_id=run.run_id)
@@ -161,13 +163,13 @@ def settle_runs(sync: Callable[[str], Any] | None = None, workspaces: Callable[[
 
 
 def fire_row(executor: Any, ref: RowRef, persona: str, request_id: str, goal_mode: GoalMode,
-             origin: Mapping[str, Any], *, workspace_id: str | None = None, repeats: bool = False,
+             origin: Mapping[str, Any], *, workspace_id: str | None = None, repeats: bool = False, chat_id: str | None = None,
              sync: Callable[[str], Any] | None = None, workspaces: Callable[[], list[str]] | None = None) -> Any:
     """A schedule fire: the row is claimed for ``persona`` (unless it already holds it), then
     :func:`start_row_turn`. Refusals: ``row_gone``, ``already_taken`` (another claimant, or a live run of the
     row), ``task_not_ready`` (``data.waits_on_owner``) for a repeating schedule's row that asks the owner a
     question, and the start's own, asked before the claim is written. A repeating run is marked in its origin, so
-    the row tool's ``done`` releases the row for the next fire. ``sync``/``workspaces`` are the serve's boards
+    the row tool's ``done`` releases the row for the next fire. It works in the chat ``chat_id``. ``sync``/``workspaces`` are the serve's boards
     (``boards.serve_hooks.engine_hooks``); a phone has none, and a fire there finds no row."""
 
     workspace_id, row, writer = _find_row(ref, sync or _no_boards, workspaces or list, workspace_id=workspace_id)
@@ -197,7 +199,7 @@ def fire_row(executor: Any, ref: RowRef, persona: str, request_id: str, goal_mod
         # MUTATION: name it "claim" alone and test_a_fire_whose_answer_is_lost's row stays free while its run works it.
         writer.apply(RowOp(row.ref, Op.CLAIM, who, f"{request_id}:claim-{os.urandom(2).hex()}", {}))
     run = start_row_turn(executor, workspace_id, row, writer, persona=persona, claim_request=request_id,
-                         goal_mode=goal_mode, origin={**dict(origin), REPEATS_ORIGIN_KEY: repeats})
+                         goal_mode=goal_mode, origin={**dict(origin), REPEATS_ORIGIN_KEY: repeats}, chat_id=chat_id)
     # MUTATION: keep it and test_a_fire_whose_answer_is_lost's row is taken with nobody working it.
     if free and isinstance(run, LentRun) and run.phase == "over":  # sent before its answer was lost, and done since
         writer.apply(RowOp(row.ref, Op.RELEASE, who, f"{request_id}:over-{os.urandom(2).hex()}", {}), later=True)

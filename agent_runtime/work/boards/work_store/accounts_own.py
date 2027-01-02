@@ -52,7 +52,7 @@ def refuse_a_board_it_may_not_read(scope, reads):
 
 def scheduled_runs_account() -> str | None:
     """The account a chat must name to take a schedule's run, whose words are this account's own; None when every paired
-    device is on it, and the agent's current chat will do. Refused when no chat could be kept to it."""
+    device is on it, and one that names none will do. Refused when no chat could be kept to it."""
 
     from agent_runtime.devices import account_signed_in_here, every_device_is_on_own_account, own_account_scope
 
@@ -60,7 +60,7 @@ def scheduled_runs_account() -> str | None:
         return None
     if (account := own_account_scope()) is not None:
         return account
-    # MUTATION: answer None and test_a_scheduled_run_keeps_to_the_accounts_own_chat runs where any device reads it.
+    # MUTATION: answer None and test_a_job_keeps_to_the_accounts_own_chats runs where any device reads it.
     if not account_signed_in_here():
         raise WorkRefused(Reason.SIGNED_OUT_HERE, "A device paired with this computer could read the run, and nobody is "
                                                   "signed in here. Sign in on this computer, or end that device's pairing.")

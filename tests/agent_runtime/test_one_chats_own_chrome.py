@@ -323,7 +323,7 @@ def test_a_discussion_members_chat_gets_no_chrome(table, chrome):
 
 
 def test_a_scheduled_run_gets_no_chrome_of_another_chat(persona_turns, chat, chrome, page_tool):
-    """The same agent's, in the chat it has for such runs."""
+    """The same agent's, in the chat its schedule names."""
     from agent_runtime.turn_requests import AuthorityClient
     from agent_runtime.work.boards.work_store.persona_turn import PersonaTurnExecutor
 
@@ -331,9 +331,10 @@ def test_a_scheduled_run_gets_no_chrome_of_another_chat(persona_turns, chat, chr
     authority.identity = _owner()
     running = _connected(chat)
     _Script(model).on("water the plants", tool="read_file", args={"path": "x"})
-    run = PersonaTurnExecutor().submit_message(
-        AuthorityClient(authority.held["runner"], authority.loop), chat["persona_instance_id"], "water the plants",
-        key="daily", fire_id="daily:1", origin={}, client_scope=OTHER)
+    client = AuthorityClient(authority.held["runner"], authority.loop)
+    daily = client.create_chat(authority.home, chat["persona_instance_id"], title="daily", request_id="daily")
+    run = PersonaTurnExecutor().submit_message(client, chat["persona_instance_id"], "water the plants", chat_id=daily,
+                                               key="daily", fire_id="daily:1", origin={})
     wait_for(lambda: page_tool, 30)
     # MUTATION: answer the only Chrome there is, whoever asks, and the schedule has it.
     assert run.root_session_id != chat["session_id"] and psutil.pid_exists(running.pid)
