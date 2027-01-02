@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import json
 from concurrent.futures import ThreadPoolExecutor
+from uuid import uuid4
 
 import pytest
 
@@ -41,11 +42,12 @@ def kept(db, chat):
     return {key: config[key] for key in ("story", "begins") if key in config}
 
 
-def queued(db, chat, **payload):
+def sent(db, chat, status="queued", **payload):
+    """A message of the session owner's that waits for its turn or runs."""
     session_db_execute_write(db, lambda conn: conn.execute(
-        "INSERT INTO session_admissions(admission_id,request_id,principal_id,target_session_id,lineage_json,"
-        "payload_json,payload_digest,intent,status) VALUES('a','r','p',?,'[]',?,'d','queue','queued')",
-        (chat, json.dumps({"text": "hi", **payload}))))
+        "INSERT INTO session_admissions(admission_id,request_id,principal_id,target_session_id,lineage_json,payload_json,"
+        "payload_digest,intent,status,owner_epoch,generation) VALUES(?,?,'p',?,'[]',?,'d','queue',?,1,1)",
+        ((each := uuid4().hex), each, chat, json.dumps({"text": "hi", **payload}), status)))
 
 
 def test_the_facts_are_kept_once_and_only_by_the_chats_account(chat, db):
@@ -75,14 +77,29 @@ def test_a_chat_a_person_wrote_in_takes_none(placed_agent, db):  # noqa: F811
         said()(chat)
         session_db_execute_write(db, lambda conn: conn.execute("UPDATE messages SET active=0 WHERE session_id=?", (chat,)))
 
-    for wrote, by_a_person in [
-        (said(), True), (undone, True), (said(display_kind="steer"), True), (lambda chat: queued(db, chat), True),
-        (said(role="assistant"), False), (said(display_kind="hidden"), False),
-    ]:
+    def sent_to_the_first(chat):  # /new: the chat's messages wait under the id of the one before it
+        first = create(placed_agent, "first")
+        session_db_execute_write(db, lambda conn: conn.execute("UPDATE sessions SET chat_id=? WHERE id=?", (first, chat)))
+        sent(db, first)
+
+    def waits(status="queued", **payload):
+        return lambda chat: sent(db, chat, status, **payload)
+
+    machines = ("hidden", "internal_notification", "process_complete", "async_delegation_complete", "plugin_card",
+                "model_switch", "personality_switch", "auto_continue")
+    written = (said(), undone, said(display_kind="steer"), said(display_kind="content_refused"),
+               said(display_kind="a_kind_of_tomorrow"), waits(), waits("started"), waits("unknown"), sent_to_the_first,
+               waits(display_v1={"title_preview": "hi"}))
+    for at, wrote in enumerate(written):
         chat = create(placed_agent, "wrote")
         wrote(chat)
-        assert begin(chat, **STORY) == ("chat_has_begun" if by_a_person else STORY)
-        assert bool(kept(db, chat)) is not by_a_person
+        assert begin(chat, **STORY) == "chat_has_begun" and kept(db, chat) == {}, at
+    alone = create(placed_agent, "alone")  # all of it from machines: together it is still no person's
+    for wrote in (said(role="assistant"), *(said(display_kind=kind) for kind in machines),
+                  waits(display_v1={"kind": "hidden"}), waits(local_automation_v1={"owner": "x"}),
+                  waits(native_text_v1={"automation": {"owner": "x"}})):
+        wrote(alone)
+    assert begin(alone, **STORY) == STORY and kept(db, alone)
 
 
 def test_two_at_once_and_a_message_in_between(placed_agent, db, monkeypatch):  # noqa: F811

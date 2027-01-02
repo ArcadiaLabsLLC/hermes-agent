@@ -25,15 +25,22 @@ _BEGINS, _STORY = "begins", "story"
 #: longest id of one.
 _OPENING_MAX_CHARS, _LORE_MAX, _LORE_ID_MAX_CHARS = 16_000, 32, 200
 
-#: Whether a person wrote in chat :id, or sent it a message that waits or runs. A row or a message that says what kind
-#: it is was put there by a machine, but for words sent into a running turn (``steer``): an agent's opening asked for
-#: unseen, a report of a finished helper. Rows an undo took back count too. ``:chat``: a chat begun with /new takes its
-#: messages under the id of the first one.
-_SOMEBODY_WROTE = """SELECT 1 FROM messages WHERE session_id=:id AND role='user'
-    AND COALESCE(display_kind,'') IN ('','steer')
+#: The ``display_kind`` of a user row that upstream itself wrote: a prompt nobody sees (an agent's opening, a wake, a
+#: summary), a report (a note, an ended command, a helper's result, a plugin's card), a changed model or personality, and
+#: the restart of a turn that was cut off, whose message has a row of its own. Any other kind is a person's words, one
+#: nobody here knows included: words sent into a running turn (``steer``), a message the provider refused
+#: (``content_refused``).
+_A_MACHINES_KINDS = ("hidden", "internal_notification", "process_complete", "async_delegation_complete", "plugin_card",
+                     "model_switch", "personality_switch", "auto_continue")
+
+#: Whether a person wrote in chat :id, or sent it a message that waits or runs. Rows an undo took back count too.
+#: ``:chat``: a chat begun with /new takes its messages under the id of the first one. Of a message that waits, a client
+#: can only say ``hidden``; the other two marks are upstream's own for what no person sent.
+_SOMEBODY_WROTE = f"""SELECT 1 FROM messages WHERE session_id=:id AND role='user'
+    AND COALESCE(display_kind,'') NOT IN ({",".join(f"'{kind}'" for kind in _A_MACHINES_KINDS)})
   UNION ALL SELECT 1 FROM session_admissions WHERE target_session_id IN (:id,:chat)
     AND status IN ('queued','started','unknown')
-    AND json_extract(payload_json,'$.display_v1.kind') IS NULL
+    AND COALESCE(json_extract(payload_json,'$.display_v1.kind'),'')<>'hidden'
     AND json_extract(payload_json,'$.local_automation_v1') IS NULL
     AND json_extract(payload_json,'$.native_text_v1.automation') IS NULL
   LIMIT 1"""
