@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import importlib
 import importlib.abc
+import logging
 import sys
 import threading
 import types
@@ -19,7 +20,7 @@ from collections.abc import Callable, Hashable
 from typing import Any
 
 __layer__ = "models"
-__all__ = ["RebindStale", "forget_rebind", "function_in", "on_import", "owner_in", "when_whole"]
+__all__ = ["RebindStale", "forget_rebind", "function_in", "on_import", "or_leave", "owner_in", "when_whole"]
 
 Rebind = Callable[[types.ModuleType], None]
 
@@ -134,6 +135,22 @@ def when_whole(module: str, key: Hashable, change: Rebind, *, wait: bool = False
     elif loaded is not None or under_way:
         # The import statement waits for the other thread's to end. Not here: that one may be waiting for this one.
         threading.Thread(target=_change_once_over, args=(module, change), name=f"when-whole-{key}", daemon=True).start()
+
+
+def or_leave(change: Rebind) -> Rebind:
+    """*change* for :func:`when_whole` where it only saves time or memory: a name of the original that is gone leaves the
+    original's way, and the log says so. Otherwise the error ends the import of that module, or our plugin's
+    registration, and Hermes does not serve. Never around a rule that protects somebody. *change* reads before it sets."""
+
+    def change_or_leave(module: types.ModuleType) -> None:
+        try:
+            change(module)
+        except (AttributeError, LookupError) as gone:
+            # MUTATION: raise it and test_hermes_starts_without_a_name_we_change raises.
+            logging.getLogger(__name__).warning("%s goes the original's way, %s does not fit it any more: %s",
+                                                module.__name__, change.__name__, gone)
+
+    return change_or_leave
 
 
 def _import_under_way(module: str) -> bool:

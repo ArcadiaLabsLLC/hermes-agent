@@ -101,6 +101,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "forget_rebind": "agent_runtime.vocabulary.rebind_on_import",
     "function_in": "agent_runtime.vocabulary.rebind_on_import",
     "on_import": "agent_runtime.vocabulary.rebind_on_import",
+    "or_leave": "agent_runtime.vocabulary.rebind_on_import",
     "owner_in": "agent_runtime.vocabulary.rebind_on_import",
     "when_whole": "agent_runtime.vocabulary.rebind_on_import",
     "give_way": "agent_runtime.vocabulary.stand_back",

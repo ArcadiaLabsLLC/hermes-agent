@@ -37,7 +37,8 @@ def test_it_reads_as_upstream_does(models_dev, spaces):
     assert json.dumps(read) == json.dumps(LIST)  # the order and 1 against 1.0 too
     one, two = read["one"]["models"]["m"], read["two"]["models"]["m"]
     # MUTATION: leave out what holds equal parts once and each model has lists of its own.
-    assert one["modalities"] is two["modalities"] and one["id"] is two["id"] and two["tags"] == ["text"]
+    assert one["modalities"] is two["modalities"] and one["id"] is two["id"] and two["tags"] == ["text"], (
+        "agent.models_dev reads its list another way now: owner_model_list does nothing for it, 19 MB and 200 ms standstill are back")
     assert models_dev.get_model_info("one", "m").input_modalities == ("text", "image")
     assert json.dumps(read) == json.dumps(LIST)
 

@@ -19,6 +19,7 @@ from agent_runtime.providers import ask_vertex_only_where_it_is_named, hand_out_
 from agent_runtime.reply_stream import one_writer_for_every_word
 from agent_runtime.serve.lifecycle.files_replaced import hold_new_turns
 from agent_runtime.serve.lifecycle.owner_folders import look_for_folders_once
+from agent_runtime.serve.lifecycle.owner_held_once import hold_hermes_words_once, write_logs_with_small_buffers
 from agent_runtime.serve.lifecycle.owner_loops import hold_what_eternia_has_not
 from agent_runtime.serve.lifecycle.owner_model_list import read_the_model_list_in_parts
 from agent_runtime.serve.lifecycle.owner_pipe import wait_at_the_pipe_until_somebody_comes
@@ -29,7 +30,7 @@ from agent_runtime.serve.lifecycle.owner_tool_servers import take_chats_before_t
 from agent_runtime.serve.lifecycle.stop_words import say_a_stop_plainly
 from agent_runtime.serve.lifecycle.turns_stand_back import turns_stand_back
 from agent_runtime.serve.lifecycle.turn_steps import name_a_turns_steps
-from agent_runtime.vocabulary import one_reading, read_once, when_whole
+from agent_runtime.vocabulary import one_reading, or_leave, read_once, when_whole
 from hermes_constants import hermes_home_key
 
 __layer__ = "lanes"
@@ -41,14 +42,16 @@ logger = logging.getLogger(__name__)
 def quicken_owner_start() -> None:
     """Called at each profile's registration; each half takes hold once a process."""
     hand_out_openais_names_when_asked()
-    when_whole("agent.bedrock_adapter", "amazon-metadata", _ask_amazon_only_where_it_answers)
-    when_whole("persistence.sqlite._state.dbfile", "one-look-at-a-time", _look_for_lost_logs_in_turn)
-    when_whole("tools.schemas", "one-look-at-what-is-there", _look_once_for_one_list_of_tools)
-    when_whole("hermes_cli.nous_account", "asked-once", _ask_for_the_account_once)
-    when_whole("hermes_cli.model_switch_providers", "vertex-named", ask_vertex_only_where_it_is_named)
-    when_whole("agent.model_metadata", "counts-by-contents", remember_counts_by_contents)
-    when_whole("agent.models_dev", "the-list-in-parts", read_the_model_list_in_parts)
-    when_whole("tui_gateway.transport", "one-writer", one_writer_for_every_word)
+    when_whole("agent.bedrock_adapter", "amazon-metadata", or_leave(_ask_amazon_only_where_it_answers))
+    when_whole("persistence.sqlite._state.dbfile", "one-look-at-a-time", or_leave(_look_for_lost_logs_in_turn))
+    when_whole("tools.schemas", "one-look-at-what-is-there", or_leave(_look_once_for_one_list_of_tools))
+    when_whole("hermes_cli.nous_account", "asked-once", or_leave(_ask_for_the_account_once))
+    when_whole("hermes_cli.model_switch_providers", "vertex-named", or_leave(ask_vertex_only_where_it_is_named))
+    when_whole("agent.model_metadata", "counts-by-contents", or_leave(remember_counts_by_contents))
+    when_whole("agent.models_dev", "the-list-in-parts", or_leave(read_the_model_list_in_parts))
+    when_whole("hermes_logging", "small-write-buffers", or_leave(write_logs_with_small_buffers))
+    when_whole("agent.i18n", "words-once", or_leave(hold_hermes_words_once))
+    when_whole("tui_gateway.transport", "one-writer", or_leave(one_writer_for_every_word))
     look_for_folders_once()
     turns_stand_back()
     name_a_turns_steps()

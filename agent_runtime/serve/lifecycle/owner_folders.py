@@ -10,7 +10,7 @@ from typing import Any
 from agent_runtime.agent_views import ask_once_per_question
 from agent_runtime.observability import FOLDERS, work_summed
 from agent_runtime.upstream_doors import once_a_turn
-from agent_runtime.vocabulary import when_whole
+from agent_runtime.vocabulary import or_leave, when_whole
 
 __layer__ = "lanes"
 __all__ = ["look_for_folders_once"]
@@ -19,7 +19,7 @@ __all__ = ["look_for_folders_once"]
 def look_for_folders_once() -> None:
     """Called at each profile's registration; takes hold once a process."""
     ask_once_per_question()
-    when_whole("hermes_constants", "whose-home-once-a-turn", _whose_home_once_a_turn)
+    when_whole("hermes_constants", "whose-home-once-a-turn", or_leave(_whose_home_once_a_turn))
 
 
 def _whose_home_once_a_turn(constants: Any) -> None:

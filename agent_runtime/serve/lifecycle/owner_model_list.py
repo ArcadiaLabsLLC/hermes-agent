@@ -23,9 +23,10 @@ def read_the_model_list_in_parts(models_dev: Any) -> None:
     """``models_dev``: ``agent.models_dev``, once it is whole. What it reads and writes with is its own name for each."""
     if hasattr(models_dev.atomic_json_write, "__wrapped__"):  # each profile's registration calls this
         return
-    models_dev.json = _ReadsInParts()
-    models_dev.requests = _Asks(models_dev.requests)
-    models_dev.atomic_json_write = _writes_in_parts(models_dev.atomic_json_write, models_dev.atomic_write_text)
+    # All of them or none: a name that is gone is met before the first is set.
+    _json, asks = models_dev.json, _Asks(models_dev.requests)
+    writes = _writes_in_parts(models_dev.atomic_json_write, models_dev.atomic_write_text)
+    models_dev.json, models_dev.requests, models_dev.atomic_json_write = _ReadsInParts(), asks, writes
 
 
 def _in_parts(text: str) -> Any:
