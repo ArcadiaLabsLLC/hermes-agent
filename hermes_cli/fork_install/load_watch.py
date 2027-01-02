@@ -112,7 +112,7 @@ class _Recorder:
         self._at_work: list[list[list[Any]]] = []  # of each thread that ever loaded: its loads under way
         self._computed = time.thread_time_ns
         if sys.platform == "win32":  # its clock of threads steps by 15.6 ms
-            from agent_runtime.observability.processor_time import computed_here
+            from agent_runtime.observability import computed_here
 
             self._computed = computed_here
         self._process, self.step = _own_memory()

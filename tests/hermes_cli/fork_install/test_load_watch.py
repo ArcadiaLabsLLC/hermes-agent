@@ -191,3 +191,14 @@ def test_only_the_program_to_come_gets_it_back(tmp_path, argv, handed):
                           os.environ.get(load_watch.ASKED), load_watch.recording_loads()]))""", word="loads", argv=argv)
     # MUTATION: leave ``hand_on`` out of the restart and the new serve is never told.
     assert told == [handed, handed, "1", None, "recover" not in argv and handed is not None]
+
+
+def test_the_record_of_the_start_hands_it_out(tmp_path):
+    """As the stop of a recording reads it, in the program that Eternia starts."""
+    told = _run(tmp_path, """
+        from agent_runtime.observability import what_loading_cost
+        before = what_loading_cost()
+        fork_install.watch_the_start()
+        import lw_root
+        print(json.dumps([before, what_loading_cost(), what_loading_cost()]))""")
+    assert told[0] is told[2] is None and "lw_root" in _rows(told[1])

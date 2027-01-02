@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from agent_runtime.observability import LIFE, record_work, what_is_kept, what_is_loaded, what_it_did_at_the_start
+from agent_runtime.observability import LIFE, record_work, what_is_kept, what_is_loaded, what_it_did_at_the_start, what_loading_cost
 
 __layer__ = "lanes"
 __all__ = ["JOBS_CONTRACT", "LOADED_CONTRACT", "RECORD_WORDS", "jobs_record", "loaded_code"]
@@ -31,10 +31,7 @@ def jobs_record(word: str, identity: str | None = None) -> dict[str, Any]:
     what its loads cost where Eternia asked for that before it started (``fork_install.load_watch``), else null."""
     from agent_runtime.serve.registry.boot_timeline import BootTimeline
 
-    start = {}
-    if word == "stop":
-        from hermes_cli.fork_install import what_loading_cost
-
-        start = {"start": what_it_did_at_the_start(BootTimeline().process_start_monotonic), "loads": what_loading_cost()}
+    start = {"start": what_it_did_at_the_start(BootTimeline().process_start_monotonic),
+             "loads": what_loading_cost()} if word == "stop" else {}
     return {"contract": JOBS_CONTRACT, "programs": [
         {"program": "serve", "life": LIFE, **record_work(word, identity), **start}]}

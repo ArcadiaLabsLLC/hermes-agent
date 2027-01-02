@@ -16,8 +16,8 @@ from contextlib import contextmanager
 from typing import Any
 
 __layer__ = "models"
-__all__ = ["LIFE", "command_began", "first_reached", "import_marks_from", "start_reached", "start_step", "start_was", "step_ended",
-           "what_it_did_at_the_start", "when_reached"]
+__all__ = ["LIFE", "command_began", "first_reached", "import_marks_from", "loads_from", "start_reached", "start_step", "start_was", "step_ended",
+           "what_it_did_at_the_start", "what_loading_cost", "when_reached"]
 
 KEPT_OF_A_NAME = 8
 
@@ -31,6 +31,7 @@ class _Start:
         self.lock = threading.Lock()
         self.marks: Callable[[], Mapping[str, float | None]] = dict
         self.command: float | None = None
+        self.loads: Callable[[], dict[str, Any] | None] = lambda: None
 
 
 _start = _Start()
@@ -87,6 +88,16 @@ def command_began(at: float) -> None:
 def import_marks_from(marks: Callable[[], Mapping[str, float | None]]) -> None:
     """Where the command line keeps its own (``hermes_cli.fork_install.boot_clock.boot_marks``)."""
     _start.marks = marks
+
+
+def loads_from(told: Callable[[], dict[str, Any] | None]) -> None:
+    """Who recorded what loading cost, where Eternia asked for that (``hermes_cli.fork_install.load_watch``)."""
+    _start.loads = told
+
+
+def what_loading_cost() -> dict[str, Any] | None:
+    """Once, for it ends that recording; None where nobody asked for one."""
+    return _start.loads()
 
 
 def what_it_did_at_the_start(created: float | None) -> dict[str, Any]:

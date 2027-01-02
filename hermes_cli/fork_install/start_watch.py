@@ -11,7 +11,7 @@ import logging
 import sys
 import time
 
-from agent_runtime.observability import import_marks_from, start_reached, start_step, start_was, step_ended
+from agent_runtime.observability import import_marks_from, loads_from, start_reached, start_step, start_was, step_ended
 from agent_runtime.vocabulary import function_in, on_import
 from hermes_cli.fork_install.boot_clock import boot_marks
 
@@ -110,7 +110,8 @@ def watch_the_start() -> None:
     if any(isinstance(finder, _SeesImportsBegin) for finder in sys.meta_path):
         return
     watched = WATCHED
-    if (loads := sys.modules.get("hermes_cli.fork_install.load_watch")) is not None and loads.recording_loads():
+    if (loads := sys.modules.get("hermes_cli.fork_install.load_watch")) is not None:  # Eternia asked what loading costs
+        loads_from(loads.what_loading_cost)
         watched = (*WATCHED, ("agent.stream_delivery", "StreamDeliveryMixin._fire_stream_delta", _first_word))
     for module, qualname, around in watched:
         on_import(module, ("start", qualname), functools.partial(_watch, qualname, around))

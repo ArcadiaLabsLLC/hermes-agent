@@ -66,6 +66,8 @@ _LAZY_EXPORTS: dict[str, str] = {
     "import_marks_from": "agent_runtime.observability.start_record",
     "start_reached": "agent_runtime.observability.start_record",
     "first_reached": "agent_runtime.observability.start_record",
+    "loads_from": "agent_runtime.observability.start_record",
+    "what_loading_cost": "agent_runtime.observability.start_record",
     "when_reached": "agent_runtime.observability.start_record",
     "start_step": "agent_runtime.observability.start_record",
     "start_was": "agent_runtime.observability.start_record",
