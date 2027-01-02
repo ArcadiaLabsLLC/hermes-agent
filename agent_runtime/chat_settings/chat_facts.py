@@ -7,7 +7,7 @@ copies all but :data:`BRANCH_LEAVES_BEHIND`. A fact that upstream's own branch, 
 keep too is named in ``chats``' ``KEPT_BY_CONTINUATIONS``.
 
 * :class:`ChatFact` — what a user of this module says of its value.
-* :func:`chat_fact` — the value a read answers (``None`` when never set).
+* :func:`chat_fact` — the value a read answers (``None`` when never set); :func:`fact_in` — the same of a config at hand.
 * :func:`set_chat_fact` — the one writer: compare-and-set on the revision, the chat's owner rule first, then one notice
   to the chat's readers (``chat_list_moves``).
 * :func:`chat_to_write` — the opening, locking and owner check alone, for a write that has no revision.
@@ -26,7 +26,7 @@ from agent_runtime.upstream_doors import session_record_row
 
 __layer__ = "stores"
 __all__ = ["BRANCH_LEAVES_BEHIND", "ChatFact", "ChatFactRefused", "WritableChat", "chat_fact", "chat_to_write",
-           "set_chat_fact", "stored_config"]
+           "fact_in", "set_chat_fact", "stored_config"]
 
 #: The facts a branch starts without (``chat_undo``'s branch takes them off its copy).
 BRANCH_LEAVES_BEHIND = ("standing_rule",)
@@ -50,13 +50,19 @@ class ChatFactRefused(Refusal, Exception):
 @dataclass(frozen=True, slots=True)
 class ChatFact:
     """One kind of fact. ``key``: its ``model_config`` key, which its refusals begin with (``<key>_unreadable``,
-    ``<key>_revision_conflict``). ``called``: its name in a sentence. ``change_kind``: its notice's. ``reads``: the
-    stored value without its revision, checked; ``ValueError`` when it is malformed."""
+    ``<key>_revision_conflict``) unless ``refused_as`` says another word. ``called``: its name in a sentence.
+    ``change_kind``: its notice's. ``reads``: the stored value without its revision, checked; ``ValueError`` when it is
+    malformed."""
 
     key: str
     called: str
     change_kind: str
     reads: Callable[[Mapping[str, Any]], dict[str, Any]]
+    refused_as: str = ""
+
+    @property
+    def refusal(self) -> str:
+        return self.refused_as or self.key
 
 
 @dataclass(frozen=True, slots=True)
@@ -79,7 +85,9 @@ def stored_config(raw: Any) -> dict[str, Any]:
     return config
 
 
-def _stored(fact: ChatFact, config: Mapping[str, Any]) -> dict[str, Any] | None:
+def fact_in(fact: ChatFact, config: Mapping[str, Any]) -> dict[str, Any] | None:
+    """The value of *fact* in a chat's ``model_config`` with its ``revision``, as :func:`chat_fact`."""
+
     stored = config.get(fact.key)
     if stored is None:
         return None
@@ -94,7 +102,7 @@ def chat_fact(fact: ChatFact, session_db: Any, root_session_id: str) -> dict[str
     Raises ``ValueError`` on an unreadable record: a read never guesses."""
 
     row = session_record_row(session_db, root_session_id)
-    return None if row is None else _stored(fact, stored_config(row.get("model_config")))
+    return None if row is None else fact_in(fact, stored_config(row.get("model_config")))
 
 
 @contextmanager
@@ -134,23 +142,26 @@ def chat_to_write(session_id: str, client_scope: str | None, *, called: str, unr
 
 
 def set_chat_fact(fact: ChatFact, value: Mapping[str, Any], *, session_id: str, expected_revision: int,
-                  client_scope: str | None) -> dict[str, Any]:
+                  client_scope: str | None, allows: Callable[[Mapping[str, Any]], None] | None = None) -> dict[str, Any]:
     """Save *value* as *fact* of chat root *session_id* when its revision is still *expected_revision* (``0``: never
     set), tell the chat's readers and answer it with its new ``revision``. Raises what :func:`chat_to_write` does and
-    ``<key>_revision_conflict`` with the current ``revision``."""
+    ``<key>_revision_conflict`` with the current ``revision``. ``allows`` is asked with the chat's whole config as it
+    would be saved, inside the same lock, and raises to refuse it."""
 
-    unreadable = f"{fact.key}_unreadable"
+    unreadable = f"{fact.refusal}_unreadable"
     with chat_to_write(session_id, client_scope, called=fact.called, unreadable=unreadable) as chat:
         try:
-            current = _stored(fact, chat.config)
+            current = fact_in(fact, chat.config)
         except ValueError as exc:
             raise ChatFactRefused(unreadable, f"This chat's {fact.called} is unreadable.") from exc
         revision = current["revision"] if current else 0
         # MUTATION: drop this compare and the stale-revision row reddens.
         if expected_revision != revision:
-            raise ChatFactRefused(f"{fact.key}_revision_conflict", f"The {fact.called} changed since it was read.",
+            raise ChatFactRefused(f"{fact.refusal}_revision_conflict", f"The {fact.called} changed since it was read.",
                                   revision=revision)
         saved = {**value, "revision": revision + 1}
+        if allows is not None:
+            allows({**chat.config, fact.key: saved})
         chat.db.sessions.patch_model_config(session_id, {fact.key: saved})
     _announce(chat, fact.change_kind)
     return saved

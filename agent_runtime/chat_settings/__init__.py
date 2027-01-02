@@ -14,6 +14,8 @@ import only the names in ``__all__``; the modules here import one another, never
 - ``persona_chat_session``: chooses a persona chat's model from its row: its override, the effective model, the native
   history tip.
 - ``queue_skill``: checks the skills asked for and queues them to load on the chat's next turn only.
+- ``scene``: keeps what is around the agent now, a part for each who writes one.
+- ``setup``: keeps how the chat remembers and which narrators it has.
 - ``session_model_catalog``: lists the provider-owned model choices, and their usage, for native conversation clients.
 - ``session_control_store``: stores a conversation's settings apart from the native session metadata.
 - ``session_controls``: decides a conversation's approval and speed policy (pending approvals, expiry, speed options)
@@ -40,6 +42,8 @@ _LAZY_EXPORTS: dict[str, str] = {
     "begin_chat": "agent_runtime.chat_settings.chat_beginning",
     "bind_standing_rule": "agent_runtime.chat_settings.standing_rule",
     "BRANCH_LEAVES_BEHIND": "agent_runtime.chat_settings.chat_facts",
+    "chat_scene": "agent_runtime.chat_settings.scene",
+    "chat_setup": "agent_runtime.chat_settings.setup",
     "chat_standing_rule": "agent_runtime.chat_settings.standing_rule",
     "choices": "agent_runtime.chat_settings.session_model_catalog",
     "dispatched_person_wait_seconds": "agent_runtime.chat_settings.session_controls",
@@ -56,6 +60,8 @@ _LAZY_EXPORTS: dict[str, str] = {
     "session_controls": "agent_runtime.chat_settings.session_controls",
     "session_model_facts": "agent_runtime.chat_settings.session_model_catalog",
     "SessionControlStore": "agent_runtime.chat_settings.session_control_store",
+    "set_chat_scene": "agent_runtime.chat_settings.scene",
+    "set_chat_setup": "agent_runtime.chat_settings.setup",
     "set_chat_standing_rule": "agent_runtime.chat_settings.standing_rule",
     "skills_refusal": "agent_runtime.chat_settings.queue_skill",
     "speed_options": "agent_runtime.chat_settings.session_controls",

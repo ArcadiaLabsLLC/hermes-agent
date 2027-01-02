@@ -69,6 +69,8 @@ HEALTH_METHOD_PARAMS: dict[str, tuple[str, ...]] = {"runtime.health": ()}
 CHAT_VERB_METHOD_PARAMS: dict[str, tuple[str, ...]] = {
     "runtime.persona.chat.begin": ("client_scope", "lore", "opening", "session_id", "story"),
     "runtime.persona.chat.rule.set": ("client_scope", "expected_revision", "session_id", "text"),
+    "runtime.persona.chat.scene.set": ("by", "client_scope", "expected_revision", "session_id", "text"),
+    "runtime.persona.chat.setup.set": ("client_scope", "expected_revision", "session_id", "setup"),
 }
 
 #: The nine ``runtime.realm.*`` twins (``rpc_methods/realm.py`` ``REALM_METHODS``): each honours exactly the keys
