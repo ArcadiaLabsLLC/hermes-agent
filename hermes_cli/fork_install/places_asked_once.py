@@ -5,8 +5,10 @@ Upstream and we ask it about the same hundred and fifty places for every agent, 
 Held are our own fixed places alone: the program's files, the root, each agent's home,
 and what lies directly in those (a chat store, the sign-ins). Any other path is asked as ever.
 What is held is never an old answer: one look says each time whether the same folder still lies there, so a home that is
-replaced or becomes a link is asked anew. It ends, and Python's own function is back, once Eternia can send or
-:data:`HELD_FOR_S` have gone by. Stdlib only: it is in place before the program's own modules.
+replaced or becomes a link is asked anew. A folder above a home that is swapped for a link is seen only at the end: before
+any model has answered, so no agent acts on it.
+It ends, and Python's own function is back, once the first message is with its model (a turn asks for these places
+hundreds of times more) or :data:`HELD_FOR_S` have gone by. Stdlib only: it is in place before the program's own modules.
 """
 
 from __future__ import annotations
@@ -14,10 +16,11 @@ from __future__ import annotations
 import functools
 import os
 import stat
+import sys
 import time
 from pathlib import Path
 
-#: Long enough for a start on a slow computer whose chats nobody opens.
+#: Long enough for a start on a slow computer, and for its first message.
 HELD_FOR_S = 60.0
 
 _PROGRAM = str(Path(__file__).resolve().parents[2])
@@ -51,10 +54,15 @@ def _what_lies_there(path: str) -> tuple[int, int] | None:
     return (found.st_dev, found.st_ino) if found.st_ino and not a_link else None
 
 
+def start_is_over(until: float) -> bool:
+    """And its first message is on its way, or *until* has come. Asked before most of the program is loaded."""
+    messages = sys.modules.get("agent_runtime.vocabulary.stand_back")
+    went = getattr(messages, "a_message_went", None)  # None while it loads
+    return time.monotonic() > until or went is not None and went()
+
+
 def hold_places_for_the_start() -> None:
     """Once a process that starts for Eternia, before the program's own modules."""
-    from agent_runtime.observability import when_reached
-
     ask = os.path.realpath
     if hasattr(ask, "__wrapped__"):
         return
@@ -63,8 +71,8 @@ def hold_places_for_the_start() -> None:
 
     @functools.wraps(ask)
     def realpath(filename, *, strict=False):
-        # MUTATION: never end it and test_places_are_held_until_eternia_can_send is told the old place.
-        if time.monotonic() > until or when_reached("can send") is not None:
+        # MUTATION: never end it and test_places_are_held_until_the_first_message_went is told the old place.
+        if start_is_over(until):
             held.clear()
             if os.path.realpath is realpath:
                 os.path.realpath = ask

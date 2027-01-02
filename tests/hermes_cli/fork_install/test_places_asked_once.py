@@ -7,7 +7,7 @@ import traceback
 import types
 
 import pytest
-from agent_runtime import observability
+from agent_runtime.vocabulary import stand_back
 from hermes_cli.fork_install import places_asked_once
 
 
@@ -25,7 +25,7 @@ def start(tmp_path, monkeypatch):
         return real(path, **how)
 
     monkeypatch.setattr(os.path, "realpath", counted)
-    monkeypatch.setattr(observability, "when_reached", lambda name: 1 if name in sent else None)
+    monkeypatch.setattr(stand_back, "a_message_went", lambda: bool(sent))
     places_asked_once.hold_places_for_the_start()
     return types.SimpleNamespace(home=home, root=tmp_path / "root", asked=asked, sent=sent)
 
@@ -36,13 +36,13 @@ def _lead_elsewhere(path, to):
     path.symlink_to(to)
 
 
-def test_places_are_held_until_eternia_can_send(start, tmp_path):
+def test_places_are_held_until_the_first_message_went(start, tmp_path):
     for _agent in range(40):
         assert start.home.resolve() == start.home and start.root.resolve() == start.root
         os.path.realpath(places_asked_once.__file__)
     places = [str(start.home), str(start.root), places_asked_once.__file__]
     assert all(start.asked.count(place) <= 1 for place in places)
-    start.sent.append("can send")
+    start.sent.append("a message")
     assert start.home.resolve() == start.home and not hasattr(os.path.realpath, "__wrapped__")
 
 

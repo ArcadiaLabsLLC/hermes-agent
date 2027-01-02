@@ -15,7 +15,7 @@ from agent_runtime.mcp.admission.resident import registered_tool_names
 from agent_runtime.mcp.admission.transport import _live_mcp_sessions
 from agent_runtime.mcp.vocabulary import logger
 from agent_runtime.upstream_doors import mcp_tell_starts
-from agent_runtime.vocabulary import register_process_state
+from agent_runtime.vocabulary import only_shown, register_process_state
 
 __layer__ = "stores"
 
@@ -115,8 +115,11 @@ class StartSearches:
 
     def _one_after_another(self) -> None:
         for search in self._searches.values():
-            if self._claim(search):
-                self._look(search)
+            # A message on its way needs its own agent's servers alone, and its turn claims those.
+            # MUTATION: look at once and test_the_other_agents_servers_wait_for_a_message_on_its_way finds them first.
+            with only_shown("the search for an agent's tool servers"):
+                if self._claim(search):
+                    self._look(search)
 
     def _look(self, search: _Search) -> None:
         try:

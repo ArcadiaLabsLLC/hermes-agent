@@ -71,5 +71,6 @@ def test_a_persona_list_row_says_where_the_profile_came_from(monkeypatch, isolat
     listed = {row["persona_id"]: row for row in listing.read_persona_list(skill_resolver=None)["agents"]}
 
     assert (listed[NEKO]["origin"], listed[NEKO]["locally_changed"]) == ("eternia", False)
+    assert listed[NEKO]["hermes_profile"] == shipped.hermes_profile and listed["mine"]["hermes_profile"] is None
     assert listed["my_neko"]["based_on"] == {"id": NEKO, "name": "Neko"} and "origin" not in listed["my_neko"]
     assert not {"origin", "locally_changed", "based_on", "agent_name"} & set(listed["mine"])

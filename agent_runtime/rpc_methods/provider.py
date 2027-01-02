@@ -21,7 +21,7 @@ from typing import Any, Callable
 from agent_runtime.vocabulary import TIER_CONSOLE, TIER_READ, Refusal, only_shown
 
 from agent_runtime.rpc_methods.account_fence import access_check
-from agent_runtime.serve_methods import ERR_CONFLICT, ERR_INVALID_PARAMS, RpcContext, defer_or_inline, err, ok
+from agent_runtime.serve_methods import ERR_CONFLICT, ERR_INVALID_PARAMS, RpcContext, defer_or_inline, defer_shown, err, ok
 from agent_runtime.serve_methods import _text_param
 from agent_runtime.serve_methods import method
 
@@ -115,6 +115,15 @@ def _off_reader(rid: Any, method_name: str, context: RpcContext | None, work: Ca
     return defer_or_inline(rid, method_name, context, lambda: _answer(rid, method_name, work))
 
 
+def _only_shown(rid: Any, method_name: str, context: RpcContext | None, work: Callable[[], dict]) -> dict:
+    """The same for what a page only shows: a start and a message on its way go first."""
+    def after_them() -> dict:
+        with only_shown(method_name):
+            return work()
+
+    return defer_shown(rid, method_name, context, lambda: _answer(rid, method_name, after_them))
+
+
 def _provider_or_refuse(rid: Any, method_name: str, params: dict) -> tuple[str | None, dict | None]:
     provider = _text_param(params, "provider")
     if provider is None:
@@ -183,11 +192,7 @@ def _runtime_provider_models(rid: Any, params: dict, context: RpcContext | None 
                         max_ids=MAX_CATALOG_IDS)
     from agent_runtime.providers import models_dev_entries
 
-    def work() -> dict:
-        with only_shown("runtime.provider.models"):
-            return {"catalog": models_dev_entries(catalog_ids)}
-
-    return _off_reader(rid, "runtime.provider.models", context, work)
+    return _only_shown(rid, "runtime.provider.models", context, lambda: {"catalog": models_dev_entries(catalog_ids)})
 
 
 @method("runtime.provider.usage", tier=TIER_READ)
@@ -207,7 +212,7 @@ def _runtime_provider_usage(rid: Any, params: dict, context: RpcContext | None =
     owner = _asks_as_owner(context)
     # MUTATION: owner = True and test_a_paired_device_reads_no_login_email reds.
     shown = read if owner else (lambda: without_login_email(read()))
-    return _off_reader(rid, "runtime.provider.usage", context, lambda: answer_for_agent(target, check, shown))
+    return _only_shown(rid, "runtime.provider.usage", context, lambda: answer_for_agent(target, check, shown))
 
 
 @method("runtime.provider.dependency.install", tier=TIER_CONSOLE)

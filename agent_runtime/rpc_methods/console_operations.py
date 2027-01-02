@@ -1,11 +1,12 @@
 """Native twins of the Agent Console's local operations, behind existing owners."""
 from contextlib import nullcontext
 from functools import partial
+import threading
 
 from agent_runtime.rpc_methods.artifact_readers import artifact_reader
 
 from agent_runtime.vocabulary import TIER_CONSOLE, TIER_READ, Refusal, one_reading, only_shown
-from agent_runtime.serve_methods import err, ok, defer_or_inline, ERR_INVALID_PARAMS, ERR_CONFLICT
+from agent_runtime.serve_methods import err, ok, defer_or_inline, defer_shown, ERR_INVALID_PARAMS, ERR_CONFLICT
 from agent_runtime.rpc_methods.identity import edit_reply
 from agent_runtime.serve_methods import method
 from agent_runtime.serve_methods import read_text
@@ -21,11 +22,15 @@ def _value_error(key: str, sentence: str) -> ValueError:
 _console_text = partial(read_text, refuse=_value_error)
 
 
+#: Three agents' details asked together come one after another: at once they hold each other up, and every chat.
+_ONE_BY_ONE = threading.Lock()
+
+
 def _operation(rid, params, context, name, run, *, shown=False):
     """``shown``: it is only shown, so a message just sent goes first."""
     def execute():
         try:
-            with only_shown(name) if shown else nullcontext():
+            with _ONE_BY_ONE if shown else nullcontext(), only_shown(name) if shown else nullcontext():
                 result = run(params)
             if result.get("ok") is False:
                 return err(rid, ERR_CONFLICT, "The operation was refused.", result)
@@ -42,7 +47,7 @@ def _operation(rid, params, context, name, run, *, shown=False):
         except Exception as exc:
             return err(rid, ERR_CONFLICT, "The operation could not complete.",
                        {"reason": "operation_failed", "error_class": type(exc).__name__})
-    return defer_or_inline(rid, name, context, execute)
+    return (defer_shown if shown else defer_or_inline)(rid, name, context, execute)
 
 
 def _console_model(params, instance):

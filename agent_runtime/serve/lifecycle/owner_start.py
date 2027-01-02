@@ -20,6 +20,7 @@ from agent_runtime.chat_binding import loading_begins, loading_is_over
 from agent_runtime.install_roots import runs_here
 from agent_runtime.providers import ask_vertex_only_where_it_is_named, hand_out_openais_names_when_asked
 from agent_runtime.reply_stream import one_writer_for_every_word
+from agent_runtime.serve.lifecycle.chats_first import open_the_chats_before_the_engine
 from agent_runtime.serve.lifecycle.files_replaced import hold_new_turns
 from agent_runtime.serve.lifecycle.owner_folders import look_for_folders_once
 from agent_runtime.serve.lifecycle.owner_held_once import hold_hermes_words_once, write_logs_with_small_buffers
@@ -34,7 +35,7 @@ from agent_runtime.serve.lifecycle.stop_words import say_a_stop_plainly
 from agent_runtime.serve.lifecycle.turns_stand_back import turns_stand_back
 from agent_runtime.serve.lifecycle.turn_steps import name_a_turns_steps
 from agent_runtime.store import modules_first_turns_loaded
-from agent_runtime.vocabulary import one_reading, or_leave, read_once, when_whole
+from agent_runtime.vocabulary import one_reading, only_shown, or_leave, read_once, when_whole
 from hermes_constants import hermes_home_key
 
 __layer__ = "lanes"
@@ -92,12 +93,13 @@ def _ask_for_the_account_once(nous_account) -> None:
 
 def shorten_the_gateways_start() -> None:
     """What of it lies in the gateway; put on with the rest of Eternia's part (``owner_whole``)."""
-    from gateway import run, run_platform_reconcile, run_startup
+    from gateway import run, run_platform_reconcile, run_runtime, run_startup
 
     _leave_messaging_platforms_unread(run_platform_reconcile.GatewayPlatformReconcileMixin)
     hold_what_eternia_has_not(run)
     sleep_until_told()
     take_chats_before_tool_servers(run)
+    open_the_chats_before_the_engine(run_runtime, run_startup.GatewayStartupMixin)
     _take_chats_before_the_engine_is_warm(run_startup.GatewayStartupMixin)
     let_the_owner_rest()
     hold_new_turns()
@@ -195,6 +197,13 @@ def _read_hermes_words() -> None:
         logger.debug("Hermes' words were not read ahead of the first turn", exc_info=True)
 
 
+def _load(name: str) -> None:
+    try:
+        importlib.import_module(name)
+    except Exception:  # an optional library this install has not, or one the turn itself will name
+        logger.debug("%s was not loaded ahead of the first turn", name, exc_info=True)
+
+
 def _load_what_a_first_turn_needs(bootstrap) -> None:
     """Beside upstream's own warm-up of the OpenAI library, which begins once the owner takes chats and which nothing
     waits for. A turn that comes meanwhile loads as before."""
@@ -210,12 +219,13 @@ def _load_what_a_first_turn_needs(bootstrap) -> None:
             warm()
             begun = time.monotonic()
             # MUTATION: load it always and test_anthropics_library_waits_for_an_agent_that_uses_it finds it unasked.
-            for name in (*_A_FIRST_TURN_LOADS, *_what_the_agents_models_need(), *modules_first_turns_loaded()):
-                try:
-                    importlib.import_module(name)
-                except Exception:  # an optional library this install has not, or one the turn itself will name
-                    logger.debug("%s was not loaded ahead of the first turn", name, exc_info=True)
+            for name in (*_A_FIRST_TURN_LOADS, *modules_first_turns_loaded()):
+                _load(name)
             _read_hermes_words()
+            # MUTATION: load them with the rest and test_other_agents_models_wait_for_a_message_on_its_way finds them first.
+            with only_shown("what the agents' models need"):  # a message on its way loads its own model's part itself
+                for name in _what_the_agents_models_need():
+                    _load(name)
             logger.info("first turn's modules loaded in %.1fs", time.monotonic() - begun)
 
     loading_begins()

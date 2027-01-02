@@ -30,6 +30,7 @@
 - ``owner_held_once``: Hermes' own words are held once for all its homes, and each open log file holds a small buffer.
 - ``owner_folders``: a turn works out once which profile a home is.
 - ``turns_stand_back``: an agent's turn lets go of the processor for a moment while a person waits for an answer.
+- ``chats_first``: that owner's line to its chats is made before the engine and the tool servers take their turns.
 - ``owner_tool_servers``: has a chat owner take chats before it has reached its agents' tool servers, and end that
   search before it closes them.
 - ``gateway_listener/``: keeps the desktop serve's LAN gateway listener bound to the saved listen and access

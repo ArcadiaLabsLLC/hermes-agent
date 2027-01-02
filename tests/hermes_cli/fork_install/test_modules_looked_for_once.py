@@ -9,7 +9,7 @@ import sys
 import types
 
 import pytest
-from agent_runtime import observability
+from agent_runtime.vocabulary import stand_back
 from hermes_cli.fork_install import modules_looked_for_once
 
 
@@ -29,7 +29,7 @@ def start(tmp_path, monkeypatch):
         (ours / f"zz_ours_{n}.py").write_text(f"AT = {n}\n", encoding="utf-8")
     monkeypatch.setattr(files, "_path_stat", lambda path: looks.append(str(path)) or look(path))
     monkeypatch.setattr(modules_looked_for_once, "_where_our_code_lies", lambda: (f"{ours}/",))
-    monkeypatch.setattr(observability, "when_reached", lambda name: 1 if name in sent else None)
+    monkeypatch.setattr(stand_back, "a_message_went", lambda: bool(sent))
     monkeypatch.setattr(sys, "dont_write_bytecode", True)
     modules_looked_for_once.look_for_modules_once()
     yield types.SimpleNamespace(ours=ours, theirs=theirs, looks=looks, sent=sent, load=load)
@@ -59,5 +59,5 @@ def test_python_looks_for_modules_as_ever_afterwards(start):
     assert start.load("zz_library").HERE
     (start.ours / "zz_late.py").write_text("HERE = 1\n", encoding="utf-8")
     os.utime(start.ours, ns=(1, 1))
-    start.sent.append("can send")
+    start.sent.append("a message")
     assert start.load("zz_late").HERE and not hasattr(files._path_stat, "looks")
