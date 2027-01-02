@@ -40,16 +40,17 @@ def a_browser_is_installed() -> bool:
     """Whether this computer has a browser Hermes can drive. Upstream's list answers it too, but on Windows looks for
     each in every folder of PATH first: tens of thousands of looks at a start. So its usual folders are asked first."""
 
-    from hermes_cli import browser_connect
+    from agent_runtime.upstream_doors import known_browsers
+    from hermes_cli.browser_connect import get_chrome_debug_candidates
 
     system = platform.system()
     if system == "Windows":
         # MUTATION: leave this out and test_an_installed_browser_is_found_without_a_search reddens.
         bases = [base for base in map(os.environ.get, ("ProgramFiles", "ProgramFiles(x86)", "LOCALAPPDATA")) if base]
         if any(os.path.isfile(os.path.join(base, *parts))
-               for browser in browser_connect._BROWSERS for parts in browser.win_install for base in bases):
+               for browser in known_browsers() for parts in browser.win_install for base in bases):
             return True
-    return bool(browser_connect.get_chrome_debug_candidates(system))
+    return bool(get_chrome_debug_candidates(system))
 
 
 def _address_is_set() -> bool:

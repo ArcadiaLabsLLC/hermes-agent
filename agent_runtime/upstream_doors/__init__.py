@@ -82,6 +82,8 @@ _LAZY_EXPORTS: dict[str, str] = {
     "auth_store_lock": "agent_runtime.upstream_doors.sign_in",
     "auth_store_paths": "agent_runtime.upstream_doors.sign_in",
     "checkout_revision_fingerprint": "agent_runtime.upstream_doors.install_and_update",
+    "drop_emptied_directories": "agent_runtime.upstream_doors.install_and_update",
+    "known_browsers": "agent_runtime.upstream_doors.install_and_update",
     "checkpoint_base": "agent_runtime.upstream_doors.checkpoints",
     "checkpoint_file_sha256": "agent_runtime.upstream_doors.checkpoints",
     "checkpoint_git": "agent_runtime.upstream_doors.checkpoints",

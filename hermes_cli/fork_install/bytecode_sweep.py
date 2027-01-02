@@ -53,7 +53,7 @@ def _sweep_once(
     recorded_fingerprint: Callable[[Path], str],
     restamp: Callable[[], None],
 ) -> None:
-    from agent_runtime.upstream_doors import checkout_revision_fingerprint
+    from agent_runtime.upstream_doors import checkout_revision_fingerprint, drop_emptied_directories
     from hermes_cli.main import PROJECT_ROOT
 
     current = checkout_revision_fingerprint(PROJECT_ROOT)
@@ -66,10 +66,8 @@ def _sweep_once(
     if changed is None:
         sweep()
         return
-    from hermes_cli.main_web_build import _prune_dropped_directories
-
     removed = _forget_compiled(PROJECT_ROOT, changed)
-    _prune_dropped_directories(PROJECT_ROOT, recorded)
+    drop_emptied_directories(PROJECT_ROOT, recorded)
     restamp()
     logger.info("Checkout changed since last launch (%s -> %s): %d compiled files removed, the others kept",
                 recorded, current, removed)

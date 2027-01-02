@@ -22,9 +22,11 @@ from subprocess import CompletedProcess
 __layer__ = "models"
 __all__ = [
     "checkout_revision_fingerprint",
+    "drop_emptied_directories",
     "has_configured_provider",
     "is_serve_unit",
     "kept_launcher_interpreter",
+    "known_browsers",
     "launcher_bootstrap_script",
     "update_backup_outcome",
     "update_base_git_cmd",
@@ -172,6 +174,20 @@ def checkout_revision_fingerprint(root: Path) -> str | None:
     from hermes_cli.main import _read_git_revision_fingerprint
 
     return _read_git_revision_fingerprint(root)
+
+
+def drop_emptied_directories(root: Path, recorded_fingerprint: str) -> int:
+    """Remove the folders left empty by files the checkout dropped since *recorded_fingerprint*."""
+    from hermes_cli.main_web_build import _prune_dropped_directories
+
+    return _prune_dropped_directories(root, recorded_fingerprint)
+
+
+def known_browsers() -> tuple:
+    """The browsers Hermes can drive, each with its usual folders on Windows (``win_install``)."""
+    from hermes_cli.browser_connect import _BROWSERS
+
+    return _BROWSERS
 
 
 def has_configured_provider() -> bool:
