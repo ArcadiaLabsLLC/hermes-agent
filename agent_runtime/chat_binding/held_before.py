@@ -1,4 +1,4 @@
-"""Which agents held a chat before it moved to the one that has it now, for the names on its older answers."""
+"""Which agents held a chat before it moved to the one that has it now, for the names and faces on its older answers."""
 
 from __future__ import annotations
 
@@ -16,8 +16,9 @@ MOVES_CONFIG_KEY = "persona_instance_moves"
 
 
 def former_holders(session_id: str | None) -> list[dict[str, Any]]:
-    """``{name, until}`` of each agent that held the chat, oldest first: the name it has, or had when it was deleted
-    (``None`` when nobody can say), and when the chat left it, in Unix seconds as a message's ``timestamp``."""
+    """``{id, name, until}`` of each agent that held the chat, oldest first: its instance, the name it has, or had when
+    it was deleted (``None`` when nobody can say), and when the chat left it, in Unix seconds as a message's
+    ``timestamp``."""
 
     try:
         with open_chat(str(session_id or "")) as (chat, _db):
@@ -27,7 +28,9 @@ def former_holders(session_id: str | None) -> list[dict[str, Any]]:
     held = []
     for move in moves if isinstance(moves, list) else ():
         try:
-            held.append({"name": _name(str(move["from"])), "until": datetime.fromisoformat(move["at"]).timestamp()})
+            holder = str(move["from"])
+            held.append({"id": holder, "name": _name(holder),
+                         "until": datetime.fromisoformat(move["at"]).timestamp()})
         except (KeyError, TypeError, ValueError):
             continue
     return held

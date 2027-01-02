@@ -112,7 +112,7 @@ def test_a_chat_moves_for_its_own_account_alone(persona_turns, seat, heard, monk
 
     said, facts = authority.run(known())
     # MUTATION: read live agents alone and the deleted one has no name.
-    assert [was["name"] for was in facts["held_before"]] == ["Gone", "Second"]
+    assert [(was["id"], was["name"]) for was in facts["held_before"]] == [(gone, "Gone"), (second, "Second")]
     assert said < facts["held_before"][0]["until"] <= facts["held_before"][1]["until"]
     assert "held_before" not in authority.run(known(submission_ids=["another"]))[1]
     # On the copy that has it already: it becomes that copy's current one again.
