@@ -223,12 +223,15 @@ def test_a_schedule_set_while_the_ticker_sleeps_fires_on_time_and_the_end_wakes_
     assert not thread.is_alive()
 
 
-def test_eternia_hears_that_a_job_stopped():
+def test_eternia_hears_that_a_job_stopped(monkeypatch):
     """MUTATION: tell it before the list says so and the reader below finds the job still on."""
     import threading
 
+    from types import SimpleNamespace
+
     from agent_runtime.serve import LIST_SUBSCRIPTIONS, LIST_WATCH_KEY
-    from agent_runtime.work_schedules import start_schedule_ticker, wake_schedule_ticker
+    from agent_runtime.serve_process.work_engine import start_serve_scheduler
+    from agent_runtime.work_schedules import wake_schedule_ticker
 
     heard, stop, found = threading.Event(), threading.Event(), []
 
@@ -240,11 +243,12 @@ def test_eternia_hears_that_a_job_stopped():
         return True
 
     assert LIST_SUBSCRIPTIONS.register("open-eternia", emit, LIST_WATCH_KEY)
-    serve, _ = _scheduler()
+    serve = ServeTickScheduler()  # this computer, as the serve's own is
     serve.arm("mine", Trigger.every(60), PROMPT)
     schedule_store.save(schedule_store.load_one("mine").evolve(device={"device_id": "gone"}))
-    serve._device_is_gone = lambda _device: True
-    thread = start_schedule_ticker(stop_event=stop, scheduler=serve)
+    monkeypatch.setattr(type(serve), "_device_is_gone", lambda _self, _device: True)
+    session = SimpleNamespace(work_executor=None, drain_state=None, liveness_stop=stop)
+    start_serve_scheduler(session)
     try:
         wake_schedule_ticker()
         assert heard.wait(5) and found == [(False, "paused")]
@@ -252,7 +256,7 @@ def test_eternia_hears_that_a_job_stopped():
         LIST_SUBSCRIPTIONS.unwatch("open-eternia", LIST_WATCH_KEY)
         stop.set()
         wake_schedule_ticker()
-        thread.join(5)
+        session.scheduler_thread.join(5)
 
 
 def test_when_idle_gives_up_after_fifteen_minutes():

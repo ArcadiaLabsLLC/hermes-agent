@@ -730,19 +730,13 @@ def wake_schedule_ticker() -> None:
     ring(RING_SCHEDULES)
 
 
-def _tell_eternia() -> None:
-    """A schedule ran, stopped or ended: whoever shows them reads them again."""
-
-    from agent_runtime.serve import ListKind, publish_list_change
-
-    publish_list_change(ListKind.SCHEDULES, {})
-
-
-def start_schedule_ticker(*, stop_event: threading.Event, scheduler: ServeTickScheduler, home: Any = None) -> threading.Thread:
+def start_schedule_ticker(*, stop_event: threading.Event, scheduler: ServeTickScheduler, home: Any = None,
+                          on_moved: Callable[[], None] = lambda: None) -> threading.Thread:
     """Tick ``scheduler`` on a daemon thread whenever something is due (the module's "When it looks") until
     ``stop_event``, whose setter calls :func:`wake_schedule_ticker`; a failed tick is logged, never fatal.
 
     ``home`` is the serve's request home, bound around every tick (``engine.home_scope``).
+    ``on_moved`` is called after a tick in which a schedule ran, stopped or ended.
     """
 
     from agent_runtime.work import home_scope
@@ -766,7 +760,7 @@ def start_schedule_ticker(*, stop_event: threading.Event, scheduler: ServeTickSc
                 with home_scope(home):
                     # MUTATION: tick alone and test_eternia_hears_that_a_job_stopped hears nothing.
                     if scheduler.tick():
-                        _tell_eternia()
+                        on_moved()
             except Exception:
                 logger.warning("schedule tick failed", exc_info=True)
 

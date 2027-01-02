@@ -87,8 +87,16 @@ def start_serve_scheduler(session: Any) -> Any:
                                                can_dispatch=lambda: session.drain_state is None,
                                                **scheduler_hooks())
     session.scheduler_thread = start_schedule_ticker(stop_event=session.liveness_stop, scheduler=session.scheduler,
-                                                     home=home)
+                                                     home=home, on_moved=_tell_eternia)
     return session.scheduler
+
+
+def _tell_eternia() -> None:
+    """A schedule ran, stopped or ended: whoever shows them reads them again."""
+
+    from agent_runtime.serve import ListKind, publish_list_change
+
+    publish_list_change(ListKind.SCHEDULES, {})
 
 
 def start_realmless_fold_ticker(*, stop_event: Any, interval_s: float | None = None, home: Any = None) -> Any:
