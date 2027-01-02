@@ -1,14 +1,13 @@
 """Fork: an install and an update end by compiling Hermes' own code, so the first start afterwards need not.
 
-Upstream compiles after ``hermes update`` too, but never on Windows and never after an install
-(``update_cmd_maint._compile_checkout_bytecode``). A start that finds nothing compiled takes twice as long.
+An install calls it (``hermes postinstall``). Upstream compiles after each update itself, but not on Windows: there
+``around_upstream`` has it call this. A start that finds nothing compiled takes twice as long.
 The libraries stay as they are: they gave back half a second, for 10,000 files that Windows' virus scanner reads.
 """
 
 from __future__ import annotations
 
 import subprocess
-import sys
 import time
 from pathlib import Path
 
@@ -30,16 +29,17 @@ def compile_ahead(root: Path) -> bool:
     """Compile the checkout at *root* for the interpreter it starts with; what is compiled already stays.
 
     Only a source checkout: nothing may be written into the bundled edition, whose installer compiles it.
-    Says that it runs. Never raises: a start compiles what is missing.
+    Says that it runs. Never raises, and passes over a file that is locked: a start compiles what is missing.
     """
     try:
-        if not (root / ".git").exists() or sys.pycache_prefix:
+        if not (root / ".git").exists():
             return False
         from hermes_cli._subprocess_compat import windows_hide_flags
         from pm.environments import project_python
 
         print("→ Preparing Hermes' code, so that it starts faster...", flush=True)
         started = time.monotonic()
+        # -I: into the folders themselves, also where this process (an update's) keeps its own compiled files elsewhere.
         # The dependency environment's interpreter: an update can have brought another Python than this process runs on.
         done = subprocess.run(
             [str(project_python(root)), "-I", "-m", "compileall", "-qq", "-j", "0", *_own_code(root)],

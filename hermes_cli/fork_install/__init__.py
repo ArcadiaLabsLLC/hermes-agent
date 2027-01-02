@@ -6,7 +6,7 @@ names below; topic modules import one another, never this facade.
 Modules:
 
 - ``boot_clock``: monotonic anchors that split the CLI's import tax into named boot segments.
-- ``bytecode_sweep``: the code-tree skip and boot-clock timing around upstream's launch-time bytecode sweep.
+- ``bytecode_sweep``: a start after another commit removes only what was compiled from changed files; its time.
 - ``profile_bootstrap``: who may run the CLI's pre-argparse profile bootstrap.
 - ``registry_write_fence``: a fenced (sandboxed) process never writes the real Windows registry.
 - ``launch_relaunch``: The launch's relaunch step: finishes a pending source update and re-enters the managed

@@ -2254,7 +2254,7 @@ sorts:
   - paths:
       - hermes_cli/fork_install/bytecode_sweep.py
     kind: good
-    why: "Rebuilt 2026-12-11 as a wrapper around upstream's own sweep (restored to v0.23.6 bytes): the code-tree skip and the boot clock only (the single-winner lock went 2026-12-21); one upstream private left (the fingerprint reader)."
+    why: "Rebuilt 2026-12-11 as a wrapper around upstream's own sweep (restored to v0.23.6 bytes): only what was compiled from changed files goes, and the boot clock (the single-winner lock went 2026-12-21); one upstream private left (the fingerprint reader)."
     by: lane w1127m-hmdoors-install-and-update2
   - paths:
       - hermes_cli/fork_update/update_restart_truth.py
