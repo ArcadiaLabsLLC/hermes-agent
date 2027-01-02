@@ -143,7 +143,8 @@
     "runtime.persona.instance.slots.set",
     "runtime.persona.instance.slots.show",
     "runtime.profiles.avatar",
-    "runtime.profiles.avatar.set"
+    "runtime.profiles.avatar.set",
+    "runtime.profiles.faces"
    ],
    "commands": [
     "harness agent list",
@@ -232,7 +233,9 @@
    "calls": [
     "runtime.persona.chat.begin",
     "runtime.persona.chat.get",
-    "runtime.persona.chat.rule.set"
+    "runtime.persona.chat.rule.set",
+    "runtime.persona.chat.scene.set",
+    "runtime.persona.chat.setup.set"
    ],
    "commands": [],
    "pushes": [
