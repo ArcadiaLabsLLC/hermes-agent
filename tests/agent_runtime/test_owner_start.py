@@ -84,6 +84,51 @@ def test_what_a_first_turn_needs_is_loaded_before_a_person_waits_for_it(monkeypa
         sys.modules.pop("a_first_turn_needs_this", None)
 
 
+def test_what_a_first_turn_loads_is_loaded_ahead_by_the_next_start(monkeypatch, tmp_path, isolate_agent_runtime_root):
+    from agent_runtime.serve.lifecycle import turn_steps
+    from agent_runtime.store import a_message_begins, first_turn_loads
+    from agent_runtime.store.locations import derived_cache_dir
+    from agent_runtime.vocabulary import reset_all_process_state
+
+    program, elsewhere, kept = tmp_path / "program", tmp_path / "elsewhere", derived_cache_dir() / "first_turn_modules.json"
+    for folder, name in ((program, "part_of_a_turn"), (elsewhere, "not_hermes_own")):
+        folder.mkdir()
+        (folder / f"{name}.py").write_text("")
+        monkeypatch.syspath_prepend(folder)
+    monkeypatch.setattr(first_turn_loads, "_PROGRAM", program)
+    monkeypatch.setattr(owner_start, "_A_FIRST_TURN_LOADS", ())
+    bootstrap = SimpleNamespace(warm_openai_sdk=lambda: None)
+    owner_start._load_what_a_first_turn_needs(bootstrap)
+    loaded = []
+
+    def turn():
+        loaded.append("part_of_a_turn" in sys.modules)
+        importlib.import_module("part_of_a_turn"), importlib.import_module("not_hermes_own")
+
+    def a_start():
+        reset_all_process_state()
+        for name in ("part_of_a_turn", "not_hermes_own"):
+            sys.modules.pop(name, None)
+        bootstrap.warm_openai_sdk()
+        assert "not_hermes_own" not in sys.modules
+        a_message_begins()
+        turn_steps._step("commit_and_publish", "answer saved", turn)()
+
+    try:
+        a_start(), a_start()
+        assert loaded == [False, True]
+        wrote = json.loads(kept.read_text())
+        assert wrote["modules"] == ["part_of_a_turn"]
+        kept.write_text(json.dumps({**wrote, "modules": ["gone", "not_hermes_own", "../part_of_a_turn", 7, "part_of_a_turn"]}))
+        a_start()
+        kept.write_text(json.dumps({**wrote, "hermes": "another"}))
+        a_start()
+        assert loaded == [False, True, True, False]
+    finally:
+        for name in ("part_of_a_turn", "not_hermes_own"):
+            sys.modules.pop(name, None)
+
+
 def test_a_first_turn_finds_hermes_words_read(monkeypatch):
     from agent import i18n
 

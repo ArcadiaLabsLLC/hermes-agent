@@ -18,7 +18,6 @@ from agent_runtime.install_roots import runs_here
 from agent_runtime.providers import ask_vertex_only_where_it_is_named, hand_out_openais_names_when_asked
 from agent_runtime.reply_stream import one_writer_for_every_word
 from agent_runtime.serve.lifecycle.files_replaced import hold_new_turns
-from agent_runtime.serve.lifecycle.first_turn_parts import SMALL_PARTS
 from agent_runtime.serve.lifecycle.owner_folders import look_for_folders_once
 from agent_runtime.serve.lifecycle.owner_held_once import hold_hermes_words_once, write_logs_with_small_buffers
 from agent_runtime.serve.lifecycle.owner_loops import hold_what_eternia_has_not
@@ -31,6 +30,7 @@ from agent_runtime.serve.lifecycle.owner_tool_servers import take_chats_before_t
 from agent_runtime.serve.lifecycle.stop_words import say_a_stop_plainly
 from agent_runtime.serve.lifecycle.turns_stand_back import turns_stand_back
 from agent_runtime.serve.lifecycle.turn_steps import name_a_turns_steps
+from agent_runtime.store import modules_first_turns_loaded
 from agent_runtime.vocabulary import one_reading, or_leave, read_once, when_whole
 from hermes_constants import hermes_home_key
 
@@ -149,12 +149,14 @@ def _leave_messaging_platforms_unread(gateway) -> None:
 #: What the first turn of an owner loaded while its person waited, two seconds of it and more from a cold disk. Each
 #: brings the rest with it. ``tui_gateway.contracts`` as a whole, as a request loads it: asked for by one of its parts,
 #: this thread and the request each hold what the other waits for, and Python fails one of them.
+#: Hermes' own small parts are not named here: ``modules_first_turns_loaded`` knows them. Upstream asks of each client
+#: whether it is a test's, for which ``unittest.mock`` is loaded.
 _A_FIRST_TURN_LOADS = (
     "agent_runtime.turn_run.authority_policy", "agent_runtime.turn_run.persona_runtime",
     "agent_runtime.turn_run.operator_turn_policy", "agent_runtime.turn_context.mission_chat_turn_context",
     "tui_gateway.contracts", "gateway.stream_consumer", "agent.agent_init", "agent.conversation_loop",
     "agent.chat_completion_helpers", "agent.title_generator", "agent.subagent_lifecycle", "httpcore", "truststore",
-    "agent.anthropic_adapter", "openai.resources.chat.chat", *SMALL_PARTS)
+    "agent.anthropic_adapter", "openai.resources.chat.chat", "unittest.mock")
 #: Loaded with them where an agent's model speaks that way: 16 MB and 230 modules that other owners do without.
 _BY_THE_WAY_A_MODEL_SPEAKS = {"anthropic_messages": "anthropic.resources.messages",
                               "codex_responses": "openai.resources.responses.responses"}
@@ -205,7 +207,7 @@ def _load_what_a_first_turn_needs(bootstrap) -> None:
             warm()
             begun = time.monotonic()
             # MUTATION: load it always and test_anthropics_library_waits_for_an_agent_that_uses_it finds it unasked.
-            for name in (*_A_FIRST_TURN_LOADS, *_what_the_agents_models_need()):
+            for name in (*_A_FIRST_TURN_LOADS, *_what_the_agents_models_need(), *modules_first_turns_loaded()):
                 try:
                     importlib.import_module(name)
                 except Exception:  # an optional library this install has not, or one the turn itself will name

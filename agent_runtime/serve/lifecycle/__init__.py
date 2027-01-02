@@ -15,7 +15,6 @@
 - ``eternia_open``: whether Eternia is open, for whoever acts only while it is.
 - ``owner_away``: no session owner in a data root that is emptied, removed or moved, and none may start there.
 - ``owner_start``: takes out of that owner's start what it does twice or for nothing.
-- ``first_turn_parts``: the small modules a first turn loads, which ``owner_start`` loads in the quiet before it.
 - ``owner_loops``: holds back that owner's loops for what Eternia has not, until something of theirs is there.
 - ``owner_pipe``: on Windows, that owner's control pipe waits until somebody comes, and its stop comes as somebody too.
 - ``owner_sleep``: that owner's housekeeping and the terminal's tidying sleep until they are told or due.
