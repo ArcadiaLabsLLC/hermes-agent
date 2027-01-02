@@ -430,13 +430,13 @@ modules, bytes, owners, packages: [{name, owner, modules, bytes}], kept}]}`; `by
 what they keep in memory (`observability/kept_memory.py`): `{private, memory, libraries, counts: {agents, built, messages, threads, store_files},
 code: {ours | engine | libraries | python: estimated}, packages: [[name, owner, estimated]], copies: [{name, files, copies, extra, estimated}], lists: [{name, entries, estimated}], agents: [{agent, built, messages,
 estimated: {messages, tools, prompts, rest, and by its own name any other part of 100 KB or more}}], looked_ms}`. `private` is what the process alone holds, null where the system does
-not say; it and the counts are exact; a count is null where an update renamed what is looked up. `estimated` is bytes, each object counted once, so the estimates add up and what `private`
+not say; it and the counts are exact; `agents` is null where the plugins are kept in a form not known here; agents and their parts are known by their form, never by a name, and what is not known stays counted under its own. `estimated` is bytes, each object counted once, so the estimates add up and what `private`
 has beyond them is not named. `libraries` is about what libraries keep for themselves outside Python's objects, databases above
 all (each open one 0.3 MB for its tables' description and up to 0.5 MB of pages): a part of `memory.objects`, null elsewhere than on
-Linux. In `lists`, `sys.intern` is Python's table of names. `memory: {objects, threads, free, not_named, files_here, files_shared}` is bytes of all that is in
+Linux and Windows. In `lists`, `sys.intern` is Python's table of names. `memory: {objects, threads, free, not_named, files_here, files_shared}` is bytes of all that is in
 memory and adds up to it: in use by Python and libraries, stacks, given back and kept for later (at most), what none of these
 explains, and of program and library files what only this process has open and what another has too; a part can go from the
-second to the first because the other ended, without growth. Elsewhere than on Linux it is `{not_named, files_shared}`, or null. `copies` is code loaded more than once, `extra` the modules more than needed; `lists` the largest
+second to the first because the other ended, without growth. Elsewhere than on Linux and Windows it is `{not_named, files_shared}`, or null. `copies` is code loaded more than once, `extra` the modules more than needed; `lists` the largest
 lists held by a module; `agents` carries a number for each, in the order they came, never a name or a home.
 
 `runtime.jobs.record {record: start | clock | stop, recording: <8 to 32 hex digits>}` (this computer only) is what

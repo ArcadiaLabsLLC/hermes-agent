@@ -10,6 +10,7 @@ import sys
 import threading
 import time
 import types
+import weakref
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -26,15 +27,29 @@ class _Agent:
     def __init__(self, home, messages):
         self._session_db = SimpleNamespace(scope=SimpleNamespace(hermes_home_key=f"/home/somebody/{home}"))
         self._session_messages = [{"role": "user", "content": f"{home} {number} " + "x" * 50_000} for number in range(messages)]
-        self.tools = [{"name": f"{home} a tool"}]
+        self.tools = [{"type": "function", "function": {"name": f"{home} a tool"}}]
         self._cached_system_prompt = f"{home} " + "p" * 30_000
+
+
+class _Gateway:
+    def __init__(self, cache):
+        self._agent_cache = cache
+
+
+def _program(monkeypatch, gateway):
+    for kind, module, name in ((_Agent, "run_agent", "AIAgent"), (_Gateway, "gateway.run", "GatewayRunner")):
+        monkeypatch.setattr(kind, "__module__", module)
+        made = types.ModuleType(module)
+        setattr(made, name, kind)
+        monkeypatch.setitem(sys.modules, module, made)
+    made._gateway_runner_ref = weakref.ref(gateway)
 
 
 @pytest.fixture
 def agents(monkeypatch):
-    runner = SimpleNamespace(_agent_cache={"a": (_Agent("anna", 4), "sig"), "b": (_Agent("bert", 2), "sig"), "c": (_Agent("anna", 1), "sig")})
-    monkeypatch.setitem(sys.modules, "gateway.run", SimpleNamespace(_gateway_runner_ref=lambda: runner))
-    return runner._agent_cache
+    gateway = _Gateway({"a": (_Agent("anna", 4), "sig"), "b": (_Agent("bert", 2), "sig"), "c": (_Agent("anna", 1), "sig"), "d": (object(), "sig")})
+    _program(monkeypatch, gateway)
+    yield gateway._agent_cache
 
 
 def _module(monkeypatch, name, file, **names):
@@ -56,30 +71,98 @@ def test_each_agent_is_a_number_with_what_is_kept_for_it(agents):
     assert not [word for word in ("anna", "bert", "somebody", "/", "a tool") if word in json.dumps(said).replace("plugins/", "")]
 
 
+def _renamed(thing, old, new):
+    setattr(thing, new, getattr(thing, old))
+    delattr(thing, old)
+
+
+def test_an_update_that_renames_everything_takes_no_name_away(monkeypatch):
+    gateway = _Gateway({"a": (_Agent("anna", 4), "sig"), "b": (_Agent("bert", 2), "sig")})
+    _program(monkeypatch, gateway)
+    before = what_is_kept()
+    for thing, old in ((gateway, "_agent_cache"), (sys.modules["gateway.run"], "_gateway_runner_ref"), (sys.modules["gateway.run"], "GatewayRunner"),
+                       (sys.modules["run_agent"], "AIAgent"), *((entry[0], name) for entry in gateway._agent_cache.values() for name in (
+                           "_session_messages", "tools", "_cached_system_prompt", "_session_db"))):
+        _renamed(thing, old, f"_what_an_update_calls{old}")
+    after = what_is_kept()
+    assert after["counts"]["built"] == 2 and after["counts"]["messages"] == 6
+    for was, now in zip(before["agents"], after["agents"], strict=True):
+        assert was["estimated"].keys() == now["estimated"].keys()
+        assert all(abs(now["estimated"][kind] - weight) < 500 for kind, weight in was["estimated"].items())
+
+
+def test_an_agent_that_is_kept_elsewhere_is_found_by_the_look(agents, monkeypatch):
+    from agent_runtime.observability import work_looks
+
+    monkeypatch.setattr(work_looks, "_SOMEWHERE_ELSE", [agents.pop("b")[0]], raising=False)
+    said = what_is_kept()
+    # MUTATION: leave what something led to where it is and its messages have no name.
+    assert said["counts"]["built"] == 3 and said["counts"]["messages"] == 7 and 2 * 50_000 < said["agents"][1]["estimated"]["messages"] < 2 * 52_000
+
+
+def test_a_part_of_another_form_stays_counted_under_its_own_name(agents):
+    for entry in list(agents.values())[:3]:
+        entry[0]._session_messages = tuple(text["content"] for text in entry[0]._session_messages)
+    said = what_is_kept()
+    assert said["counts"]["messages"] == 0 and 4 * 50_000 < said["agents"][0]["estimated"]["_session_messages"] < 5 * 52_000
+
+
 def test_a_part_nobody_named_goes_by_its_own_name(agents):
     agents["a"][0]._what_an_update_calls_it = ["m" * 200_000]
     first, _ = what_is_kept()["agents"]
     assert 200_000 < first["estimated"]["_what_an_update_calls_it"] < 201_000
 
 
-def test_agents_that_are_not_found_are_not_none_of_them(monkeypatch):
-    monkeypatch.setitem(sys.modules, "gateway.run", SimpleNamespace(_gateway_runner_ref=lambda: SimpleNamespace(_agents_by_another_name={})))
-    monkeypatch.setitem(sys.modules, "hermes_cli.plugins", SimpleNamespace())
-    counts = what_is_kept()["counts"]
-    # MUTATION: count none and an update that renames the list reads as a program without agents.
-    assert counts["agents"] is counts["built"] is counts["messages"] is None
+def test_homes_are_counted_by_what_is_kept_for_them(monkeypatch):
+    class _Plugins:
+        __module__ = "hermes_cli.plugins"
+
+    plugins = types.ModuleType("hermes_cli.plugins")
+    plugins.PluginManager = _Plugins
+    monkeypatch.setitem(sys.modules, "hermes_cli.plugins", plugins)
+    assert kept_memory._agents_of_homes() == 0
+    plugins._whatever = {"a home": _Plugins(), "another": _Plugins()}
+    assert kept_memory._agents_of_homes() == 2
+    plugins._whatever = next(iter(plugins._whatever.values()))
+    assert kept_memory._agents_of_homes() is None
 
 
-@pytest.mark.parametrize(("name", "where"), [
-    (kept_memory.RUNNER, "gateway/run.py"), (kept_memory.BUILT_AGENTS, "gateway/run_runtime_init.py"),
-    (kept_memory.AGENTS_OF_HOMES, "hermes_cli/plugins.py"), ("_session_db", "agent/agent_init.py"),
-    *((name, "agent") for name in kept_memory._KINDS_OF_AN_AGENT)])
-def test_what_insights_looks_up_is_there(name, where):
-    place = Path(loaded_code._ROOT, where)
-    files = [place] if place.is_file() else place.rglob("*.py")
-    assert any(re.search(rf"(^|[. ]){name}\b[^=\n]* = ", file.read_text(encoding="utf-8"), re.MULTILINE) for file in files), (
-        f"Insights no longer finds {name}: nothing in {where} sets it any more. Look what the update calls it now and put that into "
-        "agent_runtime/observability/kept_memory.py; until then the page says it could not look.")
+@pytest.mark.parametrize("module", [kept_memory.AGENTS, kept_memory.GATEWAY, kept_memory.PLUGINS])
+def test_the_three_modules_are_there(module):
+    assert Path(loaded_code._ROOT, *module.split(".")).with_suffix(".py").is_file(), (
+        f"{module} is gone: what it makes is still counted, with the rest of the engine, and Insights shows no agents apart. Name the module that "
+        "makes them now in agent_runtime/observability/kept_memory.py")
+
+
+def test_what_no_module_names_is_weighed_as_its_makers(monkeypatch):
+    def makes():
+        class Within:
+            TEXT = "a class made in a function " + "w" * MB
+        return Within
+
+    Within = makes()
+    Within.__module__ = "json"
+    began = threading.Event(), threading.Event()
+
+    def works():
+        kept = ["what a function holds while it waits" + "k" * (2 * MB)]
+        began[0].set()
+        began[1].wait(20)
+        return kept
+
+    before = {name: weight for name, _, weight in what_is_kept()["packages"]}
+    thread = threading.Thread(target=works)
+    thread.start()
+    began[0].wait(20)
+    try:
+        after = {name: weight for name, _, weight in what_is_kept()["packages"]}
+    finally:
+        began[1].set()
+        thread.join(20)
+    # MUTATION: ask only the modules for their classes and json weighs next to nothing.
+    assert after["json"] > MB and Within
+    assert 1.9 * MB < after[__name__.partition(".")[0] if __name__.partition(".")[0] in after else ".".join(__name__.split(".")[:2])] - before.get(
+        ".".join(__name__.split(".")[:2]), 0) < 3 * MB
 
 
 def test_a_kind_of_plugins_is_a_folder_that_holds_plugins():
@@ -198,6 +281,7 @@ def test_the_names_in_code_are_weighed():
     codes = [made[f"f{at}"].__code__ for at in range(4)]
     weighing = kept_memory._NamesInCode()
     rooms = [weighing.room(code) for code in codes]
+    rooms = [room for room, _ in rooms]
     assert 200 * 8 < rooms[0] - 240 < 200 * 8 + 80 and rooms[1:] == [240] * 3, (
         "Python no longer says the names in a function's code (code._varname_from_oparg): about 12 MB of Hermes lose their name in Insights")
 
@@ -233,6 +317,50 @@ def test_small_objects_weigh_what_python_takes_for_them():
     weighed = kept_memory._Weighing([], 0).weigh(kept) - sys.getsizeof(kept)
     # MUTATION: leave the rounding out and it is a tenth short.
     assert abs(weighed - took) < took * 0.02
+
+
+class _HasParts:
+    def __init__(self, number):
+        self.one, self.two = [], number
+
+
+@pytest.mark.skipif(sys.platform not in ("linux", "win32"), reason="Python is asked what is in use")
+@pytest.mark.parametrize("make", [
+    lambda number: _HasParts(None), lambda number: {f"{number} {at}": None for at in range(20)}, lambda number: type("Small", (), {"__slots__": ()})],
+    ids=["a thing with parts", "the words of a dictionary", "a class"])
+def test_what_python_does_not_say_of_sizes_is_weighed(make):
+    def in_use():
+        return kept_memory._pythons_own()[0] + kept_memory._the_c_librarys()[0]
+
+    make(0)
+    before = in_use()
+    kept = [make(number) for number in range(5000)]
+    took = in_use() - before - sys.getsizeof(kept)
+    weighing = kept_memory._Weighing([], 0)
+    weighed = sum(weighing.kind(each) if isinstance(each, type) else weighing.weigh(each) for each in kept)
+    assert abs(weighed - took) < took * 0.1, "this Python keeps its things in another way: part of Hermes loses its name in Insights"
+
+
+def test_one_that_does_not_say_takes_no_other_name_away(monkeypatch):
+    def nobody():
+        raise OSError
+
+    monkeypatch.setattr(kept_memory, "_the_c_librarys", nobody)
+    monkeypatch.setattr(kept_memory, "_pythons_own", lambda: (50, 30))
+    assert kept_memory._parts_of_its_own(100, 5) == {"objects": 50, "threads": 5, "free": 30, "not_named": 15}
+
+
+def test_windows_pages_are_the_parts_of_its_map():
+    from agent_runtime.observability.windows_memory import Piece, parts_of
+
+    page = 4096
+    pieces = [Piece(10 * page, 4 * page, 10 * page, True, False),  # what was asked for
+              Piece(20 * page, 2 * page, 20 * page, True, True), Piece(22 * page, 3 * page, 20 * page, True, False),  # a stack with its guard
+              Piece(40 * page, 8 * page, 40 * page, False, False)]  # a library
+    can_be_shared, with_three = 256, 256 | 3 << 5
+    pages = [number << 12 for number in (10, 11, 13, 21, 22, 24)] + [40 << 12, 41 << 12 | can_be_shared | 1 << 5, 42 << 12 | with_three, 47 << 12 | with_three]
+    shares = parts_of(pieces, pages)
+    assert shares == (6 * page, 3 * page, 2 * page, 2 * page) and shares.own + shares.files_here + shares.files_shared == len(pages) * page
 
 
 @pytest.mark.skipif(sys.platform != "linux", reason="the parts are Linux's")

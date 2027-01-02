@@ -1,23 +1,22 @@
-"""What Hermes holds in memory, all of it with a name: one command, about a minute and a half.
+"""What Hermes holds in memory, all of it with a name: one command, about six minutes.
 
-    python scripts/memory_report.py            # the report, and what changed since the saved one
-    python scripts/memory_report.py --save     # and this one is the saved one from now on
+    python scripts/memory_report.py --against origin/main     # the report, and what changed since that commit
 
-By hand after an update from upstream and before a release; no test run does it. It starts a serve of this tree as Eternia does,
+The gate of a merge from upstream runs it (``scripts/upstream_sync_gate.py``); no other test run does. Both are measured, one
+after the other on this computer with this Python. It starts a serve of the tree as Eternia does,
 in a folder of its own with a made-up model and a made-up price list, and asks it what Eternia's Insights asks
 (``runtime.loaded_code``) at three stops: ready to send, after a first answer, five agents. It reaches no server and no home of
-yours. Figures are estimates; those of ``all in memory`` add up to what the system says. Compare on one computer only.
+yours. Figures are estimates; those of ``all in memory`` add up to what the system says.
 """
 
 from __future__ import annotations
 
 import argparse
 import asyncio
+import contextlib
 import json
 import os
-import platform
 import shutil
-import signal
 import socket
 import subprocess
 import sys
@@ -28,7 +27,6 @@ from pathlib import Path
 from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
-SAVED = ROOT / "scripts" / "memory_report.saved.json"
 AGENTS, MB, LARGEST = 5, 1 << 20, 15
 #: As large as the real one was on 1 January 2027: 330 providers, 10,979 models, 7.6 MB of text.
 PROVIDERS, MODELS = 330, 33
@@ -51,7 +49,8 @@ def price_list() -> dict[str, Any]:
 class Hermes:
     """One of our own: a scratch home, a made-up model, no server."""
 
-    def __init__(self, box: Path) -> None:
+    def __init__(self, box: Path, root: Path | None = None) -> None:
+        self.root = root or ROOT
         self.box, self.home, self.base = box, box / "home", box / "home" / "profiles" / "base"
         for folder in (self.base, box / "runtime", box / "tmp"):
             folder.mkdir(parents=True)
@@ -68,7 +67,7 @@ class Hermes:
                     "HOME": str(self.home), "XDG_DATA_HOME": str(self.home), "LOCALAPPDATA": str(box / "local"), "APPDATA": str(box / "local"),
                     "TMPDIR": str(box / "tmp"), "HERMES_HOME": str(self.base), "HERMES_HEAD_HOME": str(self.base),
                     "ETERNIA_HERMES_ROOT": str(self.home), "HERMES_AGENT_RUNTIME_ROOT": str(box / "runtime"), "HERMES_LAUNCHER_SPAWNED": "1",
-                    "HERMES_SESSION_OWNER_CHATS": "1", "HERMES_DISABLE_LAZY_INSTALLS": "1", "PYTHONPATH": str(ROOT),
+                    "HERMES_SESSION_OWNER_CHATS": "1", "HERMES_DISABLE_LAZY_INSTALLS": "1", "PYTHONPATH": str(root),
                     "http_proxy": "http://127.0.0.1:9", "https_proxy": "http://127.0.0.1:9", "no_proxy": "127.0.0.1,localhost"}
         prices = json.dumps(price_list())
         for home in (self.home, self.base):
@@ -91,14 +90,23 @@ class Hermes:
     def start(self) -> None:
         self.configure()
         hermes = [sys.executable, "-m", "hermes_cli.main", "harness"]
-        subprocess.run([*hermes, "init", "--json"], cwd=ROOT, env=self.env, check=True, capture_output=True, timeout=120)
+        subprocess.run([*hermes, "init", "--json"], cwd=self.root, env=self.env, check=True, capture_output=True, timeout=120)
+        # That was the first launch since this tree changed, which takes away what was compiled. Who compiles while it loads keeps
+        # some 25 MB of that until it ends (measured): not what is asked here.
+        packages = sorted(str(folder.parent) for folder in self.root.glob("*/__init__.py") if folder.parent.name != "tests")
+        for what in (["-j", "0", *packages], ["-l", "."]):
+            subprocess.run([sys.executable, "-m", "compileall", "-q", *what], cwd=self.root, check=False, capture_output=True, timeout=600)
         self.configure()
+        self.launch()
+
+    def launch(self) -> None:
+        """The serve, and a line to it."""
+
         with (self.box / "serve.log").open("ab") as log:
-            self.serve = subprocess.Popen([*hermes, "serve", "--ndjson", "--service"], cwd=ROOT, env=self.env, stdin=subprocess.DEVNULL,
-                                          stdout=log, stderr=log, start_new_session=True)
-        row = self.box / "runtime" / "serve_instances" / f"{self.serve.pid}.json"
+            self.serve = subprocess.Popen([sys.executable, "-m", "hermes_cli.main", "harness", "serve", "--ndjson", "--service"], cwd=self.root,
+                                          env=self.env, stdin=subprocess.DEVNULL, stdout=log, stderr=log, start_new_session=True)
         until = time.monotonic() + 120
-        while not (port := self._port(row)):
+        while not (port := self._port()):
             if self.serve.poll() is not None or time.monotonic() > until:
                 raise SystemExit("the serve did not start:\n" + (self.box / "serve.log").read_text(encoding="utf-8-sig", errors="replace")[-2000:])
             time.sleep(0.2)
@@ -112,13 +120,18 @@ class Hermes:
                 return
         raise SystemExit(f"the serve did not let us in: {hello}")
 
-    @staticmethod
-    def _port(row: Path) -> int | None:
-        try:
-            said = json.loads(row.read_text(encoding="utf-8-sig"))
-        except (OSError, ValueError):
-            return None
-        return said.get("port") or (said.get("socket") or {}).get("port")
+    def _port(self) -> int | None:
+        """Of the serve that was started just now. On Windows an environment's python.exe starts the real one and waits: the
+        row has that one's number, and names who started it."""
+
+        for row in (self.box / "runtime" / "serve_instances").glob("*.json"):
+            try:
+                said = json.loads(row.read_text(encoding="utf-8-sig"))
+            except (OSError, ValueError):
+                continue
+            if self.serve.pid in (said.get("pid"), said.get("starter_pid")):
+                return said.get("port") or (said.get("socket") or {}).get("port")
+        return None
 
     def ask(self, method: str, **params: Any) -> dict[str, Any]:
         self.asked += 1
@@ -141,12 +154,26 @@ class Hermes:
 
     def stop(self) -> None:
         for program in (self.serve, self.model):
-            if program is not None and program.poll() is None:
-                program.send_signal(signal.SIGTERM)
-                try:
-                    program.wait(20)
-                except subprocess.TimeoutExpired:
-                    program.kill()
+            if program is not None:
+                end(program)
+
+
+def end(program: subprocess.Popen) -> None:
+    """*program* and all that it started, nobody else's: each is known by its number and when it began."""
+
+    import psutil
+
+    try:
+        own = psutil.Process(program.pid)
+        below = own.children(recursive=True)
+    except psutil.NoSuchProcess:
+        return
+    for each in (own, *(below if sys.platform == "win32" else ())):  # elsewhere it ends its own first
+        with contextlib.suppress(psutil.NoSuchProcess):
+            each.terminate()
+    for each in psutil.wait_procs([own, *below], timeout=20)[1]:
+        with contextlib.suppress(psutil.NoSuchProcess):
+            each.kill()
 
 
 async def measured(hermes: Hermes) -> dict[str, Any]:
@@ -210,7 +237,7 @@ def summed(kept: dict[str, Any]) -> dict[str, dict[str, int]]:
             agents[kind] = agents.get(kind, 0) + weight
     for name in ("agents", "built"):
         if kept["counts"][name] is None:
-            raise SystemExit("Insights no longer finds the agents: an update renamed what it looks up (agent_runtime/observability/kept_memory.py)")
+            print("Insights no longer counts the agents; what they hold is counted under the names it has (agent_runtime/observability/kept_memory.py).")
     groups = {"whose code it is": kept["code"], "packages": {name: weight for name, _, weight in kept["packages"]},
               "largest lists": {each["name"]: each["estimated"] for each in kept["lists"]},
               "loaded more than once": {each["name"]: each["estimated"] for each in kept["copies"]}, "the agents themselves": agents}
@@ -223,15 +250,10 @@ def summed(kept: dict[str, Any]) -> dict[str, dict[str, int]]:
     return {"all in memory": everything, **groups}
 
 
-def told(stops: dict[str, Any], before: dict[str, Any] | None) -> None:
+def told(stops: dict[str, Any], before: dict[str, Any] | None, against: str = "") -> None:
+    """What changed stands last: who runs this among other checks sees the end of it."""
+
     names = list(stops)
-    if before:
-        changed = [(now - was, stop, group, name) for stop in names for group, rows in stops[stop].items()
-                   for name in rows.keys() | before.get(stop, {}).get(group, {}).keys()
-                   if abs((now := rows.get(name, 0)) - (was := before.get(stop, {}).get(group, {}).get(name, 0))) >= MB]
-        print("\nWhat changed by 1 MB or more since the saved one:" if changed else "\nNothing changed by 1 MB since the saved one.")
-        for more, stop, group, name in sorted(changed, key=lambda each: -abs(each[0])):
-            print(f"  {more / MB:+7.1f} MB  {name}  ({group}, {stop})")
     print(f"\n{'MB':60}" + "".join(f"{name:>22}" for name in names))
     for group in stops[names[-1]]:
         rows = {name: [stops[stop][group].get(name, 0) for stop in names] for name in {each for stop in names for each in stops[stop][group]}}
@@ -239,33 +261,49 @@ def told(stops: dict[str, Any], before: dict[str, Any] | None) -> None:
         print(f"\n{group + (', the largest' if len(rows) > LARGEST else ''):60}" + "".join(f"{each / MB:22.1f}" for each in total))
         for name, sizes in sorted(rows.items(), key=lambda row: -row[1][-1])[:LARGEST]:
             print(f"  {name[:57]:58}" + "".join(f"{size / MB:22.1f}" for size in sizes))
+    if before:
+        changed = [(now - was, stop, group, name) for stop in names for group, rows in stops[stop].items()
+                   for name in rows.keys() | before.get(stop, {}).get(group, {}).keys()
+                   if abs((now := rows.get(name, 0)) - (was := before.get(stop, {}).get(group, {}).get(name, 0))) >= MB]
+        print(f"\nWhat changed in memory by 1 MB or more since {against}:" if changed else f"\nNothing changed in memory by 1 MB since {against}.")
+        for more, stop, group, name in sorted(changed, key=lambda each: -abs(each[0])):
+            print(f"  {more / MB:+7.1f} MB  {name}  ({group}, {stop})")
 
 
-def main() -> None:
-    options = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    options.add_argument("--save", action="store_true", help="this report is the saved one from now on")
-    save = options.parse_args().save
-    sys.path.insert(0, str(ROOT))
-    began, box = time.monotonic(), Path(tempfile.mkdtemp(prefix="hermes-memory-report-"))
-    hermes = None
+def measured_in(root: Path) -> dict[str, Any]:
+    box, hermes = Path(tempfile.mkdtemp(prefix="hermes-memory-report-")), None
     try:
-        hermes = Hermes(box)
+        hermes = Hermes(box, root)
         hermes.start()
-        stops = asyncio.run(measured(hermes))
+        return asyncio.run(measured(hermes))
     finally:
         if hermes is not None:
             hermes.stop()
         shutil.rmtree(box, ignore_errors=True)
-    here = {"system": platform.system(), "python": platform.python_version()}
-    saved = json.loads(SAVED.read_text(encoding="utf-8-sig")) if SAVED.exists() else None
-    if saved and saved["here"] != here:
-        print(f"The saved one is of {saved['here']}, this is {here}: not compared.")
-        saved = None
-    told(stops, saved and saved["stops"])
+
+
+def measured_at(commit: str) -> dict[str, Any]:
+    """The same of *commit*, in a tree of its own that goes again."""
+
+    git = ["git", "-C", str(ROOT), "worktree"]
+    with tempfile.TemporaryDirectory(prefix="hermes-memory-report-tree-") as place:
+        tree = Path(place) / "tree"
+        subprocess.run([*git, "add", "--detach", str(tree), commit], check=True, capture_output=True, timeout=300)
+        try:
+            return measured_in(tree)
+        finally:
+            subprocess.run([*git, "remove", "--force", str(tree)], check=False, capture_output=True, timeout=300)
+
+
+def main() -> None:
+    options = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    options.add_argument("--against", metavar="COMMIT", help="measure this commit too, and say what changed since")
+    against = options.parse_args().against
+    sys.path.insert(0, str(ROOT))
+    began = time.monotonic()
+    before = measured_at(against) if against else None
+    told(measured_in(ROOT), before, against)
     print(f"\nIt took {time.monotonic() - began:.0f} s.")
-    if save:
-        SAVED.write_text(json.dumps({"here": here, "stops": stops}, indent=1, sort_keys=True) + "\n", encoding="utf-8")
-        print(f"Saved in {SAVED.relative_to(ROOT)}.")
 
 
 if __name__ == "__main__":

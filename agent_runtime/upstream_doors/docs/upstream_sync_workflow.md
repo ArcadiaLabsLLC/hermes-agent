@@ -12,7 +12,9 @@ guards the doors.
   `UPSTREAM_SYNC_GATE FAIL`, after a JSON block with each command's tail:
   1. `scripts/run_tests_bundled.sh tests`;
   2. `python -m hermes_cli.main harness verify --mode temp-root --json --skip-tests` in an empty scratch home;
-  3. `flutter test test/features/mission_control --reporter=compact` in the Eternia checkout, with `--include-launcher` or
+  3. `python scripts/memory_report.py --against origin/main`: what changed in memory, also said in plain lines above the last
+     one. It starts a Hermes of its own in a scratch home, once of each commit;
+  4. `flutter test test/features/mission_control --reporter=compact` in the Eternia checkout, with `--include-launcher` or
      when a changed path is under `agent/`, `agent_runtime/`, `hermes_cli/harness_` or `tools/`.
 
   Name the Eternia checkout with `--launcher-root` or `ETERNIALAUNCHER_ROOT`: with that lane on and neither given the

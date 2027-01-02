@@ -98,6 +98,9 @@ def main(argv: list[str] | None = None) -> int:
         "results": [result.__dict__ for result in results],
     }
     print(json.dumps(payload, indent=2))
+    for result in results:
+        if result.name == "memory_report":
+            print(result.stdout_tail)
     print(f"UPSTREAM_SYNC_GATE {'PASS' if passed else 'FAIL'}")
     return 0 if passed else 1
 
@@ -144,6 +147,8 @@ def build_gate_commands(
                 repo_root,
                 isolated_home=True,
             ),
+            # What the update changed in memory, for the merge's report: it starts a Hermes of its own, twice.
+            GateCommand("memory_report", [python, "scripts/memory_report.py", "--against", "origin/main"], repo_root),
         ]
     )
     if include_launcher:
