@@ -305,6 +305,7 @@
     "runtime.profile.identity.get",
     "runtime.profiles.avatar",
     "runtime.profiles.avatar.set",
+    "runtime.profiles.faces",
     "runtime.prompt_context.show",
     "runtime.prompt_observability.agent",
     "runtime.provider.credential.remove",
@@ -1128,6 +1129,10 @@
       "profile",
       "client_scope",
       "review"
+    ],
+    "runtime.profiles.faces": [
+      "name",
+      "profile"
     ],
     "runtime.realm.adopt": [
       "credential",

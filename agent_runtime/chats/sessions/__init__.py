@@ -47,6 +47,7 @@ Who may read a chat:
 
 Native persistence:
 
+- ``reply_face.py``: takes the face an agent begins its reply with off every copy of it, and says it beside the words.
 - ``native_persistence.py``: projects each persona-chat message onto the model's wire shape at the upstream
   database flush.
 - ``compression_metadata.py``: keeps a chat's persona ownership on the new session when native compression

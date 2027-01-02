@@ -128,6 +128,7 @@ DOOR: dict[str, str] = {
     "request_effort": "agent_runtime.providers",
     "open_chat": "agent_runtime.chats",
     "recorded_chat_head_home": "agent_runtime.chats",
+    "reply_without_face": "agent_runtime.chats",
     "SuggestionSettings": "agent_runtime.console",
     "suggestion_failure_reason": "agent_runtime.console",
     "keep_owner_capture": "agent_runtime.turn_run",

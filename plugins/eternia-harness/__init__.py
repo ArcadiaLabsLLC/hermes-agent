@@ -269,6 +269,13 @@ def guests_words_result(**kwargs):
     return guests_words_found(**kwargs)
 
 
+def face_off_reply(**kwargs):
+    """``transform_llm_output`` hook: the face an agent's final answer still begins with is taken off; None for any other."""
+    from agent_runtime.plugin_doors.harness import reply_without_face
+
+    return reply_without_face(**kwargs)
+
+
 def keep_console_turn(**kwargs):
     """``post_llm_call`` hook: a persona chat's finished turn, kept for its next-message suggestion."""
     from agent_runtime.plugin_doors.harness import keep_owner_capture
@@ -697,6 +704,7 @@ def register(ctx) -> None:
     ctx.register_hook("pre_tool_call", refuse_tool_call)
     ctx.register_hook("post_api_request", record_usage_ledger_row)
     after_tool_call, hear_stream_delta, after_llm_call, open_prompt = _session_stream(ctx)
+    ctx.register_hook("transform_llm_output", face_off_reply)
     ctx.register_hook("post_llm_call", after_llm_call)
     ctx.register_hook("post_tool_call", after_tool_call)
     ctx.register_hook("on_session_prompt", open_prompt)

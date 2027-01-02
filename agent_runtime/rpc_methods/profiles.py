@@ -20,10 +20,17 @@ the extension (``media_handles.grammar.MEDIA_TYPES``), so the launcher never gue
 
 The read remains read-tier; ``runtime.profiles.avatar.set`` is a console-tier
 compare-and-replace through ``profile_avatar.replace_profile_avatar``.
+
+``runtime.profiles.faces`` answers the agent's faces the same way (``characters/faces.py``): the list, or one by its name::
+
+    {ok: true, profile, faces: [{name, version}]}
+    {ok: true, profile, name, handle, media_type, data_base64}
+    {ok: false, profile, name?, reason: "invalid_profile" | "not_found"}
 """
 
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Any
 
 from agent_runtime.vocabulary import TIER_CONSOLE, TIER_READ
@@ -54,6 +61,25 @@ def _runtime_profiles_avatar(rid: Any, params: dict, context=None) -> dict:
     params = params if isinstance(params, dict) else {}
     profile = read_text(params, "profile", refuse=_param_refused, required=True)
     return ok(rid, profile_avatar_for_token(profile))
+
+
+@method("runtime.profiles.faces", tier=TIER_READ)
+def _runtime_profiles_faces(rid: Any, params: dict, context=None) -> dict:
+    """Params: ``profile`` (required); ``name`` (optional), one of the names the list has."""
+
+    from agent_runtime.agent_readiness import profile_home_for_token
+    from agent_runtime.characters import profile_faces, read_face
+
+    params = params if isinstance(params, dict) else {}
+    profile = read_text(params, "profile", refuse=_param_refused, required=True)
+    name = read_text(params, "name", refuse=_param_refused)
+    asked = {"profile": profile, **({"name": name} if name else {})}
+    if (home := profile_home_for_token(profile)) is None:
+        return ok(rid, {"ok": False, **asked, "reason": "invalid_profile"})
+    if not name:
+        return ok(rid, {"ok": True, **asked, "faces": profile_faces(Path(home))})
+    face = read_face(Path(home), name)
+    return ok(rid, {"ok": True, **asked, **face} if face else {"ok": False, **asked, "reason": "not_found"})
 
 
 @method("runtime.profiles.avatar.set", tier=TIER_CONSOLE)

@@ -230,6 +230,22 @@ def mission_chat_identity_prompt(persona: AgentPersona) -> str:
         "channel — the operator is talking to you right now, so respond directly in your own "
         f"voice.{never_self} Other runtime personas are teammates you may brief with "
         "`agent_chat_send`; you are not your own relay target."
+        + _faces_prompt(persona)
+    )
+
+
+def _faces_prompt(persona: AgentPersona) -> str:
+    """How an agent with faces says which one a reply wears (``chats/sessions/reply_face.py`` takes it off); nothing for
+    an agent without."""
+    from agent_runtime.characters import face_names
+
+    home = _persona_profile_home(profile) if (profile := getattr(persona, "hermes_profile", None)) else None
+    if home is None or not (names := face_names(home)):
+        return ""
+    return (
+        "\n\nYou have a face the person sees beside your reply. Begin every reply with the one that fits it, in this form "
+        f"and nowhere else: [face:{names[0]}]. Then write your reply as usual. Your faces: {', '.join(names)}. The tag is "
+        "taken off before anybody reads the reply, so never speak of it."
     )
 
 
