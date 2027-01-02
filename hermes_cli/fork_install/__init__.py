@@ -16,6 +16,7 @@ Modules:
 - ``child_interpreter``: the one builder of a child interpreter's leading argv.
 - ``around_upstream``: what Eternia adds around upstream's own functions, most of it for key files in the computer's store.
 - ``manifests_parsed_once``: a plugin's manifest is parsed once a process, not once more for each agent.
+- ``modules_looked_for_once``: Python looks at the disk about once for each module a start loads.
 - ``places_asked_once``: where the program and the agents' homes really lie is worked out once a start.
 - ``own_computer_dial``: on Windows a dial of this computer where nobody listens is over in a quarter of a second.
 - ``main_declared_parser``: the parser for an argv naming a manifest-declared plugin command.

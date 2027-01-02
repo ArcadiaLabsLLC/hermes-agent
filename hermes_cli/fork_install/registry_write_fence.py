@@ -153,13 +153,16 @@ def install_path_fence() -> bool:
 
 def install(environ=None) -> str | None:
     """Bootstrap entry, before any upstream module is imported: a start without memory sweeps and with its places
-    asked once, what ``shipped_plugins`` holds, then the full fence when requested, else the PATH fence. Which one was added."""
+    and modules looked for once, what ``shipped_plugins`` holds, then the full fence when requested, else
+    the PATH fence. Which one was added."""
     from hermes_cli.fork_install.shipped_plugins import hold_to_shipped_plugins
     from hermes_cli.fork_install.start_without_sweeps import start_without_sweeps, starts_for_eternia
 
     if starts_for_eternia(sys.argv):
+        from hermes_cli.fork_install.modules_looked_for_once import look_for_modules_once
         from hermes_cli.fork_install.places_asked_once import hold_places_for_the_start
 
+        look_for_modules_once()
         hold_places_for_the_start()
     start_without_sweeps()
     hold_to_shipped_plugins()
