@@ -24,6 +24,7 @@ from __future__ import annotations
 import json
 from dataclasses import replace
 from pathlib import Path
+from typing import Any
 
 from agent_runtime.install_roots import roots
 from agent_runtime.vocabulary import Realm, Workspace, yaml_io
@@ -31,7 +32,7 @@ from agent_runtime.realm_kit import SyncFamily
 from agent_runtime.realm_kit import RealmSyncArtifact, _kind_for_sync_path, projection_bytes
 
 __layer__ = "stores"
-__all__ = ["held_document_paths", "keep_team_copies", "keep_what_did_not_come_here"]
+__all__ = ["as_a_publish_writes_it", "held_document_paths", "keep_team_copies", "keep_what_did_not_come_here"]
 
 #: The published families whose documents the content compare decides, and where each holds its rows.
 _HOLDING_FAMILIES = (("office", "actors", SyncFamily.OFFICE_ACTOR),)
@@ -147,6 +148,19 @@ def _filter_kept_office(artifacts: list[RealmSyncArtifact], visibility) -> list[
                 artifact = replace(artifact, content=_office_bytes(shared))
         result.append(artifact)
     return result
+
+
+def as_a_publish_writes_it(realm: Realm, workspaces: list[Workspace], subtree: Path, resolved: Any) -> tuple[Any, list[RealmSyncArtifact]]:
+    """``resolved`` less the files that wait for the person, which is what the baselines record, and the artifacts as they
+    are written: what was not changed here, what a pull held and what did not come here stand as the team has them."""
+
+    from agent_runtime.realm_sync.held_documents import keep_held_documents, keep_held_profile_files
+    from agent_runtime.realm_sync.record_merge import keep_team_fields
+
+    resolved, held_files = keep_held_profile_files(realm.id, subtree, resolved)
+    written = [*keep_held_documents(realm.id, subtree, resolved), *held_files]
+    written = keep_team_copies(realm.id, workspaces, subtree, written, visibility=resolved.visibility)
+    return resolved, keep_what_did_not_come_here(realm, subtree, keep_team_fields(realm.id, written))
 
 
 def _json_or_empty(path: Path) -> dict:

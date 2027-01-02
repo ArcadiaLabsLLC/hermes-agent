@@ -52,6 +52,12 @@ class RealmsOwn:
         return frozenset(read_sync_baseline(persona_config_baseline_path(self.realm_id)))
 
     @cached_property
+    def _agents_here(self) -> frozenset[str]:
+        from agent_runtime.agents import ensure_persisted_personas
+
+        return frozenset(str(persona.id) for persona in ensure_persisted_personas())
+
+    @cached_property
     def _is_the_persons_alone(self) -> bool:
         """A realm no server holds is shared with nobody: what it brings, the person did on another computer."""
 
@@ -108,15 +114,9 @@ class RealmsOwn:
         for seat in {key for key in (actor_key, instance_id) if key}:
             if (code := self.seat(seat)) is not None:
                 return code
-        if instance_id is None and persona_id not in _agents_here():
+        if instance_id is None and persona_id not in self._agents_here:
             return None  # a desk nobody here answers at
         return self.agent(persona_id)
-
-
-def _agents_here() -> set[str]:
-    from agent_runtime.agents import ensure_persisted_personas
-
-    return {str(persona.id) for persona in ensure_persisted_personas()}
 
 
 def refusal(key: str, code: str) -> Refusal:

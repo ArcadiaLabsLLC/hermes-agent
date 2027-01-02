@@ -15,7 +15,7 @@ from agent_runtime.agents import PersonaInstanceStore, persona_instance_path
 from agent_runtime.install_roots import ensure_install_identity, load_machine_roots, roots
 from agent_runtime.office import OfficeStore
 from agent_runtime.prompt_observability import load_workspace_agents_context
-from agent_runtime.realm_sync import publish_realm_sync, pull_realm_sync, pull_receipt, realm_sync_status
+from agent_runtime.realm_sync import publish_realm_sync, pull_realm_sync, pull_receipt, realm_sync_status, waiting_files
 from agent_runtime.realms.membership.requests import local_review
 from agent_runtime.store import RealmStore, WorkspaceStore, realm_path, workspace_path
 from agent_runtime.work.boards.work_store.queue_notes import brief_text
@@ -145,11 +145,18 @@ def test_a_placed_agent_is_one_of_the_realms(team):
 
     # What did not come here stays in the realm when this computer publishes, and nothing of the person's goes out.
     before = snapshot(realm_files(team, "bob", shared) / "store")
+    assert not waiting_files(RealmStore().get(shared.id)).files
     WorkspaceStore().rename(space.id, "Roadmap 2")
+    assert set(waiting_files(RealmStore().get(shared.id)).files) == {f"store/workspaces/{space.id}.json"}
     publish_realm_sync(shared.id)
     after = snapshot(realm_files(team, "bob", shared) / "store")
     changed = {rel for rel in before.keys() | after.keys() if before.get(rel) != after.get(rel)}
     assert changed - {f"realms/{shared.id}.json"} == {f"workspaces/{space.id}.json"}
+
+    # Nor does the list of what waits say that a publish would remove them.
+    PersonaInstanceStore().patch_fields(SEAT, display_name="Dev 2")
+    [waits] = waiting_files(RealmStore().get(shared.id)).files.values()
+    assert b"Dev 2" in waits.new and MINE.encode() in waits.new
 
     # The desk leaves the realm: the person's own agent stays.
     publish_files(team, shared, lambda subtree: (subtree / "store" / "office" / space.id / "actors" / f"{MINE}.json").unlink())

@@ -31,11 +31,10 @@ from agent_runtime.realm_kit import (
 from agent_runtime.realm_sync.adoption import store_adopted
 from agent_runtime.realm_sync.artifacts import _resolve_artifacts_with_projection, _workspaces_for_realm
 from agent_runtime.realm_sync.drift import store_drift_items
-from agent_runtime.realm_sync.held_documents import DOCUMENT_FAMILIES, document_label, keep_held_documents
+from agent_runtime.realm_sync.held_documents import DOCUMENT_FAMILIES, document_label
 from agent_runtime.realm_sync.names import names_told
 from agent_runtime.realm_sync.publish import _desired_bytes, _published_artifact_changes, publish_set_changes
-from agent_runtime.realm_sync.publish_keep import _drift_key, keep_team_copies
-from agent_runtime.realm_sync.record_merge import keep_team_fields
+from agent_runtime.realm_sync.publish_keep import _drift_key, as_a_publish_writes_it
 from agent_runtime.realm_sync.secret_scan import _assert_no_secret_artifacts
 from agent_runtime.realm_sync.status import COUNTED_BY_OWN_ROWS
 from agent_runtime.realm_sync.workspace_changes import workspace_publish_changes
@@ -91,10 +90,8 @@ def waiting_files(realm: Realm) -> WaitingFiles:
     workspaces, subtree = _workspaces_for_realm(realm), _realm_subtree(repo, realm.id)
     drift = store_drift_items(realm.id, workspaces)  # first: it gives a skill an interrupted sync took away its folder back
     resolved = _resolve_artifacts_with_projection(realm.id)
-    # As the publish writes them (``publish._checked_publish``).
-    written = keep_held_documents(realm.id, subtree, resolved)
-    written = keep_team_copies(realm.id, workspaces, subtree, written, visibility=resolved.visibility)
-    written = keep_team_fields(realm.id, written)
+    # MUTATION: take ``resolved.artifacts`` and test_a_placed_agent_is_one_of_the_realms lists the realm's rows as removed.
+    _, written = as_a_publish_writes_it(realm, workspaces, subtree, resolved)
     desired = _desired_bytes(written)
     told = {*publish_set_changes(realm, repo, written, counted_elsewhere=COUNTED_BY_OWN_ROWS), *(
         f"store/workspaces/{roots.safe_path_token(row['workspace_id'])}.json" for row in workspace_publish_changes(realm, repo))}
