@@ -526,21 +526,16 @@ def test_fork_uses_current_storage_and_tool_modules():
 
     assert _retired_uses("x.py", "import toolsets as t\nfrom model_tools import f\nimport_module('hermes_state.db')\n"
                          "from . import toolsets\n") == [("toolsets", 1), ("model_tools", 2), ("hermes_state.db", 3)]
-    names = subprocess.check_output(
-        ["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", "*.py"],
-        cwd=probe.ROOT,
-    ).decode().split("\0")
+    # git reads the 17,000 files side by side; one after another on a busy disk they took over 30 s.
+    named = [word for module in RETIRED for word in ("-e", module)]
+    names = subprocess.run(["git", "grep", "-lzF", "--untracked", *named, "--", "*.py"], cwd=probe.ROOT, capture_output=True)
+    assert names.returncode == 0, names.stderr.decode()  # this file names them itself, so there is always one
     uses = Kept(shared_folder(probe.ROOT), "retired-modules", _retired_uses, [__file__])
-    words = [module.encode() for module in RETIRED]
     violations = []
-    for name in filter(None, names):
-        path = probe.ROOT / name
-        if not path.is_file():
-            continue
-        source = path.read_bytes()
-        if any(word in source for word in words):
-            violations += [f"{name} imports {target}" for target, line in uses(name, source.decode("utf-8-sig"))
-                           if is_fork_authored(name, line)]
+    for name in filter(None, names.stdout.decode().split("\0")):
+        source = (probe.ROOT / name).read_bytes()
+        violations += [f"{name} imports {target}" for target, line in uses(name, source.decode("utf-8-sig"))
+                       if is_fork_authored(name, line)]
     uses.save()
     assert not violations, "\n".join(violations)
 
