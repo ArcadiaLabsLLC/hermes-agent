@@ -16,7 +16,8 @@ modules read it at their top, so it loads nothing until a name is read. Its modu
   Eternia build.
 - ``foreground_watch``: the read-only registry of the terminal tool's running foreground commands.
 - ``long_folder``: says at once that Windows starts no program in a folder with so long a path.
-- ``path_identity``: whether two path spellings (Windows, MSYS, WSL, POSIX) name the same file.
+- ``path_identity``: whether two path spellings (Windows, MSYS, WSL, POSIX) name the same file, and which
+  are compared as written because a guard looks only at this computer's folders.
 - ``self_repo_guard_vars``: ``$VAR`` targets of ``cd`` / ``-C`` / ``--work-tree`` for the self-repo guard.
 - ``terminal_block_class``: classifies a terminal refusal into the guidance the model reads.
 - ``terminal_envelope/``: the governed lanes' command envelope (command classes, grants, the per-command
@@ -62,6 +63,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "LANE_MISSION_CHAT": "agent_runtime.tool_guards.terminal_envelope.classes",
     "memoize_find_bash": "agent_runtime.tool_guards.bash_resolution_memo",
     "MISSION_CHAT_WAIT_MAX_SECONDS": "agent_runtime.tool_guards.terminal_wait_ceiling",
+    "only_as_written": "agent_runtime.tool_guards.path_identity",
     "path_clock_before": "agent_runtime.tool_guards.file_version_clocks",
     "path_identity": "agent_runtime.tool_guards.path_identity",
     "pinned_launcher_dir": "agent_runtime.tool_guards.terminal_pinned_hermes",

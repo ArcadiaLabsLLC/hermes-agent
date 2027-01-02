@@ -31,6 +31,7 @@ from pathlib import Path
 from typing import Any
 
 from agent_runtime.tool_guards.flutter_argv import FlutterBuild, flutter_builds
+from agent_runtime.tool_guards.path_identity import only_as_written
 
 __layer__ = "policy"
 
@@ -40,7 +41,9 @@ LAUNCHER_ROOT_NAME = "eternia_launcher"
 
 
 def _norm(path: Path) -> str:
-    return os.path.normcase(os.path.realpath(str(path)))
+    """One spelling of ``path``; one the command names is looked up only on this computer (``only_as_written``)."""
+
+    return os.path.normcase(os.path.normpath(str(path)) if only_as_written(path) else os.path.realpath(str(path)))
 
 
 def _checkout_root(path: Path) -> Path:
@@ -67,6 +70,8 @@ def primary_launcher_root() -> Path | None:
 def is_primary_checkout(project_dir: Path, primary: Path | None) -> bool:
     if primary is None:
         return False
+    if only_as_written(project_dir):
+        return Path(_norm(project_dir)).is_relative_to(_norm(primary))
     return _norm(_checkout_root(project_dir)) == _norm(primary)
 
 
@@ -86,6 +91,8 @@ _OUTPUT_LAYOUTS = {
 
 
 def _children(path: Path) -> list[Path]:
+    if only_as_written(path):
+        return [path / arch for arch in ("x64", "arm64")]
     try:
         return [child for child in path.iterdir() if child.is_dir()]
     except OSError:
@@ -95,7 +102,7 @@ def _children(path: Path) -> list[Path]:
 def running_executable_in(directories: list[Path]) -> tuple[int, str] | None:
     """``(pid, exe)`` of a running process whose executable lives under one of ``directories``."""
 
-    prefixes = [_norm(directory) + os.sep for directory in directories if directory.is_dir()]
+    prefixes = [_norm(directory) + os.sep for directory in directories if only_as_written(directory) or directory.is_dir()]
     if not prefixes:
         return None
     import psutil

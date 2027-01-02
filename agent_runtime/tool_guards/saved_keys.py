@@ -15,6 +15,7 @@ from collections.abc import Iterable, Iterator, Sequence
 from functools import cached_property, lru_cache
 
 from agent_runtime.observability import FOLDERS, work_summed
+from agent_runtime.tool_guards.path_identity import only_as_written
 from agent_runtime.upstream_doors import key_folders, key_names
 from agent_runtime.vocabulary import reading_of_its_own, real_path
 
@@ -41,6 +42,10 @@ _WHOLE_WITH = {"tar": "", "cp": "rRa", "scp": "r", "diff": "r", "grep": "rR", "e
 _RUNS_CODE = re.compile(r"(?:python[\d.]*|node|deno|bun|perl|ruby|php|lua|osascript|powershell|pwsh|cmd|[gm]?awk|sqlite3)(?:\.exe)?")
 _IN_CODE = re.compile(r"[^\s'\"`()\[\]{},;=<>|&]+")
 _OF_THE_SYSTEM = re.compile(r"secret-tool (?:lookup|search)|security (?:find-(?:generic|internet)-password|dump-keychain|export)")
+_WEB_PLACE = re.compile(r"\b(?:https?|wss?|s?ftps?|ssh|git)://(?![/\\])[^=:,]*", re.IGNORECASE)
+#: ``file:///C:/x`` is ``C:/x`` there.
+_FILE_ADDRESS = re.compile(r"\bfile:/{2,3}(?:localhost/)?(?=[a-z]:[\\/])", re.IGNORECASE)
+_PART_WITH_A_DRIVE = re.compile(r"(?:@*[A-Za-z]:(?=[\\/]))?[^=:,]*")
 _ENVIRON = re.compile(r"/proc/(?!self/|thread-self/)[^/]+/(?:task/[^/]+/)?environ")
 
 
@@ -186,9 +191,12 @@ class SavedKeys:
 
 def _spellings(path: str) -> Iterator[str]:
     """*path* as the list spells one, and where its links lead."""
-    from agent.file_safety import deny_key
+    from agent.file_safety import deny_key, local_drive_spelling
 
     yield deny_key(path)
+    if only_as_written(path):
+        yield deny_key(local_drive_spelling(path))
+        return
     if (led := _where_it_leads(path)) is not None:
         yield deny_key(led)
 
@@ -243,12 +251,21 @@ def _given_to(words: Sequence[str], *options: str) -> list[str]:
     return found
 
 
+def _parts_of(word: str) -> list[str]:
+    """*word* at each ``=``, ``:`` and ``,``, but on Windows not behind a drive's letter."""
+    if os.name != "nt":
+        return re.split(r"[=:,]", word)
+    return _PART_WITH_A_DRIVE.findall(_FILE_ADDRESS.sub("file:", word))
+
+
 def _paths(word: str, code: bool) -> Iterator[str]:
-    """What in *word* may be a path: itself, what an option is given (``--file=x``, ``-Fa=@x``, ``-Tx``), a part of a list."""
+    """What in *word* may be a path: itself, what an option is given (``--file=x``, ``-Fa=@x``, ``-Tx``), a part of a list.
+    Neither the place a web address names nor what stands behind a drive's letter is one by itself."""
     yield word
     if word.startswith("-") and not word.startswith("--"):
         yield word[2:]
-    for part in re.split(r"[=:,]", word) if re.search(r"[=:,@]", word) else ():
-        yield part.lstrip("@")
+    if re.search(r"[=:,@]", word):
+        for part in _parts_of(_WEB_PLACE.sub("", word)):
+            yield part.lstrip("@")
     if code:
         yield from _IN_CODE.findall(word)

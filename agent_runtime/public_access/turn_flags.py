@@ -154,8 +154,10 @@ def _names_a_secret(command: str) -> bool:
 
 def _is_secret_path(raw: str) -> bool:
     from agent_runtime.serve import SERVE_AUTH_TOKEN_FILENAME
+    from agent_runtime.tool_guards import only_as_written
 
-    path = Path(os.path.expandvars(os.path.expanduser(raw))).resolve()
+    spelled = os.path.expandvars(os.path.expanduser(raw))
+    path = Path(os.path.normpath(spelled)) if only_as_written(spelled) else Path(spelled).resolve()
     if path.name == SERVE_AUTH_TOKEN_FILENAME:
         return True
     home, store = (Path(root).resolve() for root in _roots())

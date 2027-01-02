@@ -9,6 +9,7 @@ from contextlib import contextmanager
 from contextvars import ContextVar
 from typing import Iterator
 
+from agent_runtime.tool_guards.path_identity import only_as_written
 from agent_runtime.vocabulary import safe_assignment_text
 
 __layer__ = "models"
@@ -46,11 +47,11 @@ def terminal_folders() -> list[str]:
 
 def where_it_leads(path: str) -> str:
     """*path* with its links followed. A hosted agent's names a file of its sandbox and is taken as written: nothing of this
-    computer is looked up by it."""
+    computer is looked up by it. So is one that is ``only_as_written``."""
     from terminal_backends.hosted_scope import hosted_scope
 
     # MUTATION: take every path as written and test_the_settings_that_every_agents_keys_are_read_from_ask's link is written to.
-    return os.path.realpath(path) if hosted_scope() is None else os.path.normpath(path)
+    return os.path.normpath(path) if only_as_written(path) or hosted_scope() is not None else os.path.realpath(path)
 
 
 def _here() -> str:

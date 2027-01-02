@@ -38,6 +38,8 @@ What this module owns
   guard is allowed to apply (:func:`windows_spelling_of_msys_path`).
 * **Identity** — whether two operands name the same real file after symlink
   resolution and platform case folding (:func:`denotes_same_file`).
+* **Where to look** — which paths a guard compares as they are written, since only this
+  computer's own folders are looked at (:func:`only_as_written`).
 
 What this module is not
 -----------------------
@@ -85,6 +87,7 @@ __layer__ = "models"
 
 __all__ = [
     "denotes_same_file",
+    "only_as_written",
     "posix_match_forms",
     "shell_path_operand",
     "windows_spelling_of_msys_path",
@@ -190,6 +193,13 @@ def windows_spelling_of_msys_path(operand: str) -> Optional[str]:
     return f"{drive.upper()}:\\" + rest.replace("/", "\\")
 
 
+def only_as_written(path: str | os.PathLike[str]) -> bool:
+    """Whether a guard compares *path* as it is written and looks nothing up by it: on Windows one that begins with two
+    separators of either kind (``\\\\x``, ``//x``, ``\\\\?\\``, ``\\\\.\\``) or with ``\\??\\``. Ask it of the path as it would be
+    looked up, after ``join`` and ``normpath``. Elsewhere ``//x`` is an ordinary path."""
+    return _IS_WINDOWS and os.fspath(path).replace("\\", "/").startswith(("//", "/??/"))
+
+
 def _canonical_spelling(path: str) -> Optional[str]:
     """One path reduced to the form identity is decided on, or None.
 
@@ -210,7 +220,8 @@ def _canonical_spelling(path: str) -> Optional[str]:
     if not path:
         return None
     try:
-        resolved = os.path.realpath(path)
+        # MUTATION: look every path up and test_two_paths_that_begin_with_two_separators_are_compared_as_written reddens.
+        resolved = os.path.normpath(path) if only_as_written(path) else os.path.realpath(path)
     except (OSError, ValueError):
         try:
             resolved = os.path.normpath(path)
