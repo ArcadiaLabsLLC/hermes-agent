@@ -3,6 +3,8 @@
 
 from types import SimpleNamespace
 
+import pytest
+
 from agent_runtime.chat_binding import part_of_loading
 from agent_runtime.serve.lifecycle import owner_start
 from tests.agent_runtime.one_owner import persona_turns, shared_owner  # noqa: F401  (fixtures)
@@ -12,6 +14,7 @@ ACTING = "plugin.eternia-harness.chat_owner.acting"
 TOLD = {"type": "plugin.eternia-harness.first_message", "payload": {"state": "loaded"}}
 
 
+@pytest.mark.timeout(90)  # a real gateway start
 def test_a_connection_hears_when_the_first_message_is_loaded(persona_turns, monkeypatch):  # noqa: F811
     from agent_runtime.vocabulary import reset_all_process_state
 
