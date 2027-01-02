@@ -17,7 +17,7 @@ from typing import Any
 
 from agent_runtime.chats.sessions import chat_session_db
 from agent_runtime.chats.sessions.chat_scope_model import ChatHeadSource, ChatSessionScope, same_path, without_path
-from agent_runtime.chats.sessions.continuation_owner import TERMINAL_SOURCES
+from agent_runtime.chats.sessions.continuation_owner import ORIGIN_KEYS, SIDE_RUNS, TERMINAL_SOURCES
 from agent_runtime.chats.sessions.conversation_owner import (
     UNSTAMPED, ConversationOwnerError, current_chat_principal, recorded_client_scope, require_session_owner)
 from agent_runtime.chats.sessions.episode_marks import owner_row
@@ -39,6 +39,7 @@ __all__ = [
     "chat_holder",
     "chat_in",
     "chat_store_home",
+    "is_story",
     "open_chat",
     "open_chat_stores",
     "open_chat_writer",
@@ -93,6 +94,15 @@ class ChatRecord:
         """Whether the chat records no agent and no account though it was made on the session owner."""
         return self.row.get(UNSTAMPED) is True
 
+    @property
+    def story(self) -> bool:
+        """Whether the chat is a story, said of itself or by the chat it goes on from. Raises ``ValueError`` when that
+        cannot be told: its record does not read, the chat it goes on from is gone or does not read, or it runs beside a
+        chat (``/bg``) and names none."""
+
+        said = [_says_story(row) for row in (self.root, self.row)]
+        return any(said)
+
     def require_owner(self, client_scope: str | None) -> str | None:
         """The account that owns the chat, or the one owner rule's ``ConversationOwnerError``. A chat that records none
         follows its agent for a paired caller (``ChatPrincipal.agent_reach``)."""
@@ -102,6 +112,19 @@ class ChatRecord:
         if client_scope is not None and (reason := refused_for_its_agent(owner, self.instance_id)):
             raise ConversationOwnerError(reason)
         return owner
+
+
+def _says_story(row: Mapping[str, Any]) -> bool:
+    raw = row.get("model_config") or {}
+    config = json.loads(raw) if isinstance(raw, str) else raw
+    story = config.get("story", False) if isinstance(config, Mapping) else None
+    if not isinstance(story, bool):
+        raise ValueError("whether this chat is a story does not read")
+    # MUTATION: leave it out and test_a_chat_that_cannot_say_it_is_a_story_is_never_answered_no reddens.
+    if row.get(UNSTAMPED) and not story and (row.get("parent_session_id") or any(map(config.get, ORIGIN_KEYS))
+                                             or str(row["id"]).startswith(SIDE_RUNS)):
+        raise ValueError("the chat this one goes on from does not say whether it is a story")
+    return story
 
 
 def refused_for_its_agent(owner: str | None, instance_id: str | None) -> str | None:
@@ -209,6 +232,16 @@ def chat_in(db: Any, session_id: str, scope: ChatSessionScope | None = None) -> 
     root_id = next(iter(db.lineage.lineage(session_id)), session_id)
     root = row if root_id == session_id else owner_row(db, root_id) or row
     return ChatRecord(session_id, scope, row, root, chat_holder(root))
+
+
+def is_story(session_db: Any, session_id: str) -> bool:
+    """Whether the chat *session_id*, its root or any part of it, is a story, said of itself or by the chat it goes on
+    from (a branch, a helper's, ``/new``, a compressed part). Ask the store that holds it: one *session_db* does not
+    hold has not begun, so it is none. Raises ``ValueError`` when that cannot be told (:attr:`ChatRecord.story`); the
+    caller then treats it as a story."""
+
+    chat = chat_in(session_db, session_id)
+    return chat is not None and chat.story
 
 
 @contextmanager
