@@ -337,9 +337,7 @@ class RaftAdapter(BasePlatformAdapter):
         app.router.add_get("/activity/drain", self._handle_activity_drain)
         if self._port:
             try:
-                with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
-                    sock.settimeout(1)
-                    sock.connect(("127.0.0.1", self._port))
+                socket.create_connection(("127.0.0.1", self._port), timeout=1).close()
                 logger.error("[raft] Port %d already in use. Set platforms.raft.extra.port in config", self._port)
                 return False
             except (ConnectionRefusedError, OSError):
