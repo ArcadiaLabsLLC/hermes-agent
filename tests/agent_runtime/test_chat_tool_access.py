@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import dataclasses
 import json
 import math
 
@@ -44,9 +45,11 @@ def _hold(persona, session_id, mode):
 def test_look_only_reads_everything_and_changes_nothing(persona_turns, tmp_path):  # noqa: F811
     """Killing mutations: name ``memory`` in ``tool_names.READING_TOOLS``; cut a read-only chat for cost
     (``permission_default.cost_cut_applies``) and it reads no file."""
+    from agent_runtime.agents import AgentStore
     from tools.registry import registry
 
     authority, model, persona = persona_turns
+    AgentStore().save(dataclasses.replace(persona, include_profile_memory=True))  # else it has no memory tool to refuse
     authority.turn()
     offered = model.tools(-1)
     note, made = tmp_path / "note.txt", tmp_path / "made.txt"

@@ -16,21 +16,22 @@ import contextlib
 import copy
 import functools
 import json
-import logging
 import os
 from contextlib import contextmanager
-from dataclasses import replace
+
+from agent_runtime.turn_run.turn_starter import (
+    _as_for_a_persons_message, _attendance, _sent_from_an_app, _turn_requester)
 
 __layer__ = "lanes"
 __all__ = ["LENT_ROUTE_KEYS", "authority_turn", "harness_guard_loaded"]
-
-logger = logging.getLogger(__name__)
 
 _NO_MODEL = ("No model is chosen for this chat, so nothing was sent. Choose a model for the chat or its agent, "
              "then send the message again.")
 _LIMIT = "This reply went past a limit set for its agent, so it was ended. What it already did stays done."
 #: What a lent local model's route puts in place of the chat's own: where to ask, with which key, spoken how.
 LENT_ROUTE_KEYS = ("provider", "base_url", "api_key", "api_mode")
+#: In a chat's own settings while the system prompt it keeps was made with its agent's memory off.
+_MEMORY_OFF = "_eternia_memory_off"
 _MODEL_UNSET = {"code": "model_unset", "title": _NO_MODEL, "text": _NO_MODEL}
 
 
@@ -114,40 +115,6 @@ def _plain_profile(record, seen):
     return True
 
 
-def _attendance(owner, submission_id, run):
-    """Whether a person sent this turn (``turn_attendance.started_by_itself``). A round the gateway queued itself, as a
-    Work task's goal goes on, is what the last message sent before it was."""
-    from agent_runtime.chat_turn import turn_requester
-    from agent_runtime.chat_turn import started_by_itself
-    from agent_runtime.vocabulary import CALLER_UNKNOWN
-    from gateway.session_persistence import authority_persistence
-
-    author = watched = None
-    if owner:
-        authority, session_id, _generation = owner
-        rows = authority_persistence(authority).admissions.list(session_id=session_id, pending_only=False)
-        running = (authority.sessions[session_id].event_stream.execution or {}).get("admission_id")
-        own = next((row for row in rows if row.admission_id == running), None)
-        now, watched = (own.seq, not own.principal_id.startswith("automation:")) if own is not None else (-1, False)
-        # MUTATION: keep the round's own row and test_a_work_tasks_next_round_is_the_work_tasks reddens.
-        sent = max((row for row in rows if row.seq <= now and not row.principal_id.startswith("automation:")),
-                   key=lambda row: row.seq, default=None)
-        if sent is not None:
-            submission_id = submission_id or sent.request_id
-            author = (sent.payload.get("cli_turn_v1") or {}).get("turn_author")
-    by_a_person = turn_requester().kind != CALLER_UNKNOWN and not (author or {}).get("is_bot")
-    if str(submission_id or "").startswith("discussion:"):  # a member's message is a bot's: its proven sender counts
-        by_a_person = turn_requester().kind != CALLER_UNKNOWN
-    return started_by_itself(submission_id, by_a_person=by_a_person, no_person=run.get("no_person"), lead=run.get("lead"),
-                             watched=watched)
-
-
-def _as_for_a_persons_message():
-    from agent_runtime.chat_turn import started_by_itself
-
-    return started_by_itself("ahead", by_a_person=True, watched=True)
-
-
 def _fill_an_unstored_chats_model(ctx):
     """A messaging app's own chat has no stored policy, whose read fills an agent's profile from the install's model and
     providers (``agents.agent_profile_config``): its config is filled here."""
@@ -197,10 +164,14 @@ def _refuse_a_chat_that_says_too_little(seen, store, chat):
 
 def _claimed(seen, ctx, store):
     """The turn's chat. One somebody opened by writing to the agent's bot is made the agent's and its account's before
-    its first turn."""
+    its first turn, and so is a branch upstream made, which takes its chat's limits along."""
+    from types import SimpleNamespace
+
     from agent_runtime import chats
     from agent_runtime.agents import profile_agent
     from agent_runtime.chat_binding import stamp_chat_owner, whose_outside
+    from agent_runtime.chat_settings import take_limits_along
+    from agent_runtime.vocabulary import NotFound
     from hermes_constants import get_hermes_home
 
     chat, home = chats.chat_in(store, ctx.session_id), get_hermes_home()
@@ -209,6 +180,28 @@ def _claimed(seen, ctx, store):
         own = store.sessions.get(ctx.session_id).model_config or {}
         # MUTATION: leave it out and test_a_chat_begun_with_new's chat stays the old copy's, in no list.
         held = not own.get("_reset_from") or bool(own.get("persona_instance_id") or chat.root.get("message_count"))
+        # The row as it reads says whether it is a branch, so no other chat is read once more.
+        facts, root = chats.row_metadata(chat.root), str(chat.root["id"])
+        if facts.get("_branched_from") and not (store.sessions.get(root).model_config or {}).get("persona_instance_id"):
+            with _a_copy_that_is_here(seen, chat):
+                if profile_agent(home, facts["persona_instance_id"]) is None:
+                    raise NotFound(chat.instance_id)
+            # As what it reads as: a paired install's and a monitor's stay theirs, one in an app stays that app's.
+            # MUTATION: leave either out and test_a_branch_is_stamped_as_what_it_is's branch is the operator's own.
+            stamp = {key: facts.get(key) for key in ("persona_instance_id", "client_scope", "lens_monitor_id", "peer_install_id")}
+            if chat.from_an_app:
+                row = chat.root
+                seat = whose_outside(home, ctx.source) or whose_outside(home, SimpleNamespace(
+                    platform=SimpleNamespace(value=row["source"]), chat_id=row.get("chat_id"), user_id=row.get("user_id"),
+                    user_name=None))
+                stamp.update({key: value for key, value in (seat or {}).items() if key.startswith("channel_")})
+            # MUTATION: leave it out and test_no_turn_of_a_branch_runs_before_its_limits_stand's branch has every tool.
+            stamp_chat_owner(stamp, session_id=root, agent=(facts.get("persona_id"), facts["persona_instance_id"]),
+                             take_limits=take_limits_along)
+            chat = chats.chat_in(store, ctx.session_id)
+            # MUTATION: run it and the same test's damaged file lets one turn of the branch through.
+            if not (store.sessions.get(root).model_config or {}).get("persona_instance_id"):
+                _refuse(seen, "permissions_unreadable", "What this chat's agent may do can't be read, so nothing was sent.")
     if held or (stamp := whose_outside(home, ctx.source)) is None:
         return chat
     if (agent := profile_agent(home, stamp["persona_instance_id"])) is None:
@@ -288,13 +281,16 @@ def _offer_its_tools(turn, turn_runner, guest):
     # MUTATION: block by name and test_a_guest_only_talks's guest gets no turn at all.
     blocked = AllToolsBut(TOOLS) if guest else _blocked_tool_names_for_run(request)
     turn_runner.built_from = built_from(ctx, request)
-    _leave_an_agent_built_with_other_tools(turn_runner, blocked)
+    _leave_an_agent_built_with_other_tools(turn_runner, blocked, request.skip_memory)
     turn.toolsets = _enabled_toolsets_for_run(request, turn.admitted_servers)
     if turn.toolsets is not None and not guest and "bot_room" in (ctx.enabled_toolsets or ()):
         turn.toolsets = [*turn.toolsets, "bot_room"]  # a hosted room member keeps the room's own tools
     ctx.enabled_toolsets = turn.toolsets
     # Union: what the authority already took away (a room's clarify) stays away.
-    ctx.disabled_toolsets = sorted({*(ctx.disabled_toolsets or ()), *(request.disabled_toolsets or ())}) or None
+    # Upstream reads the saved notes for whoever is offered the memory toolset, left out or not.
+    # MUTATION: leave it on and test_an_agent_is_built_with_its_notes_or_without's agent holds both notes.
+    no_memory = ("memory",) if request.skip_memory else ()
+    ctx.disabled_toolsets = sorted({*(ctx.disabled_toolsets or ()), *(request.disabled_toolsets or ()), *no_memory}) or None
     return blocked
 
 
@@ -369,7 +365,7 @@ def _policy(turn_runner, run, record, lent, seen, held):
             (lambda persona, _copy, **_: agents.append(persona) or {}) if guest else
             functools.partial(given_to_turn, given, root=root, turn_id=str(ctx.inbound_message_id or ctx.run_generation or ""),
                               history=_history(ctx), folder_is_chosen=folder_is_chosen, run_workdir=run.get("workdir"),
-                              kept_agent=_kept_agent(turn_runner)))
+                              kept_agent=_kept_agent(turn_runner), message=ctx.message))
     if guest:
         request = as_a_guest(request, agents[0], ctx.message)
     held.enter_context(invocation)
@@ -465,16 +461,34 @@ def _waiting_words(servers):
     return f"Waiting for the tool server{'s' if names[1:] else ''} {named} to start"
 
 
-def _leave_an_agent_built_with_other_tools(turn_runner, blocked):
+def _leave_an_agent_built_with_other_tools(turn_runner, blocked, skip_memory):
     """A chat's kept agent was built without the tools blocked then, which upstream's cache key does not name: when the
-    chat's permission has changed since, the turn builds another. So it does for one made ready under other settings."""
+    chat's permission has changed since, the turn builds another. So it does for one made ready under other settings, and
+    when the agent's memory was switched on or off."""
     from agent_runtime.turn_run.ready_agent import settings_changed
 
     agent = _kept_agent(turn_runner)
     kept = getattr(agent, "_eternia_blocked", None)
     # MUTATION: drop this and test_a_narrower_choice_holds_every_turn's chat stays without its tools.
-    if kept is not None and kept != frozenset(blocked) or settings_changed(agent, turn_runner.built_from):
+    # MUTATION: leave the memory out and test_a_chat_follows_its_agents_memory keeps notes and tool.
+    if (kept is not None and (kept != frozenset(blocked) or agent._eternia_skip_memory != skip_memory)
+            or settings_changed(agent, turn_runner.built_from)):
         turn_runner._runner._evict_cached_agent(turn_runner._ctx.session_key)
+
+
+def _renew_a_prompt_of_the_other_memory(agent, skip_memory):
+    """A chat keeps the system prompt it was begun with. One made with the agent's memory on is made again, once, when it
+    is off, and the other way round. A chat marks that it was made with it off; one without the mark had it on."""
+    from agent_runtime.upstream_doors import agent_session_store
+
+    if getattr(agent, "_cached_system_prompt", None) or (store := agent_session_store(agent)) is None:
+        return  # a kept agent's prompt is of its own setting: one of the other was not kept
+    if (chat := store.sessions.get(agent.session_id)) is None or bool((chat.model_config or {}).get(_MEMORY_OFF)) == skip_memory:
+        return
+    if chat.system_prompt:
+        store.sessions.request_prompt_refresh(agent.session_id)
+    # MUTATION: leave the mark out and test_a_chat_follows_its_agents_memory's second turn has no notes, or a new prompt.
+    store.sessions.patch_model_config(agent.session_id, {_MEMORY_OFF: skip_memory or None})
 
 
 def _kept_agent(turn_runner):
@@ -626,94 +640,6 @@ def _lends(turn_runner):
     return lends.turn(owner[1] if owner else turn_runner._ctx.session_id, [str(i) for i in ids if i])
 
 
-def _turn_requester(owner):
-    """Who started the turn, off its admission's principal; ``UNKNOWN_CALLER``, which is held like any outsider, for
-    one that is neither you nor your device, or that cannot be read. A turn the gateway queued itself (a goal round,
-    a finished process or sub-agent) names nobody, and no record says which message set it off: it is yours only when
-    every message sent before it, to this chat or one it was branched from, is; and of the devices that wrote there, one
-    not proven to be on this account stands for all."""
-    from agent_runtime.devices import turn_is_on_own_account
-    from agent_runtime.vocabulary import CALLER_UNKNOWN, LOCAL_CONSOLE, UNKNOWN_CALLER
-
-    try:
-        from gateway.session_persistence import authority_persistence
-
-        authority, session_id, _generation = owner
-        admissions = authority_persistence(authority).admissions
-        row = admissions.get(admission_id=authority.sessions[session_id].event_stream.execution["admission_id"])
-        if not row.principal_id.startswith("automation:"):
-            return _sender(row)
-        senders = [_sender(sent) for sent in _sent_before(authority, session_id, row.seq)]
-        if any(sender.kind == CALLER_UNKNOWN for sender in senders):
-            return UNKNOWN_CALLER
-        # MUTATION: answer the first sender and test_what_is_the_accounts_own's round goes on as the own phone's.
-        return min((sender for sender in senders if sender is not LOCAL_CONSOLE), key=turn_is_on_own_account,
-                   default=LOCAL_CONSOLE)
-    except Exception:
-        logger.warning("who started this turn cannot be read; it is held as an outsider's", exc_info=True)
-        return UNKNOWN_CALLER
-
-
-def _sent_from_an_app(owner):
-    """Whether the running turn answers a message somebody wrote on a messaging app; no when that cannot be read."""
-    from gateway.session_persistence import authority_persistence
-
-    try:
-        authority, session_id, _generation = owner
-        running = authority.sessions[session_id].event_stream.execution["admission_id"]
-        row = authority_persistence(authority).admissions.get(admission_id=running)
-        return row.principal_id.startswith("messaging:")
-    except Exception:
-        logger.warning("who wrote in the chat of session %s cannot be read", owner and owner[1], exc_info=True)
-        return False
-
-
-def _sender(row):
-    """Who sent an admission, a paired device by its id."""
-    from agent_runtime.chat_turn import principal_caller
-    from agent_runtime.devices import labelled_device
-    from agent_runtime.vocabulary import CALLER_DEVICE
-
-    caller = principal_caller(row.principal_id)
-    return replace(caller, device_id=labelled_device(row.payload)) if caller.kind == CALLER_DEVICE else caller
-
-
-def _sent_before(authority, session_id, seq):
-    """The people's admissions before *seq* in the chat and in each chat it was branched from: a branch copies the
-    words, not who sent them. A compressed chat keeps its first id, and a reset starts without the words. Raises when a
-    chat on the way is gone, does not read, or holds words no admission accounts for: a chat from before the session
-    authority (``old_chats.adopt_chat``) says nowhere that a bot did not write in it. The person's own terminal is theirs."""
-    from gateway.session_authorities import admission_owner
-    from gateway.session_persistence import authority_persistence
-
-    store, sent, seen = authority_persistence(authority), [], set()
-    while session_id:
-        chat = store.sessions.get(session_id)
-        if chat is None or chat.model_config_corrupt or session_id in seen:
-            raise LookupError(f"who wrote in chat {session_id} cannot be read")
-        seen.add(session_id)
-        own = [row for row in store.admissions.list(session_id=session_id, pending_only=False)
-               if row.seq < seq and not row.principal_id.startswith("automation:")]
-        origin = None if chat.reset_from else chat.branched_from or chat.parent_session_id
-        if not own and (len(seen) == 1 or not origin):  # an unwritten branch between two others adds no words
-            raise LookupError(f"nobody is recorded as writing in chat {session_id}")
-        if not origin and chat.source not in ("cli", "tui") and _older_words(store, session_id):
-            raise LookupError(f"chat {session_id} holds words from before its senders were recorded")
-        sent += own
-        session_id = admission_owner(authority, origin) if origin else None
-    return sent
-
-
-def _older_words(store, session_id):
-    """Whether the chat held a message to its agent when its first admitted turn started."""
-    from agent_runtime.upstream_doors import session_db_read_all
-
-    return bool(session_db_read_all(store, (
-        "SELECT 1 FROM messages WHERE session_id=? AND role='user' AND id<=("
-        "SELECT MIN(transcript_mark) FROM session_admissions WHERE target_session_id=?) LIMIT 1"),
-        (session_id, session_id)))
-
-
 def harness_guard_loaded() -> bool:
     """Whether the profile this runs in holds the eternia-harness plugin's tool guard."""
 
@@ -843,7 +769,7 @@ def _policy_agent(turn, blocked, seen, guest=False, **kwargs):
         hold_programs_with_own_tools()  # a fallback model's, a side task's
     if guest:
         hold_to_a_guest(agent, request, ProfileRunnerError)
-    agent._eternia_blocked = frozenset(blocked)
+    agent._eternia_blocked, agent._eternia_skip_memory = frozenset(blocked), request.skip_memory
     return agent
 
 
@@ -917,6 +843,8 @@ def _door(turn, agent, ctx):
                 prepare_persona_skill_prompt(agent, system_message=request.system_message,
                                              conversation_history=kwargs.get("conversation_history"))
             refresh_changed_instructions(agent, request.system_message)
+            # MUTATION: leave it out and test_a_chat_follows_its_agents_memory still sends its notes with memory off.
+            _renew_a_prompt_of_the_other_memory(agent, request.skip_memory)
             # MUTATION: run them without it and test_a_notice_ends_with_its_turn's "hello" is two paid turns and more.
             with notices_of_this_turn(agent):
                 _steer_mcp_admission_notice(agent, request, turn.admission_outcome)

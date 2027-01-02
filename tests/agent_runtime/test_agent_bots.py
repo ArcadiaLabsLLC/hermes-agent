@@ -4,6 +4,7 @@ adapter and a stand-in Bot API on loopback. What a person outside gets, and ever
 from __future__ import annotations
 
 import asyncio
+import dataclasses
 import json
 import os
 import threading
@@ -215,6 +216,9 @@ def test_only_the_owner_answers_an_approval_and_only_once(desk):
 def test_a_guest_only_talks_and_the_same_person_marked_as_the_owner_can(desk):
     """Somebody let in gets the agent's words and a web search. Marked as the owner they have what Eternia gives; taken
     back, they are a guest at their next message, in the chat that had the tools."""
+    from agent_runtime.agents import AgentStore
+
+    AgentStore().save(dataclasses.replace(AgentStore().get("neko"), include_profile_memory=True))
     notes, file = desk.home / "memories", desk.home / "plain.txt"
     notes.mkdir(exist_ok=True)
     (notes / "MEMORY.md").write_text("the plum tree", encoding="utf-8")

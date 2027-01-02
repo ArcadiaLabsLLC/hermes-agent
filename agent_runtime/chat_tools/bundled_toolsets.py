@@ -111,8 +111,14 @@ def personas_sharing_switches(persona: Any) -> list[Any]:
 
 def bundled_disabled_toolsets(persona: Any) -> tuple[str, ...]:
     """The request's ``disabled_toolsets``: what a person switched off for the persona, and the bundled profile's list
-    minus its opt-ins."""
-    return toolsets_withheld_from(persona_home(persona))
+    minus its opt-ins. ``memory`` is in it while the persona's profile memory is off: upstream reads the saved notes for
+    whoever is offered that toolset, so the tool goes with the notes. That entry is worked out at each read, never
+    recorded, and is gone once profile memory is on."""
+    withheld = toolsets_withheld_from(persona_home(persona))
+    # MUTATION: leave it out and test_an_agent_with_memory_off_is_offered_no_memory_tool's list does not name it.
+    if getattr(persona, "include_profile_memory", False) or "memory" in withheld:
+        return withheld
+    return (*withheld, "memory")
 
 
 def write_approval(home: Path, toolset: str | Sequence[str], *, mode: Mode | str, reason: str = "",

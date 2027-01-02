@@ -1,12 +1,15 @@
-"""Keeps what a person set on one chat: its models, speed, approvals, goal and standing rule, and the skills
-waiting for its next turn.
+"""Keeps what a person set on one chat: its models, speed, approvals, goal and standing rule, what it begins with, and
+the skills waiting for its next turn.
 
 The door of the fork feature ``chat-settings``: upstream code, the serve's RPC methods and every other fork feature
 import only the names in ``__all__``; the modules here import one another, never this door. Its modules:
 
 - ``agents_own_model``: puts the model and thinking level of a chat's agent copy above its profile's.
 - ``approval_summary``: tells in one plain sentence what a step that waits for a person does, by rule.
+- ``chat_beginning``: keeps what a chat begins with (story, opening, lore), said once before anybody writes in it.
+- ``chat_facts``: reads, compares, saves and announces any small value kept on a chat with a revision.
 - ``chat_goal``: the goal door: upstream's ``GoalManager`` on a persona chat root.
+- ``chat_limits``: gives a branch the level and the approvals of the chat it came from.
 - ``chat_model_override``: which characters a provider or model name may hold.
 - ``persona_chat_session``: chooses a persona chat's model from its row: its override, the effective model, the native
   history tip.
@@ -34,7 +37,9 @@ _LAZY_EXPORTS: dict[str, str] = {
     "apply_session_speed": "agent_runtime.chat_settings.session_controls",
     "APPROVAL_CHOICES": "agent_runtime.chat_settings.session_controls",
     "approval_row": "agent_runtime.chat_settings.session_controls",
+    "begin_chat": "agent_runtime.chat_settings.chat_beginning",
     "bind_standing_rule": "agent_runtime.chat_settings.standing_rule",
+    "BRANCH_LEAVES_BEHIND": "agent_runtime.chat_settings.chat_facts",
     "chat_standing_rule": "agent_runtime.chat_settings.standing_rule",
     "choices": "agent_runtime.chat_settings.session_model_catalog",
     "dispatched_person_wait_seconds": "agent_runtime.chat_settings.session_controls",
@@ -54,6 +59,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "set_chat_standing_rule": "agent_runtime.chat_settings.standing_rule",
     "skills_refusal": "agent_runtime.chat_settings.queue_skill",
     "speed_options": "agent_runtime.chat_settings.session_controls",
+    "take_limits_along": "agent_runtime.chat_settings.chat_limits",
     "STANDING_RULE_CONFIG_KEY": "agent_runtime.chat_settings.standing_rule",
     "turn_approval_policy": "agent_runtime.chat_settings.session_controls",
     "apply_chat_model_override": "agent_runtime.chat_settings.persona_chat_session",

@@ -8,7 +8,6 @@ needs them; a 9k-token manual preloaded into every chat stayed in history for th
 
 from __future__ import annotations
 
-import logging
 from typing import Any, Iterable
 
 from agent_runtime.turn_context.mission_chat_turn_resolvers import MissionChatTurnResolvers
@@ -20,8 +19,6 @@ from agent_runtime.vocabulary import (
 
 __layer__ = "lanes"
 
-logger = logging.getLogger(__name__)
-
 __all__ = ["_resolve_skill_preload"]
 
 
@@ -31,24 +28,25 @@ def _resolve_skill_preload(
     session_id: str,
     native_history: Iterable[dict[str, Any]] | None,
     resolvers: MissionChatTurnResolvers,
+    unread: list[str] | None = None,
 ) -> str:
     """The preload's text in its ``<skill_preload>`` envelope, which is what keeps the stored row projection-safe: a
     snapshot when no matching one survives in the chat's history (a cold resume, a compression), else a short
-    ``unchanged`` stub that names the active skills."""
+    ``unchanged`` stub that names the active skills. A required skill that did not load is added to ``unread``."""
 
     from agent_runtime.skills import skill_pointer_scope, skill_pointers
 
-    required = list(dict.fromkeys(resolvers.required_preload_skills(getattr(persona, "skills", []) or [])))
-    prompt, loaded = "", []
-    if required:
-        try:
-            # A pointed name loads from the folder its pointer names (``skill_view`` resolves through the scope).
-            with skill_pointer_scope(skill_pointers(getattr(persona, "skills", None))):
-                prompt, loaded, _missing = resolvers.build_preloaded_skills_prompt(
-                    required, task_id=session_id, required_skill_names=set(required))
-        except Exception:  # a preload fault degrades the turn's skills; it never fails the turn
-            logger.debug("skill preload failed for this turn", exc_info=True)
-            prompt, loaded = "", []
+    assigned = getattr(persona, "skills", None)
+    required = list(dict.fromkeys(resolvers.required_preload_skills(assigned or [])))
+    if not required:
+        return ""
+    # A pointed name loads from the folder its pointer names (``skill_view`` resolves through the scope).
+    with skill_pointer_scope(skill_pointers(assigned)):
+        prompt, loaded, missing = resolvers.build_preloaded_skills_prompt(
+            required, task_id=session_id, required_skill_names=set(required))
+    # MUTATION: throw them away and test_one_unreadable_store_costs_only_itself's agent is not told of its lost skill.
+    if unread is not None:
+        unread.extend(f"skill {name}" for name in missing)
     revision = skill_preload_revision(prompt)
     return render_skill_preload_envelope(
         skill_names=loaded, skill_preload_content=prompt, revision=revision,

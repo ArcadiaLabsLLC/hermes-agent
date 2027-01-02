@@ -277,6 +277,7 @@ def read_chat_lane_tail(
     """
 
     from agent_runtime.chat_history import chat_in_lane, existing_chat_session, read_thread
+    from agent_runtime.chats import ChatNotFound
     target, refusal = resolve_target(
         persona_id, requested_by_session=requested_by_session, verb="agent_chat_open"
     )
@@ -301,8 +302,15 @@ def read_chat_lane_tail(
 
     lane = {"handle": handle, "default_session": default_session, "asker": requested_by_session, "peer": peer}
     requested_session = (str(session_id).strip() or None) if session_id else None
+    wanted, unread = requested_session or default_session, None
+    try:
+        in_lane = bool(wanted) and chat_in_lane(wanted, **lane)
+    except ChatNotFound as exc:  # whose it is could not be read, so it is not opened, and not told as empty either
+        if peer:
+            return {"ok": False, "error_kind": "foreign_session", "error": "Thread unavailable."}
+        in_lane, unread = True, {"ok": False, "error_kind": exc.reason}
     if requested_session is not None:
-        if not chat_in_lane(requested_session, **lane):
+        if not in_lane:
             return {
                 "ok": False,
                 "error": (
@@ -316,7 +324,7 @@ def read_chat_lane_tail(
             }
         target_session = requested_session
     else:
-        target_session = default_session if default_session and chat_in_lane(default_session, **lane) else None
+        target_session = default_session if in_lane else None
 
     if not target_session:
         # Never chatted — an honest empty result, and no session minted.
@@ -342,7 +350,7 @@ def read_chat_lane_tail(
         except Exception:
             return {"ok": False, "error_kind": "foreign_session", "error": "Thread unavailable."}
     else:
-        data = read_thread(target_session, limit=limit or 20, before=before or None, query=query)
+        data = unread or read_thread(target_session, limit=limit or 20, before=before or None, query=query)
     if data.get("ok") is False:
         # Propagated, never flattened into the success envelope: ``count: 0``
         # over an UNREAD transcript is the single most misleading answer
@@ -399,17 +407,13 @@ def installs_hud_block(store_root: Any) -> list[dict[str, Any]]:
     line an agent reads is always an address a send would resolve — never a
     display name the resolver would refuse as ambiguous.
 
-    Best effort: an unreadable store answers ``[]``, which renders as no block
-    at all, which is the same thing an unpaired install shows.
+    A store that does not read raises: the turn's note then names the paired
+    computers as missing (``hud/ambient.py``), where ``[]`` would say there are none.
     """
 
     from .gateway_peers import REACHABILITY_UNREACHABLE, usable_peers
 
-    try:
-        peers = usable_peers(Path(store_root))
-    except Exception:
-        return []
-
+    peers = usable_peers(Path(store_root))
     rows: list[dict[str, Any]] = []
     for peer in peers[:HUD_INSTALL_CAP]:
         cache = peer.cache

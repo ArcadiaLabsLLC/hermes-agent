@@ -2,23 +2,20 @@
 turn's folder, the capability account, the situational HUD with its snapshot/unchanged delivery, and the volatile tail.
 
 :func:`build_mission_chat_turn_context` resolves each fact once and returns one frozen :class:`MissionChatTurnContext`;
-the session owner's turn asks for it (``authority_given``). Its parts live beside it, one job each: the skill preload
-(``mission_chat_skill_preload``), the workspace facts (``mission_chat_workspace_context``) and the volatile tail
-(``mission_chat_tail_roster``). Every side effect and store read is a named field of
+the session owner's turn asks for it (``authority_given``). Its parts live beside it, one job each: the pieces of the
+turn's note (``turn_pieces``) and the workspace facts (``mission_chat_workspace_context``). Every side effect and store read is a named field of
 :class:`MissionChatTurnResolvers`, whose default is the canonical authority; a test passes fakes and drives the whole
 builder without a runtime root. The chat lane's visibility is resolved once per turn (``chat_lane_bundle``).
 """
 
 from __future__ import annotations
 
-import logging
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any, Iterable
 
 from agent_runtime.turn_context.mission_chat_turn_resolvers import MissionChatTurnResolvers
-from agent_runtime.turn_context.mission_chat_skill_preload import _resolve_skill_preload
-from agent_runtime.turn_context.mission_chat_tail_roster import _compose_volatile_tail
 from agent_runtime.turn_context.mission_chat_workspace_context import _turn_workspace, workspace_content
+from agent_runtime.turn_context.turn_pieces import PIECES, TurnFacts, TurnTalk, unread_line, written
 from agent_runtime.turn_context.hud.hud import render_situational_hud_block
 from agent_runtime.turn_context.hud.fields import situational_hud_revision
 from agent_runtime.turn_context.hud.capability import with_tool_surface
@@ -26,9 +23,6 @@ from agent_runtime.vocabulary import render_runtime_context_envelope, runtime_co
 from agent_runtime.chat_turn import resolve_turn_wall_budget
 
 __layer__ = "lanes"
-
-logger = logging.getLogger(__name__)
-
 
 # ── the assembled context ────────────────────────────────────────────────────
 
@@ -46,8 +40,11 @@ class MissionChatTurnContext:
     situational_hud: dict[str, Any]
     situational_hud_revision: str
     situational_hud_delivery: str
-    skill_preload_prompt: str
     volatile_tail: str
+    #: The situation's hashed body (stable fields only).
+    situation: str = ""
+    #: The blocks that stand before the situation, by their piece's name, in order.
+    own_blocks: dict[str, str] = field(default_factory=dict)
     #: The assigned slots' context (``persona_slots.SlotContext``), or None when the
     #: instance has no assignment.
     slot_context: Any = None
@@ -72,10 +69,17 @@ class MissionChatTurnContext:
 
         return () if self.slot_context is None else self.slot_context.bindings
 
-    def situational_hud_body(self) -> str:
-        """The hashed HUD body for this turn (stable fields only)."""
+    @property
+    def skill_preload_prompt(self) -> str:
+        return self.own_blocks.get("skills", "")
 
-        return render_situational_hud_block(self.situational_hud)
+    def situational_hud_body(self) -> str:
+        return self.situation
+
+    def note(self, *, context_id: str) -> str:
+        """The turn's whole note: the blocks of their own, then the situation with this turn's lines."""
+
+        return "\n\n".join([*self.own_blocks.values(), self.runtime_context_envelope(context_id=context_id)])
 
     def runtime_context_envelope(self, *, context_id: str) -> str:
         """The per-turn envelope: hashed body + always-emitted volatile tail."""
@@ -101,56 +105,60 @@ def build_mission_chat_turn_context(
     max_seconds: Any,
     resolvers: MissionChatTurnResolvers,
     run_workdir: str | None = None,
+    talk: TurnTalk = TurnTalk(),
 ) -> MissionChatTurnContext:
     """Resolve one chat turn's whole context. The order is load-bearing: the wall budget and the capability account
-    before the HUD that carries them, the skill preload before the envelope whose delivery its revision decides."""
+    before the HUD that carries them. What the note is made of, piece by piece: ``turn_pieces.PIECES``."""
 
-    # Materialised once: TWO delivery decisions scan the lineage (the skill preload's and the HUD's), and a one-shot
-    # iterable would leave the second scan an empty history, which re-snapshots every turn.
-    history = list(native_history or ())
-    skills = _resolve_skill_preload(
-        persona=persona, session_id=session_id, native_history=history, resolvers=resolvers)
+    facts = TurnFacts(
+        persona=persona, instance=instance, session_id=session_id, resolvers=resolvers, talk=talk,
+        # Materialised once: every block's delivery scans the lineage, and a one-shot iterable would leave the second
+        # scan an empty history, which re-snapshots every turn.
+        history=list(native_history or ()))
+    own_blocks = written(facts, (piece for piece in PIECES if piece.tag))
     slot_context, workdir, category_context = _turn_workspace(
         resolvers, persona, instance, run_workdir, chat_session_id=session_id)
     # MUTATION: drop this branch (always resolve a budget) and
     # test_mission_chat_turn_context's "no wall clock" row reddens.
-    wall_budget = None if max_seconds is None else resolve_turn_wall_budget(max_seconds=max_seconds)
-    capability = _turn_capability(resolvers, persona, session_id=session_id)
-    situational_hud = (
-        resolvers.situational_hud(
-            instance,
-            turn_budget=wall_budget.hud_block() if wall_budget is not None else {},
-            capability=capability,
-        )
-        or {}
-    )
-    revision = situational_hud_revision(situational_hud)
+    facts.wall_budget = None if max_seconds is None else resolve_turn_wall_budget(max_seconds=max_seconds)
+    facts.capability = _turn_capability(facts)
+    hud, revision, body = facts.read("situation", lambda: _situation(facts), ({}, "hud_unavailable", ""))
+    lines = [*written(facts, (piece for piece in PIECES if not piece.tag)).values(),
+             unread_line([*facts.unread, *hud.get("unread", ())])]
     return MissionChatTurnContext(
-        situational_hud=situational_hud,
+        situational_hud=hud,
         situational_hud_revision=revision,
-        situational_hud_delivery=runtime_context_delivery(history, revision),
-        skill_preload_prompt=skills,
-        volatile_tail=_compose_volatile_tail(
-            persona=persona, session_id=session_id, wall_budget=wall_budget, capability=capability, resolvers=resolvers),
+        situational_hud_delivery=runtime_context_delivery(facts.history, revision),
+        situation=body,
+        own_blocks=own_blocks,
+        volatile_tail="\n".join(filter(None, lines)),
         slot_context=slot_context,
         category_context=category_context,
         workdir=workdir,
     )
 
 
-def _turn_capability(resolvers: MissionChatTurnResolvers, persona: Any, *, session_id: str) -> dict[str, Any]:
+def _situation(facts: TurnFacts) -> tuple[dict[str, Any], str, str]:
+    """``(the HUD, its revision, its hashed body)``."""
+
+    budget = facts.wall_budget
+    hud = facts.resolvers.situational_hud(
+        facts.instance, turn_budget=budget.hud_block() if budget is not None else {}, capability=facts.capability) or {}
+    return hud, situational_hud_revision(hud), render_situational_hud_block(hud)
+
+
+def _turn_capability(facts: TurnFacts) -> dict[str, Any]:
     """This lane's capability account joined with the tool surface the chat's kept agent settled on.
 
     The account is memoized with the bundle and never computes a preview surface, so the deferred / unavailable split
     is the settled receipt of the agent this turn reuses. No receipt yet: no deferred line, never a failed turn.
     """
 
-    capability = resolvers.capability_block(persona, session_id=session_id) or {}
-    try:
-        capability = with_tool_surface(capability, resolvers.settled_tool_surface())
-    except Exception:  # pragma: no cover - a context line must never fail a turn
-        logger.debug("settled tool surface unavailable for this turn", exc_info=True)
-    return capability
+    resolvers = facts.resolvers
+    capability = facts.read(
+        "tool limits", lambda: resolvers.capability_block(facts.persona, session_id=facts.session_id)) or {}
+    return facts.read(
+        "deferred tools", lambda: with_tool_surface(capability, resolvers.settled_tool_surface()), capability)
 
 
 __all__ = [

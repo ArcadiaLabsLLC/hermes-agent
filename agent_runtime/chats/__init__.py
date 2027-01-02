@@ -69,6 +69,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "files_capability": "agent_runtime.chats.sessions.conversations.prompt",
     "instance_session_clause": "agent_runtime.chats.sessions.instance_sessions",
     "InstanceChatHeadStatus": "agent_runtime.chats.sessions.chat_scope_model",
+    "KEPT_BY_CONTINUATIONS": "agent_runtime.chats.sessions.continuation_owner",
     "is_canonical_session_persistence": "agent_runtime.chats.sessions.chat_session_policy",
     "MAX_FILE_BYTES": "agent_runtime.chats.sessions.conversations.prompt",
     "MAX_FILE_COUNT": "agent_runtime.chats.sessions.conversations.prompt",

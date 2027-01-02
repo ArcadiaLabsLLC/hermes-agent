@@ -7,12 +7,14 @@ live registry), which of them may change something, and what their schemas cost 
 from __future__ import annotations
 
 from functools import lru_cache
-from typing import Any, Iterable
+from typing import Any, Collection, Iterable
 
 from tools.registry import registry
 
+from agent_runtime.chat_tools.tool_blocks import AllToolsBut
 from agent_runtime.chat_tools.registry_population import ensure_tool_registry_populated, plugin_tools
 from agent_runtime.chat_tools.toolset_manifest import builtin_tool_names_for_toolsets
+from agent_runtime.vocabulary import ModeTools, tools_allowed
 
 __layer__ = "stores"
 
@@ -100,12 +102,40 @@ def may_change(name: str) -> bool:
     return name not in reading_tools()
 
 
+def only_tools(mode: str | None) -> frozenset[str] | None:
+    """The only tools a chat on ``mode`` may use, or None where a mode names none: there a block lists what is kept off."""
+
+    allowed = tools_allowed(mode)
+    # A kind added to ``ModeTools`` and forgotten here stops at the KeyError.
+    return {ModeTools.READING: reading_tools}[allowed]() if allowed.names_its_tools else None
+
+
+def mode_block(mode: str | None, blocked: Collection[str]) -> Collection[str]:
+    """What a run on ``mode`` may not call, ``blocked`` included. A mode that names its tools refuses every other, one
+    that is registered while it runs too."""
+
+    only = only_tools(mode)
+    # MUTATION: answer ``blocked`` and test_look_only_reads_everything_and_changes_nothing's late tool runs.
+    return blocked if only is None else AllToolsBut(only.difference(blocked))
+
+
+def tools_kept_off(mode: str | None) -> frozenset[str]:
+    """The tools known here that a mode which names its own does without, to list them; :func:`mode_block` decides."""
+
+    only = only_tools(mode)
+    return frozenset() if only is None else _known_tools() - only
+
+
+def _known_tools() -> frozenset[str]:
+    from agent_runtime.chat_tools.toolset_manifest import builtin_tool_names
+
+    return FILE_WRITE_TOOLS.union(builtin_tool_names(), plugin_tools())
+
+
 def mutating_tools() -> frozenset[str]:
     """Every tool known here that may change something, to list or label them; ask :func:`may_change` to decide."""
 
-    from agent_runtime.chat_tools.toolset_manifest import builtin_tool_names
-
-    return FILE_WRITE_TOOLS.union(builtin_tool_names(), plugin_tools()) - reading_tools()
+    return _known_tools() - reading_tools()
 
 
 def file_write_tools() -> frozenset[str]:

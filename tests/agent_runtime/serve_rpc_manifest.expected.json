@@ -274,6 +274,7 @@
     "runtime.operator.conversation.undo.preview",
     "runtime.operator.conversation.undo.recover",
     "runtime.operator.conversation.undo.status",
+    "runtime.persona.chat.begin",
     "runtime.persona.chat.get",
     "runtime.persona.chat.rule.set",
     "runtime.persona.get",
@@ -1009,6 +1010,13 @@
       "limit",
       "owner",
       "slot"
+    ],
+    "runtime.persona.chat.begin": [
+      "client_scope",
+      "lore",
+      "opening",
+      "session_id",
+      "story"
     ],
     "runtime.persona.chat.get": [
       "session_id",
