@@ -427,11 +427,14 @@ against that account (`chat_binding/acting_account.py`): `method_not_allowed`, `
 
 `runtime.loaded_code` (this computer only) lists what those same processes hold in code: `{contract, processes: [{process,
 modules, bytes, owners, packages: [{name, owner, modules, bytes}], kept}]}`; `bytes` is the source's size, not memory. `kept` is
-what they keep in memory (`observability/kept_memory.py`): `{private, counts: {agents, built, messages, threads, store_files},
+what they keep in memory (`observability/kept_memory.py`): `{private, memory, counts: {agents, built, messages, threads, store_files},
 code: {ours | engine | libraries | python: estimated}, copies: [{name, files, copies, extra, estimated}], lists: [{name, entries, estimated}], agents: [{agent, built, messages,
 estimated: {messages, tools, prompts, rest}}], looked_ms}`. `private` is what the process alone holds, null where the system does
 not say; it and the counts are exact. `estimated` is bytes, each object counted once, so the estimates add up and what `private`
-has beyond them is not named. `copies` is code loaded more than once, `extra` the modules more than needed; `lists` the largest
+has beyond them is not named. `memory: {objects, threads, free, not_named, files_here, files_shared}` is bytes of all that is in
+memory and adds up to it: in use by Python and libraries, stacks, given back and kept for later (at most), what none of these
+explains, and of program and library files what only this process has open and what another has too; a part can go from the
+second to the first because the other ended, without growth. Elsewhere than on Linux it is `{not_named, files_shared}`, or null. `copies` is code loaded more than once, `extra` the modules more than needed; `lists` the largest
 lists held by a module; `agents` carries a number for each, in the order they came, never a name or a home.
 
 `runtime.jobs.record {record: start | clock | stop, recording: <8 to 32 hex digits>}` (this computer only) is what
@@ -448,7 +451,7 @@ stops every thread of the program; `loop.held`, an event loop that answered nobo
 step; `unnamed.<module:function>`, what a thread computed outside any step; the 250 longest of the last two, the others counted
 in `left_out`. `parts: [[module:function, microseconds]]` is where in our code the threads were found computing, `unseen` what
 was over before the look. `look_cpu_us` is what looking cost. `grown`
-is what came into memory: `{private: [then, now], kinds: {modules | built | messages | threads | store_files: [then, now,
+is what came into memory: `{private: [then, now], memory: {part: [then, now]}, kinds: {modules | built | messages | threads | store_files: [then, now,
 estimated bytes more]}, lists: [[name, then, now, estimated bytes more]], looked_ms: [at the start, at the stop]}`; both looks lie
 outside what is recorded. Also
 at the stop: `start: {created, steps: [[name, began, ran]]}`, the process's own start, kept whether or not

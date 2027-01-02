@@ -110,6 +110,49 @@ def test_what_the_system_does_not_say_is_null(monkeypatch):
     assert kept_memory._private() is None and kept_memory._store_files() is None
 
 
+def test_a_look_loads_nothing(monkeypatch):
+    """A library's stand-ins load what they stand for when they are asked for their class: openai's are 1,263 modules."""
+
+    class _StandsIn:
+        @property
+        def __class__(self):
+            _module(monkeypatch, "what_it_stands_for", "/somewhere/else.py")
+            return dict
+
+    from agent_runtime.observability import work_looks
+
+    growth = Growth()
+    monkeypatch.setattr(work_looks, "_STANDS_IN", _StandsIn(), raising=False)
+    monkeypatch.setattr(work_looks, "_MANY", [_StandsIn() for _ in range(3)], raising=False)
+    _module(monkeypatch, "a_new_one", "/somewhere/new.py", ONE=_StandsIn(), SOME=[_StandsIn()])
+    what_is_kept()
+    growth.said()  # what both need themselves is there now
+    before = set(sys.modules)
+    what_is_kept()
+    growth.said()
+    assert set(sys.modules) == before and "what_it_stands_for" not in before
+
+
+def test_a_functions_code_is_weighed_with_it():
+    names: dict = {}
+    exec(f"def long():\n    return {'w' * 50_000!r}, lambda: {'v' * 50_000!r}", names)
+    assert kept_memory._Weighing([], 0).weigh(names["long"]) > 100_000
+
+
+@pytest.mark.skipif(sys.platform != "linux", reason="the parts are Linux's")
+def test_the_parts_add_up_to_all_that_is_in_memory():
+    kept = ["x" * 5000 + str(number) for number in range(4000)]
+    growth = Growth()
+    kept += ["y" * 5000 + str(number) for number in range(4000)]
+    now = kept_memory._memory()
+    with open("/proc/self/statm", encoding="ascii") as said:
+        whole = int(said.read().split()[1]) * os.sysconf("SC_PAGE_SIZE")
+    assert abs(sum(now.values()) - whole) < 4 * MB and min(now.values()) >= 0
+    # MUTATION: leave out what is larger than 512 bytes and the new texts are in the part without a name.
+    then, after = growth.said()["memory"]["objects"]
+    assert 15 * MB < after - then < 30 * MB and len(kept) == 8000
+
+
 def test_every_object_is_told_from_its_neighbour():
     things, seen = [[] for _ in range(50_000)], kept_memory._Seen()
     # MUTATION: drop a bit more of the address and two lists that lie side by side are one.

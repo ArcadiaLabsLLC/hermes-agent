@@ -2,15 +2,20 @@
 
 Counts and ``private`` are exact. ``estimated`` is the sum of ``sys.getsizeof`` over what hangs on a thing, each object
 counted once and with the first that leads to it; no stack, no library's own memory (a database's page cache) is in it.
-What ``private`` has beyond the estimates is not named. Agents are numbers in the order they came. Nothing is imported
-for it: a module that is not loaded keeps nothing.
+``memory`` is all this process has in memory in parts that add up, so that a rise has a name (:func:`_memory`). Agents are
+numbers in the order they came. Nothing is imported for it: a module that is not loaded keeps nothing, and a thing is asked
+for its type, never for its class. The stand-ins of a library load what they stand for when they are asked that: the look
+itself once loaded 1,263 modules, 44 MB for good (measured).
 """
 
 from __future__ import annotations
 
+import bisect
 import collections
+import ctypes
 import gc
 import os
+import re
 import sys
 import threading
 import time
@@ -30,6 +35,11 @@ _LISTS = (dict, list, set, collections.deque)
 _NOT_ITS_OWN = (types.ModuleType, type, threading.Thread, types.FrameType, types.GeneratorType, types.CoroutineType)
 _KINDS_OF_AN_AGENT = {"_session_messages": "messages", "tools": "tools", "_cached_system_prompt": "prompts",
                       "_cached_system_prompt_static": "prompts"}
+
+
+def _is(thing: Any, kinds: Any) -> bool:
+    # MUTATION: ask isinstance and test_a_look_loads_nothing finds a module more.
+    return issubclass(type(thing), kinds)
 
 
 class _Seen:
@@ -93,7 +103,7 @@ class _Weighing:
         weight, todo, new = 0, list(things), self.seen.add
         while todo:
             thing = todo.pop()
-            if isinstance(thing, self._stop):
+            if _is(thing, self._stop):
                 continue
             # A module's own names belong to the module, not to each function of it.
             if type(thing) is dict and "__name__" in thing and "__builtins__" in thing:
@@ -105,6 +115,10 @@ class _Weighing:
             except Exception:  # noqa: BLE001 - an object that cannot say weighs nothing
                 pass
             todo.extend(gc.get_referents(thing))
+            if type(thing) is types.CodeType:
+                # Python's tidying up does not follow a function's code, so it is not among them: 30 MB and more.
+                # MUTATION: leave it out and test_a_functions_code_is_weighed_with_it finds next to nothing.
+                todo += (thing.co_consts, thing.co_names, thing.co_linetable, thing.co_exceptiontable, thing.co_filename, thing.co_qualname)
             self._weighed += 1
             if self._weighed % _GivesWay.AT_ONCE == 0:
                 self._give_way()
@@ -113,13 +127,14 @@ class _Weighing:
     def module(self, module: types.ModuleType) -> int:
         """What the module defines itself: a class or function it only imported is its maker's."""
 
-        weight = 0
-        for thing in list(vars(module).values()):
-            if isinstance(thing, (type, types.FunctionType)) and getattr(thing, "__module__", None) != module.__name__:
+        names = vars(module)
+        weight = sys.getsizeof(names, 0)
+        for thing in list(names.values()):
+            if _is(thing, (type, types.FunctionType)) and getattr(thing, "__module__", None) != module.__name__:
                 continue
             weight += self.weigh(thing)
-            if isinstance(thing, type):
-                weight += sys.getsizeof(thing, 0) + self.weigh(*list(vars(thing).values()))
+            if _is(thing, type) and self.seen.add(thing):
+                weight += sys.getsizeof(thing, 0) + self.weigh(*gc.get_referents(thing))
         return weight
 
 
@@ -135,6 +150,91 @@ def _private() -> int | None:
         return int(psutil.Process().memory_full_info().uss)
     except Exception:  # noqa: BLE001 - not said is an answer
         return None
+
+
+def _memory() -> dict[str, int] | None:
+    """All of this process that is in memory, in bytes and in parts that add up; None where the system does not say.
+
+    ``objects``: in use by Python and by libraries. ``threads``: their stacks. ``free``: given back by the program and kept by
+    the two that hand memory out; what of that is in memory is not said, so it is never more than what the others leave.
+    ``files_shared``: of program and library files, what another process has open too; ``files_here``: what none has. That
+    other process may end, and a part goes from the one to the other without anything having grown. Elsewhere than on Linux
+    only what it shares is told from what it does not."""
+
+    if sys.platform != "linux":
+        try:
+            import psutil
+
+            said = psutil.Process().memory_full_info()
+            return {"not_named": int(said.uss), "files_shared": max(0, int(said.rss - said.uss))}
+        except Exception:  # noqa: BLE001 - not said is an answer
+            return None
+    try:
+        kb = {name: int(value) * 1024 for name, value in re.findall(r"(?m)^(\w+): +(\d+) kB", Path("/proc/self/smaps_rollup").read_text(encoding="ascii"))}
+        own, files = kb["Anonymous"], kb["Rss"] - kb["Anonymous"]
+        here = min(files, max(0, kb["Private_Clean"] + kb["Private_Dirty"] - own))
+        in_use, free = (sum(each) for each in zip(_pythons_own(), _the_c_librarys(), strict=True))
+        threads = _stacks()
+    except (OSError, KeyError, ValueError, AttributeError):
+        return None
+    threads = min(threads, own)
+    objects = min(in_use, own - threads)
+    rest = own - threads - objects
+    return {"objects": objects, "threads": threads, "free": min(free, rest), "not_named": max(0, rest - free),
+            "files_here": here, "files_shared": files - here}
+
+
+def _pythons_own() -> tuple[int, int]:
+    """In use and free of what Python keeps for objects of up to 512 bytes: it says so itself, into a file."""
+
+    libc, text, size = ctypes.CDLL(None), ctypes.c_char_p(), ctypes.c_size_t()
+    libc.open_memstream.restype = ctypes.c_void_p
+    file = ctypes.c_void_p(libc.open_memstream(ctypes.byref(text), ctypes.byref(size)))
+    try:
+        ctypes.pythonapi._PyObject_DebugMallocStats(file)
+    finally:
+        libc.fclose(file)
+    said = ctypes.string_at(text, size.value).decode("ascii", "replace")
+    libc.free(text)
+    arenas, used = (int(found[1].replace(",", "")) for found in (
+        re.search(r"bytes/arena += +([\d,]+)", said), re.search(r"bytes in allocated blocks += +([\d,]+)", said)) if found)
+    return used, arenas - used
+
+
+def _the_c_librarys() -> tuple[int, int]:
+    """The same of everything larger and of what libraries ask for themselves."""
+
+    class Said(ctypes.Structure):
+        _fields_ = [(name, ctypes.c_size_t) for name in ("arena", "ordblks", "smblks", "hblks", "hblkhd", "usmblks", "fsmblks",
+                                                         "uordblks", "fordblks", "keepcost")]
+
+    ask = ctypes.CDLL(None).mallinfo2
+    ask.restype = Said
+    said = ask()
+    return said.uordblks + said.hblkhd, said.fordblks
+
+
+def _stacks() -> int:
+    """What the threads' stacks have in memory. The system says where a thread that waits stands on its own; one that computes
+    just now is left out."""
+
+    stands = []
+    for native in os.listdir("/proc/self/task"):
+        try:
+            words = Path(f"/proc/self/task/{native}/syscall").read_text(encoding="ascii").split()
+        except OSError:
+            continue
+        if len(words) > 2:
+            stands.append(int(words[-2], 16))
+    stands.sort()
+    size, inside = 0, False
+    for line in Path("/proc/self/smaps").read_text(encoding="utf-8", errors="replace").splitlines():
+        if mapped := re.match(r"([0-9a-f]+)-([0-9a-f]+) ", line):
+            at = bisect.bisect_left(stands, int(mapped[1], 16))
+            inside = at < len(stands) and stands[at] < int(mapped[2], 16)
+        elif inside and line.startswith("Anonymous:"):
+            size += int(line.split()[1]) * 1024
+    return size
 
 
 def _store_files() -> int | None:
@@ -190,8 +290,8 @@ def _by_agent(built: list[tuple[int, Any]], weighing: _Weighing) -> list[dict[st
 
 
 def _owner(module: types.ModuleType) -> str:
-    file = getattr(module, "__file__", None)
-    return package_and_owner(getattr(module, "__name__", ""), file if isinstance(file, str) else "")[1]
+    file = vars(module).get("__file__")
+    return package_and_owner(vars(module).get("__name__", ""), file if isinstance(file, str) else "")[1]
 
 
 def _copies(weighing: _Weighing, code: collections.Counter[str]) -> list[dict[str, Any]]:
@@ -200,7 +300,7 @@ def _copies(weighing: _Weighing, code: collections.Counter[str]) -> list[dict[st
 
     by_file: dict[str, dict[int, types.ModuleType]] = {}
     for module in list(sys.modules.values()):
-        if isinstance(module, types.ModuleType) and isinstance(file := getattr(module, "__file__", None), str):
+        if _is(module, types.ModuleType) and isinstance(file := vars(module).get("__file__"), str):
             by_file.setdefault(file, {})[id(module)] = module
     rows: dict[str, dict[str, Any]] = {}
     for file, same in by_file.items():
@@ -222,10 +322,10 @@ def _lists() -> dict[tuple[str, str], Any]:
 
     found, seen = {}, {id(sys.modules)}
     for name, module in list(sys.modules.items()):
-        if not isinstance(module, types.ModuleType):
+        if not _is(module, types.ModuleType):
             continue
         for attribute, thing in list(vars(module).items()):
-            if isinstance(thing, _LISTS) and thing and attribute not in ("__builtins__", "__annotations__") and id(thing) not in seen:
+            if _is(thing, _LISTS) and thing and attribute not in ("__builtins__", "__annotations__") and id(thing) not in seen:
                 seen.add(id(thing))
                 found[name, attribute] = thing
     return found
@@ -254,11 +354,12 @@ def _largest(rows: list[list[Any]]) -> list[list[Any]]:
 
 
 def what_is_kept() -> dict[str, Any]:
-    """``{private, counts, code, copies, lists, agents, looked_ms}``. It takes seconds of computing, a million objects,
+    """``{private, memory, counts, code, copies, lists, agents, looked_ms}``. It takes seconds of computing, a million objects,
     in which others work on: for a page that is open, never while something is measured."""
 
     began, built = time.monotonic(), _built()
-    private, weighing, code = _private(), _Weighing(built, 20.0), collections.Counter()
+    private, memory = _private(), _memory()
+    weighing, code = _Weighing(built, 20.0), collections.Counter()
     copies, rows = _copies(weighing, code), []
     # What agents share hangs on modules: those come first, so that the first agent does not carry it.
     for key, thing in _lists().items():
@@ -268,10 +369,10 @@ def what_is_kept() -> dict[str, Any]:
         elif (module := sys.modules.get(key[0])) is not None:
             code[_owner(module)] += weight
     for module in list(sys.modules.values()):
-        if isinstance(module, types.ModuleType):
+        if _is(module, types.ModuleType):
             code[_owner(module)] += weighing.module(module)
     lists = _largest(rows)
-    return {"private": private, "counts": _counts(built), "code": dict(code), "copies": copies,
+    return {"private": private, "memory": memory, "counts": _counts(built), "code": dict(code), "copies": copies,
             "lists": [{"name": name, "entries": entries, "estimated": weight} for name, entries, weight in lists],
             "agents": _by_agent(built, weighing), "looked_ms": round((time.monotonic() - began) * 1000)}
 
@@ -282,21 +383,21 @@ class Growth:
 
     def __init__(self) -> None:
         began, built = time.monotonic(), _built()
-        self._private, self._counts = _private(), _counts(built)
+        self._private, self._memory, self._counts = _private(), _memory(), _counts(built)
         self._modules = {id(module) for module in list(sys.modules.values())}
         self._lists = {key: len(thing) for key, thing in _lists().items()}
         self._messages = {id(agent): _messages(agent) for _, agent in built}
         self._looked_ms = round((time.monotonic() - began) * 1000)
 
     def said(self) -> dict[str, Any]:
-        """``{private: [then, now], kinds: {kind: [then, now, estimated]}, lists: [[name, then, now, estimated]], looked_ms}``."""
+        """``{private: [then, now], memory: {part: [then, now]}, kinds: {kind: [then, now, estimated]}, lists: [[name, then, now, estimated]], looked_ms}``."""
 
-        began, built, private = time.monotonic(), _built(), _private()
+        began, built, private, memory = time.monotonic(), _built(), _private(), _memory()
         weighing = _Weighing(built, 2.0)
         now = _counts(built)
         kinds: dict[str, list[int | None]] = {kind: [self._counts[kind], now[kind], None] for kind in now}
         came = [module for module in list(sys.modules.values())
-                if isinstance(module, types.ModuleType) and id(module) not in self._modules]
+                if _is(module, types.ModuleType) and id(module) not in self._modules]
         kinds["modules"] = [len(self._modules), len(self._modules) + len(came), sum(weighing.module(module) for module in came)]
         # A chat's messages come at its end.
         # MUTATION: weigh all of them and test_a_recording_says_what_grew finds more than what came.
@@ -308,5 +409,6 @@ class Growth:
             if entries > then and (weight := weighing.weigh(thing)):
                 lists.append([_named_list(*key), then, entries, weight * (entries - then) // entries])
         kinds["built"][2] = sum(weighing.weigh(*list(vars(agent).values())) for _, agent in built if id(agent) not in self._messages)
-        return {"private": [self._private, private], "kinds": kinds, "lists": _largest(lists),
+        return {"private": [self._private, private],
+                "memory": {part: [self._memory[part], now] for part, now in memory.items()} if self._memory and memory else None, "kinds": kinds, "lists": _largest(lists),
                 "looked_ms": [self._looked_ms, round((time.monotonic() - began) * 1000)]}
