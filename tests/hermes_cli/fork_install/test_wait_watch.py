@@ -116,6 +116,27 @@ def test_everything_is_given_back_and_works_meanwhile(tmp_path):
                           Kept().look(".").st_mode > 0]))""") == [[True] * 3, True, True, len(os.supports_fd), True]
 
 
+def test_every_look_is_counted_and_one_in_many_timed(tmp_path):
+    """There are 80,000 of them in a start on Windows."""
+    calls, timed, told, ours = _run(tmp_path, """
+        from hermes_cli.fork_install import load_watch, wait_watch
+        watch, before, clock = load_watch.waits, load_watch.waits.counted()[1], wait_watch._now
+        asked = 0
+        def now():
+            global asked
+            asked += 1
+            return clock()
+        wait_watch._now = now
+        for number in range(1700):
+            os.path.lexists(f"/nowhere/{number % 10}")
+        wait_watch._now = clock
+        counts = dict(zip(watch.columns, (a - b for a, b in zip(watch.counted()[1], before))))
+        waits = watch.told()
+        print(json.dumps([[counts["looked_at"], counts["found_nothing"], counts["again"]], asked, waits["timed_one_in"],
+                          counts["looked_at_us"] > 0]))""")
+    assert calls == [1700, 1700, 1690] and timed == 200 and told == {"looked_at": 17} and ours
+
+
 def test_a_start_nobody_records_has_none_of_it(tmp_path):
     assert _run(tmp_path, """
         fork_install.watch_the_start()
