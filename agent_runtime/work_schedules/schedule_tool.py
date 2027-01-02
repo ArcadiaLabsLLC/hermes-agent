@@ -4,7 +4,7 @@ A persona arms a ``PersonaPrompt`` (a prompt that arrives later as one queued tu
 instance) or a ``RunTask`` (a board task run again and again by the agent it names — owner 2026-11-12:
 "agents should also be able to schedule it for you", ``RT-SCHEDULE-RUN-TASK-REPEATS``), lists, pauses,
 resumes or disarms. ``armed_by`` names the agent copy whose turn armed it, and only that copy's turns change it;
-every agent lists them all, and the person changes each (``runtime.schedule.*``);
+an agent lists those that run in a chat it may read, and the person changes each (``runtime.schedule.*``);
 batches and frozen Work assignments are armed by the operator only (``runtime.schedule.arm``). An arm goes
 through ``schedule_ops.execute``, so the record it stores is the one the RPC stores. The tool lives in the opt-in ``schedule`` toolset, never ``harness_core``:
 manual by default means a persona schedules only when the operator opted its profile in. It replaces
@@ -139,24 +139,23 @@ def _settle_chat(params: dict[str, Any], args: dict[str, Any], agent: str, who: 
                        "agent with a chat of its own. Ask the person if you do not know which they want."}
 
 
-def _leaves_its_story(params: dict[str, Any], args: dict[str, Any], agent: str | None, session_id: Any) -> bool:
-    """Whether a schedule armed in a story would run outside it: for another agent, in a new chat, or under the key of one
-    that runs elsewhere. One that runs in the story itself stays there, as each of its turns reads the story's own facts."""
-    from agent_runtime.chat_settings import in_a_story
-    from agent_runtime.chats import open_chat
-    from agent_runtime.work_schedules import schedule_store
+def _leaves_its_story(params: dict[str, Any], args: dict[str, Any], agent: str | None) -> bool:
+    """Whether a schedule armed in a story would run outside it: for another agent or in a new chat. One that runs in the
+    story itself stays there, as each of its turns reads the story's own facts."""
 
-    if not in_a_story(session_id):
-        return False
-    action, key = params["action"], str(params["key"] or "").strip()
-    if action["type"] != "persona_prompt" or action["persona_instance_id"] != agent or args.get("where") == _NEW:
-        return True
-    known = schedule_store.load_one(key) if key else None
-    if known is None or args.get("chat_id"):  # a chat named is the story itself: it may read no other
-        return False
-    with open_chat(str(session_id)) as (chat, _):
-        # MUTATION: answer False and test_a_story_sets_a_schedule_for_itself_alone's prompt runs in the older chat.
-        return known.chat_id != chat.root["id"]
+    action = params["action"]
+    return action["type"] != "persona_prompt" or action["persona_instance_id"] != agent or args.get("where") == _NEW
+
+
+def _readable_schedules(records: Any, session_id: Any) -> set[str]:
+    """The keys of those *records* the asking chat may know of: each runs in a chat it may read. One of before that names no
+    chat is no story's and no other account's, and stays apart from a chat that reads itself alone."""
+    from agent_runtime.chat_history import recall_reader
+
+    reader, records = recall_reader(session_id), list(records)
+    readable = reader.readable([record.chat_id for record in records])
+    # MUTATION: answer every key and test_a_storys_schedules_and_the_other_chats_are_strangers reddens.
+    return {record.key for record in records if (record.chat_id in readable if record.chat_id else not reader.alone)}
 
 
 def _new_chat(instance_id: str, session_id: Any) -> str:
@@ -192,9 +191,10 @@ def _calling_agent() -> str | None:
 
 def handle_schedule_manage(args: dict[str, Any], **kwargs: Any) -> str:
     from agent_runtime.chat_turn import turn_requester
-    from agent_runtime.turn_run import STORY_STAYS_HERE
+    from agent_runtime.turn_run import STORY_STAYS_HERE, turn_in_a_story
     from agent_runtime.devices import device_note, peer_store_root, turn_is_on_own_account
     from agent_runtime.work import Reason, WorkRefused, accounts_own_refusal
+    from agent_runtime.work_schedules import schedule_store
     from agent_runtime.work_schedules.schedule_ops import execute
 
     op = str(args.get("action") or "")
@@ -219,11 +219,21 @@ def handle_schedule_manage(args: dict[str, Any], **kwargs: Any) -> str:
         who = f"tool:schedule_manage:{agent or '-'}"
         if op == "move":
             params["chat_id"] = args.get("chat_id")
-        if op == "arm" and _leaves_its_story(params, args, agent, kwargs.get("session_id")):
+        session_id, key = kwargs.get("session_id"), str(params["key"] or "").strip()
+        story = op != "list" and turn_in_a_story(session_id)
+        if op == "arm" and story and _leaves_its_story(params, args, agent):
             raise WorkRefused(Reason.DENIED, STORY_STAYS_HERE)
+        known = schedule_store.load_one(key) if key and op != "list" else None
+        if known is not None and not _readable_schedules([known], session_id):
+            raise WorkRefused(Reason.DENIED, STORY_STAYS_HERE if story else
+                              "this key is taken by a schedule of a chat you cannot read; the person can change it")
         if op == "arm" and (question := _settle_chat(params, args, agent, who, kwargs.get("session_id"))) is not None:
             return json.dumps(question)
         device = device_note(peer_store_root(), asker.device_id) if asker is not None and asker.device_id else None
-        return json.dumps(execute(op, params, armed_by=who, own_only=True, device=device), default=str)
+        done = execute(op, params, armed_by=who, own_only=True, device=device)
+        if op == "list":
+            mine = _readable_schedules(schedule_store.load_all(), session_id)
+            done = {**done, "schedules": [schedule for schedule in done["schedules"] if schedule["key"] in mine]}
+        return json.dumps(done, default=str)
     except WorkRefused as refusal:
         return json.dumps({"error": refusal.reason.value, "detail": refusal.detail})

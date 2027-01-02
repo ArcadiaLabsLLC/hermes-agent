@@ -24,7 +24,8 @@ from agent_runtime.tool_guards import TerminalEnvelopeScope, terminal_envelope_s
 from agent_runtime.turn_run.profile_runner.models import AgentRunRequest
 from agent_runtime.turn_run.profile_runner.runner import ProfileAgentRunner
 from agent_runtime.turn_run.mission_chat_turn_inputs import MissionChatLane, MissionChatPrompt, MissionChatTurn
-from agent_runtime.chat_settings import in_a_story, sends_saved_notes
+from agent_runtime.chat_settings import sends_saved_notes
+from agent_runtime.turn_run.story_turn import turn_in_a_story
 from agent_runtime.chat_tools import turn_permission_scope
 
 __layer__ = "lanes"
@@ -197,7 +198,7 @@ def _lane_fields(turn: MissionChatTurn, lane: MissionChatLane) -> dict:
     """The request's tool scope, context opt-ins, skills and workdir."""
 
     persona, bundle, workdir, home = turn.persona, lane.bundle, lane.workdir, lane.binding.profile_home
-    story = in_a_story(turn.chat_root, likely_home=home)
+    story = turn_in_a_story(turn.chat_root, likely_home=home)
     return {
         "terminal_envelope_scope": lane.envelope_scope,
         "mcp_admission": bundle.admission,

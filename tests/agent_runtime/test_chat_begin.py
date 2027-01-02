@@ -143,12 +143,29 @@ def test_a_story_stays_one_in_every_chat_that_goes_on_from_it(placed_agent, chat
             assert row_metadata(owner_row(db, name)).get("story") is story, mark
         for mark in ("_branched_from", "_reset_from"):  # once stamped, a chat answers for itself
             stamp_chat_owner({"client_scope": OWNER}, session_id=after[mark], agent=(PERSONA, placed_agent["persona_instance_id"]))
-            assert db.sessions.get(after[mark]).model_config.get("story") is story, mark
+            stored = db.sessions.get(after[mark]).model_config
+            assert stored.get("story") is story, mark
+            # A branch holds the same first messages; a chat begun with /new has none of them.
+            assert bool(stored.get("begins")) is (mark == "_branched_from"), mark
         # Compressed during a turn, its next row carries the account and is never asked where it comes from.
         agent = SimpleNamespace(_session_init_model_config={}, _persona_chat_root_session_id=origin, _session_db=db)
         assert child_model_config(agent).get("story") is story
         # /new after a story is no ordinary chat.
         assert begin(after["_reset_from"]) == ("chat_has_begun" if story else {"story": False, "opening": None, "lore": []})
+
+
+def test_a_chat_after_a_deleted_one_is_stamped_a_story(placed_agent, db):  # noqa: F811
+    from agent_runtime.chat_binding import stamp_chat_owner
+
+    agent = (PERSONA, placed_agent["persona_instance_id"])
+    begin(story := create(placed_agent, "gone"), **STORY)
+    plain = create(placed_agent, "plain")
+    for name, origin in (("local-new1", story), ("local-new2", "local-new1"), ("local-new3", plain)):
+        db.sessions.create(NewSession(session_id=name, source="gui", model_config={"_reset_from": origin}))
+    assert db.sessions.delete(story, media_root="")
+    for name, known in (("local-new2", True), ("local-new3", None)):
+        stamp_chat_owner({"client_scope": OWNER}, session_id=name, agent=agent)
+        assert db.sessions.get(name).model_config.get("story") is known, name
 
 
 def test_a_chat_that_cannot_say_it_is_a_story_is_never_answered_no(placed_agent, chat, db):  # noqa: F811
@@ -161,8 +178,8 @@ def test_a_chat_that_cannot_say_it_is_a_story_is_never_answered_no(placed_agent,
     db.sessions.create(NewSession(session_id="local-broken", source="gui"))
     session_db_execute_write(db, lambda conn: conn.execute("UPDATE sessions SET model_config='{' WHERE id='local-broken'"))
     assert [is_story(db, each) for each in (chat, "local-branch", "local-helper")] == [True] * 3
-    assert [is_story(db, each) for each in (plain, "local-plain", "local-new", "never-saved")] == [False] * 4
-    for unknown in ("local-orphan", "bg_1", "local-odd", "local-broken"):
+    assert [is_story(db, each) for each in (plain, "local-plain", "local-new", "never-saved", "local-orphan", "bg_1")] == [False] * 6
+    for unknown in ("local-odd", "local-broken"):
         with pytest.raises(ValueError):
             is_story(db, unknown)
 
@@ -214,11 +231,31 @@ def test_a_story_never_is_its_agents_own_chat(placed_agent, db):  # noqa: F811
     assert store.get(seat).default_chat_session_id == story
     begin(story, story=True)
     db.messages.append(story, NewMessage(role="user", content="hi"))
-    assert store.get(seat).default_chat_session_id is None
-    for own in (None, plain):
-        if own:
+    assert store.get(seat).default_chat_session_id == plain  # its newest ordinary one
+    another = create(placed_agent, "another")
+    for own in (another, plain):
+        if own == plain:
             bind_chat(store, persona_id=PERSONA, persona_instance_id=seat, session_id=own)
         make_current(chat_in(db, story), place=None)  # a person writes in it
         assert move_chat_rpc({"persona_instance_id": seat, "client_scope": OWNER}, session_id=story)["session_id"] == story  # opens it
         assert store.get(seat).default_chat_session_id == own
-    assert newest_chat(reader, seat) == plain
+    assert newest_chat(reader, seat) in (plain, another)
+
+
+def test_a_stop_while_a_story_begins_leaves_no_agent_in_it(placed_agent, db, monkeypatch):  # noqa: F811
+    from agent_runtime.agents import PersonaInstanceStore
+
+    store, seat = PersonaInstanceStore(), placed_agent["persona_instance_id"]
+    only, write = create(placed_agent, "only"), chat_beginning.session_db_execute_write
+
+    def stopped(at_db, save):
+        def saved_but(conn):
+            save(conn)
+            assert store.get(seat).default_chat_session_id is None  # it has no other
+            raise RuntimeError("the computer stops here")
+        return write(at_db, saved_but)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(chat_beginning, "session_db_execute_write", stopped)
+        begin(only, story=True)
+    assert kept(db, only) == {} and store.get(seat).default_chat_session_id is None

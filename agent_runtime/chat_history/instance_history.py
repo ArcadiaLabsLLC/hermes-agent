@@ -108,11 +108,11 @@ def read_instance_chats(instance_id, *, limit, before=None):
     return rows, last and (last["used_at"], last["id"])
 
 
-def newest_chat(reader, instance_id: str) -> str | None:
-    """The agent's last used chat that *reader* may read, never a story. The operator naming no account reads every account's; an
+def newest_chat(reader, instance_id: str, *, but: str | None = None) -> str | None:
+    """The agent's last used chat that *reader* may read, never a story and never *but*. The operator naming no account reads every account's; an
     account its own; nobody none."""
 
-    return _newest_chats(reader, 1, instance_id=instance_id, stories=False).get(instance_id)
+    return _newest_chats(reader, 1, instance_id=instance_id, stories=False, but=but).get(instance_id)
 
 
 def chats_with(reader) -> dict[str, str]:
@@ -347,7 +347,7 @@ def _history_position(value, scope):
 
 
 def _history_page(db, *, owner, asker=None, instance_id=None, persona=None, before=None, limit,
-                  include_archived=False, archived_only=False, search=None, session_ids=None, columns="s.*", stories=True):
+                  include_archived=False, archived_only=False, search=None, session_ids=None, columns="s.*", stories=True, but=None):
     # SessionDB has no metadata predicate on list_sessions_rich. Use its pooled
     # read boundary; owner, instance AND persona filtering must precede the page
     # bound, not follow it. Both predicates mirror _project_instance_history: the
@@ -361,6 +361,9 @@ def _history_page(db, *, owner, asker=None, instance_id=None, persona=None, befo
     clauses.append("NOT " + ONLY_AN_OPENING)
     if not stories:
         clauses.append("json_extract(model_config,'$.story') IS NOT 1")
+    if but is not None:
+        clauses.append("s.id<>?")
+        args.append(but)
     if archived_only:
         clauses.append(_USER_ARCHIVED_SQL)
     elif not include_archived:

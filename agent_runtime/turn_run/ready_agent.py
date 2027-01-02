@@ -69,14 +69,16 @@ async def _build(authority: Any, session_id: str, sender: RpcCaller) -> None:
 
 
 def _is_new(authority: Any, session_id: str) -> bool:
-    """Whether the chat is an agent's and nobody has written in it."""
+    """Whether the chat is an agent's and nobody has written in it: an opening alone is its agent's own."""
     from gateway.session_persistence import authority_persistence
 
     from agent_runtime.chats import chat_in
+    from agent_runtime.turn_run.story_turn import opens_with_its_agent
 
     store = authority_persistence(authority)
     chat = chat_in(store, session_id)
-    return (chat is not None and not chat.unstamped and bool(chat.instance_id) and not chat.root.get("message_count")
+    return (chat is not None and not chat.unstamped and bool(chat.instance_id)
+            and (chat.root.get("message_count") or 0) <= opens_with_its_agent(chat)
             and not store.admissions.list(session_id=session_id, pending_only=False))
 
 

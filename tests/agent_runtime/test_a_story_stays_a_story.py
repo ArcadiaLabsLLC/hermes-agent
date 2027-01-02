@@ -55,16 +55,17 @@ def test_a_story_that_does_not_read_is_treated_as_one(chats):  # noqa: F811
     _agent, store, chat = chats
     operators, damaged, plain = chat("1", None, "hello"), chat("2", MINE, SECRET, story=True), chat("3", None, "harbour")
     store.sessions.create(NewSession(session_id="local-orphan", source="gui", model_config={"_branched_from": "gone"}))
-    store.messages.append("local-orphan", NewMessage(role="user", content=SECRET))
+    store.messages.append("local-orphan", NewMessage(role="user", content="anchor"))
     with sqlite3.connect(store.scope.profile_dir / "state.db", timeout=20) as db:
         db.execute("UPDATE sessions SET model_config='{\"story\": tr' WHERE id=?", (damaged,))
         db.execute("UPDATE sessions SET model_config='{not json' WHERE id=?", (plain,))
-    assert in_a_story(damaged) and in_a_story("local-orphan") and not in_a_story(operators) and not in_a_story("never-saved")
+    assert in_a_story(damaged) and not in_a_story("local-orphan") and not in_a_story(operators) and not in_a_story("never-saved")
 
     def found(word):
         return {row["session_id"] for row in _tool("session_search", {"query": word}, operators, db=store, persistence=store)["results"]}
 
-    assert found(SECRET) == set() and found("harbour") == {plain}
+    # A branch whose chat was deleted says for itself that it is none.
+    assert found(SECRET) == set() and found("harbour") == {plain} and found("anchor") == {"local-orphan"}
 
 
 def _make_a_story(asker):  # noqa: F811
@@ -155,22 +156,75 @@ def test_the_context_shows_no_notes_for_a_story(chats):  # noqa: F811
     assert sent(chat("1", MINE, "hello")) == set(NOTES) and sent(chat("2", MINE, "hello", story=True)) == set()
 
 
-def test_a_story_hands_no_words_on(chats, monkeypatch):  # noqa: F811
+def test_a_story_hands_no_words_on(chats, tmp_path, monkeypatch):  # noqa: F811
     """Asked of each tool call, in a turn or after one: nobody offers the look back or ``/refine`` another list."""
-    from hermes_constants import get_hermes_home
-
     from agent_runtime.turn_run import STORY_STAYS_HERE, story_call_refusal
 
     _agent, store, chat = chats
     plain, story = chat("1", MINE, "hello"), chat("2", MINE, SECRET, story=True)
     store.sessions.create(NewSession(session_id="local-helper", source="subagent", model_config={"_delegate_from": story}))
-    monkeypatch.setattr("agent_runtime.agents.profile_personas", lambda home: [home] if home == get_hermes_home() else [])
-    out = ("memory", "skill_manage", "work_row", "cronjob_manage", "kanban_comment", "launcher_messaging_composer_send",
-           "launcher_agent_chat_send", "launcher_work_task_add")
+    out = ("memory", "skill_manage", "work_row", "cronjob_manage", "kanban_comment", "agent_chat_send", "agent_chat_open", "harness_query",
+           "a2a_call", "a2a_orchestrate", "lens_propose", "discord", "course_commit", "manage_connections",
+           "launcher_messaging_composer_send", "launcher_agent_chat_read", "launcher_agent_chat_list", "launcher_calendar_navigate",
+           "launcher_profile_search", "a_tool_of_next_year")
+    stays = ("terminal", "session_search", "write_file", "browser_exec", "web_search", "schedule_manage", "mcp__files__read",
+             "launcher_generated_write", "delegate_task")
     for name in out:
-        assert story_call_refusal(name, story) == story_call_refusal(name, "local-helper") == STORY_STAYS_HERE, name
-        assert story_call_refusal(name, plain) is None, name
-    assert {story_call_refusal(name, story) for name in ("terminal", "session_search", "launcher_calendar_navigate")} == {None}
+        assert story_call_refusal(name, story) == STORY_STAYS_HERE and story_call_refusal(name, plain) is None, name
+    assert {story_call_refusal(name, story) for name in stays} == {None}
+    monkeypatch.setenv("HERMES_HOME", str(tmp_path / "another"))  # a helper on another profile, which no agent owns
+    assert story_call_refusal("memory", "local-helper") == STORY_STAYS_HERE
+
+
+def test_an_agent_is_told_of_the_chats_on_screen_it_may_read(chats):  # noqa: F811
+    import importlib
+
+    _agent, _store, chat = chats
+    mine, other, story = chat("1", MINE, "hello"), chat("2", OTHER, SECRET), chat("3", MINE, SECRET, story=True)
+    hook = importlib.import_module("plugins.eternia-harness").chats_on_screen_result
+
+    def told(tool, **data):
+        raw = json.dumps({"ok": True, "data": data})
+        return json.loads(hook(tool_name=f"launcher_agent_chat_{tool}", result=raw, session_id=mine) or raw)
+
+    for hidden in (other, story, None):
+        answer = told("read", session_id=hidden, messages=[{"text": SECRET}])
+        assert SECRET not in str(answer) and "error" in answer, hidden
+    assert told("read", session_id=mine, messages=[{"text": "hello"}])["data"]["messages"] == [{"text": "hello"}]
+    rows = [{"session_id": each, "title": each} for each in (mine, other, story)]
+    listed = told("list", open_session_id=story, chats=rows, images=["secret.png"], has_more=False)["data"]
+    assert listed == {"chats": rows[:1], "has_more": False}
+    found = told("list", open_session_id=mine, images=[], matches=[{"id": story, "name": SECRET}], unique_id=story)["data"]
+    assert found == {"open_session_id": mine, "images": [], "matches": []}
+    assert SECRET not in str(told("read", messages=SECRET)) and hook(tool_name="terminal", result="x", session_id=mine) is None
+
+
+def test_a_storys_schedules_and_the_other_chats_are_strangers(chats, monkeypatch):  # noqa: F811
+    from agent_runtime.work_schedules import schedule_store, schedule_tool
+    from agent_runtime.work_schedules.schedule_ops import execute
+
+    agent, _store, chat = chats
+    story, older, others = chat("1", MINE, SECRET, story=True), chat("2", MINE, "hello"), chat("3", OTHER, "hello")
+    monkeypatch.setattr(schedule_tool, "_calling_agent", lambda: agent)
+    monkeypatch.setattr("agent_runtime.devices.turn_is_on_own_account", lambda _asker: True)
+
+    def tool(chat, action, **args):
+        return json.loads(schedule_tool.handle_schedule_manage({"action": action, **args}, session_id=chat))
+
+    for key, where in (("storys", story), ("olders", older), ("others", others)):
+        execute("arm", {"key": key, "chat_id": where, "trigger": {"kind": "every", "minutes": 30}, "title": key, "action": {
+            "type": "persona_prompt", "persona_instance_id": agent, "prompt": f"{SECRET} {key}"}}, armed_by=f"tool:schedule_manage:{agent}")
+    before = [record.to_wire() if hasattr(record, "to_wire") else record for record in schedule_store.load_all()]
+    for asks, own in ((story, "storys"), (older, "olders")):
+        assert [each["key"] for each in tool(asks, "list")["schedules"]] == [own]
+        for key in {"storys", "olders", "others"} - {own}:
+            for action, args in (("move", {"chat_id": asks}), ("pause", {}), ("resume", {}), ("disarm", {}), ("arm", {
+                    "persona_instance_id": agent, "prompt": "x", "replace": True, "trigger": {"kind": "every", "minutes": 5}})):
+                answer = tool(asks, action, key=key, **args)
+                assert answer["error"] == "scope_denied" and SECRET not in str(answer), (asks, key, action, answer)
+    assert [record.to_wire() if hasattr(record, "to_wire") else record for record in schedule_store.load_all()] == before
+    assert len(execute("list", {}, armed_by="operator")["schedules"]) == 3  # the person's own list
+    assert tool(older, "pause", key="olders")["schedule"]["enabled"] is False
 
 
 @pytest.mark.timeout(60)  # a real gateway start
@@ -178,6 +232,7 @@ def test_a_storys_turn_is_sent_no_notes_and_writes_none(persona_turns, monkeypat
     """On a real session owner: its requests, the opening in them, and what its agent may call."""
     from agent_runtime.agents import AgentStore
     from agent_runtime.turn_run import STORY_STAYS_HERE
+    from agent_runtime.turn_run.ready_agent import _is_new
     from tests.agent_runtime.persona_instance_mint import mint_instance
     from tests.agent_runtime.placed_agent import rpc as call
 
@@ -195,6 +250,8 @@ def test_a_storys_turn_is_sent_no_notes_and_writes_none(persona_turns, monkeypat
             for _again in range(2):  # an answer that was lost
                 reply = call("runtime.persona.chat.begin", {"session_id": session_id, "client_scope": MINE, **facts})
                 assert "result" in reply, reply
+            # An agent is made ready for it, as for an empty chat.
+            assert _is_new(authority.held["authority"], session_id)
         return go
 
     def asked(**facts):
@@ -204,13 +261,78 @@ def test_a_storys_turn_is_sent_no_notes_and_writes_none(persona_turns, monkeypat
         names = {(tool.get("function") or tool)["name"] for tool in model.requests[0].get("tools") or ()}
         return _noted(json.dumps(model.requests)), names & {"memory", "skill_manage"}
 
+    def said():
+        return [(m["role"], m["content"]) for m in model.requests[0]["messages"] if m["role"] != "system"]
+
     notes, tools = asked(opening="Good morning.")
     assert notes == set(NOTES) and "memory" in tools
+    assert said()[:2] == [("user", "(empty)"), ("assistant", "Good morning.")] and len(said()) == 3
 
     model.script = [{"tool": "memory", "args": {"action": "add", "target": "memory", "content": SECRET}},
                     {"tool": "work_row", "args": {"op": "done", "task_id": "T", "result": SECRET}}, {"text": "ok"}]
     assert asked(story=True, opening="You wake in a tent.") == (set(), set())
     assert STORY_STAYS_HERE in str(model.tool_results())
     assert SECRET not in (authority.home / "memories" / "MEMORY.md").read_text(encoding="utf-8")
-    said = [(m["role"], "tent" in str(m["content"])) for m in model.requests[0]["messages"] if m["role"] != "system"]
-    assert said == [("assistant", True), ("user", False)]
+    assert said()[:2] == [("user", "(empty)"), ("assistant", "You wake in a tent.")] and len(said()) == 3
+
+
+@pytest.mark.timeout(60)  # a real gateway start
+def test_a_storys_branch_stays_one_when_the_story_is_deleted(persona_turns, monkeypatch):  # noqa: F811
+    """Nobody stamped the branches or wrote in them: what the owner wrote as it made them is all they say."""
+    from contextlib import closing
+    from uuid import uuid4
+
+    from agent_runtime.chats import is_story
+    from agent_runtime.install_roots import process_home_scope
+    from tests.agent_runtime.chat_seed import chat_store
+    from tests.agent_runtime.persona_instance_mint import mint_instance
+    from tests.agent_runtime.placed_agent import rpc as call
+
+    authority, model, persona = persona_turns
+    monkeypatch.setenv("HERMES_HEAD_HOME", str(authority.home.parent.parent))
+    agent = mint_instance(persona.id).id
+
+    async def mutate(session_id, operation):
+        rpc, _ = await authority.client()
+        now = await rpc("session.resume", session_id=session_id)
+        return await rpc("session.mutate", session_id=session_id, request_id=uuid4().hex, operation=operation, payload={},
+                         expected_generation=now["execution_generation"], expected_revision=now["revision"])
+
+    def branch_of_a_deleted(**facts):
+        async def begun(session_id):
+            rpc, _ = await authority.client()
+            await rpc("plugin.eternia-harness.chat_owner.stamp", session_id=session_id, persona_instance_id=agent, client_scope=None)
+            assert "result" in call("runtime.persona.chat.begin", {"session_id": session_id, **facts})
+
+        origin = authority.turn(f"{SECRET} pelican", before=begun).session_id
+        branch = authority.run(mutate(origin, "branch"))["branched_session_id"]
+        authority.run(mutate(origin, "delete"))
+        return origin, branch
+
+    story, storys = branch_of_a_deleted(story=True, opening="You wake in a tent.")
+    plain, plains = branch_of_a_deleted(opening="Good morning.")
+    with closing(chat_store(authority.home)) as store:
+        assert store.sessions.get(story) is store.sessions.get(plain) is None
+        assert is_story(store, storys) and not is_story(store, plains)
+        operators = "persona_chat_asks_000000000001"
+        store.sessions.create(NewSession(session_id=operators, source="gui", model_config={
+            "persona_id": persona.id, "persona_instance_id": agent, "mission_chat_root_id": operators}))
+        with process_home_scope(authority.home):
+            found = _tool("session_search", {"query": "pelican"}, operators, db=store, persistence=store)["results"]
+        assert {row["session_id"] for row in found} == {plains}
+
+
+def test_an_opening_has_a_person_before_it_where_the_model_is_asked():
+    from agent.anthropic_message_convert import _EMPTY_TEXT_PLACEHOLDER
+    from agent_runtime.turn_run.story_turn import know_the_turns_chat, put_a_person_first
+
+    for name, begins in (("opened", {"opening": "Hi.", "lore": []}), ("plain", None)):
+        know_the_turns_chat(name, SimpleNamespace(story=False, root={"id": name, "model_config": {"begins": begins}}))
+    rules, opening, hello = {"role": "system", "content": "x"}, {"role": "assistant", "content": "Hi."}, {"role": "user", "content": "hello"}
+    nobody = {"role": "user", "content": _EMPTY_TEXT_PLACEHOLDER}
+    for key, before in (("messages", [rules]), ("messages", []), ("input", [])):
+        asked = {key: [*before, opening, hello]}
+        assert put_a_person_first(asked, session_id="opened") == {key: [*before, nobody, opening, hello]}
+        assert asked == {key: [*before, opening, hello]}  # what the chat holds is not touched
+        assert put_a_person_first(asked, session_id="plain") is None
+    assert put_a_person_first({"messages": [nobody, opening, hello]}, session_id="opened") is None  # Anthropic's, Bedrock's

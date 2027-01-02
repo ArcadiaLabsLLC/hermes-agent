@@ -7,7 +7,7 @@ for a paired device's with the account the pairing bound, never one the device s
 agent's chat has always carried in ``model_config`` (:data:`STAMP_KEYS`). A chat nobody stamped is no account's
 and runs no turn (``ChatRecord.unstamped``); a branch, a reset or a compressed continuation is its origin's
 (``continuation_owner``). A branch outlives its origin, so its client stamps it too, with the facts it already reads as
-its own, and the stamp writes what every continuation keeps (``KEPT_BY_CONTINUATIONS``)
+its own, and the stamp writes what every continuation keeps (``kept_facts``)
 and holds it to its origin's limits.
 """
 
@@ -22,7 +22,7 @@ from agent_runtime.chat_binding.chat_list_moves import announce_chat_list_move, 
 from agent_runtime.chat_binding.whose_chat import agent_read, readable_profile_chats
 from agent_runtime.chats import chat_in, row_metadata
 from agent_runtime.chats import (
-    KEPT_BY_CONTINUATIONS, UNSTAMPED, ConversationOwnerError, client_scope as account_digest, owner_admits, require_session_owner,
+    UNSTAMPED, ConversationOwnerError, client_scope as account_digest, kept_facts, origin_is_gone, owner_admits, require_session_owner,
     session_client_scope)
 from agent_runtime.chats import owner_row
 
@@ -95,7 +95,10 @@ def stamp_chat_owner(params: dict[str, Any], *, session_id: str | None,
                 logger.warning("the limits of branch %s could not be taken along", session_id, exc_info=True)
                 return {"session_id": session_id, **stamp}
         # MUTATION: leave these out and test_chat_begin's stamped branch of a story is none.
-        kept = {key: settled.get(key) for key in KEPT_BY_CONTINUATIONS}  # once stamped it no longer asks its origin
+        kept = kept_facts(settled)  # once stamped it no longer asks its origin
+        # MUTATION: leave it out and test_a_chat_after_a_deleted_one_is_stamped_a_story remembers as any other.
+        if origin_is_gone(db, row):  # nobody can tell what it was, and from now on its own record is believed
+            kept["story"] = True
         db.sessions.patch_model_config(
             session_id, {key: value for key, value in {**stamp, **origin, **kept}.items() if value})
         _title_chat(db, row, params.get("title"))

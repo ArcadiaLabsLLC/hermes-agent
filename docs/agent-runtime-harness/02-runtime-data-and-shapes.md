@@ -236,13 +236,17 @@ A new chat is stamped once with whose it is (`chat_binding/authority_chat_owner.
 in the row's `model_config`: the placed agent, the root chat, and `client_scope`, a digest of the account and never a
 credential. Only a new, empty chat without an owner takes a stamp. A branch, a reset and a compressed continuation
 read as their origin's (`chats/sessions/continuation_owner.py`), and so does a fact named in its
-`KEPT_BY_CONTINUATIONS`. A thread an agent opens and the first chat of an
+`KEPT_BY_CONTINUATIONS`. A branch also keeps what its chat began with, and the owner writes both on the branch's own row
+as it makes it, so they stand when that chat is deleted. A thread an agent opens and the first chat of an
 agent it adds are whose the asking chat is, or nobody's when that is nobody's
 (`chat_history/agent_recall.py::recall_reader`).
 
 A chat begun as a story (`chat_settings/chat_beginning.py`) stays apart both ways, by `chats.is_story`: its turns are sent
 no saved notes and write none, its agent reads that chat alone, no agent's search or list finds it, it is not shared into
-a workspace, it asks no other agent, and it never is its agent's own chat. A chat holding only the agent's opening is in
+a workspace, it asks no other agent, and it never is its agent's own chat: begun as one, it gives the agent back its newest ordinary
+chat. Its agent may call the tools `turn_run/story_turn.py` names, which work on this computer, on the web or in the story
+itself; any other is refused. Schedules are listed and changed only from a chat that may read the one they run in. A
+request that starts with an opening gets a user line before it, in the request alone. A chat holding only the agent's opening is in
 no chat list until somebody writes there.
 
 One rule decides who may open a chat (`chats/sessions/conversation_owner.py::require_session_owner`):

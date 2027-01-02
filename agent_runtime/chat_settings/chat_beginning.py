@@ -16,6 +16,7 @@ request to another agent, a shared workspace, ``turn_run.story_turn``). It never
 
 from __future__ import annotations
 
+from collections.abc import Callable
 import json
 import time
 import uuid
@@ -117,17 +118,21 @@ def _asked(story: Any, opening: Any, lore: Any) -> dict[str, Any]:
             "lore": [_text(item, "lore", _LORE_ID_MAX_CHARS) for item in lore or ()]}
 
 
-def begin_chat(*, session_id: str, story: Any, opening: Any, lore: Any, client_scope: str | None) -> dict[str, Any]:
-    """Keep what chat root *session_id* begins with; one left out is none. Answers ``{"ok", "session_id", "begins":
+#: ``(agent, account, chat)`` -> the agent's newest chat of that account that is no story, but for that chat.
+NewestChat = Callable[[str, "str | None", str], "str | None"]
+
+
+def begin_chat(*, session_id: str, story: Any, opening: Any, lore: Any, client_scope: str | None,
+               newest: NewestChat) -> dict[str, Any]:
+    """Keep what chat root *session_id* begins with; one left out is none. *newest* (``chat_history.newest_chat``, a feature
+    above this one) finds where its agent goes on when this one becomes a story. Answers ``{"ok", "session_id", "begins":
     {"story", "opening", "lore"}}``, the same facts again the same, also once the chat is under way. Raises
     :class:`ChatFactRefused`: ``chat_has_begun`` for other facts, for a chat a person wrote in and for one that goes on
     from a story and is said to be none; ``invalid_params``, and what ``chat_facts.chat_to_write`` raises."""
 
     asked = _asked(story, opening, lore)
     with chat_to_write(session_id, client_scope, called="beginning", unreadable="chat_begins_unreadable") as chat:
-        _keep(chat, asked)
-        if asked["story"]:
-            _leave_its_agent(chat)
+        _keep(chat, asked, _leave_its_agent(chat, newest) if asked["story"] else lambda: None)
     return {"ok": True, "session_id": session_id, "begins": asked}
 
 
@@ -142,21 +147,33 @@ def _say_first(conn: Any, session_id: str, opening: str) -> None:
     conn.execute("UPDATE sessions SET message_count=message_count+1 WHERE id=?", (session_id,))
 
 
-def _leave_its_agent(chat: WritableChat) -> None:
-    """A story never is its agent's own chat: one that was, as it was made, is so no more."""
+def _leave_its_agent(chat: WritableChat, newest: NewestChat) -> Callable[[], None]:
+    """What makes a chat that is about to be a story its agent's own no more: the agent goes back to its newest ordinary chat,
+    or to none when it has no other. Schedules, other agents and Work go on in that one."""
 
     from agent_runtime.agents import PersonaInstanceStore
+    from agent_runtime.chat_binding import bind_chat
 
     store = PersonaInstanceStore()
     try:
         agent = store.get(chat.instance_id)
     except FileNotFoundError:  # a removed agent's
-        return
-    # MUTATION: leave it out and test_a_story_never_is_its_agents_own_chat's next start goes on in it.
-    store.clear_chat_session_binding(agent, session_id=chat.session_id, reason="chat_is_a_story")
+        return lambda: None
+    if agent.default_chat_session_id != chat.session_id:
+        return lambda: None
+    ordinary = newest(chat.instance_id, chat.owner, chat.session_id)
+
+    def leave() -> None:
+        now = agent
+        if ordinary:
+            now = bind_chat(store, persona_id=agent.persona_id, persona_instance_id=agent.id, session_id=ordinary)
+        # MUTATION: leave it out and test_a_story_never_is_its_agents_own_chat's next start goes on in it.
+        store.clear_chat_session_binding(now, session_id=chat.session_id, reason="chat_is_a_story")
+
+    return leave
 
 
-def _keep(chat: WritableChat, asked: dict[str, Any]) -> None:
+def _keep(chat: WritableChat, asked: dict[str, Any], leave: Callable[[], None]) -> None:
     continues_a_story = bool(chat.config.get(_STORY))  # as read, with what it keeps of the chat it goes on from
 
     def write(conn: Any) -> None:
@@ -181,5 +198,8 @@ def _keep(chat: WritableChat, asked: dict[str, Any]) -> None:
         conn.execute("UPDATE sessions SET model_config=? WHERE id=?", (json.dumps(config), chat.session_id))
         if asked["opening"]:
             _say_first(conn, chat.session_id, asked["opening"])
+        # Before the facts stand: a stop in between leaves an ordinary chat its agent has left, never a story that is its own.
+        # MUTATION: do it after the write and test_a_stop_while_a_story_begins_leaves_no_agent_in_it reddens.
+        leave()
 
     session_db_execute_write(chat.db, write)

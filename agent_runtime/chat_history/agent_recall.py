@@ -17,13 +17,14 @@ from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass, field, replace
 import logging
+import re
 from types import SimpleNamespace
 from typing import Any
 
 from agent_runtime.chats import ChatNotFound, ChatRecord, chat_in, open_chat, open_chat_stores, row_metadata
 from agent_runtime.chats import nobodys_id
 from agent_runtime.chats import (
-    KEPT_BY_CONTINUATIONS, ORIGIN_KEYS, UNSTAMPED, ConversationOwnerError, current_chat_principal, owner_admits, recorded_client_scope,
+    UNSTAMPED, ConversationOwnerError, current_chat_principal, owner_admits, recorded_client_scope,
     session_client_scope)
 from agent_runtime.upstream_doors import session_db_read_all
 from agent_runtime.vocabulary import CALLER_LOCAL_CONSOLE, CALLER_STDIO_OWNER
@@ -120,14 +121,13 @@ def recall_reader(session_id: str | None) -> RecallReader:
 
 
 def _may_be_a_story(chat: ChatRecord) -> bool:
-    """Whether *chat* is a story. One whose record does not say is taken for one when it names a chat it goes on from or
-    the fact itself; any other is judged as before, so what is no story stays found."""
+    """Whether *chat* is a story. One whose record does not read is taken for one when it names the fact; any other is
+    judged as before, so what is no story stays found."""
 
     try:
         return chat.story
     except ValueError:
-        said = f"{chat.root.get('model_config')}{chat.row.get('model_config')}"
-        return any(word in said for word in (*KEPT_BY_CONTINUATIONS, *ORIGIN_KEYS))
+        return bool(re.search("""["']story["']""", f"{chat.root.get('model_config')}{chat.row.get('model_config')}"))
 
 
 def _thread_owner(root: Mapping[str, Any], account: str | None) -> dict[str, str] | None:

@@ -155,6 +155,8 @@ DOOR: dict[str, str] = {
     "account_left_refusal": "agent_runtime.serve",
     "side_run_refusal": "agent_runtime.turn_run",
     "story_call_refusal": "agent_runtime.turn_run",
+    "chats_on_screen_told": "agent_runtime.chat_history",
+    "put_a_person_first": "agent_runtime.turn_run",
     "profile_personas": "agent_runtime.agents",
     "owner_turn_ended": "agent_runtime.chats",
     "owner_prompt_opened": "agent_runtime.chats",

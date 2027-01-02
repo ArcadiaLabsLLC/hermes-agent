@@ -205,11 +205,10 @@ def send_request(dispatch_id: str, target: Any, *, session_id: str | None, clari
 def _refuse_from_a_story(sender_root: str) -> None:
     """A story asks no other agent, here or on a paired install: the request would carry it out."""
 
-    from agent_runtime.chat_settings import in_a_story
-    from agent_runtime.turn_run import STORY_STAYS_HERE
+    from agent_runtime.turn_run import STORY_STAYS_HERE, turn_in_a_story
 
     # MUTATION: let it through and test_a_story_asks_no_other_agent sends the marker.
-    if in_a_story(sender_root):
+    if turn_in_a_story(sender_root):
         raise SendRefused(STORY_STAYS_HERE, "asked_from_a_story")
 
 
