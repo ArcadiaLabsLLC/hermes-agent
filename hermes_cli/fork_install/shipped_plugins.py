@@ -196,11 +196,11 @@ _HELD = (
 
 
 def _hold(qualname: str, hold, module) -> None:
-    owner, name, function, _wrapper = function_in(module, qualname)
+    owner, name, function, wrapper = function_in(module, qualname)
     if not getattr(function, "asks_for_shipped", False):
         held = functools.wraps(function)(hold(function))
         held.asks_for_shipped = True
-        setattr(owner, name, held)
+        setattr(owner, name, held if wrapper is None else wrapper(held))
 
 
 def hold_to_shipped_plugins() -> None:

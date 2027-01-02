@@ -258,9 +258,26 @@ def test_what_stands_in_the_way_is_said_and_starts_nothing(persona_turns, chat, 
     for flag in ("--remote-debugging-address=0.0.0.0", "--user-data-dir=/x", "-remote-allow-origins=*"):
         assert told(f"browser:\n  chromium_args: ['{flag}']\n") == "chrome_flags_set_by_hand"
     monkeypatch.setattr("hermes_cli.browser_connect.get_chrome_debug_candidates", lambda _system: [])
+    monkeypatch.setattr("hermes_cli.browser_connect._BROWSERS", ())  # Windows looks in its usual folders itself
     assert told("") == "chrome_not_installed"
     monkeypatch.setattr(chat_chrome, "has_the_browser_program", lambda: False)
     assert told("") == "browser_tools_missing" and chat_chrome._CHROMES.of_chat == {}
+
+
+def test_an_installed_browser_is_found_without_a_search(persona_turns, chat, chrome, tmp_path, monkeypatch):
+    """On Windows the whole PATH is searched only where no browser lies in its usual folder."""
+
+    searched = []
+    monkeypatch.setattr("agent_runtime.chat_tools.browser_to_open.platform", SimpleNamespace(system=lambda: "Windows"))
+    monkeypatch.setattr("hermes_cli.browser_connect.get_chrome_debug_candidates", lambda system: searched.append(system) or [])
+    for folder in ("ProgramFiles", "ProgramFiles(x86)", "LOCALAPPDATA"):
+        monkeypatch.setenv(folder, str(tmp_path))
+    assert _listed(chat)[0]["code"] == "chrome_not_installed" and set(searched) == {"Windows"}
+    searched.clear()
+    edge = tmp_path / "Microsoft" / "Edge" / "Application" / "msedge.exe"
+    edge.parent.mkdir(parents=True)
+    edge.touch()
+    assert (_listed(chat)[0]["state"], searched) == ("can_connect", [])
 
 
 def test_an_address_set_by_hand_is_never_replaced(persona_turns, chat, chrome, page_tool, monkeypatch):

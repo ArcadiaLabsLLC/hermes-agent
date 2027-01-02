@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from agent_runtime.observability import LIFE, record_work, what_is_kept, what_is_loaded, what_it_did_at_the_start, what_loading_cost
+from agent_runtime.observability import LIFE, record_work, what_is_kept, what_is_loaded, what_it_did_at_the_start, what_it_waited_for, what_loading_cost
 
 __layer__ = "lanes"
 __all__ = ["JOBS_CONTRACT", "LOADED_CONTRACT", "RECORD_WORDS", "jobs_record", "loaded_code"]
@@ -28,10 +28,11 @@ def loaded_code() -> dict[str, Any]:
 def jobs_record(word: str, identity: str | None = None) -> dict[str, Any]:
     """``{contract, programs: [{program: serve, life, now_ns, since_ns, ...}]}`` for one of :data:`RECORD_WORDS`
     (``observability.work_record``), at the stop with how it started, its chats among it (``observability.start_record``), and
-    what its loads cost where Eternia asked for that before it started (``fork_install.load_watch``), else null."""
+    what its loads cost (``fork_install.load_watch``) and what it waited for (``wait_watch``) where Eternia asked for that
+    before it started, else null."""
     from agent_runtime.serve.registry.boot_timeline import BootTimeline
 
     start = {"start": what_it_did_at_the_start(BootTimeline().process_start_monotonic),
-             "loads": what_loading_cost()} if word == "stop" else {}
+             "loads": what_loading_cost(), "waits": what_it_waited_for()} if word == "stop" else {}
     return {"contract": JOBS_CONTRACT, "programs": [
         {"program": "serve", "life": LIFE, **record_work(word, identity), **start}]}

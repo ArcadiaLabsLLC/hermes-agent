@@ -26,6 +26,7 @@ from agent_runtime.chat_binding.whose_chat import require_its_own
 from agent_runtime.chats import ChatNotFound, open_chat
 from agent_runtime.chats import ConversationOwnerError
 from agent_runtime.observability import first_reached
+from agent_runtime.store import a_message_begins
 from agent_runtime.vocabulary import message_reached_its_model, message_sent, somebody_waits
 
 __layer__ = "lanes"
@@ -142,6 +143,7 @@ async def _ahead_of_what_is_shown(held_to_it: Any, connection: Any, request: dic
     """The message goes before what a page only shows, until its model is asked (the plugin's ``llm_execution``)."""
     chat = str((request.get("params") or {}).get("session_id"))
     message_sent(chat)
+    a_message_begins()
     answer: Any = None
     try:
         answer = await held_to_it(connection, request)

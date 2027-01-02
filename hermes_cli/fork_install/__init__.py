@@ -6,16 +6,19 @@ names below; topic modules import one another, never this facade.
 Modules:
 
 - ``boot_clock``: monotonic anchors that split the CLI's import tax into named boot segments.
-- ``bytecode_sweep``: the code-tree skip and boot-clock timing around upstream's launch-time bytecode sweep.
+- ``bytecode_sweep``: a start after another commit removes only what was compiled from changed files; its time.
 - ``profile_bootstrap``: who may run the CLI's pre-argparse profile bootstrap.
 - ``registry_write_fence``: a fenced (sandboxed) process never writes the real Windows registry.
 - ``launch_relaunch``: The launch's relaunch step: finishes a pending source update and re-enters the managed
   interpreter before dependencies activate.
 - ``interpreter_abi``: Refuses to activate a dependency generation built for another Python version and names the
   interpreter to re-enter.
+- ``own_code_compiled``: an install and an update end by compiling Hermes' own code, on Windows too.
 - ``child_interpreter``: the one builder of a child interpreter's leading argv.
 - ``around_upstream``: what Eternia adds around upstream's own functions, most of it for key files in the computer's store.
 - ``manifests_parsed_once``: a plugin's manifest is parsed once a process, not once more for each agent.
+- ``modules_looked_for_once``: Python looks at the disk about once for each module a start loads.
+- ``places_asked_once``: where the program and the agents' homes really lie is worked out once a start.
 - ``own_computer_dial``: on Windows a dial of this computer where nobody listens is over in a quarter of a second.
 - ``main_declared_parser``: the parser for an argv naming a manifest-declared plugin command.
 - ``main_plugin_cli``: attaching one plugin-provided command, and the argv-named declared command
@@ -26,6 +29,8 @@ Modules:
 - ``starts_itself``: the bundled edition starts itself, never a ``hermes`` found on PATH.
 - ``start_without_sweeps``: a chat owner and the Eternia service start without Python's memory sweeps.
 - ``start_watch``: times what a chat owner's start does inside upstream's own functions, for Insights.
+- ``wait_watch``: what such a recorded start waits for: files, folders, connections, programs, pauses.
+- ``spent``: what the process and the calling thread computed so far, for the steps of a start.
 - ``load_watch``: what each module costs when it loads, where Eternia records a start; else it is not imported.
 - ``plugins_manifest_cli_commands``: the parser of a plugin manifest's ``cli_commands`` entries.
 - ``plugins_declared_cli_cache``: the fingerprint cache for the declared-command scan.
@@ -69,6 +74,7 @@ _EXPORTS: dict[str, str] = {
     "borrowed_dependency_root": "dependency_borrow",
     "child_python_argv": "child_interpreter",
     "cli_command_key": "plugins_declared_cli",
+    "compile_ahead": "own_code_compiled",
     "declared_cli_command_argv": "main_plugin_cli",
     "declared_cli_manifest_fingerprint": "plugins_declared_cli_cache",
     "declared_command_parser": "main_declared_parser",

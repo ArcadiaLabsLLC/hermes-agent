@@ -30,6 +30,7 @@ from agent_runtime.serve.lifecycle.owner_tool_servers import take_chats_before_t
 from agent_runtime.serve.lifecycle.stop_words import say_a_stop_plainly
 from agent_runtime.serve.lifecycle.turns_stand_back import turns_stand_back
 from agent_runtime.serve.lifecycle.turn_steps import name_a_turns_steps
+from agent_runtime.store import modules_first_turns_loaded
 from agent_runtime.vocabulary import one_reading, or_leave, read_once, when_whole
 from hermes_constants import hermes_home_key
 
@@ -148,12 +149,14 @@ def _leave_messaging_platforms_unread(gateway) -> None:
 #: What the first turn of an owner loaded while its person waited, two seconds of it and more from a cold disk. Each
 #: brings the rest with it. ``tui_gateway.contracts`` as a whole, as a request loads it: asked for by one of its parts,
 #: this thread and the request each hold what the other waits for, and Python fails one of them.
+#: Hermes' own small parts are not named here: ``modules_first_turns_loaded`` knows them. Upstream asks of each client
+#: whether it is a test's, for which ``unittest.mock`` is loaded.
 _A_FIRST_TURN_LOADS = (
     "agent_runtime.turn_run.authority_policy", "agent_runtime.turn_run.persona_runtime",
     "agent_runtime.turn_run.operator_turn_policy", "agent_runtime.turn_context.mission_chat_turn_context",
     "tui_gateway.contracts", "gateway.stream_consumer", "agent.agent_init", "agent.conversation_loop",
     "agent.chat_completion_helpers", "agent.title_generator", "agent.subagent_lifecycle", "httpcore", "truststore",
-    "agent.anthropic_adapter", "openai.resources.chat.chat")
+    "agent.anthropic_adapter", "openai.resources.chat.chat", "unittest.mock")
 #: Loaded with them where an agent's model speaks that way: 16 MB and 230 modules that other owners do without.
 _BY_THE_WAY_A_MODEL_SPEAKS = {"anthropic_messages": "anthropic.resources.messages",
                               "codex_responses": "openai.resources.responses.responses"}
@@ -178,6 +181,17 @@ def _what_the_agents_models_need() -> list[str]:
         return list(_BY_THE_WAY_A_MODEL_SPEAKS.values())
 
 
+def _read_hermes_words() -> None:
+    """A turn says what it does in them: a tenth of a second to read, once a process (``owner_held_once``)."""
+    try:
+        from agent.i18n import t
+
+        # MUTATION: leave it out and test_a_first_turn_finds_hermes_words_read reads the file again.
+        t("display.thinking_verbs")
+    except Exception:
+        logger.debug("Hermes' words were not read ahead of the first turn", exc_info=True)
+
+
 def _load_what_a_first_turn_needs(bootstrap) -> None:
     """Beside upstream's own warm-up of the OpenAI library, which begins once the owner takes chats and which nothing
     waits for. A turn that comes meanwhile loads as before."""
@@ -193,11 +207,12 @@ def _load_what_a_first_turn_needs(bootstrap) -> None:
             warm()
             begun = time.monotonic()
             # MUTATION: load it always and test_anthropics_library_waits_for_an_agent_that_uses_it finds it unasked.
-            for name in (*_A_FIRST_TURN_LOADS, *_what_the_agents_models_need()):
+            for name in (*_A_FIRST_TURN_LOADS, *_what_the_agents_models_need(), *modules_first_turns_loaded()):
                 try:
                     importlib.import_module(name)
                 except Exception:  # an optional library this install has not, or one the turn itself will name
                     logger.debug("%s was not loaded ahead of the first turn", name, exc_info=True)
+            _read_hermes_words()
             logger.info("first turn's modules loaded in %.1fs", time.monotonic() - begun)
 
     bootstrap.warm_openai_sdk = and_the_rest

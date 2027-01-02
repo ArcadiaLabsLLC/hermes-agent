@@ -9,9 +9,10 @@ from __future__ import annotations
 import functools
 import logging
 import os
+import platform
 
 __layer__ = "stores"
-__all__ = ["BROWSER_TOOL", "ask_for_a_browser_to_open", "has_a_browser_to_open"]
+__all__ = ["BROWSER_TOOL", "a_browser_is_installed", "ask_for_a_browser_to_open", "has_a_browser_to_open"]
 
 logger = logging.getLogger(__name__)
 
@@ -33,6 +34,22 @@ def ask_for_a_browser_to_open() -> None:
         return bool(installed()) and has_a_browser_to_open()
 
     entry.check_fn = ready
+
+
+def a_browser_is_installed() -> bool:
+    """Whether this computer has a browser Hermes can drive. Upstream's list answers it too, but on Windows looks for
+    each in every folder of PATH first: tens of thousands of looks at a start. So its usual folders are asked first."""
+
+    from hermes_cli import browser_connect
+
+    system = platform.system()
+    if system == "Windows":
+        # MUTATION: leave this out and test_an_installed_browser_is_found_without_a_search reddens.
+        bases = [base for base in map(os.environ.get, ("ProgramFiles", "ProgramFiles(x86)", "LOCALAPPDATA")) if base]
+        if any(os.path.isfile(os.path.join(base, *parts))
+               for browser in browser_connect._BROWSERS for parts in browser.win_install for base in bases):
+            return True
+    return bool(browser_connect.get_chrome_debug_candidates(system))
 
 
 def _address_is_set() -> bool:
@@ -62,13 +79,8 @@ def _local_engine() -> bool:
     from hermes_cli.browser_runtime import chromium_executable
     from hermes_platform.resolver import locate_command
 
-    if use_real_profile():
-        import platform
-
-        from hermes_cli.browser_connect import get_chrome_debug_candidates
-
-        if get_chrome_debug_candidates(platform.system()):
-            return True
+    if use_real_profile() and a_browser_is_installed():
+        return True
     if using_lightpanda_engine():
         return find_lightpanda_binary() is not None
     program = chromium_executable()
