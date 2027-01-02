@@ -4,7 +4,8 @@ The asker is the chat the turn runs in, as the runtime hands it to the tool, nev
 records an account reads as that account, under the one owner rule (``conversation_owner.owner_admits``). One that records
 none is this computer's operator's and reads everything, unless somebody else started the turn: then it reads what no
 account owns. A paired install's chat, one nobody stamped, a run beside a chat (``/bg``) and one a store that does not
-open may hold read themselves alone, and are asked about themselves alone. Every reader passes the one rule,
+open may hold read themselves alone, and are asked about themselves alone. So does a story, and no other chat reads it,
+this computer's operator's neither. Every reader passes the one rule,
 :meth:`RecallReader.admits`; of a chat that does not say whose it is, :meth:`RecallReader.reads` answers. A chat that may not be read is answered as one that does not exist, and is left out before
 any limit is counted.
 """
@@ -22,7 +23,7 @@ from typing import Any
 from agent_runtime.chats import ChatNotFound, ChatRecord, chat_in, open_chat, open_chat_stores, row_metadata
 from agent_runtime.chats import nobodys_id
 from agent_runtime.chats import (
-    UNSTAMPED, ConversationOwnerError, current_chat_principal, owner_admits, recorded_client_scope,
+    KEPT_BY_CONTINUATIONS, ORIGIN_KEYS, UNSTAMPED, ConversationOwnerError, current_chat_principal, owner_admits, recorded_client_scope,
     session_client_scope)
 from agent_runtime.upstream_doors import session_db_read_all
 from agent_runtime.vocabulary import CALLER_LOCAL_CONSOLE, CALLER_STDIO_OWNER
@@ -55,7 +56,8 @@ class RecallReader:
 
         if self.root is not None and chat.root["id"] == self.root:
             return True
-        if self.alone:
+        # MUTATION: leave the story out and test_a_story_and_the_other_chats_know_nothing_of_each_other reddens.
+        if self.alone or _may_be_a_story(chat):
             return False
         try:
             owners = {session_client_scope(row) for row in (chat.root, chat.row)}
@@ -112,9 +114,20 @@ def recall_reader(session_id: str | None) -> RecallReader:
         account = recorded_client_scope(chat.root) or getattr(current_chat_principal(), "client_scope", None)
     except ConversationOwnerError:
         return RecallReader(root, alone=True, unread=True, part=session_id)
-    alone = "peer_install_id" in row_metadata(chat.root) or chat.root.get(UNSTAMPED) is True
+    alone = "peer_install_id" in row_metadata(chat.root) or chat.root.get(UNSTAMPED) is True or _may_be_a_story(chat)
     return RecallReader(root, account, unowned_only=outsider and account is None, alone=alone,
                         thread_owner=_thread_owner(chat.root, account), part=session_id)
+
+
+def _may_be_a_story(chat: ChatRecord) -> bool:
+    """Whether *chat* is a story. One whose record does not say is taken for one when it names a chat it goes on from or
+    the fact itself; any other is judged as before, so what is no story stays found."""
+
+    try:
+        return chat.story
+    except ValueError:
+        said = f"{chat.root.get('model_config')}{chat.row.get('model_config')}"
+        return any(word in said for word in (*KEPT_BY_CONTINUATIONS, *ORIGIN_KEYS))
 
 
 def _thread_owner(root: Mapping[str, Any], account: str | None) -> dict[str, str] | None:

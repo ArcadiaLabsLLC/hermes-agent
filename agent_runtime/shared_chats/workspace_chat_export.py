@@ -52,6 +52,7 @@ WRITER_WHO = "hermes"
 REASON_CATEGORY_NOT_SHARED = "category_not_shared"
 REASON_CHATS_FOLDER_UNBOUND = "chats_folder_unbound"
 REASON_SESSION_NOT_FOUND = "session_not_found"
+REASON_CHAT_IS_A_STORY = "chat_is_a_story"
 
 
 def _refused(reason: str, detail: str = ""):
@@ -432,9 +433,23 @@ def export_session(home: ChatHome | str, session_id: str, session_db: Any, *,
     home = home_of(home)
     if load_cursor(home, session_id) is None:
         return {**home.tag(), "session_id": session_id, "exported": 0, "shared": False}
+    _refuse_a_story(session_id, session_db)  # one shared while it was empty and begun as a story since
     # The cursor is read and written under the writer's admission, so an export is over, or sees that sharing ended.
     with chats_writer(home)[0].admitted():
         return _export_held(home, session_id, session_db, persona_instance_id)
+
+
+def _refuse_a_story(session_id: str, session_db: Any) -> None:
+    from agent_runtime.chats import is_story
+
+    try:
+        story = is_story(session_db, session_id)
+    except ValueError:
+        story = True
+    # MUTATION: let it through and test_a_story_is_not_shared_into_a_workspace sends its words.
+    if story:
+        raise _refused(REASON_CHAT_IS_A_STORY, "This chat is a story, and what happens in a story stays in it, so it is not "
+                                               "shared with the workspace.")
 
 
 def _export_held(home: ChatHome, session_id: str, session_db: Any, persona_instance_id: str | None) -> dict[str, Any]:
@@ -485,6 +500,7 @@ def share_workspace_chat(home: ChatHome | str, session_id: str, shared: Any, *, 
     chats_writer(home)  # refuses before anything is recorded when the chats folder cannot publish
     if session_db is None or not session_record_row(session_db, session_id):
         raise _refused(REASON_SESSION_NOT_FOUND, session_id)
+    _refuse_a_story(session_id, session_db)
     if load_cursor(home, session_id) is None:
         # MUTATION: start at 0 again and test_a_chat_shared_again_after_the_return_goes_on_where_it_stopped reddens.
         before = {key: value for key, value in (_held_record(home.export_path(session_id)) or {}).items() if key != "left_at"}

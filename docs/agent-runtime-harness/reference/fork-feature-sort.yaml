@@ -1172,6 +1172,11 @@ sorts:
     why: "process state declared by w1127m-hmdoors-chat-turn: the runtime-resolve memo is one _RuntimeResolveMemo owner keyed by the profile's runtime key, with one registered reset"
     by: lane w1127m-hmdoors-chat-turn
   - paths:
+      - agent_runtime/turn_run/story_turn.py
+    kind: good
+    why: "New 2027-01-02 (RT-A-STORY-STAYS-A-STORY): the calls that would carry a story out of its chat, one check before each tool call."
+    by: lane w0102t-h3-stories
+  - paths:
       - agent_runtime/turn_run/turn_starter.py
     kind: good
     why: "w0102s-p2-memory-off: who started a turn, moved unchanged out of authority_policy.py (RT-SAVED-NOTES-STAY-OUT-WHERE-MEMORY-IS-OFF)"

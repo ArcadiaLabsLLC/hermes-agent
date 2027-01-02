@@ -12,6 +12,7 @@ import json
 from dataclasses import dataclass, field
 from typing import Any, Iterable
 
+from agent_runtime.chat_settings import in_a_story, sends_saved_notes
 from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
 from .agent_files import WorkspaceFiles
 from .context_files import (
@@ -70,15 +71,6 @@ def _safe_workspace_receipt(receipt: Any) -> dict[str, Any] | None:
         return value
 
     return scrub(receipt)
-
-
-def _mission_chat_memory_loaded(persona: Any) -> bool:
-    """Whether the mission-chat lane loads this persona's bound-profile memory.
-
-    Mirrors ``GPTPersonaRuntime.mission_chat_reply`` (skip_memory is gated on
-    ``include_profile_memory``); kept here so the observability report reflects
-    the real prompt flag instead of a hardcoded assumption."""
-    return bool(getattr(persona, "include_profile_memory", False))
 
 
 @dataclass
@@ -209,7 +201,7 @@ class MissionChatObservability:
         # SOUL.md gets its pasted-part chars (a workspace file's row has its own); config.yaml
         # gets a deliberate 0. .skills_prompt_snapshot.json is attached post-turn.
         self.soul_prompt_chars = _soul_overlay_prompt_chars(self.persona)
-        self.memory_loaded = _mission_chat_memory_loaded(self.persona)
+        self.memory_loaded = sends_saved_notes(self.persona, story=in_a_story(self.session_id))
         self.context_files = _profile_context_files(self.profile)
         _attach_context_file_prompt_contributions(
             self.context_files,
@@ -403,6 +395,8 @@ class MissionChatObservability:
                 "summary": (
                     "Profile MEMORY.md / USER.md loaded (persona opts in via include_profile_memory)."
                     if memory_loaded
+                    else "Saved notes are left out: this chat is a story."
+                    if getattr(self.persona, "include_profile_memory", False)
                     else "Profile memory skipped; this persona does not opt into its bound profile's memory."
                 ),
                 "owner": "profile",
@@ -470,7 +464,7 @@ class MissionChatObservability:
         return {
             "prompt_flags": {
                 "skip_context_files": not bool(getattr(persona, "include_core_context_files", False)),
-                "skip_memory": not _mission_chat_memory_loaded(persona),
+                "skip_memory": not self.memory_loaded,
                 # Legacy profile-runner flag: this lane does not ask Hermes core to
                 # substitute SOUL as its base identity. The independently assembled
                 # profile_soul layer below is the authoritative overlay signal.

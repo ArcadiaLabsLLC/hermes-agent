@@ -240,6 +240,11 @@ read as their origin's (`chats/sessions/continuation_owner.py`), and so does a f
 agent it adds are whose the asking chat is, or nobody's when that is nobody's
 (`chat_history/agent_recall.py::recall_reader`).
 
+A chat begun as a story (`chat_settings/chat_beginning.py`) stays apart both ways, by `chats.is_story`: its turns are sent
+no saved notes and write none, its agent reads that chat alone, no agent's search or list finds it, it is not shared into
+a workspace, it asks no other agent, and it never is its agent's own chat. A chat holding only the agent's opening is in
+no chat list until somebody writes there.
+
 One rule decides who may open a chat (`chats/sessions/conversation_owner.py::require_session_owner`):
 
 - The computer's own operator, who names no account, sees every chat.
