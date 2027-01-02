@@ -9,8 +9,8 @@ from uuid import uuid4
 
 import pytest
 
-from agent_runtime.chat_settings import chat_beginning, is_story
-from agent_runtime.chats import child_model_config, owner_row, row_metadata
+from agent_runtime.chat_settings import chat_beginning
+from agent_runtime.chats import child_model_config, is_story, owner_row, row_metadata
 from agent_runtime.upstream_doors import session_db_execute_write
 from persistence.conversation.messages import NewMessage
 from persistence.conversation.sessions import NewSession

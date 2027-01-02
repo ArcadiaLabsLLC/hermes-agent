@@ -18,7 +18,7 @@ from agent_runtime.upstream_doors import session_db_execute_write
 from agent_runtime.vocabulary import ERR_INVALID_PARAMS
 
 __layer__ = "stores"
-__all__ = ["begin_chat", "is_story"]
+__all__ = ["begin_chat"]
 
 _BEGINS, _STORY = "begins", "story"
 #: They sit on the chat's row, which lists read whole: the longest opening in characters, the most lore files and the
@@ -44,37 +44,6 @@ _SOMEBODY_WROTE = f"""SELECT 1 FROM messages WHERE session_id=:id AND role='user
     AND json_extract(payload_json,'$.local_automation_v1') IS NULL
     AND json_extract(payload_json,'$.native_text_v1.automation') IS NULL
   LIMIT 1"""
-
-
-#: How a chat names the one it goes on from.
-_ORIGINS = ("_compressed_from", "_branched_from", "_reset_from", "_delegate_from")
-#: A run beside a chat, by its id: it names no chat it came from.
-_BESIDE = ("bg_", "btw_", "preview_")
-
-
-def is_story(session_db: Any, session_id: str) -> bool:
-    """Whether the chat *session_id*, its root or any part of it, is a story, said of itself or by the chat it goes on
-    from (a branch, a helper's, ``/new``, a compressed part). Ask the store that holds it: one *session_db* does not
-    hold has not begun, so it is none. Raises ``ValueError`` when that cannot be told: its record does not read, the
-    chat it goes on from is gone or does not read, or it runs beside a chat (``/bg``) and names none. The caller then
-    treats it as a story."""
-
-    from agent_runtime.chats import UNSTAMPED, chat_in
-
-    if (chat := chat_in(session_db, session_id)) is None:
-        return False
-    found = False
-    for row in (chat.root, chat.row):
-        config = stored_config(row.get("model_config"))
-        story = config.get(_STORY)
-        if story is not None and not isinstance(story, bool):
-            raise ValueError("whether this chat is a story does not read")
-        # MUTATION: leave it out and test_a_chat_that_cannot_say_it_is_a_story_is_never_answered_no reddens.
-        if row.get(UNSTAMPED) and not story and (row.get("parent_session_id") or any(map(config.get, _ORIGINS))
-                                                 or str(row["id"]).startswith(_BESIDE)):
-            raise ValueError("the chat this one goes on from does not say whether it is a story")
-        found = found or bool(story)
-    return found
 
 
 class ChatBeginningRefused(ChatFactRefused):
