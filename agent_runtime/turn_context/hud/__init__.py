@@ -39,10 +39,8 @@ contract, not a style choice:
   one declaration (:func:`stable_hud_fields`), so a cached body cannot show a
   stale countdown or a stale capability claim.
 
-The tail itself is composed by ``agent_runtime.chat_turn.engine.volatile_tail``: contributors
-register by name with a byte budget, and an over-budget contribution is
-truncated or dropped WITH an in-band note plus a typed accounting row — never
-silently.
+The tail's lines are pieces of ``turn_context.turn_pieces``, in that list's
+order; its last line names what could not be read.
 
 The package map (rule 16)
 -------------------------
@@ -50,9 +48,7 @@ Entry points, and the modules an agent opens to follow each:
 
 * the chat turn's HUD (``mission_chat_turn_context``) -> ``ambient`` ->
   ``hud`` -> ``fields``;
-* one agent's prompt observability read (``prompt_observability/agent_section``) ->
-  ``hud.resolve_situational_hud`` + ``ambient.installs_block``;
-* the capability lines (``mission_chat_tail_roster``) -> ``capability``, over the account
+* the capability lines (``turn_pieces``) -> ``capability``, over the account
   ``chat_tools.capability_account`` assembles;
 * the envelope round-trip (``persona_chat_history/curation``,
   ``persona_chat_continuity``, ``mission_chat_turn_context``) -> the vocabulary's ``row_envelopes``

@@ -1,64 +1,81 @@
-"""The chat-side wrappers that do the I/O, then call the pure resolvers.
+"""The chat-side wrapper that does the I/O, then calls the pure resolver.
 
-``situational_hud_for_instance`` (the stores, the scoped roster,
-the paired installs). Best-effort: each returns ``{}`` on failure — a
-HUD decorates a turn, it never blocks one. ``capability_block_for_persona``
-lives in ``chat_tools.capability_account``, where ``chat_lane_bundle`` can read it.
+``situational_hud_for_instance`` reads the stores, the scoped roster and the paired installs, each on its own: one that
+cannot be read is logged and named under ``unread``, and the rest of the situation stands.
 """
 
 from __future__ import annotations
 
-from typing import Any
+import logging
+from typing import Any, Callable
 
 from agent_runtime.turn_context.hud.hud import resolve_situational_hud
 
 __layer__ = "lanes"
 
+logger = logging.getLogger(__name__)
 
-def installs_block() -> list[dict[str, Any]]:
-    """The paired-install rows for the HUD. Best effort, and it DIALS NOTHING.
+#: What the scope line says in place of a name nobody could read; "no realm" would be a claim.
+_UNKNOWN = "unknown"
 
-    Wrapped here rather than at each feeder so both — the chat turn and the
-    observability snapshot — resolve it through one call, and so the "``[]`` on
-    any failure" guarantee is stated once. The peer store lives at the HEAD
-    home's root and never the ambient one (``gateway_targets.peer_store_root``'s
-    argument): ``HERMES_HOME`` is flipped process-globally for the length of
-    every persona turn, which is exactly when this runs.
+
+def _installs() -> list[dict[str, Any]]:
+    """The paired-install rows. It DIALS NOTHING.
+
+    The peer store lives at the HEAD home's root and never the ambient one
+    (``gateway_targets.peer_store_root``'s argument): ``HERMES_HOME`` is flipped
+    process-globally for the length of every persona turn, which is exactly when
+    this runs.
     """
 
-    try:
-        from agent_runtime.devices import peer_store_root
-        from agent_runtime.devices import installs_hud_block
+    from agent_runtime.devices import installs_hud_block, peer_store_root
 
-        return installs_hud_block(peer_store_root())
-    except Exception:
-        return []
+    return installs_hud_block(peer_store_root())
+
+
+def _lane_workspace(instance: Any, workspace_store: Any = None) -> Any:
+    """The workspace this lane's turn is in: its OWN when it carries a pointer, else the active one."""
+
+    from agent_runtime.agents import lane_workspace
+
+    if workspace_store is None:
+        from agent_runtime.store import WorkspaceStore
+
+        workspace_store = WorkspaceStore()
+    return lane_workspace(
+        instance,
+        active_workspace_id=workspace_store.active_id(),
+        workspaces=workspace_store.list_all(include_archived=True),
+    )
 
 
 def lane_workspace_for_instance(instance: Any, *, workspace_store: Any = None) -> Any:
-    """The workspace this lane's turn is in, read from the store (``LaneWorkspace``).
+    """:func:`_lane_workspace`, best-effort: no instance or a store that cannot be read answers an empty
+    ``LaneWorkspace``."""
 
-    The lane's OWN workspace when it carries a pointer, else the active one.
-    Best-effort like every wrapper here: a store that cannot be read answers an
-    empty ``LaneWorkspace`` rather than failing a turn.
-    """
-
-    from agent_runtime.agents import LaneWorkspace, lane_workspace
+    from agent_runtime.agents import LaneWorkspace
 
     if instance is None:
         return LaneWorkspace()
     try:
-        if workspace_store is None:
-            from agent_runtime.store import WorkspaceStore
-
-            workspace_store = WorkspaceStore()
-        return lane_workspace(
-            instance,
-            active_workspace_id=workspace_store.active_id(),
-            workspaces=workspace_store.list_all(include_archived=True),
-        )
+        return _lane_workspace(instance, workspace_store)
     except Exception:
         return LaneWorkspace()
+
+
+def _active_realm_name() -> str | None:
+    from agent_runtime.store import RealmStore
+
+    store = RealmStore()
+    active = store.active_id()
+    return next((getattr(item, "name", None) for item in store.list_all(include_archived=True)
+                 if getattr(item, "id", None) == active), None)
+
+
+def _offered_roster() -> list[Any]:
+    from agent_runtime.agents import PersonaInstanceStore, offered, persona_profiles  # RT-RELAY-TO-ROSTER-AGENT-WITHOUT-PROFILE
+
+    return offered(PersonaInstanceStore().list_all(), persona_profiles())
 
 
 def situational_hud_for_instance(
@@ -67,68 +84,55 @@ def situational_hud_for_instance(
     turn_budget: dict[str, Any] | None = None,
     capability: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """Chat-side convenience: load the ambient runtime facts for one lane and
-    resolve the situational HUD dict.
+    """Load the ambient runtime facts for one lane and resolve the situational HUD dict (``{}`` for no instance).
 
-    The snapshot path resolves the same projection from data it already has
-    loaded; this wrapper does the store I/O for a single mission-chat turn, then
-    calls the same pure `resolve_situational_hud` (one authority). The chat
-    caller renders THIS dict into the fed block AND records it verbatim on the
-    turn's observability row, so the Mission Control CONTEXT peek shows exactly
-    the object that was injected — parity by construction, not by later
-    re-derivation. Best-effort: returns {} on any failure so a chat turn is
-    never blocked by situational-HUD assembly."""
+    The names of the facts that could not be read stand under ``unread``. Nothing is claimed in their place: an
+    unread roster gives no steering line, since "standalone" would be a guess.
+    """
 
     if instance is None:
         return {}
-    try:
-        # Deferred imports keep module load order robust (context_builder, the
-        # stores, and daemon all pull sizeable graphs).
-        from agent_runtime.agents import workspace_scope
-        from agent_runtime.agents import PersonaInstanceStore
-        from agent_runtime.store import RealmStore, WorkspaceStore
+    from agent_runtime.agents import LaneWorkspace, workspace_scope
 
-        # The FULL roster stays available for identity (steering) resolution; the
-        # ADDRESSABLE roster fed to advertising/thread-count is scoped to this
-        # lane's own workspace, has runtime-global canonical plumbing rows
-        # excluded (instance = in-level placement — the "On level" block lists
-        # ONLY what is actually placed on this level), and has each persona's
-        # surviving canonical row shadowed behind any in-scope placement. So a
-        # placement in another workspace is never offered here, and an unplaced
-        # persona no longer advertises its canonical row onto every level.
-        from agent_runtime.agents import offered, persona_profiles  # RT-RELAY-TO-ROSTER-AGENT-WITHOUT-PROFILE
+    unread: list[str] = []
 
-        identity_roster = offered(PersonaInstanceStore().list_all(), persona_profiles())
+    def read(name: str, ask: Callable[[], Any], instead: Any) -> Any:
+        try:
+            return ask()
+        # MUTATION: raise it and test_one_unreadable_store_costs_only_itself's agent is told nothing of its situation.
+        except Exception:
+            logger.warning("the %s could not be read for this turn", name, exc_info=True)
+            unread.append(name)
+            return instead
 
-        realm_store = RealmStore()
-        # The scope line names the lane's OWN workspace when it carries a pointer
-        # (fallback: the active workspace), so it matches the scoped roster. One
-        # resolution: the turn's context record reads the same function.
-        scope = lane_workspace_for_instance(instance, workspace_store=WorkspaceStore())
-        scope_workspace_id = scope.id
-        scoped_roster = workspace_scope.addressable_roster(
-            identity_roster,
-            scope_workspace_id=scope_workspace_id,
-            self_id=getattr(instance, "id", None),
-        )
-        realm = next(
-            (
-                getattr(item, "name", None)
-                for item in realm_store.list_all(include_archived=True)
-                if getattr(item, "id", None) == realm_store.active_id()
-            ),
-            None,
-        )
-
-        return resolve_situational_hud(
-            instance,
-            realm=realm,
-            workspace=scope.name,
-            roster=scoped_roster,
-            identity_roster=identity_roster,
-            turn_budget=turn_budget,
-            capability=capability,
-            installs=installs_block(),
-        )
-    except Exception:
-        return {}
+    # The scope line names the lane's OWN workspace when it carries a pointer (fallback: the active workspace), so it
+    # matches the scoped roster.
+    scope = read("workspace", lambda: _lane_workspace(instance), LaneWorkspace(
+        id=workspace_scope.effective_workspace_id(instance, active_workspace_id=None), name=_UNKNOWN))
+    realm = read("realm", _active_realm_name, _UNKNOWN)
+    # The FULL roster stays available for identity (steering) resolution; the ADDRESSABLE one fed to
+    # advertising/thread-count is scoped to this lane's own workspace (``workspace_scope.addressable_roster``).
+    everyone = read("agents here", _offered_roster, None)
+    installs = read("paired computers", _installs, [])
+    here: list[Any] = []
+    if everyone is not None and scope.id is None and "workspace" in unread:
+        # MUTATION: scope it by no workspace and the same test's agent is offered an agent of another one.
+        unread.append("agents here")
+    elif everyone is not None:
+        here = workspace_scope.addressable_roster(
+            everyone, scope_workspace_id=scope.id, self_id=getattr(instance, "id", None))
+    hud = resolve_situational_hud(
+        instance,
+        realm=realm,
+        workspace=scope.name,
+        roster=here,
+        identity_roster=everyone or [],
+        turn_budget=turn_budget,
+        capability=capability,
+        installs=installs,
+    )
+    if everyone is None:
+        hud.pop("steering", None)
+    if unread:
+        hud["unread"] = unread
+    return hud

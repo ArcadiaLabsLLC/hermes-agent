@@ -56,7 +56,7 @@ class HudField:
 #: here; ``tests/agent_runtime/test_runtime_hud_field_contract.py`` fails a HUD
 #: that emits an undeclared key, so the roster cannot silently fall behind.
 #:
-#: The two volatile rows are volatile for two INDEPENDENT reasons that end at
+#: The first two volatile rows are volatile for two INDEPENDENT reasons that end at
 #: the same contract:
 #:
 #: * ``turn_budget`` changes on every single turn by construction (a wall-clock
@@ -90,6 +90,7 @@ HUD_FIELDS: tuple[HudField, ...] = (
         volatile=True,
         summary="capability drops + terminal-envelope grants/refusals for THIS turn",
     ),
+    HudField("unread", volatile=True, summary="what could not be read for THIS turn, by name"),
 )
 
 _HUD_FIELD_BY_KEY: dict[str, HudField] = {field.key: field for field in HUD_FIELDS}

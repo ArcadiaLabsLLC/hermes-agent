@@ -8,7 +8,6 @@ needs them; a 9k-token manual preloaded into every chat stayed in history for th
 
 from __future__ import annotations
 
-import logging
 from typing import Any, Iterable
 
 from agent_runtime.turn_context.mission_chat_turn_resolvers import MissionChatTurnResolvers
@@ -19,8 +18,6 @@ from agent_runtime.vocabulary import (
 )
 
 __layer__ = "lanes"
-
-logger = logging.getLogger(__name__)
 
 __all__ = ["_resolve_skill_preload"]
 
@@ -41,14 +38,10 @@ def _resolve_skill_preload(
     required = list(dict.fromkeys(resolvers.required_preload_skills(getattr(persona, "skills", []) or [])))
     prompt, loaded = "", []
     if required:
-        try:
-            # A pointed name loads from the folder its pointer names (``skill_view`` resolves through the scope).
-            with skill_pointer_scope(skill_pointers(getattr(persona, "skills", None))):
-                prompt, loaded, _missing = resolvers.build_preloaded_skills_prompt(
-                    required, task_id=session_id, required_skill_names=set(required))
-        except Exception:  # a preload fault degrades the turn's skills; it never fails the turn
-            logger.debug("skill preload failed for this turn", exc_info=True)
-            prompt, loaded = "", []
+        # A pointed name loads from the folder its pointer names (``skill_view`` resolves through the scope).
+        with skill_pointer_scope(skill_pointers(getattr(persona, "skills", None))):
+            prompt, loaded, _missing = resolvers.build_preloaded_skills_prompt(
+                required, task_id=session_id, required_skill_names=set(required))
     revision = skill_preload_revision(prompt)
     return render_skill_preload_envelope(
         skill_names=loaded, skill_preload_content=prompt, revision=revision,
