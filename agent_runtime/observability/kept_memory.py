@@ -329,6 +329,12 @@ def _copies(weighing: _Weighing, code: collections.Counter[tuple[str, str]]) -> 
     return sorted(rows.values(), key=lambda row: -row["estimated"])
 
 
+def _entries(thing: Any) -> int:
+    """How many, past a length of its own: the table of settings reads every provider's files when it is asked for one."""
+
+    return next(kind for kind in _LISTS if _is(thing, kind)).__len__(thing)
+
+
 def _lists() -> dict[tuple[str, str], Any]:
     """Every list a module holds, by module and name."""
 
@@ -337,7 +343,7 @@ def _lists() -> dict[tuple[str, str], Any]:
         if not _is(module, types.ModuleType):
             continue
         for attribute, thing in list(vars(module).items()):
-            if _is(thing, _LISTS) and thing and attribute not in ("__builtins__", "__annotations__") and id(thing) not in seen:
+            if _is(thing, _LISTS) and attribute not in ("__builtins__", "__annotations__") and id(thing) not in seen and _entries(thing):
                 seen.add(id(thing))
                 found[name, attribute] = thing
     return found
@@ -378,7 +384,7 @@ def what_is_kept() -> dict[str, Any]:
     for key, thing in _lists().items():
         weight = weighing.weigh(thing)
         if weight >= _SMALL:
-            rows.append([_named_list(*key), len(thing), weight])
+            rows.append([_named_list(*key), _entries(thing), weight])
         elif (module := sys.modules.get(key[0])) is not None:
             code[_whose(module)] += weight
     for module in list(sys.modules.values()):
@@ -407,7 +413,7 @@ class Growth:
         built = found or []
         self._private, self._memory, self._counts = _private(), _memory(), _counts(found)
         self._modules = {id(module) for module in list(sys.modules.values())}
-        self._lists = {key: len(thing) for key, thing in _lists().items()}
+        self._lists = {key: _entries(thing) for key, thing in _lists().items()}
         self._messages = {id(agent): _messages(agent) for _, agent in built}
         self._looked_ms = round((time.monotonic() - began) * 1000)
 
@@ -438,7 +444,7 @@ class Growth:
                                    for _, agent in built)
         lists = []
         for key, thing in _lists().items():
-            then, entries = self._lists.get(key, 0), len(thing)
+            then, entries = self._lists.get(key, 0), _entries(thing)
             if entries > then and (weight := weighed([partial(weighing.weigh, thing)])):
                 lists.append([_named_list(*key), then, entries, weight * (entries - then) // entries])
         kinds["built"][2] = sum(weighing.weigh(*list(vars(agent).values())) for _, agent in built if id(agent) not in self._messages)

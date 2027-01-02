@@ -163,8 +163,15 @@ def test_a_look_loads_nothing(monkeypatch):
             _module(monkeypatch, "what_it_stands_for", "/somewhere/else.py")
             return dict
 
+    class _FillsItself(dict):
+        def __len__(self):
+            # MUTATION: ask it how long it is and 38 files of providers come in with the first look.
+            _module(monkeypatch, "what_it_is_filled_from", "/somewhere/third.py")
+            return super().__len__()
+
     from agent_runtime.observability import work_looks
 
+    monkeypatch.setattr(work_looks, "_FILLS_ITSELF", _FillsItself(one="w" * 200_000), raising=False)
     growth = Growth()
     monkeypatch.setattr(work_looks, "_STANDS_IN", _StandsIn(), raising=False)
     monkeypatch.setattr(work_looks, "_MANY", [_StandsIn() for _ in range(3)], raising=False)
@@ -174,7 +181,7 @@ def test_a_look_loads_nothing(monkeypatch):
     before = set(sys.modules)
     what_is_kept()
     growth.said()
-    assert set(sys.modules) == before and "what_it_stands_for" not in before
+    assert set(sys.modules) == before and not {"what_it_stands_for", "what_it_is_filled_from"} & before
 
 
 def test_a_functions_code_is_weighed_with_it():
