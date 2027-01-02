@@ -418,6 +418,9 @@ def _policy(turn_runner, run, record, lent, seen, held):
             # MUTATION: leave it out and test_an_agents_own_model_answers_in_a_messaging_app thinks as its profile.
             agent.reasoning_config = thinking or agent.reasoning_config
             begin_ready_agent(agent)
+            if isinstance(blocked, AllToolsBut) and "memory" not in blocked:  # asked each turn: either model may have changed
+                # MUTATION: leave it out and test_no_look_back_on_another_model reddens.
+                agent.skip_background_review = talk_only.looks_back_elsewhere(agent)
             with (_keeping_unread_steers(agent, seen), _door(turn, agent, ctx), _run_folder(
                     agent, ctx.session_key, request.workdir, chat_folder_path_for(request.persona_instance_id, root),
                     lent=bool(run.get("workdir"))),
