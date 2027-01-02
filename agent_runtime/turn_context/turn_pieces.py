@@ -19,6 +19,7 @@ from agent_runtime.chat_turn import TurnWallBudget, render_turn_budget_line
 from agent_runtime.turn_context.hud.capability import render_capability_block
 from agent_runtime.turn_context.mission_chat_skill_preload import _resolve_skill_preload
 from agent_runtime.turn_context.mission_chat_turn_resolvers import MissionChatTurnResolvers
+from agent_runtime.turn_context.scene import SCENE_TAG, scene_block
 
 __layer__ = "lanes"
 __all__ = ["BLOCK_TAGS", "PIECES", "Piece", "TurnFacts", "TurnTalk", "note_in", "turn_talk", "unread_line", "written"]
@@ -90,6 +91,7 @@ def _skills(facts: TurnFacts) -> str:
 #: In the order the model reads them. The tool servers stay a voice of their own beside the tools: their refusals resolve
 #: at a different point and are gated on the admission kill switch.
 PIECES: tuple[Piece, ...] = (
+    Piece("scene", lambda facts: scene_block(facts.session_id, facts.history), tag=SCENE_TAG),
     Piece("skills", _skills, tag=SKILLS_TAG),
     Piece("time limit", lambda facts: render_turn_budget_line(facts.wall_budget)),
     Piece("tool limits", lambda facts: render_capability_block(facts.capability)),

@@ -7,7 +7,7 @@ from agent_runtime.chat_history import (
     OperatorConversationRefused, exact_operator_target, inspection_identity, operator_session_read)
 from agent_runtime.chats import reserve_chat_read_revision
 from agent_runtime.chats import ConversationOwnerError, request_client_scope
-from agent_runtime.chat_settings import chat_standing_rule
+from agent_runtime.chat_settings import chat_scene, chat_setup, chat_standing_rule
 from agent_runtime.chat_history import ChatSessionReadRefused, existing_chat_session
 from agent_runtime.chats import persona_chat_session_owner
 from agent_runtime.install_roots import read_install_identity
@@ -44,7 +44,9 @@ def operator_control_facts(params: dict) -> dict:
                 api_mode=selection["reasoning_capabilities"].get("api_mode"))
         # The chat's standing rule beside its other settings (``None`` when never set; ``text`` ``None`` once cleared).
         return {**inspection_identity(params, session.owner), "controls": controls,
-                "standing_rule": chat_standing_rule(session.db, params["session_id"])}
+                "standing_rule": chat_standing_rule(session.db, params["session_id"]),
+                "scene": chat_scene(session.db, params["session_id"]),
+                "setup": chat_setup(session.db, params["session_id"])}
 
 
 def set_operator_control(params: dict) -> dict:

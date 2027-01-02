@@ -35,11 +35,13 @@ __all__ = ["CHAT_LIST_MOVES", "announce_chat_deleted", "announce_chat_list_move"
 #: rest are the saved-chat verbs (``chat_verbs.archive``, ``chat_verbs.rename``) and ``hermes sessions rename``;
 #: ``moved`` is a move onto another copy of its agent (``persona_chat_move``);
 #: ``standing_rule_changed`` is a set or clear of the chat's standing rule (``chat_standing_rule``).
+#: ``scene_changed`` and ``setup_changed`` are a set or clear of its scene and its setup.
 #: ``permission_changed`` is every write of the chat's permission (``chat_tools.tool_permissions``), a reply's too.
 #: ``tools_changed``: the chat got or lost its own Chrome (``chat_tools.chat_chrome``).
 #: A delete is ``persona_chat.deleted``.
 CHAT_LIST_MOVES = {"created": "created", "archived": "archived", "unarchived": "unarchived", "renamed": "renamed",
                    "auto_title_updated": "titled", "standing_rule_changed": "standing_rule_changed", "moved": "moved",
+                   "scene_changed": "scene_changed", "setup_changed": "setup_changed",
                    "permission_changed": "permission_changed", "tools_changed": "tools_changed"}
 
 

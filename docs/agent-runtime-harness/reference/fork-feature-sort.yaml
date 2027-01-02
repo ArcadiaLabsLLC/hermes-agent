@@ -1132,6 +1132,7 @@ sorts:
       - agent_runtime/turn_context/mission_chat_turn_context.py
       - agent_runtime/turn_context/mission_chat_skill_preload.py
       - agent_runtime/turn_context/turn_pieces.py
+      - agent_runtime/turn_context/scene.py
       - agent_runtime/turn_context/mission_chat_workspace_context.py
       - agent_runtime/chat_turn/engine/mission_chat_outcome.py
       - agent_runtime/turn_run/operator_agent_build.py
