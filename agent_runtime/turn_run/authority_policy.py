@@ -253,13 +253,16 @@ def _offer_its_tools(turn, turn_runner, guest):
     # MUTATION: block by name and test_a_guest_only_talks's guest gets no turn at all.
     blocked = AllToolsBut(TOOLS) if guest else _blocked_tool_names_for_run(request)
     turn_runner.built_from = built_from(ctx, request)
-    _leave_an_agent_built_with_other_tools(turn_runner, blocked)
+    _leave_an_agent_built_with_other_tools(turn_runner, blocked, request.skip_memory)
     turn.toolsets = _enabled_toolsets_for_run(request, turn.admitted_servers)
     if turn.toolsets is not None and not guest and "bot_room" in (ctx.enabled_toolsets or ()):
         turn.toolsets = [*turn.toolsets, "bot_room"]  # a hosted room member keeps the room's own tools
     ctx.enabled_toolsets = turn.toolsets
     # Union: what the authority already took away (a room's clarify) stays away.
-    ctx.disabled_toolsets = sorted({*(ctx.disabled_toolsets or ()), *(request.disabled_toolsets or ())}) or None
+    # Upstream reads the saved notes for whoever is offered the memory toolset, left out or not.
+    # MUTATION: leave it on and test_an_agent_with_memory_off's first request holds both notes.
+    no_memory = ("memory",) if request.skip_memory else ()
+    ctx.disabled_toolsets = sorted({*(ctx.disabled_toolsets or ()), *(request.disabled_toolsets or ()), *no_memory}) or None
     return blocked
 
 
@@ -430,16 +433,30 @@ def _waiting_words(servers):
     return f"Waiting for the tool server{'s' if names[1:] else ''} {named} to start"
 
 
-def _leave_an_agent_built_with_other_tools(turn_runner, blocked):
+def _leave_an_agent_built_with_other_tools(turn_runner, blocked, skip_memory):
     """A chat's kept agent was built without the tools blocked then, which upstream's cache key does not name: when the
-    chat's permission has changed since, the turn builds another. So it does for one made ready under other settings."""
+    chat's permission has changed since, the turn builds another. So it does for one made ready under other settings, and
+    when the agent's memory was switched on or off."""
     from agent_runtime.turn_run.ready_agent import settings_changed
 
     agent = _kept_agent(turn_runner)
     kept = getattr(agent, "_eternia_blocked", None)
     # MUTATION: drop this and test_a_narrower_choice_holds_every_turn's chat stays without its tools.
-    if kept is not None and kept != frozenset(blocked) or settings_changed(agent, turn_runner.built_from):
+    # MUTATION: leave the memory out and test_memory_switched_on's chat stays without its tool.
+    if (kept is not None and (kept != frozenset(blocked) or agent._eternia_skip_memory != skip_memory)
+            or settings_changed(agent, turn_runner.built_from)):
         turn_runner._runner._evict_cached_agent(turn_runner._ctx.session_key)
+
+
+def _leave_out_notes_sent_before(agent):
+    """A chat keeps the system prompt of its first turn. One that holds saved notes is made again, once: memory is off."""
+    from agent_runtime.turn_context import prompt_in_force
+    from agent_runtime.upstream_doors import agent_session_store
+    from tools.memory_tool_store import MEMORY_BLOCK_HEADERS
+
+    stored = prompt_in_force(agent)
+    if any(header in stored for header in MEMORY_BLOCK_HEADERS.values()) and (store := agent_session_store(agent)) is not None:
+        store.sessions.request_prompt_refresh(agent.session_id)
 
 
 def _kept_agent(turn_runner):
@@ -720,7 +737,7 @@ def _policy_agent(turn, blocked, seen, guest=False, **kwargs):
         hold_programs_with_own_tools()  # a fallback model's, a side task's
     if guest:
         hold_to_a_guest(agent, request, ProfileRunnerError)
-    agent._eternia_blocked = frozenset(blocked)
+    agent._eternia_blocked, agent._eternia_skip_memory = frozenset(blocked), request.skip_memory
     return agent
 
 
@@ -794,6 +811,9 @@ def _door(turn, agent, ctx):
                 prepare_persona_skill_prompt(agent, system_message=request.system_message,
                                              conversation_history=kwargs.get("conversation_history"))
             refresh_changed_instructions(agent, request.system_message)
+            # MUTATION: leave it out and test_a_chat_that_had_its_notes still sends them.
+            if request.skip_memory:
+                _leave_out_notes_sent_before(agent)
             # MUTATION: run them without it and test_a_notice_ends_with_its_turn's "hello" is two paid turns and more.
             with notices_of_this_turn(agent):
                 _steer_mcp_admission_notice(agent, request, turn.admission_outcome)
