@@ -11,7 +11,7 @@ import pytest
 from agent_runtime.agents import AgentStore
 from agent_runtime.chat_history import automatic_recall
 from agent_runtime.chat_turn import turn_authority_scope
-from agent_runtime.chats import open_chat, open_chat_writer
+from agent_runtime.chats import chat_in, open_chat, open_chat_writer
 from agent_runtime.turn_context import REMEMBERED_FROM, remembered
 from agent_runtime.vocabulary import UNKNOWN_CALLER, AgentPersona
 from persistence.conversation.messages import NewMessage
@@ -40,7 +40,7 @@ def reminded(chats):
 
     def send(words=ASK, history=(), **how):
         ctx = SimpleNamespace(message=words, persist_user_display_metadata={"submission_id": "1"})
-        text = remembered("chat", ctx, history, how.get("api_mode"))
+        text = remembered(chat_in(store, "chat"), store, ctx, history, how.get("api_mode"))
         assert ctx.persist_user_display_metadata.pop("submission_id") == "1"
         return text, ctx.persist_user_display_metadata.get(REMEMBERED_FROM, "nothing")
 
@@ -77,7 +77,7 @@ def test_only_a_chat_set_to_it_is_reminded(reminded, monkeypatch):
 
 
 def test_an_agent_is_reminded_of_what_its_chat_may_read_alone(reminded):
-    _store, chat, send = reminded
+    store, chat, send = reminded
     for name, owner in (("Mine", MINE), ("Theirs", OTHER), ("Nobodys", None)):
         chat(name, owner, f"the lighthouse keeper is called {name}")
 
@@ -85,6 +85,13 @@ def test_an_agent_is_reminded_of_what_its_chat_may_read_alone(reminded):
         return {name for name in ("Mine", "Theirs", "Nobodys") if f"called {name}" in send()[0]}
 
     assert names() == {"Mine", "Nobodys"}
+    # A story is found by no other chat, and finds itself alone: what it lost when it was shortened.
+    chat("5", MINE, "the lighthouse keeper is called Theirs", story=True)
+    assert names() == {"Mine", "Nobodys"}
+    store.messages.append("chat", NewMessage(role="user", content="our lighthouse is haunted"))
+    send.set(story=True)
+    assert names() == set() and ["“our lighthouse is haunted”" in line for line in _quotes(send())] == [True]
+    send.set(story=None)
     send.set(client_scope=None, peer_install_id="far")
     assert names() == set()
     send.set(client_scope=None, peer_install_id=None)

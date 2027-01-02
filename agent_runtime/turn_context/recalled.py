@@ -2,7 +2,7 @@
 
 They go in this turn's requests alone. Kept in the chat they would fill a small model message by message, and would
 still be sent after the person switched remembering off. The stored message says from which chats they came, for the chat's
-context panel and never for the model. A chat on any other setting pays for the read of that setting and nothing else.
+context panel and never for the model. A chat on any other setting opens nothing: the setting is read in the store the turn holds.
 """
 
 from __future__ import annotations
@@ -14,7 +14,7 @@ from typing import Any
 from agent_runtime.chat_binding import with_a_guest
 from agent_runtime.chat_history import recalled_lines
 from agent_runtime.chat_settings import chat_setup
-from agent_runtime.chats import ChatNotFound, open_chat
+from agent_runtime.chats import open_chat
 from agent_runtime.turn_context.turn_pieces import turn_talk, unread_line
 from hermes_constants import get_hermes_home
 
@@ -29,12 +29,16 @@ REMEMBERED_FROM = "remembered_from"
 PAST_CHATS = "past chats"
 
 
-def remembered(session_id: str, ctx: Any, history: Iterable[Any], api_mode: Any) -> str:
-    """The text for the requests of the turn *ctx* in chat root *session_id*, or ``""``; marks the message *ctx* stores
-    with where it came from. Never raises: a failure is said in the text and costs only the lines."""
+def remembered(chat: Any, store: Any, ctx: Any, history: Iterable[Any], api_mode: Any) -> str:
+    """The text for the requests of the turn *ctx* in *chat* (``chats.ChatRecord``; ``None``: not saved), or ``""``;
+    marks the message *ctx* stores with where it came from. *store* is the one the turn holds. Never raises: a failure
+    is said in the text and costs only the lines."""
 
     try:
-        text, sources = _asked(session_id, turn_talk(ctx.message, history), api_mode)
+        # MUTATION: go on for every setting and test_only_a_chat_set_to_it_is_reminded adds the line on "tools".
+        if chat is None or chat_setup(store, chat.root["id"])["memory"] not in ("automatic", "both"):
+            return ""
+        text, sources = _asked(chat.root["id"], turn_talk(ctx.message, history), api_mode)
     except Exception:
         # MUTATION: raise it and test_a_recall_that_fails_costs_only_itself has no answer.
         logger.warning("the past chats could not be read for this turn", exc_info=True)
@@ -46,18 +50,10 @@ def remembered(session_id: str, ctx: Any, history: Iterable[Any], api_mode: Any)
 
 
 def _asked(session_id: str, talk: Any, api_mode: Any) -> tuple[str, list[dict[str, str]]]:
-    try:
-        with open_chat(session_id, likely_home=get_hermes_home()) as (chat, db):
-            # MUTATION: go on for every setting and test_only_a_chat_set_to_it_is_reminded adds the line on "tools".
-            if chat_setup(db, session_id)["memory"] not in ("automatic", "both"):
-                return "", []
-            if api_mode == "codex_app_server":
-                raise RuntimeError("Codex's app server takes no text beside the message")
-            return recalled_lines(
-                chat, db, with_a_guest=with_a_guest, new=talk.new,
-                earlier=[words for role, words in talk.recent if role == "user"],
-                standing=[words for _role, words in talk.recent])
-    except ChatNotFound as exc:
-        if exc.reason != "session_not_found":
-            raise
-        return "", []  # not saved yet
+    if api_mode == "codex_app_server":
+        raise RuntimeError("Codex's app server takes no text beside the message")
+    with open_chat(session_id, likely_home=get_hermes_home()) as (chat, db):
+        return recalled_lines(
+            chat, db, with_a_guest=with_a_guest, new=talk.new,
+            earlier=[words for role, words in talk.recent if role == "user"],
+            standing=[words for _role, words in talk.recent])
