@@ -87,9 +87,9 @@ converter; delete whole over chiseling; lines drop, never churn; near-duplicates
 - `HERMES_HOME` is resolved at call time, never at module scope; read which home a serve runs under
   (`hermes_home` on its instance row), never assume one.
 - A person's message, an agent's request, a Work row, a schedule and a discussion member each run as a turn of a
-  chat on upstream's session authority (the session owner), under the agent's own profile. A serve on a desktop is
-  its client and starts it when none runs (`agent_runtime/turn_requests/authority_client.py`); in the phone's app it
-  runs in the same process. They share the runtime, not a session.
+  chat on upstream's session authority (the session owner), under the agent's own profile. The serve and the chats
+  run in one program, on a desktop as in the phone's app; only a process beside it is a client of that owner
+  (`agent_runtime/turn_requests/authority_client.py`). They share the runtime, not a session.
 - The profile declaration is the sole MCP admission authority.
 - Every write verb is an RPC method; an argv path is a fallback marked for delete.
 - Observability lands as log receipts, never as new keys on the parity envelope.
