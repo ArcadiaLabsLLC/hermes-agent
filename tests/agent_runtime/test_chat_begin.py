@@ -9,7 +9,7 @@ from uuid import uuid4
 
 import pytest
 
-from agent_runtime.chat_settings import chat_beginning
+from agent_runtime.chat_settings import chat_beginning, is_story
 from agent_runtime.chats import child_model_config, owner_row, row_metadata
 from agent_runtime.upstream_doors import session_db_execute_write
 from persistence.conversation.messages import NewMessage
@@ -145,3 +145,19 @@ def test_a_story_stays_one_in_every_chat_that_goes_on_from_it(placed_agent, chat
         assert child_model_config(agent).get("story") is story
         # /new after a story is no ordinary chat.
         assert begin(after["_reset_from"]) == ("chat_has_begun" if story else {"story": False, "opening": None, "lore": []})
+
+
+def test_a_chat_that_cannot_say_it_is_a_story_is_never_answered_no(placed_agent, chat, db):  # noqa: F811
+    plain = create(placed_agent, "plain")
+    begin(chat, **STORY)
+    for name, config in (("local-branch", {"_branched_from": chat}), ("local-helper", {"_delegate_from": "local-branch"}),
+                         ("local-plain", {"_branched_from": plain}), ("local-new", {}),
+                         ("local-orphan", {"_branched_from": "local-gone"}), ("bg_1", {}), ("local-odd", {"story": "no"})):
+        db.sessions.create(NewSession(session_id=name, source="gui", model_config=config))
+    db.sessions.create(NewSession(session_id="local-broken", source="gui"))
+    session_db_execute_write(db, lambda conn: conn.execute("UPDATE sessions SET model_config='{' WHERE id='local-broken'"))
+    assert [is_story(db, each) for each in (chat, "local-branch", "local-helper")] == [True] * 3
+    assert [is_story(db, each) for each in (plain, "local-plain", "local-new", "never-saved")] == [False] * 4
+    for unknown in ("local-orphan", "bg_1", "local-odd", "local-broken"):
+        with pytest.raises(ValueError):
+            is_story(db, unknown)
