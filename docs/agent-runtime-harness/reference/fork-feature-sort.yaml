@@ -1167,6 +1167,11 @@ sorts:
     why: "process state declared by w1127m-hmdoors-chat-turn: the runtime-resolve memo is one _RuntimeResolveMemo owner keyed by the profile's runtime key, with one registered reset"
     by: lane w1127m-hmdoors-chat-turn
   - paths:
+      - agent_runtime/turn_run/turn_starter.py
+    kind: good
+    why: "w0102s-p2-memory-off: who started a turn, moved unchanged out of authority_policy.py (RT-SAVED-NOTES-STAY-OUT-WHERE-MEMORY-IS-OFF)"
+    by: lane w0102s-p2-memory-off
+  - paths:
       - agent_runtime/turn_run/profile_runner/workdir.py
     kind: good
     why: "w1127m-hmdoors-chat-turn: no hermes_cli import is left (only upstream's hermes_constants)"
