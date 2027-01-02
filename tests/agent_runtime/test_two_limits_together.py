@@ -66,3 +66,13 @@ def test_a_branch_held_within_a_second_limit_has_what_both_allow(may, one, other
     else:
         store.hold(persona_id=PERSONA, session_id="branch", within=other, reason="test")
     assert may("branch") == both
+
+
+def test_a_branch_held_within_a_limit_keeps_it_for_good(may):
+    """Also where its chat's own limit was for one reply, and the chat is on the default again after it."""
+    store = ChatToolPermissionStore()
+    store.set(persona_id=PERSONA, session_id="other", mode="read_only", reason="test")
+    store.set(persona_id=PERSONA, session_id="one", mode="talk_only", reason="test", turns_remaining=1)
+    store.copy(persona_id=PERSONA, session_id="one", to="branch", within="read_only")
+    store.consume_turn(persona_id=PERSONA, session_id="branch")
+    assert may("branch") == may("other")

@@ -12,6 +12,7 @@ __all__ = [
     "codex_bounded_prompt_cache_key",
     "codex_profile_declared_efforts",
     "codex_ranked_models",
+    "fixed_effort_without_the_clock",
     "openai_tool_aliases",
     "reasoning_caps_disk_load",
     "reasoning_caps_disk_save",
@@ -31,6 +32,14 @@ def openai_tool_aliases():
     from agent.transports.codex import _LEGACY_ALIAS_FALLBACK
 
     return _LEGACY_ALIAS_FALLBACK
+
+
+def fixed_effort_without_the_clock(request) -> bool:
+    """``agent.codex_responses_adapter.downgrade_persistent_reasoning_for_toolless_request`` — changes *request* whose
+    reasoning needs the hosted ``clock`` tool it no longer has; whether it did."""
+    from agent.codex_responses_adapter import downgrade_persistent_reasoning_for_toolless_request
+
+    return downgrade_persistent_reasoning_for_toolless_request(request)
 
 
 def codex_bounded_prompt_cache_key(key):

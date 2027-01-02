@@ -16,21 +16,40 @@ from typing import Any
 from agent_runtime.vocabulary import only_talks
 
 __layer__ = "lanes"
-__all__ = ["as_talk", "given_to_talk", "guidance_off", "look_back_refuses", "looks_back_elsewhere", "memory_left_out",
-           "only_talks_now"]
+__all__ = ["PAST_CHATS", "as_talk", "given_to_talk", "guidance_off", "keeps_notes", "look_back", "looks_back_elsewhere",
+           "only_talks_now", "remembers"]
 
 logger = logging.getLogger(__name__)
 
 
-def memory_left_out(store: Any, root: str, chat: Any) -> tuple[str, ...]:
-    """The memory tools this chat's switch takes away, on any level: both or none. ``chat``: its ``ChatRecord``, None for
-    one nobody saved yet."""
-    from agent_runtime.chat_settings import chat_setup
-    from agent_runtime.chat_tools import MEMORY_TOOLS
+#: The tool a chat that remembers nothing loses on any level; ``memory`` goes with the saved notes (``skip_memory``).
+PAST_CHATS = ("session_search",)
 
-    # MUTATION: answer () and test_the_switch_says_which_memory_tools_are_sent has both on every setting.
-    sent = chat_setup(store, root, record=None if chat is None else chat.root)["memory"] in ("tools", "both")
-    return () if sent else MEMORY_TOOLS
+
+def remembers(store: Any, root: str, chat: Any) -> bool:
+    """Whether the chat's own switch lets it remember: read and keep its agent's notes, an outside memory's too, and search
+    past chats. ``chat``: its ``ChatRecord``, None for one nobody saved yet."""
+    from agent_runtime.chat_settings import chat_setup
+
+    # MUTATION: answer True and test_the_switch_says_which_memory_tools_are_sent has both on every setting.
+    return chat_setup(store, root, record=None if chat is None else chat.root)["memory"] in ("tools", "both")
+
+
+def keeps_notes(persona_id: str, root: str) -> bool:
+    """Whether the saved chat *root* keeps notes as things are now: its agent and its own switch both say so. Not where that
+    does not read, or the chat or its agent is gone. It opens the chat's store: for after a turn and beside one."""
+    from agent_runtime.agents import AgentStore
+    from agent_runtime.chats import ChatNotFound, open_chat
+    from hermes_constants import get_hermes_home
+
+    try:
+        if not AgentStore().get(persona_id).include_profile_memory:
+            return False
+        with open_chat(root, likely_home=get_hermes_home()) as (chat, store):
+            return remembers(store, root, chat)
+    except (ChatNotFound, OSError, ValueError, LookupError):
+        logger.warning("whether chat %s keeps notes does not read, so it keeps none", root, exc_info=True)
+        return False
 
 
 def only_talks_now(persona: Any, root: str, *, by_a_person: bool) -> bool:
@@ -69,34 +88,31 @@ def as_talk(request: Any, message: Any) -> Any:
 
 
 def guidance_off(request: Any, left_out: tuple[str, ...]) -> list[str] | None:
-    """Which tools' guidance a system prompt made for this turn is without: ``talk`` for all, else the memory tools left
-    out; None for a prompt with all of it."""
+    """Which tools' guidance a system prompt made for this turn is without: ``talk`` for all, and the tools left out; None
+    for a prompt with all of it."""
 
     return [*(["talk"] if _talks(request) else []), *left_out] or None
 
 
-def look_back_refuses(name: str, *, persona_id: str, root: str, mode: str) -> bool:
-    """Whether the look back after a turn on ``mode`` may not call ``name`` now. Of a chat that only talked it keeps notes
-    and no more, while the chat is on the level it was; on any level it keeps none once the person switched notes off."""
-    from agent_runtime.agents import AgentStore
-    from agent_runtime.chat_tools import MEMORY_TOOLS, permission_options_for_subject
-    from agent_runtime.chats import ChatNotFound, open_chat
-    from hermes_constants import get_hermes_home
+def look_back(*, persona_id: str, root: str, mode: str) -> Callable[[str], bool]:
+    """What the look back after a turn on ``mode`` asks of each call: whether it may no longer make it. Of a chat that only
+    talked it keeps notes and no more, while nobody changed the level since the turn began; on any level it keeps none once
+    the person switched notes off."""
+    from agent_runtime.chat_tools import permission_options_for_subject
 
-    # MUTATION: leave the level out and test_the_look_back_saves_nothing_after_a_change[level] has the note.
-    if only_talks(mode) and (name != "memory" or permission_options_for_subject(
-            persona_id, session_id=root).permission_mode != mode):
-        return True
-    if name not in MEMORY_TOOLS:
-        return False
-    try:
-        if name == "memory" and not AgentStore().get(persona_id).include_profile_memory:
+    def level() -> str:  # the store's: a level for some replies ends with the last of them, and nobody changed it
+        return permission_options_for_subject(persona_id, session_id=root, in_the_turn=False).permission_mode
+
+    talks = only_talks(mode)
+    before = level() if talks else None
+
+    def refuses(name: str) -> bool:
+        # MUTATION: leave the level out and test_the_look_back_saves_nothing_after_a_change[level] has the note.
+        if talks and (name != "memory" or level() != before):
             return True
-        with open_chat(root, likely_home=get_hermes_home()) as (chat, store):
-            return name in memory_left_out(store, root, chat)
-    except (ChatNotFound, OSError, ValueError, LookupError):  # the chat or its agent is gone, or does not read
-        logger.warning("whether chat %s still keeps notes does not read, so it keeps none", root, exc_info=True)
-        return True
+        return name == "memory" and not keeps_notes(persona_id, root)
+
+    return refuses
 
 
 def looks_back_elsewhere(agent: Any) -> bool:

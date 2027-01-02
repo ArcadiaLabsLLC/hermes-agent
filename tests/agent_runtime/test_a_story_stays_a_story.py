@@ -247,6 +247,7 @@ def test_a_storys_schedules_and_the_other_chats_are_strangers(chats, monkeypatch
 def test_a_storys_turn_is_sent_no_notes_and_writes_none(persona_turns, monkeypatch):  # noqa: F811
     """On a real session owner: its requests, the opening in them, and what its agent may call."""
     from agent_runtime.agents import AgentStore
+    from agent_runtime.chat_tools import ChatToolPermissionStore
     from agent_runtime.turn_run import STORY_STAYS_HERE
     from agent_runtime.turn_run.ready_agent import _is_new
     from tests.agent_runtime.persona_instance_mint import mint_instance
@@ -266,6 +267,8 @@ def test_a_storys_turn_is_sent_no_notes_and_writes_none(persona_turns, monkeypat
             for _again in range(2):  # an answer that was lost
                 reply = call("runtime.persona.chat.begin", {"session_id": session_id, "client_scope": MINE, **facts})
                 assert "result" in reply, reply
+            # By itself a story only talks: here the person lets it use every tool.
+            ChatToolPermissionStore().set(persona_id=persona.id, session_id=session_id, mode="unbounded", reason="test")
             # An agent is made ready for it, as for an empty chat.
             assert _is_new(authority.held["authority"], session_id)
         return go
