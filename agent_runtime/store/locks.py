@@ -210,16 +210,18 @@ def chat_root_send_queue_lock(root_session_id: str) -> Iterator[None]:
 
 
 @contextlib.contextmanager
-def chat_root_config_lock(root_session_id: str) -> Iterator[None]:
+def chat_root_config_lock(root_session_id: str, *, wait_seconds: float | None = None) -> Iterator[None]:
     """Serialize every read-modify-write of one chat root's ``model_config`` (the standing rule's
-    compare-and-set, the chat model override, a move's owner rewrite, a resumed mint's meta), so no
+    compare-and-set, the chat model override, a move's owner rewrite, a resumed mint's meta, upstream's record of
+    the model at a turn's end), so no
     writer replaces the config with a copy read before another writer's change.
 
     Leaf lock, held for one row read and one write: never across a turn and never around anything
     else. Taken inside the chat-root lease where a writer holds one (lease -> config), never the other
     way round.
     """
-    with _file_lock(lock_dir() / "chat_root_configs" / f"{roots.safe_path_token(root_session_id)}.lock"):
+    with _file_lock(lock_dir() / "chat_root_configs" / f"{roots.safe_path_token(root_session_id)}.lock",
+                    timeout_seconds=wait_seconds):
         yield
 
 
