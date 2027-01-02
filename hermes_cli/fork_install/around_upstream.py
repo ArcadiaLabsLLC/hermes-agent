@@ -144,6 +144,27 @@ def _with_a_small_page_memory(apply):
     return applying
 
 
+def _makes_a_new_store_in_one_go(init):
+    """A new chat store is about 90 small commits, and each waited until the disk had it for good: a first start makes
+    three stores. 0.5 s each on a disk at rest, 13 s on one that others kept busy (2 Jan 2027). Nobody's word is in it
+    yet, so they are safe together, with the first commit after them. A store that has tables is opened as ever."""
+
+    def making(holder):
+        conn = holder._conn
+        if conn is None or conn.execute("SELECT 1 FROM sqlite_master LIMIT 1").fetchone() is not None:
+            return init(holder)
+        ((mode,), (level,)) = (conn.execute(f"PRAGMA {name}").fetchone() for name in ("journal_mode", "synchronous"))
+        if mode != "wal" or level < 2:
+            return init(holder)
+        conn.execute("PRAGMA synchronous=NORMAL")  # in this mode no cut of the power can damage the file
+        made = init(holder)  # one that fails is closed by its caller
+        # MUTATION: leave it out and test_a_new_store_is_made_in_one_go finds the words that follow unsafe.
+        conn.execute(f"PRAGMA synchronous={level}")
+        return made
+
+    return making
+
+
 def _knows_eternias_own(command):
     """``hermes gateway status | stop | restart``, where the gateway is one that Eternia runs inside its own program."""
 
@@ -188,6 +209,7 @@ HELD = (
     ("hermes_cli.main_install_repair", "_recover_update_debts_on_startup", _without_a_warning_nobody_reads),
     ("hermes_cli.resource_limits", "server_process_argv", _knows_eternias_service),
     ("persistence.sqlite._holder", "apply_database_pragmas", _with_a_small_page_memory),
+    ("persistence.sqlite._holder", "_init_schema", _makes_a_new_store_in_one_go),
     ("hermes_cli.gateway", "_gateway_command_inner", _knows_eternias_own),
     ("hermes_cli.backup_keep_host.policy", "_live", _reads_the_kept_file),
     ("hermes_cli.backup_keep_host.policy", "KeepHostImport.skips", _keeps_this_computers_store),
