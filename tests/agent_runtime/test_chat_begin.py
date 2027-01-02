@@ -160,10 +160,11 @@ def test_a_chat_after_a_deleted_one_is_stamped_a_story(placed_agent, db):  # noq
     agent = (PERSONA, placed_agent["persona_instance_id"])
     begin(story := create(placed_agent, "gone"), **STORY)
     plain = create(placed_agent, "plain")
-    for name, origin in (("local-new1", story), ("local-new2", "local-new1"), ("local-new3", plain)):
-        db.sessions.create(NewSession(session_id=name, source="gui", model_config={"_reset_from": origin}))
+    for name, origin, source in (("local-new1", story, "gui"), ("local-new2", "local-new1", "gui"), ("local-new3", plain, "gui"),
+                                 ("20270102_app", story, "telegram")):
+        db.sessions.create(NewSession(session_id=name, source=source, model_config={"_reset_from": origin}))
     assert db.sessions.delete(story, media_root="")
-    for name, known in (("local-new2", True), ("local-new3", None)):
+    for name, known in (("local-new2", True), ("local-new3", None), ("20270102_app", None)):
         stamp_chat_owner({"client_scope": OWNER}, session_id=name, agent=agent)
         assert db.sessions.get(name).model_config.get("story") is known, name
 

@@ -48,6 +48,7 @@ def stamp_chat_owner(params: dict[str, Any], *, session_id: str | None,
     from persistence_assembly import open_persistence, profile_scope
 
     from agent_runtime.store import chat_root_config_lock
+    from agent_runtime.upstream_doors import is_messaging_app
 
     scope, home = named_account(params), _profile_home()
     if agent is None:  # unknown, or another profile's agent, which has no chat here
@@ -97,7 +98,10 @@ def stamp_chat_owner(params: dict[str, Any], *, session_id: str | None,
         # MUTATION: leave these out and test_chat_begin's stamped branch of a story is none.
         kept = kept_facts(settled)  # once stamped it no longer asks its origin
         # MUTATION: leave it out and test_a_chat_after_a_deleted_one_is_stamped_a_story remembers as any other.
-        if origin_is_gone(db, row):  # nobody can tell what it was, and from now on its own record is believed
+        # Nobody can tell what it was, and from now on its own record is believed. A messaging app's chat is left as it is: a
+        # story begins in Eternia, and this would take an ordinary chat's memory without a word. The accepted gap: a story
+        # handed to an app and deleted after /new there, before the next message, goes on as an ordinary, empty chat.
+        if origin_is_gone(db, row) and not is_messaging_app(row.get("source")):
             kept["story"] = True
         db.sessions.patch_model_config(
             session_id, {key: value for key, value in {**stamp, **origin, **kept}.items() if value})
