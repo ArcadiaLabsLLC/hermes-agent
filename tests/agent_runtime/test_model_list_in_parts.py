@@ -64,3 +64,15 @@ def test_a_download_is_kept_and_written_in_parts(models_dev, monkeypatch):
     assert max(longest) < len(dumps(LIST)) * 0.8 and loads(models_dev._get_cache_path().read_text(encoding="utf-8")) == LIST
     models_dev._save_disk_cache({"half": {"a": "\ud800"}})
     assert loads(models_dev._get_cache_path().read_text()) == {"half": {"a": "\ud800"}}
+
+
+def test_a_serve_reads_it_so_before_its_chats_are_there(monkeypatch):
+    """Eternia asks the serve for models while the chats' plugin, which puts the same in place, is still loading."""
+    from agent_runtime import serve
+    from hermes_cli.harness_parts import serve_commands
+
+    came = []
+    monkeypatch.setattr(serve, "hold_the_model_list_once", lambda: came.append(True))
+    # MUTATION: leave the call out of `_cmd_serve` and nobody came: 27 MB stay (measured).
+    monkeypatch.setattr(serve_commands, "_serve_args_refusal", lambda _args: 2)
+    assert serve_commands._cmd_serve(types.SimpleNamespace()) == 2 and came == [True]

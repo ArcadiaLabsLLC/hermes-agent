@@ -122,9 +122,10 @@ def _cmd_serve(args, *, harness: ServeHarness | None = None) -> int:
     # Started before anything else this command does: everything from process
     # creation up to here is the interpreter + hermes import tax, and it is the
     # single largest term in a cold boot.
-    from agent_runtime.serve import BootTimeline
+    from agent_runtime.serve import BootTimeline, hold_the_model_list_once
 
     timeline = BootTimeline()
+    hold_the_model_list_once()
     # The serve composes the harness's process: its env defaults land here (inherited by
     # every child it spawns), never from plugin code (v0216 plan §2).
     from hermes_cli.harness_parts.process_env_defaults import apply_harness_process_env_defaults

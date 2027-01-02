@@ -12,11 +12,18 @@ import re
 from collections.abc import Iterator
 from typing import Any
 
+from agent_runtime.vocabulary import or_leave, when_whole
+
 __layer__ = "lanes"
-__all__ = ["read_the_model_list_in_parts"]
+__all__ = ["hold_the_model_list_once", "read_the_model_list_in_parts"]
 
 _BETWEEN = re.compile(r"[\s,]*").match
 _ONE = json.JSONDecoder().raw_decode
+
+
+def hold_the_model_list_once() -> None:
+    """Before anybody reads it: Eternia asks the serve for models while the chats are still loading."""
+    when_whole("agent.models_dev", "the-list-in-parts", or_leave(read_the_model_list_in_parts))
 
 
 def read_the_model_list_in_parts(models_dev: Any) -> None:

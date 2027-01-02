@@ -11,7 +11,7 @@ import pytest
 import agent.i18n as i18n
 import agent.models_dev as models_dev
 import hermes_logging
-from agent_runtime.serve.lifecycle import owner_start
+from agent_runtime.serve.lifecycle import owner_model_list, owner_start
 from agent_runtime.serve.lifecycle.owner_held_once import hold_hermes_words_once, write_logs_with_small_buffers
 from agent_runtime.serve.lifecycle.owner_model_list import read_the_model_list_in_parts
 from agent_runtime.vocabulary import or_leave
@@ -76,7 +76,8 @@ def test_hermes_starts_without_a_name_we_change(monkeypatch, caplog, change, mod
 
 def test_every_change_at_the_start_leaves_what_it_does_not_know(monkeypatch):
     rows = []
-    monkeypatch.setattr(owner_start, "when_whole", lambda module, _key, change: rows.append((module, change)))
+    for each in (owner_start, owner_model_list):
+        monkeypatch.setattr(each, "when_whole", lambda module, _key, change: rows.append((module, change)))
     owner_start.quicken_owner_start()
     assert len(rows) >= 10
     for name, change in rows:

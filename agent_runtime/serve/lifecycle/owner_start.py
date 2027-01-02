@@ -21,7 +21,7 @@ from agent_runtime.serve.lifecycle.files_replaced import hold_new_turns
 from agent_runtime.serve.lifecycle.owner_folders import look_for_folders_once
 from agent_runtime.serve.lifecycle.owner_held_once import hold_hermes_words_once, write_logs_with_small_buffers
 from agent_runtime.serve.lifecycle.owner_loops import hold_what_eternia_has_not
-from agent_runtime.serve.lifecycle.owner_model_list import read_the_model_list_in_parts
+from agent_runtime.serve.lifecycle.owner_model_list import hold_the_model_list_once
 from agent_runtime.serve.lifecycle.owner_pipe import wait_at_the_pipe_until_somebody_comes
 from agent_runtime.serve.lifecycle.owner_rest import let_the_owner_rest
 from agent_runtime.serve.lifecycle.owner_token_memo import remember_counts_by_contents
@@ -48,7 +48,7 @@ def quicken_owner_start() -> None:
     when_whole("hermes_cli.nous_account", "asked-once", or_leave(_ask_for_the_account_once))
     when_whole("hermes_cli.model_switch_providers", "vertex-named", or_leave(ask_vertex_only_where_it_is_named))
     when_whole("agent.model_metadata", "counts-by-contents", or_leave(remember_counts_by_contents))
-    when_whole("agent.models_dev", "the-list-in-parts", or_leave(read_the_model_list_in_parts))
+    hold_the_model_list_once()
     when_whole("hermes_logging", "small-write-buffers", or_leave(write_logs_with_small_buffers))
     when_whole("agent.i18n", "words-once", or_leave(hold_hermes_words_once))
     when_whole("tui_gateway.transport", "one-writer", or_leave(one_writer_for_every_word))
