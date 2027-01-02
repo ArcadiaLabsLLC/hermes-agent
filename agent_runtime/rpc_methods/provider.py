@@ -18,7 +18,7 @@ from __future__ import annotations
 import logging
 from typing import Any, Callable
 
-from agent_runtime.vocabulary import TIER_CONSOLE, TIER_READ, Refusal
+from agent_runtime.vocabulary import TIER_CONSOLE, TIER_READ, Refusal, only_shown
 
 from agent_runtime.rpc_methods.account_fence import access_check
 from agent_runtime.serve_methods import ERR_CONFLICT, ERR_INVALID_PARAMS, RpcContext, defer_or_inline, err, ok
@@ -184,7 +184,8 @@ def _runtime_provider_models(rid: Any, params: dict, context: RpcContext | None 
     from agent_runtime.providers import models_dev_entries
 
     def work() -> dict:
-        return {"catalog": models_dev_entries(catalog_ids)}
+        with only_shown():
+            return {"catalog": models_dev_entries(catalog_ids)}
 
     return _off_reader(rid, "runtime.provider.models", context, work)
 

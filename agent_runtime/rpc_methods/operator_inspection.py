@@ -1,9 +1,10 @@
 """Native session capabilities; no session activation or execution."""
 import json
+from contextlib import nullcontext
 from functools import partial
 
 from agent_runtime.vocabulary import TIER_CONSOLE
-from agent_runtime.vocabulary import Refusal
+from agent_runtime.vocabulary import Refusal, only_shown
 from agent_runtime.skills import SkillInspectionError
 from agent_runtime.serve_methods import RpcContext, defer_answer, defer_or_inline, defer_read, err, is_machine_owner, ok
 from agent_runtime.serve_methods import method
@@ -37,13 +38,17 @@ def _inspect_reply(rid, params, inspect):
                    {"reason": "inspection_failed", "error_class": type(exc).__name__})
 
 
-def _inspect_off_reader(rid, params, context, operation, inspect, *, read_lane=False, fence=None):
+def _inspect_off_reader(rid, params, context, operation, inspect, *, read_lane=False, fence=None, shown=False):
     """An inspection off the reader thread: on the shared lane, or (``read_lane``) on the read lane —
     only a local, bounded read a person waits on goes there (history recovery); a model list that dials
     a provider, or a write, stays on the shared lane (live 2026-11-23: ``conversation.models`` ran 16 s).
-    ``fence`` answers the frame of a caller who may not ask, there too: it may ask the backend."""
+    ``fence`` answers the frame of a caller who may not ask, there too: it may ask the backend. ``shown``: long to
+    compute and only shown, so a message just sent goes first."""
 
-    build = lambda: (fence() if fence else None) or _inspect_reply(rid, params, inspect)
+    def build():
+        with only_shown() if shown else nullcontext():
+            return (fence() if fence else None) or _inspect_reply(rid, params, inspect)
+
     return (defer_read if read_lane else defer_or_inline)(rid, operation, context, build)
 
 
@@ -77,7 +82,7 @@ def _model_reply(context, answer):
 @method("runtime.operator.conversation.models", tier=TIER_CONSOLE)
 def models(rid, params: dict, context: RpcContext | None = None):
     return _inspect_off_reader(rid, params, context, "runtime.operator.conversation.models",
-                               _model_reply(context, _verbs("operator_model_facts")))
+                               _model_reply(context, _verbs("operator_model_facts")), shown=True)
 
 
 @method("runtime.operator.conversation.controls", tier=TIER_CONSOLE)

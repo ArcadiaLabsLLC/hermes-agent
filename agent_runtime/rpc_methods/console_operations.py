@@ -1,9 +1,10 @@
 """Native twins of the Agent Console's local operations, behind existing owners."""
+from contextlib import nullcontext
 from functools import partial
 
 from agent_runtime.rpc_methods.artifact_readers import artifact_reader
 
-from agent_runtime.vocabulary import TIER_CONSOLE, TIER_READ, Refusal, one_reading
+from agent_runtime.vocabulary import TIER_CONSOLE, TIER_READ, Refusal, one_reading, only_shown
 from agent_runtime.serve_methods import err, ok, defer_or_inline, ERR_INVALID_PARAMS, ERR_CONFLICT
 from agent_runtime.rpc_methods.identity import edit_reply
 from agent_runtime.serve_methods import method
@@ -20,10 +21,12 @@ def _value_error(key: str, sentence: str) -> ValueError:
 _console_text = partial(read_text, refuse=_value_error)
 
 
-def _operation(rid, params, context, name, run):
+def _operation(rid, params, context, name, run, *, shown=False):
+    """``shown``: it is only shown, so a message just sent goes first."""
     def execute():
         try:
-            result = run(params)
+            with only_shown() if shown else nullcontext():
+                result = run(params)
             if result.get("ok") is False:
                 return err(rid, ERR_CONFLICT, "The operation was refused.", result)
             import json
@@ -116,7 +119,7 @@ def instance_detail(rid, params, context=None):
             return {"found": False, "instance_id": p["instance_id"]}
         _chrome_for(context, p.get("session_id"), result)
         return result
-    return _operation(rid, params, context, "runtime.persona.instance.detail", read)
+    return _operation(rid, params, context, "runtime.persona.instance.detail", read, shown=True)
 
 
 def _chrome_for(context, session_id, result) -> None:
@@ -152,7 +155,7 @@ def prompt_observability_agent(rid, params, context=None):
         if result is None:
             return {"found": False, "instance_id": p["instance_id"]}
         return result
-    return _operation(rid, params, context, "runtime.prompt_observability.agent", read)
+    return _operation(rid, params, context, "runtime.prompt_observability.agent", read, shown=True)
 
 
 @method("runtime.skills.catalog", tier=TIER_READ)
