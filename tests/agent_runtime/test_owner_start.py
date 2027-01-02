@@ -70,7 +70,8 @@ def test_what_a_first_turn_needs_is_loaded_before_a_person_waits_for_it(monkeypa
     (tmp_path / "a_first_turn_needs_this.py").write_text("")
     monkeypatch.syspath_prepend(tmp_path)
     for name in owner_start._A_FIRST_TURN_LOADS:  # a module that was moved would be left to the first turn unsaid
-        if name.startswith(("agent.", "agent_runtime.", "gateway.", "tui_gateway.")):
+        if name.startswith(("agent.", "agent_runtime.", "approval.", "bots.", "gateway.", "hermes_cli.", "speech.", "terminal_backends.",
+                            "tools.", "tui_gateway.")):
             assert importlib.util.find_spec(name), name
     monkeypatch.setattr(owner_start, "_A_FIRST_TURN_LOADS", ("not_in_this_install", "a_first_turn_needs_this"))
     warmed, bootstrap = [], SimpleNamespace(warm_openai_sdk=lambda: warmed.append(1))
@@ -81,6 +82,18 @@ def test_what_a_first_turn_needs_is_loaded_before_a_person_waits_for_it(monkeypa
         assert warmed == [1] and "a_first_turn_needs_this" in sys.modules
     finally:
         sys.modules.pop("a_first_turn_needs_this", None)
+
+
+def test_a_first_turn_finds_hermes_words_read(monkeypatch):
+    from agent import i18n
+
+    monkeypatch.setattr(owner_start, "_A_FIRST_TURN_LOADS", ())
+    read, real = [], i18n._load_catalog
+    monkeypatch.setattr(i18n, "_load_catalog", lambda *about: read.append(about) or real(*about))
+    bootstrap = SimpleNamespace(warm_openai_sdk=lambda: None)
+    owner_start._load_what_a_first_turn_needs(bootstrap)
+    bootstrap.warm_openai_sdk()
+    assert read
 
 
 @pytest.mark.parametrize("provider, loaded", [("openrouter", False), ("anthropic", True)])

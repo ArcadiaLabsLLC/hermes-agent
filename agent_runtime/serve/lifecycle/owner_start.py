@@ -18,6 +18,7 @@ from agent_runtime.install_roots import runs_here
 from agent_runtime.providers import ask_vertex_only_where_it_is_named, hand_out_openais_names_when_asked
 from agent_runtime.reply_stream import one_writer_for_every_word
 from agent_runtime.serve.lifecycle.files_replaced import hold_new_turns
+from agent_runtime.serve.lifecycle.first_turn_parts import SMALL_PARTS
 from agent_runtime.serve.lifecycle.owner_folders import look_for_folders_once
 from agent_runtime.serve.lifecycle.owner_held_once import hold_hermes_words_once, write_logs_with_small_buffers
 from agent_runtime.serve.lifecycle.owner_loops import hold_what_eternia_has_not
@@ -153,7 +154,7 @@ _A_FIRST_TURN_LOADS = (
     "agent_runtime.turn_run.operator_turn_policy", "agent_runtime.turn_context.mission_chat_turn_context",
     "tui_gateway.contracts", "gateway.stream_consumer", "agent.agent_init", "agent.conversation_loop",
     "agent.chat_completion_helpers", "agent.title_generator", "agent.subagent_lifecycle", "httpcore", "truststore",
-    "agent.anthropic_adapter", "openai.resources.chat.chat")
+    "agent.anthropic_adapter", "openai.resources.chat.chat", *SMALL_PARTS)
 #: Loaded with them where an agent's model speaks that way: 16 MB and 230 modules that other owners do without.
 _BY_THE_WAY_A_MODEL_SPEAKS = {"anthropic_messages": "anthropic.resources.messages",
                               "codex_responses": "openai.resources.responses.responses"}
@@ -178,6 +179,17 @@ def _what_the_agents_models_need() -> list[str]:
         return list(_BY_THE_WAY_A_MODEL_SPEAKS.values())
 
 
+def _read_hermes_words() -> None:
+    """A turn says what it does in them: a tenth of a second to read, once a process (``owner_held_once``)."""
+    try:
+        from agent.i18n import t
+
+        # MUTATION: leave it out and test_a_first_turn_finds_hermes_words_read reads the file again.
+        t("display.thinking_verbs")
+    except Exception:
+        logger.debug("Hermes' words were not read ahead of the first turn", exc_info=True)
+
+
 def _load_what_a_first_turn_needs(bootstrap) -> None:
     """Beside upstream's own warm-up of the OpenAI library, which begins once the owner takes chats and which nothing
     waits for. A turn that comes meanwhile loads as before."""
@@ -198,6 +210,7 @@ def _load_what_a_first_turn_needs(bootstrap) -> None:
                     importlib.import_module(name)
                 except Exception:  # an optional library this install has not, or one the turn itself will name
                     logger.debug("%s was not loaded ahead of the first turn", name, exc_info=True)
+            _read_hermes_words()
             logger.info("first turn's modules loaded in %.1fs", time.monotonic() - begun)
 
     bootstrap.warm_openai_sdk = and_the_rest
