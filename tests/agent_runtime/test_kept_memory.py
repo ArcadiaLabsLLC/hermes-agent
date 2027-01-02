@@ -4,10 +4,12 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import sys
 import threading
 import time
 import types
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -50,6 +52,39 @@ def test_each_agent_is_a_number_with_what_is_kept_for_it(agents):
     assert said["private"] > 10 * MB and said["code"]["python"] > MB and said["code"]["ours"] > 0
     # MUTATION: give the home instead of its number and a name of somebody is in the answer.
     assert not [word for word in ("anna", "bert", "somebody", "/", "a tool") if word in json.dumps(said).replace("plugins/", "")]
+
+
+def test_a_part_nobody_named_goes_by_its_own_name(agents):
+    agents["a"][0]._what_an_update_calls_it = ["m" * 200_000]
+    first, _ = what_is_kept()["agents"]
+    assert 200_000 < first["estimated"]["_what_an_update_calls_it"] < 201_000
+
+
+def test_agents_that_are_not_found_are_not_none_of_them(monkeypatch):
+    monkeypatch.setitem(sys.modules, "gateway.run", SimpleNamespace(_gateway_runner_ref=lambda: SimpleNamespace(_agents_by_another_name={})))
+    monkeypatch.setitem(sys.modules, "hermes_cli.plugins", SimpleNamespace())
+    counts = what_is_kept()["counts"]
+    # MUTATION: count none and an update that renames the list reads as a program without agents.
+    assert counts["agents"] is counts["built"] is counts["messages"] is None
+
+
+@pytest.mark.parametrize(("name", "where"), [
+    (kept_memory.RUNNER, "gateway/run.py"), (kept_memory.BUILT_AGENTS, "gateway/run_runtime_init.py"),
+    (kept_memory.AGENTS_OF_HOMES, "hermes_cli/plugins.py"), ("_session_db", "agent/agent_init.py"),
+    *((name, "agent") for name in kept_memory._KINDS_OF_AN_AGENT)])
+def test_what_insights_looks_up_is_there(name, where):
+    place = Path(loaded_code._ROOT, where)
+    files = [place] if place.is_file() else place.rglob("*.py")
+    assert any(re.search(rf"(^|[. ]){name}\b[^=\n]* = ", file.read_text(encoding="utf-8"), re.MULTILINE) for file in files), (
+        f"Insights no longer finds {name}: nothing in {where} sets it any more. Look what the update calls it now and put that into "
+        "agent_runtime/observability/kept_memory.py; until then the page says it could not look.")
+
+
+def test_a_kind_of_plugins_is_a_folder_that_holds_plugins():
+    kinds = loaded_code._plugin_kinds()
+    assert {"web", "platforms", "delegation"} <= kinds and not {"eternia-lens", "__pycache__"} & kinds
+    for ours in loaded_code._OURS:
+        assert list(Path(loaded_code._ROOT, *ours.split(".")[:-1]).glob(ours.rpartition(".")[2] + "*")), f"{ours} is no part of ours any more"
 
 
 def test_code_loaded_twice_is_counted_and_weighed(monkeypatch):

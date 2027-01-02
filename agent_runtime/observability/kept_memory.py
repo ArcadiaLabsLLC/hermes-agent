@@ -35,8 +35,11 @@ KEPT_LISTS = 25
 _SMALL = 100_000
 _LISTS = (dict, list, set, collections.deque)
 _NOT_ITS_OWN = (types.ModuleType, type, threading.Thread, types.FrameType, types.GeneratorType, types.CoroutineType)
+#: What the parts of an agent known by name are called; any other large one goes by the name it has in the program.
 _KINDS_OF_AN_AGENT = {"_session_messages": "messages", "tools": "tools", "_cached_system_prompt": "prompts",
                       "_cached_system_prompt_static": "prompts"}
+#: What is found by its name, or not at all. An update that renames one turns test_what_insights_looks_up_is_there red.
+RUNNER, BUILT_AGENTS, AGENTS_OF_HOMES = "_gateway_runner_ref", "_agent_cache", "_plugin_managers_by_home"
 
 
 def _is(thing: Any, kinds: Any) -> bool:
@@ -253,16 +256,20 @@ def _store_files() -> int | None:
     return count
 
 
-def _built() -> list[tuple[int, Any]]:
-    """Each agent built for a chat, with its person's number: those of one home share it."""
+def _built() -> list[tuple[int, Any]] | None:
+    """Each agent built for a chat, with its person's number: those of one home share it. None where they are not found."""
 
-    runner = getattr(sys.modules.get("gateway.run"), "_gateway_runner_ref", lambda: None)()
+    gateway = sys.modules.get("gateway.run")
+    if gateway is None or (runner := getattr(gateway, RUNNER, lambda: gateway)()) is None:
+        return []  # no chat can have begun
+    if (cache := getattr(runner, BUILT_AGENTS, None)) is None:
+        return None
     numbers: dict[Any, int] = {}
     found = []
-    for entry in list(getattr(runner, "_agent_cache", {}).values()):
+    for entry in list(cache.values()):
         agent = entry[0] if isinstance(entry, tuple) and entry else entry
-        if hasattr(agent, "_session_messages") or hasattr(agent, "_cached_system_prompt"):
-            home = getattr(getattr(getattr(agent, "_session_db", None), "scope", None), "hermes_home_key", None)
+        if "_session_db" in getattr(agent, "__dict__", ()):  # else its place is kept while it is built
+            home = getattr(getattr(agent._session_db, "scope", None), "hermes_home_key", None)
             found.append((numbers.setdefault(home, len(numbers) + 1), agent))
     return found
 
@@ -271,24 +278,25 @@ def _messages(agent: Any) -> int:
     return len(getattr(agent, "_session_messages", None) or ())
 
 
-def _counts(built: list[tuple[int, Any]]) -> dict[str, int | None]:
-    return {"agents": len(getattr(sys.modules.get("hermes_cli.plugins"), "_plugin_managers_by_home", ())), "built": len(built),
-            "messages": sum(_messages(agent) for _, agent in built), "threads": threading.active_count(),
+def _counts(built: list[tuple[int, Any]] | None) -> dict[str, int | None]:
+    plugins = sys.modules.get("hermes_cli.plugins")
+    homes = () if plugins is None else getattr(plugins, AGENTS_OF_HOMES, None)
+    return {"agents": None if homes is None else len(homes), "built": None if built is None else len(built),
+            "messages": None if built is None else sum(_messages(agent) for _, agent in built), "threads": threading.active_count(),
             "store_files": _store_files()}
 
 
 def _by_agent(built: list[tuple[int, Any]], weighing: _Weighing) -> list[dict[str, Any]]:
     rows: dict[int, dict[str, Any]] = {}
     for number, agent in built:
-        row = rows.setdefault(number, {"agent": number, "built": 0, "messages": 0,
-                                       "estimated": dict.fromkeys(("messages", "tools", "prompts", "rest"), 0)})
+        row = rows.setdefault(number, {"agent": number, "built": 0, "messages": 0, "estimated": collections.Counter(rest=0)})
         row["built"] += 1
         row["messages"] += _messages(agent)
-        own = dict(vars(agent))
-        for name, kind in _KINDS_OF_AN_AGENT.items():
-            row["estimated"][kind] += weighing.weigh(own.pop(name, None))
-        row["estimated"]["rest"] += weighing.weigh(*own.values())
-    return list(rows.values())
+        for name, part in sorted(vars(agent).items(), key=lambda each: each[0] not in _KINDS_OF_AN_AGENT):
+            weight = weighing.weigh(part)
+            # MUTATION: call every other part the rest and test_a_part_nobody_named_goes_by_its_own_name does not find it.
+            row["estimated"][_KINDS_OF_AN_AGENT.get(name) or (name if weight >= _SMALL else "rest")] += weight
+    return [{**row, "estimated": dict(row["estimated"])} for row in rows.values()]
 
 
 def _owner(module: types.ModuleType) -> str:
@@ -359,7 +367,8 @@ def what_is_kept() -> dict[str, Any]:
     """``{private, memory, counts, code, copies, lists, agents, looked_ms}``. It takes seconds of computing, a million objects,
     in which others work on: for a page that is open, never while something is measured."""
 
-    began, built = time.monotonic(), _built()
+    began, found = time.monotonic(), _built()
+    built = found or []
     private, memory = _private(), _memory()
     weighing, code = _Weighing(built, 20.0), collections.Counter()
     copies, rows = _copies(weighing, code), []
@@ -374,7 +383,7 @@ def what_is_kept() -> dict[str, Any]:
         if _is(module, types.ModuleType):
             code[_owner(module)] += weighing.module(module)
     lists = _largest(rows)
-    return {"private": private, "memory": memory, "counts": _counts(built), "code": dict(code), "copies": copies,
+    return {"private": private, "memory": memory, "counts": _counts(found), "code": dict(code), "copies": copies,
             "lists": [{"name": name, "entries": entries, "estimated": weight} for name, entries, weight in lists],
             "agents": _by_agent(built, weighing), "looked_ms": round((time.monotonic() - began) * 1000)}
 
@@ -388,8 +397,9 @@ class Growth:
     what is recorded."""
 
     def __init__(self) -> None:
-        began, built = time.monotonic(), _built()
-        self._private, self._memory, self._counts = _private(), _memory(), _counts(built)
+        began, found = time.monotonic(), _built()
+        built = found or []
+        self._private, self._memory, self._counts = _private(), _memory(), _counts(found)
         self._modules = {id(module) for module in list(sys.modules.values())}
         self._lists = {key: len(thing) for key, thing in _lists().items()}
         self._messages = {id(agent): _messages(agent) for _, agent in built}
@@ -398,7 +408,8 @@ class Growth:
     def said(self) -> dict[str, Any]:
         """``{private: [then, now], memory: {part: [then, now]}, kinds: {kind: [then, now, estimated]}, lists: [[name, then, now, estimated]], looked_ms}``."""
 
-        began, built, private, memory = time.monotonic(), _built(), _private(), _memory()
+        began, found, private, memory = time.monotonic(), _built(), _private(), _memory()
+        built = found or []
         weighing = _Weighing(built, 1.0)
 
         def weighed(each: Iterable[Callable[[], int]]) -> int | None:
@@ -410,7 +421,7 @@ class Growth:
                 weight += one()
             return weight
 
-        now = _counts(built)
+        now = _counts(found)
         kinds: dict[str, list[int | None]] = {kind: [self._counts[kind], now[kind], None] for kind in now}
         came = [module for module in list(sys.modules.values())
                 if _is(module, types.ModuleType) and id(module) not in self._modules]

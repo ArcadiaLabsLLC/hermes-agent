@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import os
 import sys
+from functools import cache
 from pathlib import Path
 from typing import Any
 
@@ -19,9 +20,6 @@ _ROOT = str(Path(__file__).resolve().parents[2]) + os.sep
 #: Fork code that lies in an engine package; the rest of ours is ``agent_runtime``.
 _OURS = ("agent_runtime", "hermes_cli.harness_parts", "hermes_cli.fork_install", "hermes_cli.fork_postinstall")
 _OUR_PLUGINS = ("eternia_harness", "eternia_lens")
-#: The folders the program sorts its plugins into.
-_PLUGIN_KINDS = frozenset(("browser", "context_engine", "cron_providers", "dashboard_auth", "image_gen", "memory", "model-providers",
-                           "platforms", "secret_store", "video_gen", "web"))
 
 
 def package_and_owner(name: str, file: str) -> tuple[str, str]:
@@ -87,4 +85,15 @@ def plugin_kind(file: str) -> str | None:
     """``plugins/<kind>`` for a plugin in one of the program's own folders, whoever made it."""
 
     kind = file[len(_ROOT) + len("plugins/"):].partition(os.sep)[0] if file.startswith(f"{_ROOT}plugins{os.sep}") else ""
-    return f"plugins/{kind}" if kind in _PLUGIN_KINDS else None
+    return f"plugins/{kind}" if kind in _plugin_kinds() else None
+
+
+@cache
+def _plugin_kinds() -> frozenset[str]:
+    """The folders the program sorts its plugins into: each holds plugins and is none itself."""
+
+    def is_plugin(folder: Path) -> bool:
+        return (folder / "plugin.yaml").is_file()
+
+    return frozenset(folder.name for folder in Path(_ROOT, "plugins").iterdir() if folder.is_dir() and not is_plugin(folder)
+                     and any(is_plugin(within) for within in folder.iterdir()))
