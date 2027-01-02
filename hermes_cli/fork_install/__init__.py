@@ -13,6 +13,7 @@ Modules:
   interpreter before dependencies activate.
 - ``interpreter_abi``: Refuses to activate a dependency generation built for another Python version and names the
   interpreter to re-enter.
+- ``own_code_compiled``: an install and an update end by compiling Hermes' own code, on Windows too.
 - ``child_interpreter``: the one builder of a child interpreter's leading argv.
 - ``around_upstream``: what Eternia adds around upstream's own functions, most of it for key files in the computer's store.
 - ``manifests_parsed_once``: a plugin's manifest is parsed once a process, not once more for each agent.
@@ -69,6 +70,7 @@ _EXPORTS: dict[str, str] = {
     "borrowed_dependency_root": "dependency_borrow",
     "child_python_argv": "child_interpreter",
     "cli_command_key": "plugins_declared_cli",
+    "compile_ahead": "own_code_compiled",
     "declared_cli_command_argv": "main_plugin_cli",
     "declared_cli_manifest_fingerprint": "plugins_declared_cli_cache",
     "declared_command_parser": "main_declared_parser",

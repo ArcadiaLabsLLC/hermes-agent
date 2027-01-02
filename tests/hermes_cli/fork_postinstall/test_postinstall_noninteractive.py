@@ -30,6 +30,8 @@ def _patch_common(monkeypatch, calls, *, stub_shim: bool = True):
     monkeypatch.setattr(pm, "ensure", ensure)
     monkeypatch.setattr(pm, "installed_package", lambda name, **kw: None)
     monkeypatch.setattr(main_mod, "_has_any_provider_configured", lambda: False)
+    # A test never compiles the checkout it runs from.
+    monkeypatch.setattr("hermes_cli.fork_install.own_code_compiled.compile_ahead", lambda root: calls.append(("compiled", root)))
     # Shell provisioning + PATH registration must not touch the real machine.
     monkeypatch.setattr(pm.shell, "bash", lambda: r"C:\Program Files\Git\bin\bash.exe")
     if stub_shim:
@@ -68,6 +70,7 @@ def test_postinstall_yes_bootstraps_without_provider_setup(monkeypatch, capsys):
         ("chromium", True),
         ("ripgrep", True),
         ("ffmpeg", True),
+        ("compiled", main_mod.PROJECT_ROOT),
     ]
     assert setup_called is False
     assert "Provider setup skipped" in capsys.readouterr().out

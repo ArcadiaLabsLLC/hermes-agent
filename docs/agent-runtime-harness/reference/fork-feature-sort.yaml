@@ -2276,6 +2276,7 @@ sorts:
       - hermes_cli/fork_install/profile_bootstrap.py
       - hermes_cli/fork_install/registry_write_fence.py
       - hermes_cli/fork_install/child_interpreter.py
+      - hermes_cli/fork_install/own_code_compiled.py
       - agent_runtime/install_roots/install_switches.py
       - agent_runtime/vocabulary/flag_binding.py
       - hermes_cli/fork_postinstall/gateway_launcher_check.py

@@ -58,7 +58,8 @@ def _ensure_git_bash() -> "str | None":
 
 def cmd_postinstall(args):
     """One-shot bootstrap for pip users: install non-Python deps + run setup."""
-    from agent_runtime.upstream_doors import has_configured_provider
+    from agent_runtime.upstream_doors import has_configured_provider, update_project_root
+    from hermes_cli.fork_install import compile_ahead
     from hermes_cli.main import cmd_setup
     from hermes_cli.fork_postinstall.install_method import stamp_install_method
     import pm
@@ -101,6 +102,9 @@ def cmd_postinstall(args):
     elif path_result.note:
         print()
         print(f"⚠ {path_result.note}")
+
+    # MUTATION: leave it and test_postinstall_yes_bootstraps_without_provider_setup reddens.
+    compile_ahead(update_project_root())
 
     if not has_configured_provider():
         print()

@@ -90,6 +90,7 @@ def test_apply_moves_only_to_origin_and_keeps_local_commits_when_approved(source
         assert _git(local, "rev-parse", "HEAD") == old
 
     completed = []
+    monkeypatch.setattr(commands, "compile_ahead", lambda root: completed.append((root, _git(root, "rev-parse", "HEAD"))))
 
     def complete(request):
         completed.append(_git(local, "rev-parse", "HEAD"))
@@ -100,7 +101,7 @@ def test_apply_moves_only_to_origin_and_keeps_local_commits_when_approved(source
     applied = _apply(capsys, checked, wanted_mode)
     assert applied["status"] == "applied"
     assert applied["applied_revision"] == _git(local, "rev-parse", "HEAD") == target
-    assert completed == [target]
+    assert completed == [target, (local, target)]
     if diverged:
         assert _git(local, "rev-parse", applied["recovery_ref"]) == old
 

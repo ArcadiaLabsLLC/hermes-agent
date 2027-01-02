@@ -35,6 +35,7 @@ from agent_runtime.upstream_doors import (
 from agent_runtime.vocabulary import emit_json
 from hermes_cli import update_cmd_commit as commit
 from hermes_cli import update_receipt
+from hermes_cli.fork_install import compile_ahead
 from hermes_cli.fork_update import assess_history, has_fork_ancestry, preserve_update_tips
 from hermes_cli.gitlock import fetch_with_partial_clone_recovery
 from hermes_cli.update_cmd_check import tracking_refspec
@@ -221,6 +222,8 @@ def _apply_checked(checkout: _Checkout, response: dict, args, history) -> None:
         if (not update_receipt.committed_success() or completion_pending_path(root).exists()
                 or checkout.run("rev-parse", "HEAD") != history.target_head):
             raise _Refusal("completion_unverified", "Code moved, but Hermes could not verify completion. See its update receipt.")
+        # MUTATION: leave it and test_apply_moves_only_to_origin_and_keeps_local_commits_when_approved reddens.
+        compile_ahead(root)
     finally:
         update_resume_paused_gateways(paused, request)
 

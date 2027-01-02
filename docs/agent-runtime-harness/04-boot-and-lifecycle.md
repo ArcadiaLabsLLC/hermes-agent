@@ -210,6 +210,10 @@ say. `hermes_cli/fork_install/boot_clock.py` splits it, merged on by `_annotate_
 - `dispatch_ms`: `main()` to the command's first instruction. Inside it, as durations of their own, `bytecode_sweep_ms`
   (the sweep of stale `__pycache__`, `fork_install/bytecode_sweep.py::single_winner_sweep`; a commit that changed no
   runtime file keeps its bytecode) and `harness_parser_ms` (importing and building the harness parser).
+- A start that finds nothing compiled takes about twice as long, so an install (`hermes postinstall`) and an update
+  (`hermes harness update apply`) end by compiling our own code, on Windows too: `fork_install/own_code_compiled.py`.
+  Upstream's `hermes update` typed in a terminal compiles after itself on every system but Windows; a `git pull` compiles nothing,
+  and the next start throws away what was compiled for the commit before it.
 
 `boot_clock` imports the standard library alone and must stay so: `main.py` imports it at its top, and anything more would
 be paid inside what it measures.
