@@ -4,6 +4,7 @@ cannot run here says what it needs."""
 from __future__ import annotations
 
 import json
+import threading
 import types
 
 import pytest
@@ -85,6 +86,31 @@ def test_a_write_under_look_only_says_the_level_stopped_it(persona_turns, tmp_pa
     for told in (page, phone):  # the tool itself, never the bridge it was called through
         assert [row["tool_name"] for row in told] == ["write_file", "terminal", "web_search", "mcp__notes__post"]
     assert [row.get("refused") for row in phone] == [call.live for call in (named, bridged, off, posted)]
+
+    # Eternia starts afresh while a reply runs: the chat is read whole, and its rows do not say which were refused.
+    release = threading.Event()
+    model.script = [{"text": "later", "held": release}]
+
+    async def opened():
+        rpc, _ = await authority.client()
+        await rpc("session.resume", session_id=chat, omit_messages=True)
+        await rpc("prompt.submit", session_id=chat, text="and?", submission_id="s-later")
+        fresh, _ = await authority.client()
+        whole = await fresh("session.resume", session_id=chat)
+        return (whole, await fresh(PLUGIN + "turn_facts", session_id=chat),
+                await fresh(PLUGIN + "turn_facts", session_id=chat, submission_ids=["s-later"]))
+
+    try:
+        whole, facts, one = authority.run(opened())
+    finally:
+        release.set()
+    calls = [row["tool_call_id"] for row in whole["messages"] if row["role"] == "tool"]
+    assert whole["running"] and len(calls) == 4
+    assert facts["refused_calls"] == [{"tool_call_id": call, "code": why} for call, why in zip(
+        calls, ("level", "level", "switched_off", "level"), strict=True)]
+    assert "refused_calls" not in one
+    # MUTATION: name it in ``gateway_view._REPLY`` and a phone, whose rows are joined already, is told too.
+    assert set(device_result(PLUGIN + "turn_facts", facts)) == {"facts"}
 
 
 @pytest.mark.timeout(60)  # a real gateway start and two turns
@@ -202,7 +228,7 @@ def test_a_call_id_used_again_is_no_refusal(monkeypatch, tmp_path):
 
 
 def test_an_odd_line_of_the_record_is_passed_over(monkeypatch, tmp_path):
-    from agent_runtime.turn_run import keep_refused_call, refused_call_records, with_refused_calls
+    from agent_runtime.turn_run import keep_refused_call, refused_call_codes, refused_call_records, with_refused_calls
 
     monkeypatch.setenv("HERMES_HOME", str(tmp_path))
     monkeypatch.setattr(refused_call_records, "_chat_root", lambda session_id, _home=None: session_id)
@@ -216,3 +242,9 @@ def test_an_odd_line_of_the_record_is_passed_over(monkeypatch, tmp_path):
     rows = [{"role": "tool", "tool_call_id": f"call_{at}", "content": refused.result()} for at in (0, 1)]
     first, second = with_refused_calls("chat", rows)
     assert first["refused"] == refused.fields() and "refused" not in second
+    assert refused_call_codes("chat") == [{"tool_call_id": "call_0", "code": "level"}]
+    # MUTATION: leave the limit out and a chat's answer grows without end.
+    monkeypatch.setattr(refused_call_records, "MOST_TOLD", 2)
+    for at in (5, 6, 5):
+        keep_refused_call("chat", f"call_{at}", refused.fields())
+    assert [one["tool_call_id"] for one in refused_call_codes("chat")] == ["call_6", "call_5"]

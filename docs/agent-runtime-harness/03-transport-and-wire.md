@@ -415,7 +415,7 @@ The harness plugin adds these there, all under `plugin.eternia-harness.`:
 | `chat_owner.readable`, `.archived`, `.adopt` | which chats an account may read, its archived ones, and taking over an old one |
 | `chat_owner.waited`, `.waited_shown` | messages an older chat's queue still held when it was brought over, and marking them seen |
 | `chat_page` | [the end of a chat, and older parts](#reading-one-page-of-a-chat), in the shape a timeline is built from |
-| `turn_facts` | who sent a turn and what it cost; `held_before: [{id, name, until}]` of a chat that moved: who held it before, each until that time (Unix seconds) |
+| `turn_facts` | who sent a turn and what it cost; `held_before: [{id, name, until}]` of a chat that moved: who held it before, each until that time (Unix seconds); `refused_calls: [{tool_call_id, code}]`, at most the newest 1,000: the calls Hermes refused, which `session.resume` does not name; never told to a paired device, whose rows say it themselves |
 | `submission.lend` | what a submission needs beyond its text: skills, model text, a course credential |
 | `running.turns`, `.stop_call`, `.background_call` | what a running turn is doing, and stopping one tool call of it or leaving it in the background |
 | `suggestion.request` | [a follow-up suggestion](#optional-console-follow-up-suggestions) |

@@ -18,10 +18,12 @@ from agent_runtime.turn_run.authority_turn_facts import REFUSED_CALLS, _chat_roo
 from agent_runtime.vocabulary import RefusedCall
 
 __layer__ = "lanes"
-__all__ = ["keep_refused_call", "with_refused_calls"]
+__all__ = ["keep_refused_call", "refused_call_codes", "with_refused_calls"]
 
 logger = logging.getLogger(__name__)
 _APPENDING = threading.Lock()  # a turn's calls may be refused at once
+#: How many of a chat's refused calls one answer names, the newest: about 100 KB with ids of 50 characters.
+MOST_TOLD = 1000
 
 
 def keep_refused_call(session_id: str, call_id: str, refused: Mapping[str, Any]) -> None:
@@ -42,12 +44,27 @@ def with_refused_calls(session_id: str, rows: Any, home: Path | None = None) -> 
     """The chat's *rows*, each call Hermes refused with ``refused`` and its sentence as the result."""
     if not isinstance(rows, list) or not any(_is_result(row) for row in rows):
         return rows
-    path = _facts_path(_chat_root(session_id, home), home)
     kept: dict[str, list[RefusedCall]] = {}
+    for call_id, refused in _kept_refusals(session_id, home):
+        kept.setdefault(call_id, []).append(refused)
+    return [_joined(row, kept.get(str(row.get("tool_call_id")), ())) if _is_result(row) else row for row in rows]
+
+
+def refused_call_codes(session_id: str) -> list[dict[str, str]]:
+    """``[{tool_call_id, code}]`` of the chat's refused calls, each id once, the newest last and at most
+    :data:`MOST_TOLD`: for a reader whose rows did not pass :func:`with_refused_calls`. Never a sentence or an argument."""
+    codes: dict[str, str] = {}
+    for call_id, refused in _kept_refusals(session_id):
+        codes.pop(call_id, None)
+        codes[call_id] = refused.code
+    return [{"tool_call_id": call_id, "code": code} for call_id, code in list(codes.items())[-MOST_TOLD:]]
+
+
+def _kept_refusals(session_id: str, home: Path | None = None) -> Iterable[tuple[str, RefusedCall]]:
+    path = _facts_path(_chat_root(session_id, home), home)
     for line in _kept_lines(path.with_suffix(REFUSED_CALLS)) if path is not None else ():
         if (refused := _refused_call(line)) is not None:
-            kept.setdefault(line["tool_call_id"], []).append(refused)
-    return [_joined(row, kept.get(str(row.get("tool_call_id")), ())) if _is_result(row) else row for row in rows]
+            yield line["tool_call_id"], refused
 
 
 def _refused_call(line: Mapping[str, Any]) -> RefusedCall | None:

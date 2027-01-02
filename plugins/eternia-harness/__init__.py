@@ -383,8 +383,9 @@ def _course_grant(raw):
 def turn_facts_rpc(params, *, session_id=None, **_context):
     """``plugin.eternia-harness.turn_facts {session_id, submission_ids?, priced?}`` -> ``{facts: [line, ...]}``, the
     chat's turn facts for a reload, and of a chat that moved between agents, asked for whole, ``held_before: [{id, name, until},
-    ...]``; ``priced``: each line's ``usage`` with its ``cost`` at today's prices. The gateway has already checked that the connection may control that chat."""
-    from agent_runtime.plugin_doors.harness import former_holders, price_turn_usage, read_turn_facts
+    ...]``, and of one with refused calls, asked for whole, ``refused_calls: [{tool_call_id, code}, ...]``: ``session.resume``
+    does not say which they are. ``priced``: each line's ``usage`` with its ``cost`` at today's prices. The gateway has already checked that the connection may control that chat."""
+    from agent_runtime.plugin_doors.harness import former_holders, price_turn_usage, read_turn_facts, refused_call_codes
 
     if not session_id:
         raise ValueError("turn_facts reads one chat: pass its session_id")
@@ -392,8 +393,9 @@ def turn_facts_rpc(params, *, session_id=None, **_context):
     for line in facts if params.get("priced") is True else ():
         if isinstance(line.get("usage"), dict):
             line["usage"]["cost"] = price_turn_usage(line["usage"])
-    held = former_holders(session_id) if params.get("submission_ids") is None else []
-    return {"facts": facts, **({"held_before": held} if held else {})}
+    whole = params.get("submission_ids") is None
+    held, refused = (former_holders(session_id), refused_call_codes(session_id)) if whole else ([], [])
+    return {"facts": facts, **({"held_before": held} if held else {}), **({"refused_calls": refused} if refused else {})}
 
 
 def skip_question_rpc(params, *, session_id=None, **_context):

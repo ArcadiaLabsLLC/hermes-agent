@@ -80,6 +80,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "keep_cleared_interrupt_reason": "agent_runtime.turn_run.turn_stop",
     "keep_far_pictures": "agent_runtime.turn_run.authority_turn_facts",
     "keep_refused_call": "agent_runtime.turn_run.refused_call_records",
+    "refused_call_codes": "agent_runtime.turn_run.refused_call_records",
     "with_refused_calls": "agent_runtime.turn_run.refused_call_records",
     "keep_owner_capture": "agent_runtime.turn_run.owner_suggestions",
     "make_agent_ready": "agent_runtime.turn_run.ready_agent",

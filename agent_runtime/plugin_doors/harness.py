@@ -53,6 +53,7 @@ DOOR: dict[str, str] = {
     "leave_remote_writes_to_the_owners_answer": "agent_runtime.chat_turn",
     "hold_other_shells": "agent_runtime.chat_tools",
     "keep_refused_call": "agent_runtime.turn_run",
+    "refused_call_codes": "agent_runtime.turn_run",
     "with_refused_calls": "agent_runtime.turn_run",
     "prompt_extra": "agent_runtime.chat_settings",
     "waiting_prompt_extras": "agent_runtime.chat_settings",
