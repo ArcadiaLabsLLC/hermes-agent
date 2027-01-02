@@ -46,7 +46,7 @@ def _inspect_off_reader(rid, params, context, operation, inspect, *, read_lane=F
     compute and only shown, so a message just sent goes first."""
 
     def build():
-        with only_shown() if shown else nullcontext():
+        with only_shown(operation) if shown else nullcontext():
             return (fence() if fence else None) or _inspect_reply(rid, params, inspect)
 
     return (defer_read if read_lane else defer_or_inline)(rid, operation, context, build)
