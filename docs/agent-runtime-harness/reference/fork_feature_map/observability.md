@@ -15,7 +15,7 @@ Extraction: done (`RT-PKG-TIMING-RECEIPTS-AND-TRACES-LIVE-IN-ONE-FOLDER-BEHIND-O
 - Waits on: install-roots, vocabulary.
 - Waited on by: chat-binding, chat-turn, chats, command-start, course, messaging, providers, realm-git, reply-stream, serve, serve-process, shared-chats, tool-guards, turn-run, work, work-schedules.
 - Uses (links): vocabulary (4), install-roots (1).
-- Used by (links): serve (13), serve-process (12), command-start (11), chats (8), work (8), shared-chats (5), tool-guards (5), course (3), turn-run (3), chat-binding (2), providers (2), reply-stream (2), chat-turn (1), messaging (1), realm-git (1), work-schedules (1).
+- Used by (links): serve (13), command-start (12), serve-process (12), chats (8), work (8), shared-chats (5), tool-guards (5), course (3), turn-run (3), chat-binding (2), providers (2), reply-stream (2), chat-turn (1), messaging (1), realm-git (1), work-schedules (1).
 
 ### Upward edges it owns
 

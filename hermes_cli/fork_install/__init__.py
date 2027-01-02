@@ -16,6 +16,7 @@ Modules:
 - ``child_interpreter``: the one builder of a child interpreter's leading argv.
 - ``around_upstream``: what Eternia adds around upstream's own functions, most of it for key files in the computer's store.
 - ``manifests_parsed_once``: a plugin's manifest is parsed once a process, not once more for each agent.
+- ``places_asked_once``: where the program and the agents' homes really lie is worked out once a start.
 - ``main_declared_parser``: the parser for an argv naming a manifest-declared plugin command.
 - ``main_plugin_cli``: attaching one plugin-provided command, and the argv-named declared command
   first, importing only its own plugin.
