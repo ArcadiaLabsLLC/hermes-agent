@@ -243,20 +243,70 @@ def test_a_story_never_is_its_agents_own_chat(placed_agent, db):  # noqa: F811
     assert newest_chat(reader, seat) in (plain, another)
 
 
-def test_a_stop_while_a_story_begins_leaves_no_agent_in_it(placed_agent, db, monkeypatch):  # noqa: F811
+def test_the_agent_leaves_before_the_facts_stand_and_is_put_back_when_they_are_refused(placed_agent, db, monkeypatch):  # noqa: F811
     from agent_runtime.agents import PersonaInstanceStore
+    from agent_runtime.chat_binding import bind_chat
 
     store, seat = PersonaInstanceStore(), placed_agent["persona_instance_id"]
-    only, write = create(placed_agent, "only"), chat_beginning.session_db_execute_write
+    plain, story, write = create(placed_agent, "plain"), create(placed_agent, "story"), chat_beginning.session_db_execute_write
 
-    def stopped(at_db, save):
-        def saved_but(conn):
-            save(conn)
-            assert store.get(seat).default_chat_session_id is None  # it has no other
-            raise RuntimeError("the computer stops here")
-        return write(at_db, saved_but)
+    def current():
+        return store.get(seat).default_chat_session_id
 
-    with monkeypatch.context() as patch:
-        patch.setattr(chat_beginning, "session_db_execute_write", stopped)
-        begin(only, story=True)
-    assert kept(db, only) == {} and store.get(seat).default_chat_session_id is None
+    def begun_while(meanwhile):
+        def first(at_db, save):
+            assert current() == plain  # a stop here leaves an ordinary chat its agent has left
+            meanwhile()
+            return write(at_db, save)
+
+        with monkeypatch.context() as patch:
+            patch.setattr(chat_beginning, "session_db_execute_write", first)
+            return begin(story, story=True)
+
+    def somebody_writes():
+        db.messages.append(story, NewMessage(role="user", content="hi"))
+
+    def moves_on():
+        bind_chat(store, persona_id=PERSONA, persona_instance_id=seat, session_id=another)
+        store.patch_fields(seat, display_name="Renamed")
+        somebody_writes()
+
+    assert begun_while(lambda: bind_chat(store, persona_id=PERSONA, persona_instance_id=seat, session_id=story)) == {
+        "story": True, "opening": None, "lore": []} and current() == plain  # opened once more just before
+    story = create(placed_agent, "refused")
+    assert begun_while(somebody_writes) == "chat_has_begun" and current() == story
+    another, story = create(placed_agent, "another"), create(placed_agent, "moved on")
+    plain = create(placed_agent, "newest")  # the ordinary one it goes back to
+    bind_chat(store, persona_id=PERSONA, persona_instance_id=seat, session_id=story)
+    assert begun_while(moves_on) == "chat_has_begun"
+    assert current() == another and store.get(seat).display_name == "Renamed"
+
+
+def test_a_story_that_waits_for_a_realm_holds_up_no_other_chat(placed_agent, db):  # noqa: F811
+    import threading
+    import time
+
+    from agent_runtime.store import realm_write_lock
+
+    plain, story = create(placed_agent, "plain"), create(placed_agent, "story")
+    with ThreadPoolExecutor(1) as beside:
+        held, release = threading.Event(), threading.Event()
+
+        def pull():
+            with realm_write_lock():
+                held.set()
+                release.wait(20)
+
+        pulling = threading.Thread(target=pull)
+        pulling.start()
+        try:
+            assert held.wait(10)
+            begins = beside.submit(begin, story, story=True)
+            time.sleep(0.5)  # by now it waits for the realm
+            began = time.monotonic()
+            db.messages.append(plain, NewMessage(role="user", content="hi"))
+            assert time.monotonic() - began < 2 and not begins.done()
+        finally:
+            release.set()
+            pulling.join()
+        assert begins.result(20)["story"] is True

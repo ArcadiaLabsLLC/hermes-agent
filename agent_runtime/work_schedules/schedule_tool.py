@@ -24,6 +24,7 @@ __all__ = ["SCHEDULE_MANAGE_SCHEMA", "SCHEDULE_TOOLSET", "handle_schedule_manage
 SCHEDULE_TOOLSET = "schedule"
 #: ``where``: what an agent answers when the chat it names already has a schedule.
 _HERE, _NEW = "here", "new_instance"
+_ITS_CHAT_IS_GONE = "the chat of this schedule is not here any more; the agent that armed it can only disarm it"
 
 SCHEDULE_MANAGE_SCHEMA: dict[str, Any] = {
     "name": "schedule_manage",
@@ -147,15 +148,17 @@ def _leaves_its_story(params: dict[str, Any], args: dict[str, Any], agent: str |
     return action["type"] != "persona_prompt" or action["persona_instance_id"] != agent or args.get("where") == _NEW
 
 
-def _readable_schedules(records: Any, session_id: Any) -> set[str]:
-    """The keys of those *records* the asking chat may know of: each runs in a chat it may read. One of before that names no
-    chat is no story's and no other account's, and stays apart from a chat that reads itself alone."""
+def _told_schedules(records: Any, session_id: Any) -> dict[str, bool]:
+    """The keys of those *records* the asking chat may know of: True where each runs in a chat it may read. False where no
+    store here knows the chat, a deleted story's too: nobody can tell whose it was, so its key alone is told and the agent
+    copy that armed it may stop it. One of before that names no chat stays apart from a chat that reads itself alone."""
     from agent_runtime.chat_history import recall_reader
 
     reader, records = recall_reader(session_id), list(records)
-    readable = reader.readable([record.chat_id for record in records])
+    told = reader.may_be_told([record.chat_id for record in records if record.chat_id])
     # MUTATION: answer every key and test_a_storys_schedules_and_the_other_chats_are_strangers reddens.
-    return {record.key for record in records if (record.chat_id in readable if record.chat_id else not reader.alone)}
+    return {record.key: told.get(record.chat_id, True) for record in records
+            if (record.chat_id in told if record.chat_id else not reader.alone)}
 
 
 def _new_chat(instance_id: str, session_id: Any) -> str:
@@ -224,16 +227,21 @@ def handle_schedule_manage(args: dict[str, Any], **kwargs: Any) -> str:
         if op == "arm" and story and _leaves_its_story(params, args, agent):
             raise WorkRefused(Reason.DENIED, STORY_STAYS_HERE)
         known = schedule_store.load_one(key) if key and op != "list" else None
-        if known is not None and not _readable_schedules([known], session_id):
+        told = _told_schedules([known], session_id) if known is not None else {}
+        if known is not None and key not in told:
             raise WorkRefused(Reason.DENIED, STORY_STAYS_HERE if story else
                               "this key is taken by a schedule of a chat you cannot read; the person can change it")
+        if known is not None and not told[key] and op != "disarm":
+            raise WorkRefused(Reason.DENIED, _ITS_CHAT_IS_GONE)
         if op == "arm" and (question := _settle_chat(params, args, agent, who, kwargs.get("session_id"))) is not None:
             return json.dumps(question)
         device = device_note(peer_store_root(), asker.device_id) if asker is not None and asker.device_id else None
         done = execute(op, params, armed_by=who, own_only=True, device=device)
         if op == "list":
-            mine = _readable_schedules(schedule_store.load_all(), session_id)
-            done = {**done, "schedules": [schedule for schedule in done["schedules"] if schedule["key"] in mine]}
+            told = _told_schedules(schedule_store.load_all(), session_id)
+            done = {**done, "schedules": [
+                schedule if told[schedule["key"]] else {"key": schedule["key"], "note": _ITS_CHAT_IS_GONE}
+                for schedule in done["schedules"] if schedule["key"] in told]}
         return json.dumps(done, default=str)
     except WorkRefused as refusal:
         return json.dumps({"error": refusal.reason.value, "detail": refusal.detail})

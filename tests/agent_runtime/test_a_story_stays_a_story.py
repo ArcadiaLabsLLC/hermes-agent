@@ -206,7 +206,7 @@ def test_a_storys_schedules_and_the_other_chats_are_strangers(chats, monkeypatch
     from agent_runtime.work_schedules import schedule_store, schedule_tool
     from agent_runtime.work_schedules.schedule_ops import execute
 
-    agent, _store, chat = chats
+    agent, store, chat = chats
     story, older, others = chat("1", MINE, SECRET, story=True), chat("2", MINE, "hello"), chat("3", OTHER, "hello")
     monkeypatch.setattr(schedule_tool, "_calling_agent", lambda: agent)
     monkeypatch.setattr("agent_runtime.devices.turn_is_on_own_account", lambda _asker: True)
@@ -228,6 +228,19 @@ def test_a_storys_schedules_and_the_other_chats_are_strangers(chats, monkeypatch
     assert [record.to_wire() if hasattr(record, "to_wire") else record for record in schedule_store.load_all()] == before
     assert len(execute("list", {}, armed_by="operator")["schedules"]) == 3  # the person's own list
     assert tool(older, "pause", key="olders")["schedule"]["enabled"] is False
+
+    # A chat that is deleted, or was never here: its key alone is told, and only its own agent copy stops it.
+    assert store.sessions.delete(story, media_root="")
+    nobodys = chat("4", None, "hello")
+    for asks in (older, nobodys):
+        listed = {each["key"]: each for each in tool(asks, "list")["schedules"]}
+        assert set(listed["storys"]) == {"key", "note"} and SECRET not in str(listed["storys"])
+        for action, args in (("move", {"chat_id": asks}), ("pause", {}), ("resume", {})):
+            assert "only disarm" in tool(asks, action, key="storys", **args)["detail"], (asks, action)
+    monkeypatch.setattr(schedule_tool, "_calling_agent", lambda: "personainst_dev")
+    assert tool(older, "disarm", key="storys")["error"] == "scope_denied"
+    monkeypatch.setattr(schedule_tool, "_calling_agent", lambda: agent)
+    assert tool(older, "disarm", key="storys")["disarmed"] is True
 
 
 @pytest.mark.timeout(60)  # a real gateway start

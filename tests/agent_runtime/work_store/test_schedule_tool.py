@@ -38,7 +38,7 @@ def turn_of(monkeypatch):
         monkeypatch.setattr(schedule_tool, "_calling_agent", lambda: agent)
     of("inst-1")
     # No chat of these tests is saved: whose schedules a chat may know of is test_a_story_stays_a_story's.
-    monkeypatch.setattr(schedule_tool, "_readable_schedules", lambda records, _chat: {record.key for record in records})
+    monkeypatch.setattr(schedule_tool, "_told_schedules", lambda records, _chat: {record.key: True for record in records})
     every_job_has_a_chat(monkeypatch)
     return of
 
