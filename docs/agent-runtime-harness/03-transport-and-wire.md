@@ -771,7 +771,7 @@ The read calls behind each screen ask the owning feature (`rpc_methods/agent_rea
 | `workspaces` | `workspace_id`, `realm_id`, `change` | a workspace, its folders or its last use moved |
 | `realms` | `realm_id`, `change` | a realm moved |
 | `agents` | `persona_instance_id` and `workspace_ids`, or `persona_id`; `change: retired` when the agent was removed | a placement or a profile moved |
-| `chats` | `persona_instance_id`, `session_id`, `change` | created, deleted, archived, unarchived, renamed, titled, moved, `standing_rule_changed`, `turn_started`, `turn_ended`, `asked`, `answered`, `approvals_changed`, `permission_changed`, `tools_changed` |
+| `chats` | `persona_instance_id`, `session_id`, `change` | created, deleted, archived, unarchived, renamed, titled, moved, `standing_rule_changed`, `scene_changed`, `setup_changed`, `turn_started`, `turn_ended`, `asked`, `answered`, `approvals_changed`, `permission_changed`, `tools_changed` |
 | `calls` | | [a call](#the-call-one-connection-between-two-devices) came or went; operator only |
 | `build` | | this install's own build moved |
 | `boards` | `workspace_id`, `change` | a task board's sync brought `rows`, its commit `times` are known, or what of it is `unsent` moved. Hermes fetches only when a board is read: nothing here runs on a timer |

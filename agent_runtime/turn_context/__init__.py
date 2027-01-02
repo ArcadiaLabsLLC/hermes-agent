@@ -20,6 +20,7 @@ block. Its modules:
 - ``recalled``: The lines of past chats in a turn's requests, in a chat set to remember that way, and where the stored
   message says they came from.
 - ``repo_context``: Repo labels and the repo workdir alias a turn's repo context uses.
+- ``scene``: The chat's scene, a block of its own in the note, sent when it changed.
 - ``surface_prompt_note``: A changed surface prompt reaches the model on its own turn (RT-SURFACE-INSTRUCTIONS-FROZEN-
   AT-A-CHATS-FIRST-TURN).
 - ``turn_pieces``: The pieces a turn's note is made of, in order: the one place to add another; and what stood in a

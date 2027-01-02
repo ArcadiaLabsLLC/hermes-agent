@@ -798,7 +798,7 @@ features:
   - id: turn-context
     name: What the model is told
     does: >-
-      Builds what the model is told for one turn: prompts, skills, folder and the Runtime Situation.
+      Builds what the model is told for one turn: prompts, skills, folder, the chat's scene and the Runtime Situation.
     layer: L2
     home: agent_runtime/turn_context/
     door: agent_runtime/turn_context/__init__.py

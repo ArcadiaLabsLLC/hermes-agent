@@ -60,6 +60,8 @@ _LAZY_EXPORTS: dict[str, str] = {
     "session_controls": "agent_runtime.chat_settings.session_controls",
     "session_model_facts": "agent_runtime.chat_settings.session_model_catalog",
     "SessionControlStore": "agent_runtime.chat_settings.session_control_store",
+    "set_chat_scene": "agent_runtime.chat_settings.scene",
+    "set_chat_setup": "agent_runtime.chat_settings.setup",
     "set_chat_standing_rule": "agent_runtime.chat_settings.standing_rule",
     "skills_refusal": "agent_runtime.chat_settings.queue_skill",
     "speed_options": "agent_runtime.chat_settings.session_controls",
