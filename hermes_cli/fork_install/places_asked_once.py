@@ -5,8 +5,10 @@ Upstream and we ask it about the same hundred and fifty places for every agent, 
 Held are our own fixed places alone: the program's files, the root, each agent's home,
 and what lies directly in those (a chat store, the sign-ins). Any other path is asked as ever.
 What is held is never an old answer: one look says each time whether the same folder still lies there, so a home that is
-replaced or becomes a link is asked anew. It ends, and Python's own function is back, once the first message
-is with its model (a turn asks for these places hundreds of times more) or :data:`HELD_FOR_S` have gone by. Stdlib only: it is in place before the program's own modules.
+replaced or becomes a link is asked anew. A folder above a home that is swapped for a link is seen only at the end: before
+any model has answered, so no agent acts on it.
+It ends, and Python's own function is back, once the first message is with its model (a turn asks for these places
+hundreds of times more) or :data:`HELD_FOR_S` have gone by. Stdlib only: it is in place before the program's own modules.
 """
 
 from __future__ import annotations
