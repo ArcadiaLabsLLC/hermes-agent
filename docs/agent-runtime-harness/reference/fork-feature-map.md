@@ -8,14 +8,14 @@ Each fork feature is one folder (its home) whose `__init__.py` is its door: the 
 
 | | files | lines |
 |---|---:|---:|
-| Mapped fork files | 1729 | 291,638 |
-| ... owned by a feature | 1729 | 291,638 |
+| Mapped fork files | 1729 | 291,678 |
+| ... owned by a feature | 1729 | 291,678 |
 | ... unowned | 0 | 0 |
 | dead | 0 | 0 |
 | copy | 0 | 0 |
 | needs rewrite | 0 | 0 |
 | good | 1540 | 264,383 |
-| not sorted yet | 189 | 27,255 |
+| not sorted yet | 189 | 27,295 |
 
 Not reached by the import graph from the entry points and not yet sorted: 0 files (0 lines). Registered calls: 405, 405 claimed by a feature. Fork commands: 130, each owned by a feature (`--check` reds an unowned file, call or command).
 
@@ -106,7 +106,7 @@ Counts are files / lines.
 | <a id="upstream-doors"></a>[Doors onto upstream internals](fork_feature_map/upstream-doors.md) `upstream-doors` | L0 | The one place fork code reaches a private name inside upstream Hermes, so a release merge shows what may break. | `agent_runtime/upstream_doors/`, door `agent_runtime/upstream_doors/__init__.py` (exists) | none | 23 / 2,960 | 0 / 0 | 0 / 0 | 0 / 0 | 23 / 2,960 | 0 / 0 | no | 0 | `RT-PKG-UPSTREAM-CODE-REACHES-THE-RUNTIME-THROUGH-ONE-SEAM-PACKAGE` |
 | <a id="plugin-doors"></a>[The fork's plugins](fork_feature_map/plugin-doors.md) `plugin-doors` | L5 | The fork plugins' published API into the runtime: one door per fork plugin, the only fork names on the plugin surface (hermes_cli/data/plugin_api_fork.json), and loads the fork's self-registering tool modules. | `agent_runtime/plugin_doors/`, door `agent_runtime/plugin_doors/__init__.py` (exists) | none | 10 / 426 | 0 / 0 | 0 / 0 | 0 / 0 | 10 / 426 | 0 / 0 | no | 0 | `TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES` |
 | <a id="harness-cli"></a>[The harness commands](fork_feature_map/harness-cli.md) `harness-cli` | L5 | The `hermes harness` commands: each command parses its words and calls the runtime; `hermes harness serve` starts the serve process. Eternia uses init and checkout update to set up and maintain the agent service. | `hermes_cli/harness_parts/`, door `hermes_cli/harness_parts/__init__.py` (exists) | none | 75 / 10,570 | 0 / 0 | 0 / 0 | 0 / 0 | 73 / 10,346 | 2 / 224 | no | 0 | `TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES` |
-| <a id="command-start"></a>[What the hermes command does first](fork_feature_map/command-start.md) `command-start` | L5 | What the hermes command does before it runs a command: boot clock, bytecode sweep, profile bootstrap, plugin commands, relaunch. | `hermes_cli/fork_install/`, door `hermes_cli/fork_install/__init__.py` (exists) | machine | 30 / 4,169 | 0 / 0 | 0 / 0 | 0 / 0 | 21 / 2,721 | 9 / 1,448 | no | 0 | `TASK-HERMES-EVERY-FEATURE-DOES-ONE-JOB-BEHIND-ONE-DOOR` |
+| <a id="command-start"></a>[What the hermes command does first](fork_feature_map/command-start.md) `command-start` | L5 | What the hermes command does before it runs a command: boot clock, bytecode sweep, profile bootstrap, plugin commands, relaunch. | `hermes_cli/fork_install/`, door `hermes_cli/fork_install/__init__.py` (exists) | machine | 30 / 4,209 | 0 / 0 | 0 / 0 | 0 / 0 | 21 / 2,721 | 9 / 1,488 | no | 0 | `TASK-HERMES-EVERY-FEATURE-DOES-ONE-JOB-BEHIND-ONE-DOOR` |
 | <a id="hermes-install"></a>[Installing Hermes](fork_feature_map/hermes-install.md) `hermes-install` | L5 | Installs Hermes on this machine: the postinstall step, its paths, the Windows environment, launchers, default extras. | `hermes_cli/fork_postinstall/`, door `hermes_cli/fork_postinstall/__init__.py` (exists) | machine | 15 / 1,292 | 0 / 0 | 0 / 0 | 0 / 0 | 15 / 1,292 | 0 / 0 | no | 0 | `RT-FU-HARNESS-INIT-WRITES-THE-BASE-PROFILES-OWN-RUNTIME-CONFIG` |
 | <a id="hermes-update"></a>[Checking an update](fork_feature_map/hermes-update.md) `hermes-update` | L5 | Checks an update is safe, then says what restarted. | `hermes_cli/fork_update/`, door `hermes_cli/fork_update/__init__.py` (exists) | machine | 5 / 370 | 0 / 0 | 0 / 0 | 0 / 0 | 5 / 370 | 0 / 0 | no | 0 | `RT-FU-A-DEVELOPER-EDITION-UPDATE-APPLIES-THE-FORK-REVISION-AND-LOCAL-COMMIT-CHOICE-SHOWN` |
 | <a id="serve-process"></a>[One serve process](fork_feature_map/serve-process.md) `serve-process` | L5 | One serve process from boot to exit: its boot steps, request lanes and pool, drain, queued turns, settle push and the in-memory transport an app embeds; `hermes harness serve` starts it. | `agent_runtime/serve_process/`, door `agent_runtime/serve_process/__init__.py` (exists) | none | 42 / 9,140 | 0 / 0 | 0 / 0 | 0 / 0 | 35 / 7,298 | 7 / 1,842 | no | 0 | `TASK-HERMES-EVERY-FEATURE-DOES-ONE-JOB-BEHIND-ONE-DOOR` |
@@ -1315,7 +1315,7 @@ Features in dependency order, lowest first (Eternia's runbook, "Lower layers fir
 | 23 | [hermes-install](fork_feature_map/hermes-install.md) | L5 | done | install-roots, messaging, upstream-doors, vocabulary | harness-cli | 15 / 1,292 | 0 | 1 | 4 | 0 (0) |  |
 | 23 | [serve](fork_feature_map/serve.md) | L4 | done | agent-readiness, agent-views, agents, build-identity, chat-binding, chat-turn, chats, devices, discussions, install-roots, launcher-supervision, local-llm, mcp, messaging, observability, providers, reply-stream, running-work, store, turn-run, upstream-doors, vocabulary, workspace-access | command-start, harness-cli, peer-calls, public-access, rpc-methods, serve-process | 67 / 10,241 | 3 | 6 | 23 | 0 (0) |  |
 | 23 | [workspace-admin](fork_feature_map/workspace-admin.md) | L2 | done | agent-lifecycle, agent-views, agents, install-roots, office, realm-kit, realm-membership, shared-chats, store, vocabulary, work, workspaces | harness-cli, realm-sync, realms, rpc-methods | 11 / 1,972 | 0 | 4 | 12 | 0 (0) |  |
-| 24 | [command-start](fork_feature_map/command-start.md) | L5 | done | build-identity, install-roots, observability, providers, secret-files, serve, upstream-doors, vocabulary | harness-cli, serve-process | 30 / 4,169 | 0 | 2 | 8 | 0 (0) |  |
+| 24 | [command-start](fork_feature_map/command-start.md) | L5 | done | build-identity, install-roots, observability, providers, secret-files, serve, upstream-doors, vocabulary | harness-cli, serve-process | 30 / 4,209 | 0 | 2 | 8 | 0 (0) |  |
 | 24 | [realm-sync](fork_feature_map/realm-sync.md) | L2 | done | agents, chat-media, chats, flow-charts, install-roots, lens, office, realm-families, realm-git, realm-kit, realm-membership, runtime-config, shared-chats, skills, store, vocabulary, work, workspace-admin | harness-cli, prompt-observability, realm-publishing, realm-revert, realms, rpc-methods | 38 / 8,551 | 0 | 6 | 18 | 0 (0) |  |
 | 25 | [prompt-observability](fork_feature_map/prompt-observability.md) | L3 | done | agent-readiness, agent-views, agents, chat-history, chat-media, chats, install-roots, realm-sync, skills, store, turn-context, upstream-doors, vocabulary, workspaces | harness-cli, rpc-methods | 15 / 2,559 | 0 | 2 | 14 | 0 (0) |  |
 | 25 | [realm-publishing](fork_feature_map/realm-publishing.md) | L2 | done | realm-git, realm-kit, realm-membership, realm-sync, vocabulary | realms | 2 / 447 | 0 | 1 | 5 | 0 (0) |  |

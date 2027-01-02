@@ -115,6 +115,7 @@ def watch_the_start() -> None:
         if (waits := loads.waits) is not None:
             waits_from(waits.told, waits.columns, waits.reached)
             when_whole("asyncio.base_events", "waits", waits.around_asyncio)
+            when_whole("sqlite3", "waits", waits.around_sqlite)
         watched = (*WATCHED, ("agent.stream_delivery", "StreamDeliveryMixin._fire_stream_delta", _first_word))
     for module, qualname, around in watched:
         on_import(module, ("start", qualname), functools.partial(_watch, qualname, around))

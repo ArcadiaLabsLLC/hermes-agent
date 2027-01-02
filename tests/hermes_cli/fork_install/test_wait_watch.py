@@ -16,10 +16,10 @@ from agent_runtime.observability import start_record as record
 from hermes_cli.fork_install import spent
 
 
-def _run(tmp_path, code, *, word="waits"):
+def _run(tmp_path, code, *, word="waits", **more):
     home = tmp_path / "home"
     home.mkdir()
-    env = {**os.environ, "HERMES_LAUNCHER_SPAWNED": "1", "HERMES_HOME": str(home), "PYTHONPATH": os.pathsep.join(sys.path)}
+    env = {**os.environ, "HERMES_LAUNCHER_SPAWNED": "1", "HERMES_HOME": str(home), "PYTHONPATH": os.pathsep.join(sys.path)} | more
     env.pop("HERMES_RECORD_LOADS", None)
     if word:
         env["HERMES_RECORD_LOADS"] = word
@@ -30,10 +30,11 @@ def _run(tmp_path, code, *, word="waits"):
 
 
 _A_START = """
-import pathlib, socket, subprocess, time
+import asyncio, pathlib, socket, sqlite3, subprocess, time
 from agent_runtime.observability import first_reached, start_step, what_it_did_at_the_start, what_it_waited_for
 fork_install.watch_the_start()
 home = pathlib.Path(os.environ["HERMES_HOME"])
+class Own(sqlite3.Connection): pass
 with start_step("files"):
     (home / "kept").mkdir()
     with open(home / "kept" / "a.txt", "w") as kept:
@@ -42,6 +43,14 @@ with start_step("files"):
     for _ in range(300):
         os.path.exists(home / "kept" / "nobody")
     os.listdir(home.parent)
+    db = sqlite3.connect(home / "kept" / "a.db")
+    with db:
+        db.execute("create table t (a)")
+        db.executemany("insert into t values (?)", [(1,), (2,)])
+    assert db.execute("select a from t").fetchall() == [(1,), (2,)]
+    db.cursor().execute("select 2")
+    db.close()
+    sqlite3.connect(home / "kept" / "a.db", factory=Own).execute("select 1").connection.close()
     time.sleep(0.05)
 first_reached("can send")
 with start_step("others"):
@@ -53,8 +62,6 @@ with start_step("others"):
     except OSError:
         pass
     subprocess.run([sys.executable, "-c", "pass", "--a-secret"], check=True)
-    import asyncio
-
     async def dial():
         try:
             await asyncio.open_connection("127.0.0.1", port)
@@ -78,6 +85,8 @@ def test_a_start_says_what_it_waited_for(tmp_path):
     # MUTATION: count an answer of no as found and nobody is missing.
     assert files["files_opened"] == 1 and files["changed"] == 1 and files["folders_listed"] == files["forced_to_disk"] == 1
     assert files["found_nothing"] >= 300 and files["again"] >= 299
+    # MUTATION: time the cursor alone and only what a cursor was asked counts.
+    assert files["database"] == 10 and files["database_us"] > 0
     assert files["pauses"] == 1 and files["pauses_us"] >= 50_000
     assert [name for name, _spent in start["until"]] == ["can send"]
     # MUTATION: count asyncio's own connect as well and its one is there twice.
@@ -87,8 +96,9 @@ def test_a_start_says_what_it_waited_for(tmp_path):
 
 
 def test_what_a_start_waited_for_is_told_without_what_is_private(tmp_path):
-    start, waits, _port = _run(tmp_path, _A_START)
+    start, waits, _port = _run(tmp_path, _A_START, PYTHONPYCACHEPREFIX=str(tmp_path / "compiled"))
     told = json.dumps([start, waits])
+    assert any(each[0] == "hermes_code" for each in waits["folders_until_can_send"])
     # MUTATION: tell the whole line of a program and its secret is here.
     assert "a-secret" not in told and tmp_path.name not in told and "nobody" not in told
     assert ["hermes_home", "kept"] in [each[:2] for each in waits["folders_until_can_send"]]

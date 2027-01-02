@@ -1,10 +1,12 @@
-"""What a start that Eternia records waits for: files, folders, connections, programs it starts and its own pauses, each
-call counted and timed where Python makes it. Nothing of this is there in any other start (``load_watch.record_if_asked``).
+"""What a start that Eternia records waits for: files, folders, its databases, connections, programs it starts and its own
+pauses, each call counted and timed where Python makes it. Nothing of this is there in any other start
+(``load_watch.record_if_asked``).
 
 An audit hook would see an opening but not how long it took, tells nothing of a look at a file and stays for good. So the
-functions themselves are put in a timer and given back at the end. Not seen: what SQLite and other compiled code opens
-itself (its waiting for the disk too), reading on in a file that is open, and who kept the function before this was in place. A folder is named only
-inside Hermes' own places; a program by its name, without what it was asked; another computer not at all.
+functions themselves are put in a timer and given back at the end. Not seen: what other compiled code than SQLite does with
+files itself, reading on in an open file or a long answer of a database, and who kept the function before this was in
+place. A folder is named only inside Hermes' own places; a program by its name, without what it was asked; another
+computer not at all.
 """
 
 from __future__ import annotations
@@ -25,11 +27,11 @@ from typing import Any
 
 from hermes_cli.fork_install import spent
 
-KINDS = ("files_opened", "code_read", "libraries_loaded", "folders_listed", "looked_at", "changed", "forced_to_disk", "pauses")
+KINDS = ("files_opened", "code_read", "libraries_loaded", "folders_listed", "looked_at", "changed", "forced_to_disk", "database", "pauses")
 #: Of each kind how many and how long, then how many found nothing and how many asked for the same path again.
 COLUMNS = (*(f"{kind}{what}" for kind in KINDS for what in ("", "_us")), "found_nothing", "again")
 _NOTHING, _AGAIN = len(KINDS) * 2, len(KINDS) * 2 + 1
-_PAUSE = KINDS.index("pauses")
+_DATABASE, _PAUSE = KINDS.index("database"), KINDS.index("pauses")
 #: In ``os`` and in the system's module under it, which ``importlib`` asks itself.
 _OF_THE_SYSTEM = {"open": 0, "listdir": 3, "scandir": 3, "stat": 4, "lstat": 4, "access": 4, "readlink": 4, "mkdir": 5, "rename": 5,
                   "replace": 5, "remove": 5, "unlink": 5, "rmdir": 5, "fsync": 6}
@@ -168,16 +170,16 @@ class WaitWatch:
 
     def _method(self, kind: int, run: Any, path_of: Any) -> Any:
         @functools.wraps(run)
-        def timed(*args):
+        def timed(*args, **kwargs):
             began, found = _now(), True
             try:
-                return run(*args)
+                return run(*args, **kwargs)
             except _MISSING:
                 found = False
                 raise
             finally:
                 if began <= self.until:
-                    self.add(kind, path_of(*args), _now() - began, found)
+                    self.add(kind, path_of and path_of(*args), _now() - began, found)
 
         return timed
 
@@ -227,6 +229,40 @@ class WaitWatch:
                 return await run(loop, exceptions, addr_info, *args, **kwargs)
 
         self._swap(module.BaseEventLoop, "_connect_sock", connect_sock)
+
+    def around_sqlite(self, module: Any) -> None:
+        """A question up to its first row, a write with its waiting for the disk, the opening and the closing."""
+        timed = functools.partial(self._method, _DATABASE)
+
+        class Cursor(module.Cursor):
+            execute, executemany = timed(module.Cursor.execute, None), timed(module.Cursor.executemany, None)
+            executescript = timed(module.Cursor.executescript, None)
+
+        @functools.cache
+        def timing(kind: type) -> type:
+            """A connection of *kind*, which may be the caller's own."""
+            class Connection(kind):
+                commit, close, __exit__ = timed(kind.commit, None), timed(kind.close, None), timed(kind.__exit__, None)
+                # They ask no cursor of ours, so nothing counts twice.
+                execute, executemany = timed(kind.execute, None), timed(kind.executemany, None)
+                executescript = timed(kind.executescript, None)
+
+                def cursor(self, factory=Cursor):
+                    return super().cursor(factory)
+
+            Connection.__name__, Connection.__qualname__ = kind.__name__, kind.__qualname__
+            return Connection
+
+        opened = timed(was := module.connect, None)
+
+        @functools.wraps(was)
+        def connect(*args, **kwargs):
+            # MUTATION: leave a caller's own kind of connection out and test_a_start_says_what_it_waited_for misses its question.
+            if len(args) < 6 and self.until > 0 and isinstance(kind := kwargs.get("factory", module.Connection), type):
+                kwargs["factory"] = timing(kind)
+            return opened(*args, **kwargs)
+
+        self._swap(module, "connect", connect)
 
     def _start(self, run: Any) -> Any:
         @functools.wraps(run)
@@ -298,9 +334,12 @@ def _places() -> list[tuple[str, str]]:
 
     runtime = os.environ.get("HERMES_AGENT_RUNTIME_ROOT")
     found = {"hermes_home": (get_default_hermes_root(), get_hermes_home()), "hermes_runtime": (runtime,) if runtime else (),
-             "python": (sys.prefix, sys.base_prefix, *((sys.pycache_prefix,) if sys.pycache_prefix else ())),
+             "python": (sys.prefix, sys.base_prefix),
              "hermes_code": (os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))),)}
     places = {(_plain(place), name) for name, each in found.items() for place in each}
+    if sys.pycache_prefix:  # compiled code kept apart has the whole path of its source there
+        # MUTATION: call all of it python and test_what_a_start_waited_for_is_told_without_what_is_private finds the path.
+        places |= {(_plain(os.path.join(sys.pycache_prefix, os.path.splitdrive(place)[1].lstrip(os.sep))), name) for place, name in places}
     return sorted(places, key=lambda place: -len(place[0]))
 
 
