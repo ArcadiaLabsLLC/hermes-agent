@@ -9,11 +9,11 @@ Changes which agents exist: makes one, gives one a seat (an idle one first), cop
 Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 18 / 3,674; not sorted yet 2 / 137.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
-- `runtime.agent.create`: hermes-connection.per-call-reads
-- `runtime.agent.delete`: hermes-connection.per-call-reads
-- `runtime.agent.duplicate`: hermes-connection.per-call-reads
-- `runtime.agent.place`: hermes-connection.per-call-reads
-- `runtime.agent.retire`: agent-map.layout, hermes-connection.agents, hermes-connection.link, hermes-connection.rpc-clients
+- `runtime.agent.create`: hermes-connection
+- `runtime.agent.delete`: hermes-connection, hermes-connection.per-call-reads
+- `runtime.agent.duplicate`: hermes-connection, hermes-connection.per-call-reads
+- `runtime.agent.place`: hermes-connection, hermes-connection.per-call-reads
+- `runtime.agent.retire`: agent-map.layout, hermes-connection, hermes-connection.agents, hermes-connection.rpc-clients
 - `runtime.agent.templates`: hermes-connection.per-call-reads
 
 Commands it owns, with the Eternia entries that run each (`eternia-callers.json`):

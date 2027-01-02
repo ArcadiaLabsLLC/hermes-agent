@@ -15,13 +15,13 @@ Calls it serves, with the Eternia entries that make each (`eternia-callers.json`
 - `runtime.agent.files.tree`: hermes-connection.per-call-reads
 - `runtime.agent.files.virtual`: no Eternia caller
 - `runtime.agent.files.virtual.write`: no Eternia caller
-- `runtime.persona.get`: agent-identity.agents, hermes-connection.per-call-reads
-- `runtime.persona.instance.detail`: agent-chat.model, agent-identity.agents, hermes-connection.action-relay, hermes-connection.calls, hermes-connection.per-call-reads
-- `runtime.persona.instance.list`: agent-chat.model, agent-identity.agents, hermes-connection.per-call-reads
-- `runtime.persona.instance.resolve`: hermes-connection.per-call-reads
-- `runtime.persona.instance.steering`: agent-flow.chart, hermes-connection, hermes-connection.per-call-reads
-- `runtime.persona.instance.subscribe`: agent-identity.agents, hermes-connection.per-call-reads
-- `runtime.persona.list`: agent-identity.agents, hermes-connection.per-call-reads
+- `runtime.persona.get`: agent-identity.agents, hermes-connection, hermes-connection.per-call-reads
+- `runtime.persona.instance.detail`: agent-chat.model, agent-chat.tool-access, agent-identity.agents, hermes-connection, hermes-connection.action-relay, hermes-connection.calls, hermes-connection.per-call-reads
+- `runtime.persona.instance.list`: agent-chat.model, agent-identity.agents, hermes-connection, hermes-connection.per-call-reads
+- `runtime.persona.instance.resolve`: hermes-connection
+- `runtime.persona.instance.steering`: agent-flow, agent-flow.chart
+- `runtime.persona.instance.subscribe`: agent-identity.agents, hermes-connection, hermes-connection.per-call-reads
+- `runtime.persona.list`: agent-identity.agents, hermes-connection, hermes-connection.per-call-reads
 
 Commands it owns, with the Eternia entries that run each (`eternia-callers.json`):
 - `hermes harness persona-instance detail`: no Eternia caller

@@ -13,8 +13,8 @@ Connects agents to model providers: sign-in, keys, credential choice, routing, u
 Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 50 / 7,806; not sorted yet 7 / 1,279.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
-- `runtime.default_model.get`: agent-chat.model, hermes-connection.per-call-reads
-- `runtime.default_model.set`: agent-chat.model, hermes-connection.per-call-reads, hermes-connection.rpc-clients
+- `runtime.default_model.get`: agent-chat.model, hermes-connection.operator-conversation, hermes-connection.per-call-reads
+- `runtime.default_model.set`: agent-chat.model, hermes-connection, hermes-connection.rpc-clients
 - `runtime.health`: hermes-connection, hermes-connection.providers
 - `runtime.persona.instance.set_model`: hermes-connection.agents
 - `runtime.persona.set_model`: hermes-connection.agents
@@ -24,7 +24,7 @@ Calls it serves, with the Eternia entries that make each (`eternia-callers.json`
 - `runtime.provider.key.set`: hermes-connection.providers
 - `runtime.provider.list`: hermes-connection.providers
 - `runtime.provider.models`: hermes-connection.providers
-- `runtime.provider.pack.activate`: hermes-connection.providers, hermes-connection.serve-session
+- `runtime.provider.pack.activate`: hermes-connection, hermes-connection.serve-session
 - `runtime.provider.refresh`: hermes-connection.providers
 - `runtime.provider.reset`: hermes-connection.providers
 - `runtime.provider.signin.begin`: hermes-connection.providers

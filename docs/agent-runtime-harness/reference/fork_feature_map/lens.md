@@ -22,14 +22,14 @@ Calls it serves, with the Eternia entries that make each (`eternia-callers.json`
 - `runtime.lens.episode.decide`: hermes-connection.lens-reads, workspaces.lens
 - `runtime.lens.episodes.close_orphans`: hermes-connection.lens-reads, workspaces.lens
 - `runtime.lens.fold`: hermes-connection.lens-reads, workspaces.lens
-- `runtime.lens.get`: hermes-connection.lens-reads, workspaces.lens
+- `runtime.lens.get`: generated-pages.canvas, hermes-connection.lens-reads, workspaces.lens
 - `runtime.lens.guidance.default.get`: hermes-connection.lens-reads, workspaces.lens
 - `runtime.lens.guidance.default.set`: hermes-connection.lens-reads, workspaces.lens
 - `runtime.lens.ingress.bind`: hermes-connection.lens-reads, workspaces.lens
 - `runtime.lens.ingress.list`: hermes-connection.lens-reads, workspaces.lens
 - `runtime.lens.ingress.register`: hermes-connection.lens-reads, workspaces.lens
 - `runtime.lens.ingress.revoke`: hermes-connection.lens-reads, workspaces.lens
-- `runtime.lens.list`: hermes-connection.lens-reads, workspaces.lens
+- `runtime.lens.list`: generated-pages.canvas, hermes-connection.lens-reads, workspaces.lens
 - `runtime.lens.pause`: hermes-connection.lens-reads, workspaces.lens
 - `runtime.lens.preview`: hermes-connection.lens-reads, workspaces.lens
 - `runtime.lens.proposal.answer`: hermes-connection.lens-reads, workspaces.lens
@@ -42,7 +42,7 @@ Calls it serves, with the Eternia entries that make each (`eternia-callers.json`
 - `runtime.lens.recipe.withdraw`: hermes-connection.lens-reads, workspaces.lens
 - `runtime.lens.retire`: hermes-connection.lens-reads, workspaces.lens
 - `runtime.lens.seal`: hermes-connection.lens-reads, workspaces.lens
-- `runtime.lens.subscribe`: hermes-connection.lens-reads
+- `runtime.lens.subscribe`: hermes-connection.lens-reads, workspaces.lens
 - `runtime.lens.undo`: hermes-connection.lens-reads, workspaces.lens
 
 ## Dependencies

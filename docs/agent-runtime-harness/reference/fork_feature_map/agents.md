@@ -13,20 +13,21 @@ Knows who each agent is: its template, instances, roster, seats, profile, look, 
 Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 69 / 7,799; not sorted yet 1 / 121.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
-- `runtime.admission.status`: agent-chat.speech-client, hermes-connection.per-call-reads
-- `runtime.character.appearance.set`: hermes-connection.per-call-reads
-- `runtime.character.assignment.restore_previous`: hermes-connection.per-call-reads
-- `runtime.character.assignment.set`: hermes-connection.per-call-reads
-- `runtime.character.portrait`: hermes-connection.per-call-reads
+- `runtime.admission.status`: agent-chat.speech-client, hermes-connection, hermes-connection.per-call-reads
+- `runtime.character.appearance.set`: hermes-connection
+- `runtime.character.assignment.restore_previous`: hermes-connection
+- `runtime.character.assignment.set`: hermes-connection
+- `runtime.character.portrait`: hermes-connection
 - `runtime.files.diff`: hermes-connection.rpc-clients
-- `runtime.files.keys`: no Eternia caller
+- `runtime.files.keys`: hermes-connection.rpc-clients
 - `runtime.files.status`: hermes-connection.rpc-clients
 - `runtime.persona.instance.recall.set`: hermes-connection.projects, hermes-connection.rpc-clients, workspaces.slots
-- `runtime.persona.instance.removals`: hermes-connection, hermes-connection.per-call-reads
+- `runtime.persona.instance.removals`: hermes-connection
 - `runtime.persona.instance.slots.set`: hermes-connection.rpc-clients, workspaces.slots
 - `runtime.persona.instance.slots.show`: hermes-connection.rpc-clients, workspaces.slots
-- `runtime.profiles.avatar`: agent-chat.media-remote-portraits, hermes-connection.per-call-reads
-- `runtime.profiles.avatar.set`: agent-chat.media-remote-portraits, hermes-connection.per-call-reads
+- `runtime.profiles.avatar`: agent-chat.media-remote-portraits, hermes-connection, hermes-connection.per-call-reads
+- `runtime.profiles.avatar.set`: agent-chat.media-remote-portraits, hermes-connection, hermes-connection.per-call-reads
+- `runtime.profiles.faces`: hermes-connection
 
 Commands it owns, with the Eternia entries that run each (`eternia-callers.json`):
 - `hermes harness agent list`: no Eternia caller
@@ -43,7 +44,7 @@ Extraction: done (`RT-PKG-YOUR-AGENTS-CODE-LIVES-IN-ONE-FOLDER-BEHIND-ONE-DOOR`)
 - Waits on: agent-readiness, chat-media, chats, install-roots, mcp, office, providers, realm-kit, runtime-config, skills, store, upstream-doors, vocabulary, workspaces.
 - Waited on by: agent-actions, agent-edits, agent-lifecycle, agent-requests, agent-views, chat-binding, chat-history, chat-settings, chat-tools, chat-verbs, devices, discussions, harness-cli, lens, messaging, old-chats, peer-calls, phone-copies, prompt-observability, realm-families, realm-rekey, realm-revert, realm-sync, realms, rpc-methods, running-work, serve, serve-methods, serve-process, shared-chats, turn-context, turn-requests, turn-run, work, work-schedules, workspace-admin.
 - Uses (links): vocabulary (123), store (22), install-roots (20), chats (9), runtime-config (8), workspaces (8), chat-media (3), providers (3), upstream-doors (3), agent-readiness (2), office (2), mcp (1), realm-kit (1), skills (1).
-- Used by (links): agent-lifecycle (104), agent-edits (57), agent-views (55), realm-families (50), harness-cli (48), agent-actions (45), rpc-methods (37), agent-requests (29), chat-history (23), chat-binding (17), phone-copies (17), realm-sync (16), work (13), serve-process (12), turn-run (12), messaging (11), discussions (10), realm-rekey (10), chat-verbs (9), serve (8), turn-context (8), prompt-observability (7), chat-settings (6), devices (6), realms (6), work-schedules (6), workspace-admin (6), running-work (5), chat-tools (4), serve-methods (4), old-chats (3), shared-chats (3), realm-revert (2), lens (1), peer-calls (1), turn-requests (1).
+- Used by (links): agent-lifecycle (104), agent-edits (57), agent-views (55), realm-families (50), harness-cli (48), agent-actions (45), rpc-methods (37), agent-requests (29), chat-history (24), chat-binding (17), phone-copies (17), realm-sync (16), turn-run (14), work (13), serve-process (12), messaging (11), discussions (10), realm-rekey (10), chat-verbs (9), serve (8), turn-context (8), chat-settings (7), prompt-observability (7), devices (6), realms (6), work-schedules (6), workspace-admin (6), running-work (5), chat-tools (4), serve-methods (4), old-chats (3), shared-chats (3), realm-revert (2), lens (1), peer-calls (1), turn-requests (1).
 
 ### Upward edges it owns
 

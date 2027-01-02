@@ -9,7 +9,7 @@ Says which build of Hermes this process runs, from its code tree and build stamp
 Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 8 / 1,351; not sorted yet 0 / 0.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
-- `runtime.build.status`: hermes-connection.serve-session, hermes-connection.serve-status
+- `runtime.build.status`: hermes-connection, hermes-connection.serve-session
 
 ## Dependencies
 

@@ -12,10 +12,10 @@ Commands it owns, with the Eternia entries that run each (`eternia-callers.json`
 - `hermes namespace delete`: hermes-connection.account-folders
 - `hermes namespace list`: no Eternia caller
 - `hermes namespace move`: hermes-connection.account-folders
-- `hermes namespace probe`: hermes-connection.serve-session
+- `hermes namespace probe`: hermes-connection.account-folders, hermes-connection.installation
 - `hermes namespace reset`: no Eternia caller
 - `hermes namespace seed`: hermes-connection.installation
-- `hermes namespace start-keys-over`: no Eternia caller
+- `hermes namespace start-keys-over`: hermes-connection.account-folders
 
 ## Dependencies
 

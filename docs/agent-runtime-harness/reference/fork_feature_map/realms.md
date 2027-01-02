@@ -9,20 +9,20 @@ Your membership of a realm: adopt one, leave it, share into it, send it reviewed
 Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 11 / 1,717; not sorted yet 2 / 293.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
-- `runtime.realm.adopt`: hermes-connection.realms, realms.sync
-- `runtime.realm.agents.set`: hermes-connection.realms, realms.sync
-- `runtime.realm.agents.show`: hermes-connection.realms, realms.sync
-- `runtime.realm.files.looked`: no Eternia caller
-- `runtime.realm.get`: hermes-connection.per-call-reads, hermes-connection.realms
-- `runtime.realm.publishing.push`: hermes-connection.realms, realms.hosting
-- `runtime.realm.revoked`: hermes-connection.realms, realms.sync
+- `runtime.realm.adopt`: hermes-connection, hermes-connection.realms, realms.sync
+- `runtime.realm.agents.set`: hermes-connection, hermes-connection.realms, realms.sync
+- `runtime.realm.agents.show`: hermes-connection, hermes-connection.realms, realms.sync
+- `runtime.realm.files.looked`: hermes-connection, hermes-connection.realms, realms.sync
+- `runtime.realm.get`: hermes-connection, hermes-connection.realms
+- `runtime.realm.publishing.push`: hermes-connection, hermes-connection.realms, realms.hosting
+- `runtime.realm.revoked`: hermes-connection, hermes-connection.realms, realms.sync
 - `runtime.realm.sync.changes`: hermes-connection.realms
 - `runtime.realm.sync.history`: hermes-connection.realms
 - `runtime.realm.sync.publish`: hermes-connection.realms
 - `runtime.realm.sync.pull`: hermes-connection.realms
 - `runtime.realm.sync.resolve`: hermes-connection.realms
 - `runtime.realm.sync.revert`: hermes-connection.realms
-- `runtime.realm.sync.status`: hermes-connection.realms, realms.sync
+- `runtime.realm.sync.status`: hermes-connection, hermes-connection.realms, realms.sync
 
 Commands it owns, with the Eternia entries that run each (`eternia-callers.json`):
 - `hermes harness realm adopt`: no Eternia caller

@@ -10,8 +10,8 @@ Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 7 / 1,6
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.agent.edit.preview`: hermes-connection.per-call-reads
-- `runtime.persona.instance.update_profile`: hermes-connection.per-call-reads
-- `runtime.persona.update_profile`: hermes-connection.per-call-reads
+- `runtime.persona.instance.update_profile`: hermes-connection
+- `runtime.persona.update_profile`: hermes-connection
 
 Commands it owns, with the Eternia entries that run each (`eternia-callers.json`):
 - `hermes harness agent set-profile`: no Eternia caller

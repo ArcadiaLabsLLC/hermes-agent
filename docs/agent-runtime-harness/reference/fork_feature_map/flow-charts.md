@@ -9,9 +9,9 @@ The agent flow charts you draw: the stored documents and their reads.
 Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 3 / 780; not sorted yet 0 / 0.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
-- `runtime.flow.apply`: agent-flow.chart, hermes-connection, hermes-connection.per-call-reads
-- `runtime.flow.get`: agent-flow.chart, hermes-connection, hermes-connection.per-call-reads
-- `runtime.flow.list`: agent-flow.chart, hermes-connection, hermes-connection.per-call-reads
+- `runtime.flow.apply`: agent-flow, agent-flow.chart
+- `runtime.flow.get`: agent-flow, agent-flow.chart
+- `runtime.flow.list`: agent-flow, agent-flow.chart
 
 Commands it owns, with the Eternia entries that run each (`eternia-callers.json`):
 - `hermes harness flow list`: no Eternia caller
