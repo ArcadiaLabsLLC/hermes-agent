@@ -6,7 +6,7 @@ first, and everything behind them reads it without its tag:
 
 - The stream: upstream holds the start of each answer back while it may be an echoed summary. The same hold
   (:class:`_FaceHold`) waits for the tag, and no longer than what has come may still be one.
-- The whole answer, as the provider's transport hands it over (:class:`_Cleans`): each piece of one that was cut at the
+- The whole answer, as the provider's transport hands it over (:func:`_clean`): each piece of one that was cut at the
   output limit, the summary at the step limit, and what is kept of it for the model.
 
 A program that runs the turn itself (codex app-server) has no such transport: its messages are cleaned as they are shown
@@ -154,29 +154,21 @@ class _ProgramsHold(_FaceHold):
         return super().feed(text)
 
 
-class _Cleans:
-    """A provider's transport whose answers come without their tag."""
+def _clean(transport: Any, hold: _FaceHold, strip: Any, response: Any, **how: Any) -> Any:
+    """What the agent's transport makes of an answer, without its tag."""
+    from session_rules.turns import flatten_message_text
 
-    def __init__(self, transport: Any, hold: _FaceHold, strip: Any) -> None:
-        self._transport, self._hold, self._strip = transport, hold, strip
-
-    def __getattr__(self, name: str) -> Any:
-        return getattr(self._transport, name)
-
-    def normalize_response(self, response: Any, **how: Any) -> Any:
-        from session_rules.turns import flatten_message_text
-
-        answer = self._transport.normalize_response(response, **how)
-        content = flatten_message_text(answer.content)
-        shown = self._strip(content)  # without the thinking some models put before it
-        name, text = take_off(shown)
-        if text != shown and content.endswith(shown):
-            answer.content = content[: len(content) - len(shown)] + text
-        self._hold.came_whole(text, name)
-        for kept in ("codex_message_items", "anthropic_content_blocks", "bedrock_content_blocks"):
-            if items := (answer.provider_data or {}).get(kept):
-                answer.provider_data = {**answer.provider_data, kept: [_cleaned(item) for item in items]}
-        return answer
+    answer = type(transport).normalize_response(transport, response, **how)
+    content = flatten_message_text(answer.content)
+    shown = strip(content)  # without the thinking some models put before it
+    name, text = take_off(shown)
+    if text != shown and content.endswith(shown):
+        answer.content = content[: len(content) - len(shown)] + text
+    hold.came_whole(text, name)
+    for kept in ("codex_message_items", "anthropic_content_blocks", "bedrock_content_blocks"):
+        if items := (answer.provider_data or {}).get(kept):
+            answer.provider_data = {**answer.provider_data, kept: [_cleaned(item) for item in items]}
+    return answer
 
 
 def _cleaned(item: Any) -> Any:
@@ -202,6 +194,9 @@ def wear_faces(agent: Any, names: Sequence[str], turn_runner: Any) -> None:
     if _worn(agent) is not None:  # a kept agent's, from the turn before
         for name in ("_stream_handoff_hold", "_strip_think_blocks", "_build_assistant_message", "_get_transport"):
             delattr(agent, name)
+        for transport in (getattr(agent, "_transport_cache", None) or {}).values():
+            if transport is not None:  # a mode upstream has none for is kept as None
+                vars(transport).pop("normalize_response", None)
     if not names:
         return
     _copies_wear_them_too()
@@ -225,7 +220,11 @@ def wear_faces(agent: Any, names: Sequence[str], turn_runner: Any) -> None:
         return message
 
     def cleaning_transport(*mode: Any) -> Any:
-        return _Cleans(transport(*mode), hold, strip)
+        # The agent's own object, not one around it: upstream writes on it what the answer is read by.
+        # MUTATION: hand out a stand-in and test_a_call_comes_back_under_its_real_name has the name it was sent under.
+        if (own := transport(*mode)) is not None:
+            own.normalize_response = functools.partial(_clean, own, hold, strip)
+        return own
 
     agent._stream_handoff_hold, agent._get_transport = hold, cleaning_transport
     agent._strip_think_blocks, agent._build_assistant_message = strip_and_take_off, build_with_face

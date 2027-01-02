@@ -15,8 +15,10 @@ from agent.stream_delivery import StreamDeliveryMixin, settle_handoff_hold
 from agent.think_scrubber import StreamingThinkScrubber
 from agent.transports import get_transport
 from agent.transports.types import NormalizedResponse
+from agent.chat_completion_helpers import _alias_tool_search_bridge_for_xai
 from agent.turn_final_response import _absorb_continuation_fragments
 from agent.turn_truncation import normalize_response_for_agent
+from agent.vision_message_prep import VisionMessagePrepMixin
 from agent_runtime.chats import project_native_message, reply_without_face, wear_faces
 from agent_runtime.serve_methods import RpcContext, handle_request
 from agent_runtime.vocabulary import STDIO_OWNER, bind_persona_turn_agent
@@ -101,8 +103,7 @@ class _Agent(StreamDeliveryMixin):
 
     pieces = property(lambda self: self.chat.pieces)
 
-    def _get_transport(self):
-        return get_transport("chat_completions")
+    _get_transport = VisionMessagePrepMixin._get_transport
 
     def _strip_think_blocks(self, content):
         return strip_think_blocks(self, content)
@@ -248,6 +249,22 @@ def test_what_a_provider_wants_back_has_no_tag(monkeypatch):
         "[face:joy] Hi", None, "stop", provider_data={"codex_message_items": [words]}))
     answer = normalize_response_for_agent(agent, None)
     assert (answer.content, answer.codex_message_items[0]["content"][0]["text"]) == ("Hi", "Hi")
+
+
+def test_a_call_comes_back_under_its_real_name():
+    agent = _Agent(("joy",))
+    agent.provider, agent._base_url_hostname = "xai", "api.x.ai"
+    bridge = {"type": "function", "function": {"name": "tool_search"}}
+    for names in (("joy",), ("joy",), ()):  # the next turn of a kept agent too, and one after its pictures are gone
+        wear_faces(agent, names, agent.chat)
+        sent, = _alias_tool_search_bridge_for_xai(agent, agent._get_transport(), [bridge])
+        asks = types.SimpleNamespace(id="1", function=types.SimpleNamespace(name=sent["function"]["name"], arguments="{}"))
+        assert asks.function.name == "hermes_tool_search"
+        answer = normalize_response_for_agent(agent, types.SimpleNamespace(usage=None, choices=[types.SimpleNamespace(
+            finish_reason="tool_calls", message=types.SimpleNamespace(content="[face:joy] Hm", tool_calls=[asks]))]))
+        assert (answer.tool_calls[0].name, answer.content) == ("tool_search", "Hm" if names else "[face:joy] Hm")
+        assert agent._get_transport() is agent._get_transport() is agent._transport_cache["chat_completions"]
+        assert agent._get_transport("a mode nobody has") is None
 
 
 def test_a_face_is_a_picture_of_that_folder_and_nothing_else(tmp_path, monkeypatch):
