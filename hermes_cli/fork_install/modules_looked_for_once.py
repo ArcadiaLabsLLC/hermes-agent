@@ -31,7 +31,7 @@ def _where_our_code_lies() -> tuple[str, ...]:
 
 def look_for_modules_once() -> None:
     """Once a process that starts for Eternia, before the program's own modules."""
-    from agent_runtime.observability import when_reached
+    from hermes_cli.fork_install.places_asked_once import start_is_over
 
     look = files._path_stat
     if sys.version_info[:2] not in TRIED_WITH or hasattr(look, "looks"):
@@ -42,7 +42,7 @@ def look_for_modules_once() -> None:
 
     def looked(path):
         # MUTATION: never end it and test_python_looks_for_modules_as_ever_afterwards finds no new file.
-        if time.monotonic() > until or when_reached("can send") is not None:
+        if start_is_over(until):
             folders.clear()
             if files._path_stat is looked:
                 files._path_stat = look

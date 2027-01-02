@@ -23,7 +23,7 @@ from contextvars import ContextVar
 from typing import Any
 
 __layer__ = "models"
-__all__ = ["AT_ONCE_S", "MESSAGE_FIRST_S", "SHARE", "give_way", "message_first", "message_reached_its_model", "message_sent",
+__all__ = ["AT_ONCE_S", "MESSAGE_FIRST_S", "SHARE", "a_message_went", "give_way", "message_first", "message_reached_its_model", "message_sent",
            "only_shown", "somebody_waits", "start_ends_in", "start_goes_first", "start_left", "waits_from_now",
            "works_for_who_waits"]
 
@@ -118,7 +118,7 @@ class _Messages:
 
     def __init__(self) -> None:
         self.until: dict[str, float] = {}
-        self.start = 0.0
+        self.start, self.went = 0.0, False
         self.moved = threading.Condition()
 
 
@@ -135,6 +135,7 @@ def message_reached_its_model(chat: str) -> None:
     if chat in _messages.until:
         with _messages.moved:
             _messages.until.pop(chat, None)
+            _messages.went = True
             _messages.moved.notify_all()
 
 
@@ -154,6 +155,11 @@ def start_ends_in(seconds: float) -> None:
 def start_left() -> float:
     """How long a start that is under way may still take; none or less: none is."""
     return _messages.start - time.monotonic()
+
+
+def a_message_went() -> bool:
+    """Whether this process' first message is with its model: what a start holds for speed is let go then."""
+    return _messages.went
 
 
 @contextmanager

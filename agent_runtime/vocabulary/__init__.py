@@ -104,6 +104,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "or_leave": "agent_runtime.vocabulary.rebind_on_import",
     "owner_in": "agent_runtime.vocabulary.rebind_on_import",
     "when_whole": "agent_runtime.vocabulary.rebind_on_import",
+    "a_message_went": "agent_runtime.vocabulary.stand_back",
     "give_way": "agent_runtime.vocabulary.stand_back",
     "message_first": "agent_runtime.vocabulary.stand_back",
     "message_reached_its_model": "agent_runtime.vocabulary.stand_back",
