@@ -2,7 +2,8 @@
 
 Upstream's gateway asks every profile's servers in turn before it starts, a minute for one that never answers: a
 messaging bot has nobody waiting. An owner of chats has, and each turn looks after its own servers
-(``agent_runtime.mcp``). Upstream's two functions are wrapped where its bootstrap reads them.
+(``agent_runtime.mcp``). It begins once a chat can be written in, and lets a message on its way go first. Upstream's two
+functions are wrapped where its bootstrap reads them.
 """
 
 from __future__ import annotations
@@ -49,10 +50,11 @@ def take_chats_before_tool_servers(gateway) -> None:
 def _a_look_for_each_profile(gateway, config) -> dict:
     """Upstream's search as it runs it, one call a profile, under the key a turn finds it by."""
     from hermes_constants import hermes_home_key
-    from tools.mcp.auth import suppress_interactive_oauth
-    from tools.mcp.manager import discover_mcp_tools
 
     def look(home: Path | None) -> None:
+        from tools.mcp.auth import suppress_interactive_oauth  # at the look: the chats open before they are loaded
+        from tools.mcp.manager import discover_mcp_tools
+
         with suppress_interactive_oauth():
             if home is None:
                 discover_mcp_tools()

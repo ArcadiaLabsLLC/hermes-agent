@@ -49,14 +49,15 @@ __all__ = [
     "read_persona_template",
 ]
 
-#: The fields of a lean ``runtime.persona.list`` row: the template's id, its name and its
+#: The fields of a lean ``runtime.persona.list`` row: the template's id, its name, its Hermes profile (Eternia asked for
+#: whole rows at each start for that alone) and its
 #: readiness (``ready`` / ``not_checked`` / ... — the full row's ``profile_readiness``), and
 #: whether Home starts on it. A profile template (``available_personas``) has no ``home_agent``.
 #: Then where the profile came from, :data:`ORIGIN_FIELDS` (owner 2026-12-18 "yes add those fields",
 #: an exception to the 2026-12-03 lean list for these only; row
 #: RT-PKG-THE-AGENT-PROFILE-LIST-SAYS-WHERE-EACH-PROFILE-CAME-FROM), absent meaning "no" as on ``persona.get``.
 ORIGIN_FIELDS = ("origin", "locally_changed", "based_on")
-PERSONA_LIST_FIELDS = ("persona_id", "display_name", "profile_readiness", "home_agent", *ORIGIN_FIELDS)
+PERSONA_LIST_FIELDS = ("persona_id", "display_name", "hermes_profile", "profile_readiness", "home_agent", *ORIGIN_FIELDS)
 
 
 def _persona_id(agent: Any) -> str:
@@ -176,6 +177,7 @@ def _persona_list(skill_resolver: Any, authority: Any, client_scope: str | None)
             {
                 "persona_id": agent.id,
                 "display_name": agent.display_name,
+                "hermes_profile": agent.hermes_profile,
                 "profile_readiness": readiness[_persona_id(agent)]["readiness"],
                 "home_agent": _persona_id(agent) == home,
                 "placements": placed.get(_persona_id(agent), []),

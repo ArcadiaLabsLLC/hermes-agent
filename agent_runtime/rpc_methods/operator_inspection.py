@@ -6,7 +6,7 @@ from functools import partial
 from agent_runtime.vocabulary import TIER_CONSOLE
 from agent_runtime.vocabulary import Refusal, only_shown
 from agent_runtime.skills import SkillInspectionError
-from agent_runtime.serve_methods import RpcContext, defer_answer, defer_or_inline, defer_read, err, is_machine_owner, ok
+from agent_runtime.serve_methods import RpcContext, defer_answer, defer_or_inline, defer_read, defer_shown, err, is_machine_owner, ok
 from agent_runtime.serve_methods import method
 from agent_runtime import chat_verbs
 from agent_runtime.rpc_methods.account_fence import InstancePlaces, access_check, refusal
@@ -49,7 +49,7 @@ def _inspect_off_reader(rid, params, context, operation, inspect, *, read_lane=F
         with only_shown(operation) if shown else nullcontext():
             return (fence() if fence else None) or _inspect_reply(rid, params, inspect)
 
-    return (defer_read if read_lane else defer_or_inline)(rid, operation, context, build)
+    return (defer_read if read_lane else defer_shown if shown else defer_or_inline)(rid, operation, context, build)
 
 
 @method("runtime.operator.conversation.skills", tier=TIER_CONSOLE)

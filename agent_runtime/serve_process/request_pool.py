@@ -1,8 +1,10 @@
-"""The serve's request workers: the shared lane, the read lane and the answer lane, all timed.
+"""The serve's request workers: the shared lane, the read lane, the answer lane and what is only shown, all timed.
 
 A bounded read a person waits on runs on its own lane (:meth:`RequestPool.submit_read`), so work parked on the
 shared one cannot starve it; a person's Allow, Deny or Stop runs on a third (:meth:`RequestPool.submit_answer`),
-which neither work nor reads take. :class:`RequestPool` keeps one ``submit`` / ``shutdown`` face; the drain joins them all.
+which neither work nor reads take; what a page only shows on a fourth
+(:meth:`RequestPool.submit_shown`), as it waits there for a message on its way.
+:class:`RequestPool` keeps one ``submit`` / ``shutdown`` face; the drain joins them all.
 
 Within a lane the next free worker takes the waiting job with the highest rank, the oldest first (:func:`rank_of`).
 A rank decides who starts next and nothing else: a job that runs is never interrupted. A waiting read whose client
@@ -23,7 +25,7 @@ from typing import Any, Callable
 from agent_runtime.observability import (
     A_CHATS, BEHIND, CANCELLED, FAILED, FINISHED, PERSON_WAITS, REQUEST, computed_here, work_inside, work_opened, work_passed)
 from agent_runtime.serve_process.frames import _job
-from agent_runtime.vocabulary import ServeScope, serve_scope_bound, waits_from_now, works_for_who_waits
+from agent_runtime.vocabulary import ServeScope, serve_scope_bound, start_ends_in, waits_from_now, works_for_who_waits
 
 __layer__ = "lanes"
 
@@ -35,6 +37,9 @@ READ_LANE_WORKERS = 8
 #: Workers of the answer lane (:meth:`RequestPool.submit_answer`). Each press may wait seconds on a busy chat process,
 #: and presses come one or two at a time.
 ANSWER_LANE_WORKERS = 4
+#: Workers of the lane for what is only shown (:meth:`RequestPool.submit_shown`). What is computed here comes one after
+#: another (``rpc_methods.console_operations``); a list of models or a limit may ask its provider for long.
+SHOWN_LANE_WORKERS = 4
 #: A shared-lane wait or run at least this long is logged (:data:`SHARED_LANE_SLOW_RECEIPT`).
 SHARED_LANE_SLOW_MS = 1000
 SHARED_LANE_SLOW_RECEIPT = (
@@ -147,8 +152,8 @@ class _Lane(ThreadPoolExecutor):
 
 
 class RequestPool:
-    """The shared request lane (``size`` workers), the read lane (:data:`READ_LANE_WORKERS`) and the answer lane
-    (:data:`ANSWER_LANE_WORKERS`)."""
+    """The shared request lane (``size`` workers), the read lane (:data:`READ_LANE_WORKERS`), the answer lane
+    (:data:`ANSWER_LANE_WORKERS`) and the lane of what is only shown (:data:`SHOWN_LANE_WORKERS`)."""
 
     def __init__(self, size: int, *, scope: ServeScope | None = None) -> None:
         workers = max(1, int(size))
@@ -158,8 +163,9 @@ class RequestPool:
         self.shared = _Lane(workers, "harness-serve")
         self.reads = _Lane(READ_LANE_WORKERS, "harness-serve-read")
         self.answers = _Lane(ANSWER_LANE_WORKERS, "harness-serve-answer")
+        self.shown = _Lane(SHOWN_LANE_WORKERS, "harness-serve-shown")
         self._shared_lock = threading.Lock()
-        self._running = {"shared": 0, "read": 0, "answer": 0}
+        self._running = {"shared": 0, "read": 0, "answer": 0, "shown": 0}
         #: Every job counted, one line per lane per minute (``lane_rollup``).
         self.rollup = LaneRollup()
 
@@ -181,6 +187,13 @@ class RequestPool:
 
         return self._timed_submit(self.reads, "read", fn, args, label, origin, rank_of(origin), wanted)
 
+    def submit_shown(self, fn: Callable[..., Any], *args: Any, label: str = "-", origin: str = "-",
+                     wanted: Callable[[], bool] = _always) -> Future:
+        """A read that is long to compute and only shown (``serve_rpc.protocol.defer_shown``). Like :meth:`submit_read`,
+        but no agent stands back for it."""
+
+        return self._timed_submit(self.shown, "shown", fn, args, label, origin, rank_of(origin), wanted)
+
     def submit_answer(self, fn: Callable[..., Any], *args: Any, label: str = "-", origin: str = "-") -> Future:
         """A person's answer to what an agent waits on, or their Stop (``serve_rpc.protocol.defer_answer``), on the
         answer lane. Only work that itself never waits for the shared lane may run here. Timed like :meth:`submit`
@@ -196,9 +209,9 @@ class RequestPool:
         # A command line may hold a path or a name somebody chose: it is recorded as what it is, a command.
         work = work_opened("command" if label.startswith("argv:") else label, rank, REQUEST)
 
-        # The shared lane holds work of minutes, which nobody's agents stand back for.
+        # The shared lane holds work of minutes, which nobody's agents stand back for, nor for what is only shown.
         # MUTATION: leave the rank out and test_only_what_somebody_waits_for_is_waited_for counts a read ahead.
-        waited = name != "shared" and rank == PERSON_WAITS
+        waited = name in ("read", "answer") and rank == PERSON_WAITS
 
         def _dropped() -> None:
             if work is not None:
@@ -247,7 +260,9 @@ class RequestPool:
     def shutdown(self, wait: bool = True) -> None:
         """Stop every lane taking work, then (``wait``) join them all."""
 
-        lanes = (self.shared, self.reads, self.answers)
+        # MUTATION: leave it out and test_a_stop_waits_for_no_start does.
+        start_ends_in(-1)
+        lanes = (self.shared, self.reads, self.answers, self.shown)
         for lane in lanes:
             lane.shutdown(wait=False)
         if wait:

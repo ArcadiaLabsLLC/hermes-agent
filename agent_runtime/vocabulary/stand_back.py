@@ -6,7 +6,9 @@ Waited for is a list or an Allow, a Deny, a Stop from the moment it came in (:fu
 :data:`AT_ONCE_S` at most, and over time no more than :data:`SHARE` of its time: a turn always goes on, whatever is asked.
 
 The other way round, what a page only shows (:func:`only_shown`) waits until the message a person just sent is with its model:
-asked in the same moment, a list of models held the answer back by a second and more.
+asked in the same moment, a list of models held the answer back by a second and more. An owner of chats that starts counts as
+one (:func:`start_goes_first`), until its first chat can be written in: three agents' details, asked meanwhile, cost it
+three seconds.
 """
 
 from __future__ import annotations
@@ -22,13 +24,18 @@ from typing import Any
 
 __layer__ = "models"
 __all__ = ["AT_ONCE_S", "MESSAGE_FIRST_S", "SHARE", "give_way", "message_first", "message_reached_its_model", "message_sent",
-           "only_shown", "somebody_waits", "waits_from_now", "works_for_who_waits"]
+           "only_shown", "somebody_waits", "start_ends_in", "start_goes_first", "start_left", "waits_from_now",
+           "works_for_who_waits"]
 
 logger = logging.getLogger(__name__)
 AT_ONCE_S = 0.03
 #: How long what is only shown waits for one message, and for all that come while it is made.
 MESSAGE_FIRST_S = 3.0
 MESSAGES_FIRST_S = 5.0
+#: How long it waits for a start that never gets there. No message's time: that one is counted after it.
+START_FIRST_S = 20.0
+#: The first message follows its chat by less, and what is only shown would begin between the two.
+_A_MESSAGE_FOLLOWS_S = 0.5
 SHARE = 0.25
 #: What a thread that was busy elsewhere, or is new, may stand back before its share counts.
 _SAVED_AT_MOST_S = 0.25
@@ -111,6 +118,7 @@ class _Messages:
 
     def __init__(self) -> None:
         self.until: dict[str, float] = {}
+        self.start = 0.0
         self.moved = threading.Condition()
 
 
@@ -130,6 +138,24 @@ def message_reached_its_model(chat: str) -> None:
             _messages.moved.notify_all()
 
 
+def start_goes_first() -> None:
+    """An owner of chats starts."""
+    with _messages.moved:
+        _messages.start = time.monotonic() + START_FIRST_S
+
+
+def start_ends_in(seconds: float) -> None:
+    """Its first chat is there (0), or will be by then. Later than it already ends, it never does."""
+    with _messages.moved:
+        _messages.start = min(_messages.start, time.monotonic() + seconds)
+        _messages.moved.notify_all()
+
+
+def start_left() -> float:
+    """How long a start that is under way may still take; none or less: none is."""
+    return _messages.start - time.monotonic()
+
+
 @contextmanager
 def only_shown(name: str) -> Iterator[None]:
     """What runs inside is long to compute and only shown: it begins after a message that is on its way, and lets one
@@ -145,10 +171,15 @@ def only_shown(name: str) -> Iterator[None]:
 def message_first() -> None:
     """Called where no lock is held, by whatever computes; only what is only shown waits here."""
     may_wait = _only_shown.get()
-    if not _messages.until or may_wait is None:
+    if may_wait is None or not (_messages.until or _messages.start):
         return
-    began = now = time.monotonic()
+    came = time.monotonic()
     with _messages.moved:
+        # MUTATION: leave it out and test_what_is_only_shown_waits_for_a_start begins with the start.
+        while _messages.start and (left := start_left() + _A_MESSAGE_FOLLOWS_S) > 0:
+            _messages.moved.wait(left)
+        _messages.start = 0.0
+        began = now = time.monotonic()
         while True:
             _messages.until = {chat: end for chat, end in _messages.until.items() if end > now}
             # MUTATION: wait without the end and test_a_message_goes_before_what_is_only_shown does. Count each message alone
@@ -159,6 +190,6 @@ def message_first() -> None:
             _messages.moved.wait(left)
             now = time.monotonic()
         on_its_way = len(_messages.until)
-    if now > began:
-        may_wait[0] -= now - began
-        logger.info("%s goes on, it stood back %d ms; messages still on their way: %d", may_wait[1], (now - began) * 1e3, on_its_way)
+    may_wait[0] -= now - began
+    if now > came + 1e-3:
+        logger.info("%s goes on, it stood back %d ms; messages still on their way: %d", may_wait[1], (now - came) * 1e3, on_its_way)
