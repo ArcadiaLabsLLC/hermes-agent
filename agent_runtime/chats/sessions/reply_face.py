@@ -29,7 +29,7 @@ from typing import Any
 from agent.stream_delivery import HandoffStreamHold
 
 __layer__ = "stores"
-__all__ = ["keep_face", "reply_without_face", "take_off", "wear_faces"]
+__all__ = ["face_of_last_answer", "keep_face", "reply_without_face", "take_off", "wear_faces"]
 
 NEUTRAL = "neutral"
 #: Words with spaces between them are a name too, a made-up one: no picture is called so.
@@ -67,6 +67,9 @@ class _FaceHold(HandoffStreamHold):
         self.before: str | None = None
         #: ``{text: face}`` of answers that came whole and are not saved yet.
         self.born: dict[str, str] = {}
+        #: The face of the newest row, and whether the newest answer says nothing on purpose.
+        self.saved: str | None = None
+        self.silent = False
         super().__init__()
 
     def reset(self) -> None:
@@ -215,7 +218,8 @@ def wear_faces(agent: Any, names: Sequence[str], turn_runner: Any) -> None:
         if message.get("content"):
             text = strip_and_take_off(flatten_message_text(getattr(assistant_message, "content", None)))
             face = hold.built(text, finish_reason in _GOES_ON)
-            if not is_intentional_silence_response(text):
+            hold.silent = is_intentional_silence_response(text)
+            if not hold.silent:
                 _mark(message, face)
         return message
 
@@ -250,7 +254,17 @@ def keep_face(agent: Any, message: dict[str, Any], content: Any) -> Any:
             face = NEUTRAL
         if face is not None:
             _mark(message, face)
+    if text:
+        hold.saved = (message.get("display_metadata") or {}).get("face")
     return text
+
+
+def face_of_last_answer(agent: Any) -> str | None:
+    """The face the last answer of *agent*'s turn was saved with; None for an agent without faces, and for an answer that
+    says nothing on purpose."""
+    hold = _worn(agent)
+    # MUTATION: leave ``silent`` out and test_a_turn_says_the_face_of_its_last_answer gives a silent reply the one before.
+    return None if hold is None or hold.silent else hold.saved
 
 
 def reply_without_face(response_text: Any = None, session_id: str = "", **_context: Any) -> str | None:

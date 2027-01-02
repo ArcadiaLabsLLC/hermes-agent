@@ -19,7 +19,7 @@ from agent.chat_completion_helpers import _alias_tool_search_bridge_for_xai
 from agent.turn_final_response import _absorb_continuation_fragments
 from agent.turn_truncation import normalize_response_for_agent
 from agent.vision_message_prep import VisionMessagePrepMixin
-from agent_runtime.chats import project_native_message, reply_without_face, wear_faces
+from agent_runtime.chats import face_of_last_answer, project_native_message, reply_without_face, wear_faces
 from agent_runtime.serve_methods import RpcContext, handle_request
 from agent_runtime.vocabulary import STDIO_OWNER, bind_persona_turn_agent
 from tests.agent_runtime.one_owner import persona_turns, shared_owner  # noqa: F401  (fixtures)
@@ -52,6 +52,8 @@ def test_an_agent_without_faces_is_told_of_none_and_keeps_its_words(persona_turn
     turn = authority.turn("hello")
     assert "[face:" not in model.requests[0]["messages"][0]["content"]
     assert "".join(each["text"] or "" for each in _heard(turn)) == "[face:joy] As ever."
+    facts, = _heard(turn, "plugin.eternia-harness.turn.facts")
+    assert "face" not in facts
     row, = _resumed(authority, turn.session_id)
     assert row["content"] == "[face:joy] As ever." and "'face'" not in f"{turn.events}{row}"
 
@@ -73,6 +75,10 @@ def test_the_person_gets_the_face_and_never_its_tag(persona_turns):
     assert "[face" not in str([event for event in turn.events if event.get("type") != "session.info"])
     shown = [(row["display_metadata"]["face"], row["content"]) for row in _resumed(authority, turn.session_id)]
     assert shown == [("amusement", "Let me look."), ("neutral", "Found it.")]
+    # For a chat that is opened again meanwhile: its line, before the reply is finished, has the saved row's face.
+    facts, = _heard(turn, "plugin.eternia-harness.turn.facts")
+    kinds = [event.get("type") for event in turn.events]
+    assert facts["face"] == "neutral" and kinds.index("plugin.eternia-harness.turn.facts") < kinds.index("message.complete")
 
     runner = authority.held["runner"]
     agent = next(kept[0] for kept in runner._agent_cache.values() if kept[0].session_id == turn.session_id)
@@ -195,6 +201,25 @@ def test_an_answer_no_stream_brought_still_has_its_face():
     assert agent.message("[face:joy] Hi") == ("[face:joy] Hi", None, [])
     with bind_persona_turn_agent(agent):
         assert reply_without_face(response_text="[face:joy] Hi", session_id="s") is None
+
+
+def test_a_turn_says_the_face_of_its_last_answer():
+    agent = _Agent(("joy", "sad"))
+
+    def saved(text):
+        row = agent._build_assistant_message(agent.whole(text), "stop")
+        agent.saves(row)
+        return face_of_last_answer(agent) == (row.get("display_metadata") or {}).get("face"), face_of_last_answer(agent)
+
+    assert face_of_last_answer(agent) is None
+    assert [saved(text) for text in ("[face:joy] Let me look.", "[face:sad] Not there.", "[SILENT]")] == [
+        (True, "joy"), (True, "sad"), (True, None)]
+    agent._build_assistant_message(agent.whole("[face:joy] Hm."), "stop")
+    agent._build_assistant_message(agent.whole("[SILENT]"), "stop")
+    agent.saves({"role": "assistant", "content": "Hm.", "display_metadata": {"face": "joy"}})  # its silent row is not kept
+    assert face_of_last_answer(agent) is None
+    wear_faces(agent, (), None)
+    assert face_of_last_answer(agent) is face_of_last_answer(None) is None
 
 
 def test_an_answer_keeps_its_face_when_it_is_cut():
