@@ -27,6 +27,8 @@ person's queued messages lists them all in ``submission_ids``. A line holds:
   (``record.turn_outcome``); absent when it left none.
 - ``reply_added``: what the live reply ended with and its history row does not hold, secrets masked: the warning that an
   edit failed, or the reason a reply is empty. The row's words are not repeated; absent when nothing was added.
+- ``face``: the face the turn's last answer was saved with (``display_metadata.face`` of its row), for a chat that is
+  opened again while the agent replies; absent for an agent without faces and for a reply that says nothing on purpose.
 - ``cut_off``: true when Hermes itself stopped or restarted under the turn (Eternia was closed): nobody pressed Stop.
   Absent for a turn a person stopped, which upstream reports with the same outcome.
 - ``plan_progress``: where the plan stood when the turn ended, in the shape ``tool.extra`` brings it live; only on a
@@ -107,7 +109,7 @@ def _append_turn_line(ctx: Any, turn: Any, notice: dict[str, str] | None,
                       unread_steers: list[str] | None) -> dict[str, Any] | None:
     from hermes_cli.plugin_events import emit_plugin_session_event
 
-    from agent_runtime.chats import redacted_chat_text
+    from agent_runtime.chats import face_of_last_answer, redacted_chat_text
     from agent_runtime.runtime_config import PLUGIN_ID
 
     from agent_runtime.turn_run.run_budget import safe_accounting_block
@@ -133,6 +135,7 @@ def _append_turn_line(ctx: Any, turn: Any, notice: dict[str, str] | None,
         "checkpoint": checkpoint.summary() if checkpoint is not None and checkpoint.engaged else None,
         **(getattr(turn, "answered", None) or {}),
         **_spent_and_left(agent, getattr(turn, "answered", None) or {}), **_plan_of_the_turn(agent), **_question_of_the_turn(turn),
+        **({"face": face} if (face := face_of_last_answer(agent)) else {}),
         # MUTATION: leave it out and test_a_reply_cut_off_by_closing_says_so's turn reads as stopped by the person.
         **({"cut_off": True} if getattr(turn, "cut_off", False) else {}),
         # Masked as the chat's rows and its settled messages are (``chats.mask_settled_inputs``).

@@ -1,4 +1,4 @@
-"""Draws a character sheet, and answers a pet's portrait.
+"""Draws a character sheet, and answers a pet's portrait and an agent's faces.
 
 The door of the fork feature ``characters``: upstream code, the serve's RPC methods and every other fork feature import
 only the names in ``__all__``; the modules here import one another, never this door. Which character an agent wears is
@@ -7,6 +7,7 @@ the agents feature's (``agents/look/``). Its modules:
 - ``charsheet/``: the multi-directional character sheet: its spec, the draft stages, the generation pipeline and the lossless encoding.
 - ``verbs/``: the character verbs (start, list, status, thumb, sprite, the pipeline steps, the autopilot, the
   payload contract) and the operation table the ``runtime.characters.*`` methods run.
+- ``faces.py``: an agent's faces, pictures named by feeling in its profile: their names, versions and bytes.
 - ``pet_thumbnail.py``: a pet's idle-frame portrait, bytes inline, for a remote reader.
 """
 
@@ -58,6 +59,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "DraftsmanCannotRead": "agent_runtime.characters.charsheet.fake_draftsman",
     "draw_glyph": "agent_runtime.characters.charsheet.fake_draftsman",
     "EIGHT_WAY": "agent_runtime.characters.charsheet.spec",
+    "face_names": "agent_runtime.characters.faces",
     "fake_draftsman": "agent_runtime.characters.charsheet.fake_draftsman",
     "FakeDraftsman": "agent_runtime.characters.charsheet.fake_draftsman",
     "FOUR_WAY": "agent_runtime.characters.charsheet.spec",
@@ -74,7 +76,9 @@ _LAZY_EXPORTS: dict[str, str] = {
     "parse_directions": "agent_runtime.characters.charsheet.spec",
     "parse_states": "agent_runtime.characters.charsheet.spec",
     "pipeline": "agent_runtime.characters.charsheet.pipeline",
+    "profile_faces": "agent_runtime.characters.faces",
     "ProviderTimeout": "agent_runtime.characters.charsheet.errors",
+    "read_face": "agent_runtime.characters.faces",
     "read_pet_thumbnail": "agent_runtime.characters.pet_thumbnail:pet_thumbnail",
     "row_item": "agent_runtime.characters.charsheet.draft.layout",
     "row_key": "agent_runtime.characters.charsheet.spec",

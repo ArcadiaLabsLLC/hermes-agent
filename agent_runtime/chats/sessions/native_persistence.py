@@ -3,11 +3,13 @@ from agent_runtime.chats.sessions.persona_chat_continuity import (
     native_wire_row,
     record_wire_boundary_drift,
 )
+from agent_runtime.chats.sessions.reply_face import keep_face
 
 __layer__ = "stores"
 
 
 def project_native_message(agent, msg, content, msg_idx):
+    content = keep_face(agent, msg, content)
     bound = native_wire_row({
         **msg,
         "content": content,

@@ -93,7 +93,8 @@ Modules (verb families and their shared helpers):
   provider.
 - ``profile_identity``: ``runtime.profile.identity.get``: which profile this serve runs, beside the one a terminal
   ``hermes`` would edit.
-- ``profiles``: ``runtime.profiles.avatar`` and ``.avatar.set``: reads and saves a profile's avatar image.
+- ``profiles``: ``runtime.profiles.avatar`` and ``.avatar.set``: reads and saves a profile's avatar image; ``.faces`` reads
+  its faces.
 - ``speech``: ``runtime.speech.*``: speech model status, load and unload, streaming recognition, synthesis and
   call settings.
 - ``text``: ``runtime.text.summarize``: one short summary through the user's own auxiliary model.

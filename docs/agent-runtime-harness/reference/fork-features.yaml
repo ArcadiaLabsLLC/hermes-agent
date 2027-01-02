@@ -427,7 +427,7 @@ features:
 
   - id: characters
     name: Character sheets and pets
-    does: Draws a character sheet and its sprites step by step, and answers a pet's portrait.
+    does: Draws a character sheet and its sprites step by step, and answers a pet's portrait and an agent's faces.
     layer: L2
     home: agent_runtime/characters/
     door: agent_runtime/characters/__init__.py
@@ -599,7 +599,8 @@ features:
   - id: chats
     name: Where saved chats are kept
     does: >-
-      Keeps saved chats: which state.db holds each one, opening and writing it, who owns it, who may read it.
+      Keeps saved chats: which state.db holds each one, opening and writing it, who owns it, who may read it,
+      and which face a reply begins with.
     layer: L2
     home: agent_runtime/chats/
     door: agent_runtime/chats/__init__.py

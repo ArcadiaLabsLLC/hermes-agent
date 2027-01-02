@@ -128,6 +128,7 @@ READ_ACCOUNTS: dict[str, tuple[Answers, str]] = {
     "runtime.pets.thumb": (_I, "the install's pet library"),
     "runtime.profile.identity.get": (_I, "an agent profile's identity, an install-wide template"),
     "runtime.profiles.avatar": (_I, "an agent profile's avatar, an install-wide template"),
+    "runtime.profiles.faces": (_I, "an agent profile's faces, an install-wide template, as its avatar"),
     "runtime.prompt_observability.agent": (_W, "fenced: the agent's workspace; then only its own chat's prompt "
                                                "(ArtifactReader.admits)"),
     "runtime.provider.list": (_W, "the install's model providers; an agent named is fenced by its workspace"),
