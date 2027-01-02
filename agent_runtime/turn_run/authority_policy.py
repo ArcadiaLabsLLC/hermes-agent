@@ -314,7 +314,7 @@ def _policy(turn_runner, run, record, lent, seen, held):
     from agent_runtime.chat_settings import unstored_chat_config
     from agent_runtime.chat_turn import live_turns
     from agent_runtime.turn_run import operator_turn_scopes
-    from agent_runtime.turn_context import TurnGiven, given_to_turn, own_character
+    from agent_runtime.turn_context import TurnGiven, given_to_turn, own_character, remembered
     from agent_runtime.turn_run.authority_turn_facts import own_message, skipped_question_note
     from agent_runtime.chat_turn import chat_folder_path_for, chosen_folder
     from agent_runtime.turn_run.owner_suggestions import suggestion_after
@@ -386,6 +386,7 @@ def _policy(turn_runner, run, record, lent, seen, held):
         turn.waits_for_servers = functools.partial(_say_what_it_waits_for, turn_runner)
         scope.enter_context(_local_model(turn_runner, request, seen))
         _prepare(turn, seen)
+        turn.tail += "" if guest else remembered(root, ctx, _history(ctx), turn.runtime.get("api_mode"))
         blocked = _offer_its_tools(turn, turn_runner, guest)
         scope.enter_context(bound_tool_block(blocked, session_ids=(ctx.session_id, request.session_id)))
         scope.enter_context(_lens_limits(run, record, request, ProfileRunnerError))
