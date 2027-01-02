@@ -83,7 +83,7 @@ class Hermes:
     def _as_json(file: Path) -> str:
         from hermes_yaml import safe_load
 
-        return json.dumps(safe_load(file.read_text(encoding="utf-8")) or {})
+        return json.dumps(safe_load(file.read_text(encoding="utf-8-sig")) or {})
 
     def start(self) -> None:
         self.configure()
@@ -97,11 +97,11 @@ class Hermes:
         until = time.monotonic() + 120
         while not (port := self._port(row)):
             if self.serve.poll() is not None or time.monotonic() > until:
-                raise SystemExit("the serve did not start:\n" + (self.box / "serve.log").read_text(errors="replace")[-2000:])
+                raise SystemExit("the serve did not start:\n" + (self.box / "serve.log").read_text(encoding="utf-8-sig", errors="replace")[-2000:])
             time.sleep(0.2)
         from agent_runtime.serve.socket.serve_socket import ServeSocketClient
 
-        token = next((self.box / "runtime").rglob("serve_auth_token")).read_text(encoding="utf-8").strip()
+        token = next((self.box / "runtime").rglob("serve_auth_token")).read_text(encoding="utf-8-sig").strip()
         for _ in range(2):  # the first may meet the serve's own word of its start
             self.line = ServeSocketClient("127.0.0.1", port, timeout_seconds=120)
             self.line.connect()
@@ -112,7 +112,7 @@ class Hermes:
     @staticmethod
     def _port(row: Path) -> int | None:
         try:
-            said = json.loads(row.read_text(encoding="utf-8"))
+            said = json.loads(row.read_text(encoding="utf-8-sig"))
         except (OSError, ValueError):
             return None
         return said.get("port") or (said.get("socket") or {}).get("port")
@@ -252,7 +252,7 @@ def main() -> None:
             hermes.stop()
         shutil.rmtree(box, ignore_errors=True)
     here = {"system": platform.system(), "python": platform.python_version()}
-    saved = json.loads(SAVED.read_text(encoding="utf-8")) if SAVED.exists() else None
+    saved = json.loads(SAVED.read_text(encoding="utf-8-sig")) if SAVED.exists() else None
     if saved and saved["here"] != here:
         print(f"The saved one is of {saved['here']}, this is {here}: not compared.")
         saved = None
