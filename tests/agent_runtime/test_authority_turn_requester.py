@@ -196,7 +196,7 @@ def test_the_words_of_a_chat_are_traced_to_every_chat_they_came_from(monkeypatch
     ``_sent_before``."""
     from types import SimpleNamespace as Row
 
-    from agent_runtime.turn_run.authority_policy import _sent_before
+    from agent_runtime.turn_run.turn_starter import _sent_before
 
     chats, sent = {}, []
 

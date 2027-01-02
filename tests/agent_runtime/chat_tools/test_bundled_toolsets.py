@@ -30,13 +30,23 @@ def _edition(monkeypatch, bundled: bool) -> None:
     monkeypatch.setattr("hermes_cli.steward.is_bundled_payload", lambda _root: bundled)
 
 
-def _persona():
-    return SimpleNamespace(id="p1", hermes_profile=None)
+def _persona(memory=True):
+    return SimpleNamespace(id="p1", hermes_profile=None, include_profile_memory=memory)
 
 
 def test_the_developer_edition_disables_nothing(home, monkeypatch):
     _edition(monkeypatch, False)
     assert bt.bundled_disabled_toolsets(_persona()) == ()
+
+
+def test_an_agent_with_memory_off_is_offered_no_memory_tool(home, monkeypatch):
+    """Nor is it written down as switched off: with memory on again, and another switch used meanwhile, it is back."""
+    _edition(monkeypatch, False)
+    assert bt.bundled_disabled_toolsets(_persona(memory=False)) == ("memory",)
+    record = bt.write_approval(home, "terminal", mode="revoke")
+    assert [row["toolset"] for row in record["switched_off"]] == ["terminal"]
+    assert bt.bundled_disabled_toolsets(_persona(memory=False)) == ("terminal", "memory")
+    assert bt.bundled_disabled_toolsets(_persona()) == ("terminal",)
 
 
 def test_the_bundled_edition_with_no_record_disables_the_profile_list(home, monkeypatch):
