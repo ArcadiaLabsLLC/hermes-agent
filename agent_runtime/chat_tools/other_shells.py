@@ -128,12 +128,12 @@ def _shown_as_text(expand):
 
 
 def _is_read_only(name: str) -> bool:
-    """Whether the saved chat a skill is loaded for is on read only. *name*: its session id, or its gateway route."""
+    """Whether the saved chat a skill is loaded for is on a mode that names its tools. *name*: its session id, or its gateway route."""
     from agent_runtime.agents import profile_personas
     from agent_runtime.chat_tools.tool_permissions import permission_options_for_subject
     from agent_runtime.chats import ChatNotFound, open_chat
     from agent_runtime.upstream_doors import session_of_route
-    from agent_runtime.vocabulary import PERMISSION_MODE_READ_ONLY
+    from agent_runtime.vocabulary import tools_allowed
     from hermes_constants import get_hermes_home
 
     agents = profile_personas(home := get_hermes_home())  # the agent whose rules its turn runs under
@@ -144,7 +144,7 @@ def _is_read_only(name: str) -> bool:
             root = str(chat.root["id"])
     except ChatNotFound as exc:
         return exc.reason != "session_not_found"  # a store that does not read may hold a read-only chat
-    return any(permission_options_for_subject(agent.id, session_id=root).permission_mode == PERMISSION_MODE_READ_ONLY
+    return any(tools_allowed(permission_options_for_subject(agent.id, session_id=root).permission_mode).names_its_tools
                for agent in agents)
 
 

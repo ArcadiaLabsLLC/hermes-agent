@@ -599,7 +599,8 @@ Beside it: `default_level` (the agent's own), `is_default`, `levels` (those that
 the level). `.level.set` takes `level`, where null goes back to the agent's default, or `allow_next_reply: true`, which
 leaves the level and lets one reply use all tools. Both settings are saved or neither. It answers the level as it then
 is, and the chat's readers get `permission_changed`. Refusals: `invalid_level`, `setting_managed`,
-`setting_unavailable`, `conversation_busy` for a level other than `look` while the chat replies, and
+`setting_unavailable`, `permissions_unreadable` when the file of chat permissions is damaged (every chat then reads
+`look`, and the file is not written over), `conversation_busy` for a level other than `look` while the chat replies, and
 `discussion_has_no_next_reply` for `allow_next_reply` on the chat of a discussion's member: no message there is a
 person's own to it, so nothing would use it.
 

@@ -344,6 +344,22 @@ def _own_config(params, session):
     return unsettled_config(config, picked if model["chat_model"] or model["chat_reasoning_effort"] else None)
 
 
+def _take_limits_along(params, child):
+    """A branch is held as its chat is: its level and how it asks, which are kept by chat id beside the chats. Before the
+    chat is there, so it is never there without them; of a branch that then fails they name no chat."""
+    from agent_runtime.chat_settings import SessionControlStore
+    from agent_runtime.chat_tools import ChatToolPermissionStore
+
+    controls = SessionControlStore()
+    try:
+        # MUTATION: leave either out and test_a_branch_is_limited_as_its_chat_is reddens.
+        ChatToolPermissionStore().copy(persona_id=params["persona_id"], session_id=params["session_id"], to=child)
+        if (asks := controls.read(params["session_id"]).get("approval_mode")) is not None:
+            controls.update(child, "approval_mode", asks)
+    except (OSError, ValueError, HarnessLockUnavailable) as exc:
+        raise OperatorConversationRefused("permissions_unreadable") from exc
+
+
 def _apply_native(db, params, plan, config, title, key, request_digest):
     result = {**inspection_identity(params, params.get("client_scope")), "action": plan["action"],
               "operation_id": params["operation_id"], "draft": plan["draft"], "replayed": False,
@@ -363,6 +379,7 @@ def _apply_native(db, params, plan, config, title, key, request_digest):
                       mission_chat_root_id=child, history_source_session=params["session_id"])
     receipt = (key, json.dumps({"request_digest": request_digest, "result": result}))
     if plan["action"] == HistoryAction.BRANCH:
+        _take_limits_along(params, child)
         history_controls.branch_before_message(db, params["session_id"], plan.get("boundary_row_id", plan["row_id"]),
             child_session_id=child,
             after_reply=plan["boundary"] == "after_reply",

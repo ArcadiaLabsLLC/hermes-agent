@@ -261,9 +261,9 @@ def _apply_permission_mode(
     the resident-actor backstop; the *registration* boundary is the include list.
     """
 
-    from agent_runtime.vocabulary import PERMISSION_MODE_READ_ONLY
+    from agent_runtime.vocabulary import tools_allowed
 
-    if permission_mode != PERMISSION_MODE_READ_ONLY:
+    if not tools_allowed(permission_mode).names_its_tools:
         return config, (), None
 
     included = READ_ONLY_INCLUDED_TOOLS.get(server)

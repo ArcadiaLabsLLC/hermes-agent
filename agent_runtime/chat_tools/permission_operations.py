@@ -12,8 +12,7 @@ from typing import Any
 import agent_runtime.chat_tools.chat_lane_bundle as lane_bundles
 import agent_runtime.chat_tools.tool_surface as tool_surface
 from agent_runtime.chat_tools.terminal_envelope_explain import explain_persona_terminal_envelope
-from agent_runtime.chat_tools.tool_blocks import AllToolsBut
-from agent_runtime.chat_tools.tool_names import reading_tools
+from agent_runtime.chat_tools.tool_names import mode_block
 from agent_runtime.chat_tools.tool_permissions import (
     ChatToolPermissionStore,
     default_permission_mode,
@@ -24,7 +23,6 @@ from agent_runtime.chat_tools.tool_permissions import (
 from agent_runtime.chat_tools.tool_visibility import ToolVisibilityOptions, resolve_tool_visibility
 from agent_runtime.chat_tools.toolset_census import undeclared_registered_toolsets
 from agent_runtime.mcp import HARNESS_LANE
-from agent_runtime.vocabulary import PERMISSION_MODE_READ_ONLY
 
 __layer__ = "lanes"  # it reads the terminal envelope's explanation (lanes)
 
@@ -132,9 +130,7 @@ def preview_tool_surface(persona: Any, session_id: str | None, permission_mode: 
                     "disabled_toolsets": list(bundle.disabled_toolsets),
                 }
                 source = "preview_mode_override"
-            blocked = contract.get("blocked_tool_names") or ()
-            if permission_mode == PERMISSION_MODE_READ_ONLY:  # the block its run has
-                blocked = AllToolsBut(reading_tools().difference(blocked))
+            blocked = mode_block(permission_mode, contract.get("blocked_tool_names") or ())  # the block its run has
             admitted = sorted(getattr(bundle.admission, "server_names", ()) or ())
             receipt = tool_surface.compute_tool_surface(
                 enabled_toolsets=contract.get("enabled_toolsets"),

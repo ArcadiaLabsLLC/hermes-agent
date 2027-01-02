@@ -39,6 +39,8 @@ restriction, never a lapsed grant.
 
 from __future__ import annotations
 
+from enum import StrEnum
+
 __layer__ = "models"
 
 #: The historical bounded tier. As a STORED record it means "no opinion".
@@ -51,19 +53,35 @@ PERMISSION_MODE_READ_ONLY = "read_only"
 #: Full tool access. The shipped runtime default per the 2026-08-09 ruling.
 PERMISSION_MODE_UNBOUNDED = "unbounded"
 
-#: Every mode, in the order a chooser lists them.
-PERMISSION_MODES = (
-    PERMISSION_MODE_PROFILE_DEFAULT,
-    PERMISSION_MODE_BOUNDED,
-    PERMISSION_MODE_READ_ONLY,
-    PERMISSION_MODE_UNBOUNDED,
-)
+
+class ModeTools(StrEnum):
+    """Which tools a mode allows, as :func:`tools_allowed` answers it."""
+
+    BOUNDED = "bounded"  # all but the heavy ones, which are blocked by name
+    READING = "reading"  # those that say they change nothing, and no other
+    EVERY = "every"
+
+    @property
+    def names_its_tools(self) -> bool:
+        """Whether only named tools may run, so one made later may not. True of a kind nobody decided about."""
+        return self not in (ModeTools.BOUNDED, ModeTools.EVERY)
+
+
+#: What each mode allows, in the order a chooser lists them: the one place a mode says so.
+_MODE_TOOLS = {
+    PERMISSION_MODE_PROFILE_DEFAULT: ModeTools.BOUNDED,
+    PERMISSION_MODE_BOUNDED: ModeTools.BOUNDED,
+    PERMISSION_MODE_READ_ONLY: ModeTools.READING,
+    PERMISSION_MODE_UNBOUNDED: ModeTools.EVERY,
+}
+PERMISSION_MODES = tuple(_MODE_TOOLS)
 SUPPORTED_PERMISSION_MODES = frozenset(PERMISSION_MODES)
 
 #: Modes that express an operator RESTRICTION when stored on a session record.
 #: ``profile_default`` is deliberately absent — it is the no-opinion sentinel.
 RESTRICTION_PERMISSION_MODES = frozenset(
-    {PERMISSION_MODE_BOUNDED, PERMISSION_MODE_READ_ONLY}
+    mode for mode, allowed in _MODE_TOOLS.items()
+    if allowed is not ModeTools.EVERY and mode != PERMISSION_MODE_PROFILE_DEFAULT
 )
 
 #: What ``agent_runtime.tool_permissions.default_mode`` ships as. Operator
@@ -100,8 +118,16 @@ def effective_permission_mode(mode: str | None) -> str:
     return text
 
 
+def tools_allowed(mode: str | None) -> ModeTools:
+    """Which tools ``mode`` allows. Whoever decides by a chat's mode asks here. None said is the bounded tier. A mode that
+    is not in the list is refused where it is set; where it is met all the same it allows what Look only does."""
+
+    # MUTATION: answer EVERY for one not in the list and test_a_mode_nobody_listed_is_look_only reddens.
+    return _MODE_TOOLS.get(normalize_permission_mode(mode) or PERMISSION_MODE_PROFILE_DEFAULT, ModeTools.READING)
+
+
 def permission_mode_is_unbounded(mode: str | None) -> bool:
-    return normalize_permission_mode(mode) == PERMISSION_MODE_UNBOUNDED
+    return tools_allowed(mode) is ModeTools.EVERY
 
 
 def permission_mode_is_restriction(mode: str | None) -> bool:
@@ -120,10 +146,14 @@ def permission_mode_is_restriction(mode: str | None) -> bool:
 LEVEL_LOOK, LEVEL_CUSTOM = "look", "custom"
 #: Each level's approval policy; ``look`` leaves the chat's as it is.
 LEVEL_APPROVALS = {LEVEL_LOOK: None, "every": "manual", "unsure": "smart", "never": "off"}
+#: Each level's permission mode; None is the agent's default. A level without one here is not saved.
+LEVEL_MODES = {None: PERMISSION_MODE_PROFILE_DEFAULT, LEVEL_LOOK: PERMISSION_MODE_READ_ONLY,
+               "every": PERMISSION_MODE_UNBOUNDED, "unsure": PERMISSION_MODE_UNBOUNDED,
+               "never": PERMISSION_MODE_UNBOUNDED}
 
 
 def level_name(mode: str | None, approvals: str) -> str:
-    if effective_permission_mode(mode) == PERMISSION_MODE_READ_ONLY:
+    if tools_allowed(mode) is ModeTools.READING:
         return LEVEL_LOOK
     named = {asks: level for level, asks in LEVEL_APPROVALS.items() if asks}
     return named.get(approvals, LEVEL_CUSTOM) if permission_mode_is_unbounded(mode) else LEVEL_CUSTOM
@@ -146,6 +176,8 @@ __all__ = [
     "LEVEL_APPROVALS",
     "LEVEL_CUSTOM",
     "LEVEL_LOOK",
+    "LEVEL_MODES",
+    "ModeTools",
     "PERMISSION_MODE_BOUNDED",
     "PERMISSION_MODE_PROFILE_DEFAULT",
     "PERMISSION_MODE_READ_ONLY",
@@ -161,4 +193,5 @@ __all__ = [
     "permission_mode_is_restriction",
     "permission_mode_is_unbounded",
     "profile_subject_name",
+    "tools_allowed",
 ]
