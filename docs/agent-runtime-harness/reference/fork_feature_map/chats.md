@@ -14,11 +14,11 @@ Keeps saved chats: which state.db holds each one, opening and writing it, who ow
 Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 31 / 4,175; not sorted yet 2 / 441.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
-- `runtime.persona.chat.begin`: no Eternia caller
-- `runtime.persona.chat.get`: hermes-connection.agents, hermes-connection.conversations
+- `runtime.persona.chat.begin`: agent-chat.start
+- `runtime.persona.chat.get`: hermes-connection, hermes-connection.conversations
 - `runtime.persona.chat.rule.set`: hermes-connection.chat-sending
-- `runtime.persona.chat.scene.set`: no Eternia caller
-- `runtime.persona.chat.setup.set`: no Eternia caller
+- `runtime.persona.chat.scene.set`: hermes-connection.chat-sending
+- `runtime.persona.chat.setup.set`: hermes-connection.chat-sending
 
 ## Dependencies
 

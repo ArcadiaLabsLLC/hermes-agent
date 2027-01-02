@@ -13,21 +13,21 @@ Knows who each agent is: its template, instances, roster, seats, profile, look, 
 Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 69 / 7,799; not sorted yet 1 / 121.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
-- `runtime.admission.status`: agent-chat.speech-client, hermes-connection.per-call-reads
-- `runtime.character.appearance.set`: hermes-connection.per-call-reads
-- `runtime.character.assignment.restore_previous`: hermes-connection.per-call-reads
-- `runtime.character.assignment.set`: hermes-connection.per-call-reads
-- `runtime.character.portrait`: hermes-connection.per-call-reads
+- `runtime.admission.status`: agent-chat.speech-client, hermes-connection, hermes-connection.per-call-reads
+- `runtime.character.appearance.set`: hermes-connection
+- `runtime.character.assignment.restore_previous`: hermes-connection
+- `runtime.character.assignment.set`: hermes-connection
+- `runtime.character.portrait`: hermes-connection
 - `runtime.files.diff`: hermes-connection.rpc-clients
-- `runtime.files.keys`: no Eternia caller
+- `runtime.files.keys`: hermes-connection.rpc-clients
 - `runtime.files.status`: hermes-connection.rpc-clients
 - `runtime.persona.instance.recall.set`: hermes-connection.projects, hermes-connection.rpc-clients, workspaces.slots
-- `runtime.persona.instance.removals`: hermes-connection, hermes-connection.per-call-reads
+- `runtime.persona.instance.removals`: hermes-connection
 - `runtime.persona.instance.slots.set`: hermes-connection.rpc-clients, workspaces.slots
 - `runtime.persona.instance.slots.show`: hermes-connection.rpc-clients, workspaces.slots
-- `runtime.profiles.avatar`: agent-chat.media-remote-portraits, hermes-connection.per-call-reads
-- `runtime.profiles.avatar.set`: agent-chat.media-remote-portraits, hermes-connection.per-call-reads
-- `runtime.profiles.faces`: no Eternia caller
+- `runtime.profiles.avatar`: agent-chat.media-remote-portraits, hermes-connection, hermes-connection.per-call-reads
+- `runtime.profiles.avatar.set`: agent-chat.media-remote-portraits, hermes-connection, hermes-connection.per-call-reads
+- `runtime.profiles.faces`: hermes-connection
 
 Commands it owns, with the Eternia entries that run each (`eternia-callers.json`):
 - `hermes harness agent list`: no Eternia caller

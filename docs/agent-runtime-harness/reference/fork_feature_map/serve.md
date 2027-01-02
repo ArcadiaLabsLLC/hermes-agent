@@ -12,15 +12,15 @@ Carries Eternia's calls to the long-running Hermes process: its socket and pushe
 Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 41 / 7,620; not sorted yet 27 / 2,729.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
-- `runtime.engines.in_use`: hermes-connection.providers, hermes-connection.serve-session
+- `runtime.engines.in_use`: hermes-connection.serve-session
 - `runtime.events.after`: hermes-connection.event-plumbing
 - `runtime.gateway.attach`: hermes-connection.calls, hermes-connection.chat-owner, hermes-connection.link
-- `runtime.gateway.listen.set`: device-pairing.allow-access, hermes-connection.process-hygiene
-- `runtime.gateway.listen.subscribe`: device-pairing.allow-access, hermes-connection.process-hygiene
-- `runtime.gateway.stop_other`: no Eternia caller
-- `runtime.jobs.record`: no Eternia caller
-- `runtime.lists.subscribe`: agent-flow.chart, hermes-connection, hermes-connection.per-call-reads
-- `runtime.loaded_code`: no Eternia caller
+- `runtime.gateway.listen.set`: device-pairing.allow-access, hermes-connection, hermes-connection.installs
+- `runtime.gateway.listen.subscribe`: device-pairing.allow-access, hermes-connection, hermes-connection.installs
+- `runtime.gateway.stop_other`: hermes-connection.calls, hermes-connection.chat-owner, hermes-connection.link
+- `runtime.jobs.record`: hermes-connection.diagnostics
+- `runtime.lists.subscribe`: agent-chat.tool-access, agent-flow, agent-flow.chart, hermes-connection, hermes-connection.chat-sending, hermes-connection.link
+- `runtime.loaded_code`: hermes-connection.calls, hermes-connection.diagnostics
 
 Commands it owns, with the Eternia entries that run each (`eternia-callers.json`):
 - `hermes harness serve recover`: hermes-connection.process-hygiene
