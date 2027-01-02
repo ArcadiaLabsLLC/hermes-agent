@@ -99,6 +99,13 @@ def test_branch_here_includes_selected_reply_and_links_origin(tmp_path, monkeypa
     assert call("history.origin", {**target, "session_id": child})["result"]["origin"]["session_id"] == target["session_id"]
     inherited = call("turn.changes", {**target, "session_id": child, "client_message_id": "first"})
     assert {row["path"] for row in inherited["result"]["files"]} == {"one.txt", "two.txt"}
+    # The branch works in a folder of its own: the files stand where they were changed, and are not put back from here.
+    (own := tmp_path / "branch").mkdir()
+    with monkeypatch.context() as patch:
+        patch.setattr("agent_runtime.chat_turn.folder_a_chat_works_in", lambda *_about: str(own))
+        elsewhere = call("turn.changes", {**target, "session_id": child, "client_message_id": "first"})["result"]
+    assert elsewhere["files"] == inherited["result"]["files"] and elsewhere["workspace_path"] == str(_work)
+    assert elsewhere["checkpoint"] is None and not elsewhere["other_workspaces"]
     # Rewinding the source does not erase the child's copied prefix or attribution.
     source_undo = call("undo.preview", {**target, "client_message_id": "first"})["result"]
     assert call("undo.apply", {**target, "client_message_id": "first", "mode": "chat",

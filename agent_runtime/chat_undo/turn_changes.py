@@ -52,6 +52,14 @@ def _turn_record(sources, turn):
     return None
 
 
+def _folder_of(record, workdir):
+    """Where the turn's files are: the chat's folder now, else the one folder the turn worked in. A branch works in a
+    folder of its own, and the replies it began with changed files in the folder of the chat it came from."""
+    kept = (record or {}).get("workspaces", {})
+    # MUTATION: answer ``workdir`` and test_branch_here_includes_selected_reply_and_links_origin finds none.
+    return workdir if workdir in kept or len(kept) != 1 else next(iter(kept))
+
+
 def operator_turn_changes(params):
     """The files a turn changed, off its own record, however the turn ended; none for a turn that kept no record."""
     turn = params.get("client_message_id")
@@ -64,14 +72,16 @@ def operator_turn_changes(params):
     try:
         with _checkpoint_session(params) as (identity, manager, workdir, _):
             record = _turn_record(sources, stored)
-            workspace = (record or {}).get("workspaces", {}).get(workdir)
+            folder = _folder_of(record, workdir)
+            workspace = (record or {}).get("workspaces", {}).get(folder)
             tree = workspace["before_tree"] if workspace else None
-            checkpoint = checkpoint_for_tree(manager, workdir, tree) if tree else None
-            return {**identity, "client_message_id": turn, "workspace_path": workdir,
+            # Files are put back in the chat's own folder alone.
+            checkpoint = checkpoint_for_tree(manager, workdir, tree) if tree and folder == workdir else None
+            return {**identity, "client_message_id": turn, "workspace_path": folder,
                     "files": list(workspace["files"].values()) if workspace else [],
                     "checkpoint": checkpoint, "tracked": tree is not None,
                     **({"unavailable_reason": _MISSING_BASELINE} if workspace and tree is None else {}),
-                    "other_workspaces": bool(record and set(record["workspaces"]) - {workdir})}
+                    "other_workspaces": bool(record and set(record["workspaces"]) - {folder})}
     except OperatorConversationRefused as exc:
         if exc.reason not in {"workspace_unavailable", "checkpoint_backend_unsupported"}:
             raise
