@@ -11,6 +11,7 @@ the agent's own until that chat reads its setup again.
 """
 from __future__ import annotations
 
+import copy
 import functools
 import hashlib
 import inspect
@@ -22,6 +23,7 @@ from types import SimpleNamespace
 from typing import Any, NamedTuple
 
 from agent_runtime.providers.homes import _HELD, _provider_name, _yaml, bound_home, ended_in, shared_homes, switched_off, variable_home, variable_providers
+from agent_runtime.vocabulary import in_one_reading, read_once
 
 __layer__ = "stores"
 
@@ -345,6 +347,17 @@ def _fetching(command: str, name: str, block: Any) -> Iterator[tuple[tuple[str, 
         yield from _fetching(command, str(inner), value)
 
 
+def configuration_of(home: Path) -> dict:
+    """*home*'s config. Working out one model and its key asks for it a dozen times (``serve.lifecycle.turn_steps``): then each
+    asking gets its own copy of one reading, as long as the two files it is made of stand."""
+    from agent_runtime.runtime_config import configuration_at
+
+    if not in_one_reading():
+        return configuration_at(home)
+    # MUTATION: leave the stamps out and test_one_look_for_a_model_reads_each_config_once goes on with the old address.
+    return copy.deepcopy(read_once(("configuration", home, *_stamps(home)), lambda: configuration_at(home)))
+
+
 def _stamps(*homes: Path) -> Iterator[tuple[int, int] | None]:
     """The date and size of each home's two setup files."""
     for path in (home / name for home in homes for name in ("config.yaml", ".env")):
@@ -428,11 +441,9 @@ def _in_config(home: Path, *, but: tuple[str, ...] = ()) -> Iterator[_Address]:
 
 
 def _expanded_config(home: Path) -> dict:
-    from agent_runtime.runtime_config import configuration_at
-
     # MUTATION: read the file as it is written (``_yaml``) and "the provider's own address by a name" is refused.
     try:
-        return configuration_at(home)
+        return configuration_of(home)
     except Exception:
         # MUTATION: answer ``{}`` and "a setup that broke" is asked at its last address with the shared key.
         from hermes_cli.config_store import ConfigLayer, ConfigStore, OnReadError

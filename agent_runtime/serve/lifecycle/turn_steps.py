@@ -29,7 +29,7 @@ _STEPS = (
     ("gateway.session_settlement_recovery", "commit_and_publish", "answer saved"),
 )
 #: Settings that are resolved for one question, several times over: who asks within it shares the folders and sign-ins read.
-_ASKED_ONCE = frozenset({"GatewayTurnMixin._run_agent_display_settings"})
+_ASKED_ONCE = frozenset({"GatewayTurnMixin._run_agent_display_settings", "GatewayTurnPrepareMixin._resolve_session_agent_runtime"})
 #: The last of them: what the first turn of a process loaded is known then (``first_turn_loads``).
 _A_TURNS_END = "commit_and_publish"
 _HERE = "_a_named_step"

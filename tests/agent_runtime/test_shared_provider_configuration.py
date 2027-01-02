@@ -82,3 +82,40 @@ def test_an_agent_profile_with_no_model_reaches_the_owners_custom_endpoint(tmp_p
         assert resolve_runtime_provider(requested="custom", target_model="m")["base_url"] == "http://127.0.0.1:9/v1"
     with bound(own, owner):
         assert provider_configuration(load_config())["model"]["provider"] == "openrouter"
+
+
+def test_one_look_for_a_model_reads_each_config_once(tmp_path, monkeypatch):
+    """A turn's step "model and key" is one question; a key's address changed within it is still the new one."""
+    from agent_runtime.runtime_config import loader
+    from agent_runtime.serve.lifecycle import turn_steps
+    from hermes_cli.runtime_provider import resolve_runtime_provider
+
+    monkeypatch.setattr("pathlib.Path.home", lambda: tmp_path)
+    owner, agent = tmp_path / "owner", tmp_path / "agent"
+    for home in (owner, agent):
+        home.mkdir()
+    (agent / "config.yaml").write_text("terminal: {backend: docker}\n", encoding="utf-8")
+
+    def served_at(address):
+        (owner / "config.yaml").write_text(f"model: {{default: m, provider: custom, base_url: {address}}}\n", encoding="utf-8")
+
+    read, real = [], loader.configuration_at
+    monkeypatch.setattr(loader, "configuration_at", lambda home: read.append(home) or real(home))
+    monkeypatch.setattr("agent_runtime.runtime_config.configuration_at", loader.configuration_at)
+
+    def asked():
+        return resolve_runtime_provider(target_model="m")["base_url"]
+
+    def twice():
+        first = asked()
+        served_at("http://127.0.0.1:11/v1")
+        return first, asked()
+
+    served_at("http://127.0.0.1:9/v1")
+    with bound(agent, owner):
+        asked()
+        alone = len(read)
+        read.clear()
+        step = turn_steps._step("GatewayTurnPrepareMixin._resolve_session_agent_runtime", "model and key", twice)
+        assert step() == ("http://127.0.0.1:9/v1", "http://127.0.0.1:11/v1")
+    assert alone > 3 and sorted(home.name for home in read) == ["agent", "owner", "owner"]
