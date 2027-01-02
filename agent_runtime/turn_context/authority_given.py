@@ -19,8 +19,6 @@ __layer__ = "lanes"
 __all__ = ["TurnGiven", "carry_turn_note", "drop_turn_note", "given_to_turn", "notices_of_this_turn", "own_character",
            "refresh_changed_instructions"]
 
-_BLOCK_ENDS = ("</runtime_context>", "</skill_preload>")
-
 
 @dataclass
 class TurnGiven:
@@ -33,30 +31,33 @@ class TurnGiven:
 
 
 def given_to_turn(given: TurnGiven, persona: Any, instance: Any, *, root: str, turn_id: str, history: Iterable[Any],
-                  max_seconds: Any, folder_is_chosen: bool, run_workdir: str | None, kept_agent: Any) -> dict[str, Any]:
+                  max_seconds: Any, folder_is_chosen: bool, run_workdir: str | None, kept_agent: Any,
+                  message: Any = None) -> dict[str, Any]:
     """Fills ``given`` and returns the request's own part of it (``MissionChatTurn`` fields). ``folder_is_chosen``: the
     chat's folder is the person's or a project's, so the agent's own is not looked for. ``kept_agent``: the chat's
-    agent of the turn before, whose settled tools the note names."""
+    agent of the turn before, whose settled tools the note names. ``message``: the new message, which the pieces of the
+    note may read beside the recent ones (``turn_pieces.TurnTalk``)."""
 
     from agent_runtime.turn_context.mission_chat_slots import bound_turn_resolvers
     from agent_runtime.turn_context.mission_chat_turn_context import build_mission_chat_turn_context
+    from agent_runtime.turn_context.turn_pieces import turn_talk
     from agent_runtime.chat_turn import MissionChatWorkdir, RunWorkdirRefused
     from agent_runtime.chat_turn import ProfileRunnerError
     from agent_runtime.vocabulary import bind_persona_turn_agent
 
-    resolvers = bound_turn_resolvers()
+    history, resolvers = list(history or ()), bound_turn_resolvers()
     if folder_is_chosen:
         resolvers = replace(resolvers, mission_chat_workdir=lambda *_a, **_k: MissionChatWorkdir())
     try:
         with contextlib.nullcontext() if kept_agent is None else bind_persona_turn_agent(kept_agent):
             context = build_mission_chat_turn_context(
                 persona=persona, instance=instance, session_id=root, native_history=_as_sent(history),
-                max_seconds=max_seconds, run_workdir=run_workdir, resolvers=resolvers)
+                max_seconds=max_seconds, run_workdir=run_workdir, resolvers=resolvers,
+                talk=turn_talk(message, history))
     except RunWorkdirRefused as exc:
         raise ProfileRunnerError(str(exc)) from exc
     context_id = "ctx_" + hashlib.sha256(f"{root}|{turn_id}".encode()).hexdigest()[:16]
-    given.note = "\n\n".join(filter(None, (
-        context.skill_preload_prompt, context.runtime_context_envelope(context_id=context_id))))
+    given.note = context.note(context_id=context_id)
     given.slot_bindings, given.workspace_id = context.slot_bindings, getattr(instance, "workspace_id", None)
     return {"workdir": context.workdir, "workspace_agents_content": context.workspace_agents_content}
 
@@ -98,15 +99,19 @@ def own_character() -> Any:
 
 
 def _as_sent(history: Iterable[Any]) -> list[dict[str, Any]]:
-    """The messages to the agent as it got them, each cut after its last block: other notes may follow ours. A chat
-    from before the session authority holds the blocks in the message itself."""
+    """The notes the agent got beside the chat's messages, none of the person's own words: a block they typed says
+    nothing of what it was told. Where the chat was shortened, ``CHAT_SHORTENED`` stands."""
+
+    from agent_runtime.turn_context.turn_pieces import note_in
+    from agent_runtime.vocabulary import CHAT_SHORTENED
+    from session_rules.turns import is_compaction_summary_message
 
     rows = []
-    for row in history or ():
-        sent = (row.get("api_content") or row.get("content")) if isinstance(row, dict) and row.get("role") == "user" else None
-        ends = [at + len(mark) for mark in _BLOCK_ENDS if (at := sent.rfind(mark)) >= 0] if isinstance(sent, str) else []
-        if ends:
-            rows.append({"role": "user", "content": sent[:max(ends)]})
+    for row in history:
+        if is_compaction_summary_message(row):
+            rows.append(CHAT_SHORTENED)
+        if isinstance(row, dict) and (note := note_in(row)) is not None:
+            rows.append({"role": "user", "content": note["text"]})
     return rows
 
 
