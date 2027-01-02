@@ -9,12 +9,12 @@ Keeps the armed schedules and fires them on the serve's tick.
 Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 6 / 1,839; not sorted yet 4 / 187.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
-- `runtime.schedule.arm`: boot.qa-tools, hermes-connection.feeds, hermes-connection.lens-reads, hermes-connection.rpc-clients, hermes-connection.work
-- `runtime.schedule.disarm`: boot.qa-tools, hermes-connection.feeds, hermes-connection.lens-reads, hermes-connection.rpc-clients, hermes-connection.work
-- `runtime.schedule.list`: hermes-connection.feeds, hermes-connection.lens-reads, hermes-connection.rpc-clients, hermes-connection.work, work-board.schedules-calendar, workspaces.lens
-- `runtime.schedule.move`: no Eternia caller
-- `runtime.schedule.pause`: hermes-connection.feeds, hermes-connection.lens-reads, hermes-connection.rpc-clients, hermes-connection.work
-- `runtime.schedule.resume`: hermes-connection.feeds, hermes-connection.lens-reads, hermes-connection.rpc-clients, hermes-connection.work
+- `runtime.schedule.arm`: hermes-connection, hermes-connection.rpc-clients, hermes-connection.work
+- `runtime.schedule.disarm`: hermes-connection, hermes-connection.rpc-clients, hermes-connection.work
+- `runtime.schedule.list`: hermes-connection, hermes-connection.rpc-clients, hermes-connection.work
+- `runtime.schedule.move`: hermes-connection, hermes-connection.rpc-clients, hermes-connection.work
+- `runtime.schedule.pause`: hermes-connection, hermes-connection.rpc-clients, hermes-connection.work
+- `runtime.schedule.resume`: hermes-connection, hermes-connection.rpc-clients, hermes-connection.work
 
 ## Dependencies
 

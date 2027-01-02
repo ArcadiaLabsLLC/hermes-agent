@@ -14,13 +14,13 @@ Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 22 / 4,
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.workspace.artifacts.list`: hermes-connection.projects, hermes-connection.rpc-clients, workspaces.sharing
 - `runtime.workspace.category.set`: hermes-connection.projects, hermes-connection.rpc-clients, workspaces.sharing
-- `runtime.workspace.recipe.run_step`: hermes-connection.rpc-clients
+- `runtime.workspace.recipe.run_step`: hermes-connection.rpc-clients, workspaces.slots
 - `runtime.workspace.recipe.script`: hermes-connection.rpc-clients
 - `runtime.workspace.recipe.show`: hermes-connection.rpc-clients
 - `runtime.workspace.slot.bind`: hermes-connection.rpc-clients
-- `runtime.workspace.slot.clone`: hermes-connection.rpc-clients
-- `runtime.workspace.slot.create`: hermes-connection.rpc-clients
-- `runtime.workspace.slot.env.set`: hermes-connection.rpc-clients
+- `runtime.workspace.slot.clone`: hermes-connection.rpc-clients, workspaces.slots
+- `runtime.workspace.slot.create`: hermes-connection.rpc-clients, workspaces.slots
+- `runtime.workspace.slot.env.set`: hermes-connection.rpc-clients, workspaces.slots
 - `runtime.workspace.slot.unbind`: hermes-connection.rpc-clients, workspaces.slots
 - `runtime.workspace.slots.report`: hermes-connection.rpc-clients
 

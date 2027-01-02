@@ -9,10 +9,10 @@ Applies the operator's change to one saved chat: rename, archive, delete, create
 Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 7 / 914; not sorted yet 2 / 278.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
-- `runtime.operator.conversation.chrome.connect`: hermes-connection.operator-conversation
-- `runtime.operator.conversation.level`: hermes-connection.operator-conversation
-- `runtime.operator.conversation.level.set`: hermes-connection.operator-conversation
-- `runtime.operator.conversation.skills`: agent-chat.context, agent-chat.skills, hermes-connection.operator-conversation, hermes-connection.per-call-reads
+- `runtime.operator.conversation.chrome.connect`: agent-chat.tool-access, hermes-connection, hermes-connection.calls, hermes-connection.operator-conversation, hermes-connection.per-call-reads
+- `runtime.operator.conversation.level`: agent-chat.tool-access, hermes-connection, hermes-connection.operator-conversation, hermes-connection.per-call-reads
+- `runtime.operator.conversation.level.set`: agent-chat.tool-access, hermes-connection, hermes-connection.operator-conversation, hermes-connection.per-call-reads
+- `runtime.operator.conversation.skills`: agent-chat.context, agent-chat.skills, hermes-connection, hermes-connection.operator-conversation, hermes-connection.per-call-reads
 - `runtime.operator.conversation.subagents.settings`: agent-chat.helpers, hermes-connection.operator-conversation
 - `runtime.operator.conversation.subagents.settings.set`: agent-chat.helpers, hermes-connection.operator-conversation
 

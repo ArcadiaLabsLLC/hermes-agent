@@ -13,7 +13,7 @@ Knows where this Hermes install keeps its files on this machine: the runtime roo
 Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 46 / 7,514; not sorted yet 3 / 314.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
-- `runtime.profile.identity.get`: agent-chat.model, hermes-connection.per-call-reads
+- `runtime.profile.identity.get`: agent-chat.model, hermes-connection.operator-conversation, hermes-connection.per-call-reads
 
 Commands it owns, with the Eternia entries that run each (`eternia-callers.json`):
 - `hermes harness roots list`: no Eternia caller

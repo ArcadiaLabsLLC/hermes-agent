@@ -9,21 +9,21 @@ Keeps the call between two devices' engines and a phone's grant of its agents to
 Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 16 / 3,396; not sorted yet 1 / 156.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
-- `runtime.gateway.call.calls`: boot.qa-tools, device-pairing.pairing, hermes-connection.installs
-- `runtime.gateway.call.dial`: device-pairing.pairing, hermes-connection.installs
-- `runtime.gateway.call.hangup`: device-pairing.pairing, hermes-connection.installs
-- `runtime.gateway.call.listen`: device-pairing.pairing, hermes-connection.installs
-- `runtime.gateway.call.unlisten`: device-pairing.pairing, hermes-connection.installs
-- `runtime.gateway.reverse.accept`: device-pairing.pairing, hermes-connection.installs
-- `runtime.gateway.reverse.decline`: device-pairing.pairing, hermes-connection.installs
-- `runtime.gateway.reverse.grant`: device-pairing.pairing, hermes-connection.installs
+- `runtime.gateway.call.calls`: boot.qa-tools, device-pairing.pairing, hermes-connection, hermes-connection.installs
+- `runtime.gateway.call.dial`: device-pairing.pairing, hermes-connection, hermes-connection.installs
+- `runtime.gateway.call.hangup`: device-pairing.pairing, hermes-connection, hermes-connection.installs
+- `runtime.gateway.call.listen`: device-pairing.pairing, hermes-connection, hermes-connection.installs
+- `runtime.gateway.call.unlisten`: device-pairing.pairing, hermes-connection, hermes-connection.installs
+- `runtime.gateway.reverse.accept`: device-pairing.pairing, hermes-connection, hermes-connection.installs
+- `runtime.gateway.reverse.decline`: device-pairing.pairing, hermes-connection, hermes-connection.installs
+- `runtime.gateway.reverse.grant`: device-pairing.pairing, hermes-connection, hermes-connection.installs
 - `runtime.gateway.reverse.held`: no Eternia caller
-- `runtime.gateway.reverse.introduce`: device-pairing.pairing, hermes-connection.installs
-- `runtime.gateway.reverse.join`: device-pairing.pairing, hermes-connection.installs
-- `runtime.gateway.reverse.lanes`: device-pairing.pairing, hermes-connection.feeds, hermes-connection.installs
+- `runtime.gateway.reverse.introduce`: device-pairing.pairing, hermes-connection, hermes-connection.installs
+- `runtime.gateway.reverse.join`: device-pairing.pairing, hermes-connection, hermes-connection.installs
+- `runtime.gateway.reverse.lanes`: device-pairing.pairing, hermes-connection, hermes-connection.feeds, hermes-connection.installs
 - `runtime.gateway.reverse.offer`: no Eternia caller
-- `runtime.gateway.reverse.reoffer`: device-pairing.pairing, hermes-connection.installs
-- `runtime.gateway.reverse.revoke`: device-pairing.pairing, hermes-connection.installs
+- `runtime.gateway.reverse.reoffer`: device-pairing.pairing, hermes-connection, hermes-connection.installs
+- `runtime.gateway.reverse.revoke`: device-pairing.pairing, hermes-connection, hermes-connection.installs
 - `runtime.gateway.reverse.withdraw`: no Eternia caller
 
 ## Dependencies

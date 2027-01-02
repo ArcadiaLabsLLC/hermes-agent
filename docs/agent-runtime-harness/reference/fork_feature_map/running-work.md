@@ -11,8 +11,8 @@ Shows what is running now on this machine, stopping or restarting it.
 Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 22 / 4,018; not sorted yet 2 / 340.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
-- `runtime.work.background.promote`: boot.qa-tools, hermes-connection.link, hermes-connection.running-work, hermes-connection.work, running-work.stop-restart
-- `runtime.work.cancel`: boot.qa-tools, hermes-connection.feeds, hermes-connection.link, hermes-connection.running-work, hermes-connection.work, running-work.stop-restart
+- `runtime.work.background.promote`: boot.qa-tools, hermes-connection, hermes-connection.link, hermes-connection.running-work, hermes-connection.work, running-work.stop-restart
+- `runtime.work.cancel`: boot.qa-tools, hermes-connection, hermes-connection.feeds, hermes-connection.link, hermes-connection.running-work, hermes-connection.work, running-work.stop-restart
 - `runtime.work.running.list`: boot.qa-tools, hermes-connection.running-work, hermes-connection.work
 - `runtime.work.running.scoped`: boot.qa-tools, hermes-connection, hermes-connection.link, hermes-connection.running-work, hermes-connection.work
 

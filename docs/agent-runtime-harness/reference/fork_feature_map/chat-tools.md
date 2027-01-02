@@ -13,8 +13,8 @@ Decides which tools a chat lane sees and may run, down to none but its memory: t
 Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 41 / 8,756; not sorted yet 5 / 853.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
-- `runtime.persona.toolset.approve`: agent-chat.tool-access, hermes-connection.per-call-reads, hermes-connection.rpc-clients
-- `runtime.persona.toolset.list`: agent-chat.tool-access, hermes-connection.per-call-reads, hermes-connection.rpc-clients
+- `runtime.persona.toolset.approve`: hermes-connection, hermes-connection.per-call-reads
+- `runtime.persona.toolset.list`: hermes-connection, hermes-connection.per-call-reads
 
 Commands it owns, with the Eternia entries that run each (`eternia-callers.json`):
 - `hermes harness persona permission set`: no Eternia caller

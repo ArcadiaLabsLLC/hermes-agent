@@ -9,8 +9,8 @@ What each turn sent the model, what it cost and where a reader finds it.
 Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 14 / 2,451; not sorted yet 1 / 87.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
-- `runtime.persona.set_context`: hermes-connection.per-call-reads
-- `runtime.prompt_context.show`: hermes-connection.per-call-reads
+- `runtime.persona.set_context`: hermes-connection, hermes-connection.per-call-reads
+- `runtime.prompt_context.show`: hermes-connection, hermes-connection.per-call-reads
 - `runtime.prompt_observability.agent`: hermes-connection.action-relay
 
 Commands it owns, with the Eternia entries that run each (`eternia-callers.json`):

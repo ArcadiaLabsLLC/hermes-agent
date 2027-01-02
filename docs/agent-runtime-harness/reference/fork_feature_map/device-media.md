@@ -9,7 +9,7 @@ Chat media scopes over content handles, fetched and cached from a paired install
 Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 7 / 1,061; not sorted yet 0 / 0.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
-- `runtime.media.context_file.write`: hermes-connection.per-call-reads, hermes-connection.rpc-clients
+- `runtime.media.context_file.write`: hermes-connection, hermes-connection.per-call-reads, hermes-connection.rpc-clients
 - `runtime.media.get`: hermes-connection.per-call-reads, hermes-connection.rpc-clients
 - `runtime.media.index`: hermes-connection.per-call-reads, hermes-connection.rpc-clients
 

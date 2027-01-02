@@ -9,7 +9,7 @@ Gives a realm that turned local its own keys, agents and commit.
 Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 8 / 1,502; not sorted yet 0 / 0.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
-- `runtime.realm.agent_rekeys.resolve`: hermes-connection.per-call-reads
+- `runtime.realm.agent_rekeys.resolve`: hermes-connection
 
 ## Dependencies
 

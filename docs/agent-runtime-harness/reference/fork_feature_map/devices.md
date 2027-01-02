@@ -18,23 +18,23 @@ Calls it serves, with the Eternia entries that make each (`eternia-callers.json`
 - `peer.ping`: no Eternia caller
 - `peer.roster.list`: no Eternia caller
 - `peer.thread.read`: no Eternia caller
-- `runtime.device_copy.bring_back`: no Eternia caller
-- `runtime.device_copy.clear`: no Eternia caller
-- `runtime.device_copy.delete`: no Eternia caller
-- `runtime.device_copy.finish`: no Eternia caller
-- `runtime.device_copy.give`: no Eternia caller
-- `runtime.device_copy.list`: no Eternia caller
-- `runtime.device_copy.pack`: no Eternia caller
-- `runtime.device_copy.put`: no Eternia caller
-- `runtime.device_copy.read`: no Eternia caller
-- `runtime.device_copy.take`: no Eternia caller
-- `runtime.gateway.access.set`: device-pairing.allow-access, hermes-connection.installs
-- `runtime.gateway.devices.list`: device-pairing.devices-list, hermes-connection.installs
-- `runtime.gateway.devices.remove`: device-pairing.devices-list, hermes-connection.installs
-- `runtime.gateway.id`: device-pairing.allow-access, hermes-connection.installs
-- `runtime.gateway.introduce`: device-pairing.pairing, hermes-connection.installs
-- `runtime.gateway.peers.join`: device-pairing.pairing, hermes-connection.installs
-- `runtime.gateway.peers.list`: hermes-connection.feeds
+- `runtime.device_copy.bring_back`: hermes-connection.phone-copy
+- `runtime.device_copy.clear`: hermes-connection.phone-copy
+- `runtime.device_copy.delete`: hermes-connection.phone-copy
+- `runtime.device_copy.finish`: hermes-connection.phone-copy
+- `runtime.device_copy.give`: hermes-connection.phone-copy
+- `runtime.device_copy.list`: hermes-connection.phone-copy
+- `runtime.device_copy.pack`: hermes-connection.phone-copy
+- `runtime.device_copy.put`: hermes-connection.phone-copy
+- `runtime.device_copy.read`: hermes-connection.phone-copy
+- `runtime.device_copy.take`: hermes-connection.phone-copy
+- `runtime.gateway.access.set`: device-pairing.allow-access, hermes-connection, hermes-connection.installs
+- `runtime.gateway.devices.list`: device-pairing.devices-list, hermes-connection, hermes-connection.installs
+- `runtime.gateway.devices.remove`: device-pairing.devices-list, hermes-connection, hermes-connection.installs
+- `runtime.gateway.id`: device-pairing.allow-access, hermes-connection, hermes-connection.installs
+- `runtime.gateway.introduce`: device-pairing.pairing, hermes-connection, hermes-connection.installs
+- `runtime.gateway.peers.join`: device-pairing.pairing, hermes-connection, hermes-connection.installs
+- `runtime.gateway.peers.list`: hermes-connection, hermes-connection.feeds, hermes-connection.installs
 - `runtime.gateway.peers.roster`: hermes-connection.feeds
 - `runtime.gateway.peers.subscribe`: hermes-connection.feeds
 - `runtime.gateway.turn_chat`: no Eternia caller

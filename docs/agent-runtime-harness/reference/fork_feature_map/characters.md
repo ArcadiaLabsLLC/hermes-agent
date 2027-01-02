@@ -9,22 +9,22 @@ Draws a character sheet and its sprites step by step, and answers a pet's portra
 Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 43 / 9,340; not sorted yet 0 / 0.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
-- `runtime.characters.approve_direction`: hermes-connection.characters
-- `runtime.characters.auto`: hermes-connection.characters
-- `runtime.characters.base`: hermes-connection.characters
-- `runtime.characters.cells`: hermes-connection.characters
-- `runtime.characters.compose`: hermes-connection.characters
-- `runtime.characters.list`: hermes-connection.characters
-- `runtime.characters.recolour`: hermes-connection.characters
-- `runtime.characters.reopen`: hermes-connection.characters
-- `runtime.characters.reroll_direction`: hermes-connection.characters
-- `runtime.characters.reroll_row`: hermes-connection.characters
-- `runtime.characters.rows`: hermes-connection.characters
-- `runtime.characters.sprite`: hermes-connection.characters
-- `runtime.characters.status`: hermes-connection.characters
-- `runtime.characters.thumb`: hermes-connection.characters
-- `runtime.characters.turnaround`: hermes-connection.characters
-- `runtime.pets.thumb`: agent-chat.media-remote-portraits, hermes-connection.per-call-reads
+- `runtime.characters.approve_direction`: characters
+- `runtime.characters.auto`: characters
+- `runtime.characters.base`: characters
+- `runtime.characters.cells`: characters
+- `runtime.characters.compose`: characters
+- `runtime.characters.list`: characters
+- `runtime.characters.recolour`: characters
+- `runtime.characters.reopen`: characters
+- `runtime.characters.reroll_direction`: characters
+- `runtime.characters.reroll_row`: characters
+- `runtime.characters.rows`: characters
+- `runtime.characters.sprite`: characters
+- `runtime.characters.status`: characters
+- `runtime.characters.thumb`: characters
+- `runtime.characters.turnaround`: characters
+- `runtime.pets.thumb`: agent-chat.media-remote-portraits, hermes-connection, hermes-connection.per-call-reads
 
 Commands it owns, with the Eternia entries that run each (`eternia-callers.json`):
 - `hermes harness characters add-state`: no Eternia caller

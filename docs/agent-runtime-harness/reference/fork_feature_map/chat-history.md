@@ -10,10 +10,10 @@ Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 22 / 3,
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.channel.message`: no Eternia caller
-- `runtime.mission.list`: hermes-connection.feeds
+- `runtime.mission.list`: hermes-connection, hermes-connection.feeds
 - `runtime.operator.conversation.approval.respond`: hermes-connection.operator-conversation, hermes-connection.per-call-reads
-- `runtime.operator.conversation.approvals`: agent-chat.tool-access, hermes-connection.operator-conversation, hermes-connection.per-call-reads
-- `runtime.operator.conversation.approvals.subscribe`: agent-chat.tool-access, hermes-connection.operator-conversation, hermes-connection.per-call-reads
+- `runtime.operator.conversation.approvals`: agent-chat.tool-access, hermes-connection, hermes-connection.operator-conversation, hermes-connection.per-call-reads
+- `runtime.operator.conversation.approvals.subscribe`: agent-chat.tool-access, hermes-connection, hermes-connection.operator-conversation, hermes-connection.per-call-reads
 - `runtime.operator.conversation.checkpoint.preview`: agent-chat.chat, hermes-connection.operator-conversation
 - `runtime.operator.conversation.checkpoint.recover`: agent-chat.chat, hermes-connection.operator-conversation
 - `runtime.operator.conversation.checkpoint.restore`: agent-chat.chat, hermes-connection.operator-conversation
@@ -27,7 +27,7 @@ Calls it serves, with the Eternia entries that make each (`eternia-callers.json`
 - `runtime.operator.conversation.history.pending`: agent-chat.chat, hermes-connection.operator-conversation
 - `runtime.operator.conversation.history.preview`: agent-chat.chat, hermes-connection.operator-conversation
 - `runtime.operator.conversation.history.status`: agent-chat.chat, hermes-connection.operator-conversation
-- `runtime.operator.conversation.list`: boot.qa-tools, hermes-connection.agents, hermes-connection.conversations, hermes-connection.operator-conversation
+- `runtime.operator.conversation.list`: boot.qa-tools, hermes-connection, hermes-connection.conversations, hermes-connection.operator-conversation
 - `runtime.operator.conversation.models`: agent-chat.model, boot.qa-tools, hermes-connection.calls, hermes-connection.operator-conversation, hermes-connection.per-call-reads
 - `runtime.operator.conversation.redo.apply`: hermes-connection.operator-conversation
 - `runtime.operator.conversation.redo.available`: hermes-connection.operator-conversation

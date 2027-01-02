@@ -11,18 +11,18 @@ Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 11 / 1,
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.realm.archive`: workspaces.edits
 - `runtime.realm.create`: workspaces.edits
-- `runtime.realm.list`: hermes-connection.per-call-reads
+- `runtime.realm.list`: hermes-connection, hermes-connection.realms
 - `runtime.realm.set_default`: workspaces.edits
 - `runtime.realm.unarchive`: workspaces.edits
 - `runtime.realm.use`: workspaces.edits
 - `runtime.workspace.archive`: workspaces.edits
 - `runtime.workspace.create`: workspaces.edits
 - `runtime.workspace.delete`: workspaces.edits
-- `runtime.workspace.get`: hermes-connection.per-call-reads
-- `runtime.workspace.list`: hermes-connection.per-call-reads, workspaces.slots
+- `runtime.workspace.get`: hermes-connection
+- `runtime.workspace.list`: hermes-connection, hermes-connection.per-call-reads, workspaces.slots
 - `runtime.workspace.move_realm`: workspaces.edits
 - `runtime.workspace.rename`: workspaces.edits
-- `runtime.workspace.slots.declare`: hermes-connection.rpc-clients
+- `runtime.workspace.slots.declare`: hermes-connection.rpc-clients, workspaces.slots
 - `runtime.workspace.slots.show`: hermes-connection.rpc-clients, workspaces.sharing, workspaces.slots
 - `runtime.workspace.unarchive`: workspaces.edits
 - `runtime.workspace.use`: workspaces.edits

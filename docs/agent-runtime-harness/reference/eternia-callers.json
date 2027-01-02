@@ -5,12 +5,14 @@
  "calls": {
   "runtime.admission.status": [
    "agent-chat.speech-client",
+   "hermes-connection",
    "hermes-connection.per-call-reads"
   ],
   "runtime.agent.create": [
-   "hermes-connection.per-call-reads"
+   "hermes-connection"
   ],
   "runtime.agent.delete": [
+   "hermes-connection",
    "hermes-connection.per-call-reads"
   ],
   "runtime.agent.directory": [
@@ -18,6 +20,7 @@
    "hermes-connection.agents"
   ],
   "runtime.agent.duplicate": [
+   "hermes-connection",
    "hermes-connection.per-call-reads"
   ],
   "runtime.agent.edit.preview": [
@@ -33,90 +36,91 @@
    "hermes-connection.per-call-reads"
   ],
   "runtime.agent.place": [
+   "hermes-connection",
    "hermes-connection.per-call-reads"
   ],
   "runtime.agent.retire": [
    "agent-map.layout",
+   "hermes-connection",
    "hermes-connection.agents",
-   "hermes-connection.link",
    "hermes-connection.rpc-clients"
   ],
   "runtime.agent.templates": [
    "hermes-connection.per-call-reads"
   ],
   "runtime.batch.approve": [
-   "hermes-connection.rpc-clients",
-   "hermes-connection.work"
+   "hermes-connection",
+   "hermes-connection.rpc-clients"
   ],
   "runtime.batch.land": [
-   "hermes-connection.rpc-clients",
-   "hermes-connection.work"
+   "hermes-connection",
+   "hermes-connection.rpc-clients"
   ],
   "runtime.batch.status": [
+   "hermes-connection",
    "hermes-connection.rpc-clients",
-   "hermes-connection.work",
    "work-board.batches"
   ],
   "runtime.build.status": [
-   "hermes-connection.serve-session",
-   "hermes-connection.serve-status"
+   "hermes-connection",
+   "hermes-connection.serve-session"
   ],
   "runtime.character.appearance.set": [
-   "hermes-connection.per-call-reads"
+   "hermes-connection"
   ],
   "runtime.character.assignment.restore_previous": [
-   "hermes-connection.per-call-reads"
+   "hermes-connection"
   ],
   "runtime.character.assignment.set": [
-   "hermes-connection.per-call-reads"
+   "hermes-connection"
   ],
   "runtime.character.portrait": [
-   "hermes-connection.per-call-reads"
+   "hermes-connection"
   ],
   "runtime.characters.approve_direction": [
-   "hermes-connection.characters"
+   "characters"
   ],
   "runtime.characters.auto": [
-   "hermes-connection.characters"
+   "characters"
   ],
   "runtime.characters.base": [
-   "hermes-connection.characters"
+   "characters"
   ],
   "runtime.characters.cells": [
-   "hermes-connection.characters"
+   "characters"
   ],
   "runtime.characters.compose": [
-   "hermes-connection.characters"
+   "characters"
   ],
   "runtime.characters.list": [
-   "hermes-connection.characters"
+   "characters"
   ],
   "runtime.characters.recolour": [
-   "hermes-connection.characters"
+   "characters"
   ],
   "runtime.characters.reopen": [
-   "hermes-connection.characters"
+   "characters"
   ],
   "runtime.characters.reroll_direction": [
-   "hermes-connection.characters"
+   "characters"
   ],
   "runtime.characters.reroll_row": [
-   "hermes-connection.characters"
+   "characters"
   ],
   "runtime.characters.rows": [
-   "hermes-connection.characters"
+   "characters"
   ],
   "runtime.characters.sprite": [
-   "hermes-connection.characters"
+   "characters"
   ],
   "runtime.characters.status": [
-   "hermes-connection.characters"
+   "characters"
   ],
   "runtime.characters.thumb": [
-   "hermes-connection.characters"
+   "characters"
   ],
   "runtime.characters.turnaround": [
-   "hermes-connection.characters"
+   "characters"
   ],
   "runtime.client.capabilities": [
    "hermes-connection.link",
@@ -124,18 +128,52 @@
   ],
   "runtime.console_suggestions.settings": [
    "agent-chat.suggestions",
+   "hermes-connection",
+   "hermes-connection.conversations",
    "hermes-connection.per-call-reads"
   ],
   "runtime.default_model.get": [
    "agent-chat.model",
+   "hermes-connection.operator-conversation",
    "hermes-connection.per-call-reads"
   ],
   "runtime.default_model.set": [
    "agent-chat.model",
-   "hermes-connection.per-call-reads",
+   "hermes-connection",
    "hermes-connection.rpc-clients"
   ],
+  "runtime.device_copy.bring_back": [
+   "hermes-connection.phone-copy"
+  ],
+  "runtime.device_copy.clear": [
+   "hermes-connection.phone-copy"
+  ],
+  "runtime.device_copy.delete": [
+   "hermes-connection.phone-copy"
+  ],
+  "runtime.device_copy.finish": [
+   "hermes-connection.phone-copy"
+  ],
+  "runtime.device_copy.give": [
+   "hermes-connection.phone-copy"
+  ],
+  "runtime.device_copy.list": [
+   "hermes-connection.phone-copy"
+  ],
+  "runtime.device_copy.pack": [
+   "hermes-connection.phone-copy"
+  ],
+  "runtime.device_copy.put": [
+   "hermes-connection.phone-copy"
+  ],
+  "runtime.device_copy.read": [
+   "hermes-connection.phone-copy"
+  ],
+  "runtime.device_copy.take": [
+   "hermes-connection.phone-copy"
+  ],
   "runtime.discussion.changed": [
+   "discussions",
    "hermes-connection.discussions"
   ],
   "runtime.discussion.run.member_model": [
@@ -154,7 +192,6 @@
    "hermes-connection.rpc-clients"
   ],
   "runtime.engines.in_use": [
-   "hermes-connection.providers",
    "hermes-connection.serve-session"
   ],
   "runtime.events.after": [
@@ -163,26 +200,27 @@
   "runtime.files.diff": [
    "hermes-connection.rpc-clients"
   ],
+  "runtime.files.keys": [
+   "hermes-connection.rpc-clients"
+  ],
   "runtime.files.status": [
    "hermes-connection.rpc-clients"
   ],
   "runtime.flow.apply": [
-   "agent-flow.chart",
-   "hermes-connection",
-   "hermes-connection.per-call-reads"
+   "agent-flow",
+   "agent-flow.chart"
   ],
   "runtime.flow.get": [
-   "agent-flow.chart",
-   "hermes-connection",
-   "hermes-connection.per-call-reads"
+   "agent-flow",
+   "agent-flow.chart"
   ],
   "runtime.flow.list": [
-   "agent-flow.chart",
-   "hermes-connection",
-   "hermes-connection.per-call-reads"
+   "agent-flow",
+   "agent-flow.chart"
   ],
   "runtime.gateway.access.set": [
    "device-pairing.allow-access",
+   "hermes-connection",
    "hermes-connection.installs"
   ],
   "runtime.gateway.attach": [
@@ -193,61 +231,76 @@
   "runtime.gateway.call.calls": [
    "boot.qa-tools",
    "device-pairing.pairing",
+   "hermes-connection",
    "hermes-connection.installs"
   ],
   "runtime.gateway.call.dial": [
    "device-pairing.pairing",
+   "hermes-connection",
    "hermes-connection.installs"
   ],
   "runtime.gateway.call.hangup": [
    "device-pairing.pairing",
+   "hermes-connection",
    "hermes-connection.installs"
   ],
   "runtime.gateway.call.listen": [
    "device-pairing.pairing",
+   "hermes-connection",
    "hermes-connection.installs"
   ],
   "runtime.gateway.call.unlisten": [
    "device-pairing.pairing",
+   "hermes-connection",
    "hermes-connection.installs"
   ],
   "runtime.gateway.devices.list": [
    "device-pairing.devices-list",
+   "hermes-connection",
    "hermes-connection.installs"
   ],
   "runtime.gateway.devices.remove": [
    "device-pairing.devices-list",
+   "hermes-connection",
    "hermes-connection.installs"
   ],
   "runtime.gateway.id": [
    "device-pairing.allow-access",
+   "hermes-connection",
    "hermes-connection.installs"
   ],
   "runtime.gateway.introduce": [
    "device-pairing.pairing",
+   "hermes-connection",
    "hermes-connection.installs"
   ],
   "runtime.gateway.listen.changed": [
    "device-pairing.allow-access",
-   "hermes-connection.process-hygiene"
+   "hermes-connection",
+   "hermes-connection.installs"
   ],
   "runtime.gateway.listen.set": [
    "device-pairing.allow-access",
-   "hermes-connection.process-hygiene"
+   "hermes-connection",
+   "hermes-connection.installs"
   ],
   "runtime.gateway.listen.subscribe": [
    "device-pairing.allow-access",
-   "hermes-connection.process-hygiene"
+   "hermes-connection",
+   "hermes-connection.installs"
   ],
   "runtime.gateway.peers.changed": [
    "hermes-connection.feeds"
   ],
   "runtime.gateway.peers.join": [
    "device-pairing.pairing",
+   "hermes-connection",
    "hermes-connection.installs"
   ],
   "runtime.gateway.peers.list": [
-   "hermes-connection.feeds"
+   "hermes-connection",
+   "hermes-connection.feeds",
+   "hermes-connection.installs"
   ],
   "runtime.gateway.peers.roster": [
    "hermes-connection.feeds"
@@ -257,36 +310,49 @@
   ],
   "runtime.gateway.reverse.accept": [
    "device-pairing.pairing",
+   "hermes-connection",
    "hermes-connection.installs"
   ],
   "runtime.gateway.reverse.decline": [
    "device-pairing.pairing",
+   "hermes-connection",
    "hermes-connection.installs"
   ],
   "runtime.gateway.reverse.grant": [
    "device-pairing.pairing",
+   "hermes-connection",
    "hermes-connection.installs"
   ],
   "runtime.gateway.reverse.introduce": [
    "device-pairing.pairing",
+   "hermes-connection",
    "hermes-connection.installs"
   ],
   "runtime.gateway.reverse.join": [
    "device-pairing.pairing",
+   "hermes-connection",
    "hermes-connection.installs"
   ],
   "runtime.gateway.reverse.lanes": [
    "device-pairing.pairing",
+   "hermes-connection",
    "hermes-connection.feeds",
    "hermes-connection.installs"
   ],
   "runtime.gateway.reverse.reoffer": [
    "device-pairing.pairing",
+   "hermes-connection",
    "hermes-connection.installs"
   ],
   "runtime.gateway.reverse.revoke": [
    "device-pairing.pairing",
+   "hermes-connection",
    "hermes-connection.installs"
+  ],
+  "runtime.gateway.stop_other": [
+   "hermes-connection.calls",
+   "hermes-connection.chat-owner",
+   "hermes-connection.link"
   ],
   "runtime.harness.skills.sync": [
    "hermes-connection.agents"
@@ -294,6 +360,9 @@
   "runtime.health": [
    "hermes-connection",
    "hermes-connection.providers"
+  ],
+  "runtime.jobs.record": [
+   "hermes-connection.diagnostics"
   ],
   "runtime.lens.actions": [
    "hermes-connection.lens-reads",
@@ -312,7 +381,8 @@
    "workspaces.lens"
   ],
   "runtime.lens.changed": [
-   "hermes-connection.lens-reads"
+   "hermes-connection.lens-reads",
+   "workspaces.lens"
   ],
   "runtime.lens.clock.dismiss": [
    "hermes-connection.lens-reads",
@@ -351,6 +421,7 @@
    "workspaces.lens"
   ],
   "runtime.lens.get": [
+   "generated-pages.canvas",
    "hermes-connection.lens-reads",
    "workspaces.lens"
   ],
@@ -379,6 +450,7 @@
    "workspaces.lens"
   ],
   "runtime.lens.list": [
+   "generated-pages.canvas",
    "hermes-connection.lens-reads",
    "workspaces.lens"
   ],
@@ -430,7 +502,8 @@
    "workspaces.lens"
   ],
   "runtime.lens.subscribe": [
-   "hermes-connection.lens-reads"
+   "hermes-connection.lens-reads",
+   "workspaces.lens"
   ],
   "runtime.lens.undo": [
    "hermes-connection.lens-reads",
@@ -440,13 +513,22 @@
    "agent-map.level"
   ],
   "runtime.lists.changed": [
+   "agent-chat.tool-access",
    "hermes-connection",
-   "hermes-connection.per-call-reads"
+   "hermes-connection.chat-sending",
+   "hermes-connection.link"
   ],
   "runtime.lists.subscribe": [
+   "agent-chat.tool-access",
+   "agent-flow",
    "agent-flow.chart",
    "hermes-connection",
-   "hermes-connection.per-call-reads"
+   "hermes-connection.chat-sending",
+   "hermes-connection.link"
+  ],
+  "runtime.loaded_code": [
+   "hermes-connection.calls",
+   "hermes-connection.diagnostics"
   ],
   "runtime.local_models.readiness": [
    "hermes-connection.rpc-clients"
@@ -455,6 +537,7 @@
    "agent-map.level"
   ],
   "runtime.media.context_file.write": [
+   "hermes-connection",
    "hermes-connection.per-call-reads",
    "hermes-connection.rpc-clients"
   ],
@@ -467,60 +550,64 @@
    "hermes-connection.rpc-clients"
   ],
   "runtime.messaging.bot.add": [
-   "hermes-connection"
+   "agent-messaging.setup"
   ],
   "runtime.messaging.bot.list": [
-   "hermes-connection"
+   "agent-messaging.setup"
+  ],
+  "runtime.messaging.bot.move": [
+   "agent-messaging.setup"
   ],
   "runtime.messaging.bot.remove": [
-   "hermes-connection"
+   "agent-messaging.setup"
   ],
   "runtime.messaging.person.allow": [
-   "hermes-connection"
+   "agent-messaging.setup"
   ],
   "runtime.messaging.person.revoke": [
-   "hermes-connection"
+   "agent-messaging.setup"
   ],
   "runtime.messaging.switch": [
-   "hermes-connection"
+   "agent-messaging.setup"
   ],
   "runtime.messaging.token.clear": [
-   "hermes-connection"
+   "agent-messaging.setup"
   ],
   "runtime.messaging.token.set": [
-   "hermes-connection"
+   "agent-messaging.setup"
   ],
   "runtime.mission.list": [
+   "hermes-connection",
    "hermes-connection.feeds"
   ],
   "runtime.office.get": [
    "agent-map.layout",
-   "hermes-connection.link",
+   "hermes-connection",
    "hermes-connection.rpc-clients"
   ],
   "runtime.office.patch": [
    "agent-map.layout",
-   "hermes-connection.link",
+   "hermes-connection",
    "hermes-connection.rpc-clients"
   ],
   "runtime.office.remove": [
    "agent-map.layout",
-   "hermes-connection.link",
+   "hermes-connection",
    "hermes-connection.rpc-clients"
   ],
   "runtime.office.resolve_conflict": [
    "agent-map.layout",
-   "hermes-connection.link",
+   "hermes-connection",
    "hermes-connection.rpc-clients"
   ],
   "runtime.office.subscribe": [
    "agent-map.layout",
-   "hermes-connection.link",
+   "hermes-connection",
    "hermes-connection.rpc-clients"
   ],
   "runtime.office.upsert": [
    "agent-map.layout",
-   "hermes-connection.link",
+   "hermes-connection",
    "hermes-connection.rpc-clients"
   ],
   "runtime.operator.conversation.approval.respond": [
@@ -528,13 +615,16 @@
   ],
   "runtime.operator.conversation.approvals": [
    "agent-chat.tool-access",
+   "hermes-connection",
    "hermes-connection.per-call-reads"
   ],
   "runtime.operator.conversation.approvals.changed": [
+   "hermes-connection",
    "hermes-connection.per-call-reads"
   ],
   "runtime.operator.conversation.approvals.subscribe": [
    "agent-chat.tool-access",
+   "hermes-connection",
    "hermes-connection.per-call-reads"
   ],
   "runtime.operator.conversation.checkpoint.preview": [
@@ -551,6 +641,12 @@
   ],
   "runtime.operator.conversation.checkpoints": [
    "agent-chat.chat"
+  ],
+  "runtime.operator.conversation.chrome.connect": [
+   "agent-chat.tool-access",
+   "hermes-connection",
+   "hermes-connection.calls",
+   "hermes-connection.per-call-reads"
   ],
   "runtime.operator.conversation.control.set": [
    "hermes-connection.per-call-reads"
@@ -577,9 +673,19 @@
   "runtime.operator.conversation.history.status": [
    "agent-chat.chat"
   ],
+  "runtime.operator.conversation.level": [
+   "agent-chat.tool-access",
+   "hermes-connection",
+   "hermes-connection.per-call-reads"
+  ],
+  "runtime.operator.conversation.level.set": [
+   "agent-chat.tool-access",
+   "hermes-connection",
+   "hermes-connection.per-call-reads"
+  ],
   "runtime.operator.conversation.list": [
    "boot.qa-tools",
-   "hermes-connection.agents",
+   "hermes-connection",
    "hermes-connection.conversations"
   ],
   "runtime.operator.conversation.models": [
@@ -589,14 +695,10 @@
    "hermes-connection.operator-conversation",
    "hermes-connection.per-call-reads"
   ],
-  "runtime.operator.conversation.permissions": [
-   "hermes-connection.operator-conversation",
-   "hermes-connection.per-call-reads"
-  ],
   "runtime.operator.conversation.skills": [
    "agent-chat.context",
    "agent-chat.skills",
-   "hermes-connection.operator-conversation",
+   "hermes-connection",
    "hermes-connection.per-call-reads"
   ],
   "runtime.operator.conversation.subagents.settings": [
@@ -621,23 +723,36 @@
   "runtime.operator.conversation.undo.status": [
    "agent-chat.chat"
   ],
+  "runtime.persona.chat.begin": [
+   "agent-chat.start"
+  ],
   "runtime.persona.chat.get": [
-   "hermes-connection.agents",
+   "hermes-connection",
    "hermes-connection.conversations"
   ],
   "runtime.persona.chat.rule.set": [
    "hermes-connection.chat-sending"
   ],
+  "runtime.persona.chat.scene.set": [
+   "hermes-connection.chat-sending"
+  ],
+  "runtime.persona.chat.setup.set": [
+   "hermes-connection.chat-sending"
+  ],
   "runtime.persona.get": [
    "agent-identity.agents",
+   "hermes-connection",
    "hermes-connection.per-call-reads"
   ],
   "runtime.persona.instance.changed": [
+   "hermes-connection",
    "hermes-connection.per-call-reads"
   ],
   "runtime.persona.instance.detail": [
    "agent-chat.model",
+   "agent-chat.tool-access",
    "agent-identity.agents",
+   "hermes-connection",
    "hermes-connection.action-relay",
    "hermes-connection.calls",
    "hermes-connection.per-call-reads"
@@ -645,6 +760,7 @@
   "runtime.persona.instance.list": [
    "agent-chat.model",
    "agent-identity.agents",
+   "hermes-connection",
    "hermes-connection.per-call-reads"
   ],
   "runtime.persona.instance.recall.set": [
@@ -653,11 +769,10 @@
    "workspaces.slots"
   ],
   "runtime.persona.instance.removals": [
-   "hermes-connection",
-   "hermes-connection.per-call-reads"
+   "hermes-connection"
   ],
   "runtime.persona.instance.resolve": [
-   "hermes-connection.per-call-reads"
+   "hermes-connection"
   ],
   "runtime.persona.instance.set_model": [
    "hermes-connection.agents"
@@ -671,51 +786,46 @@
    "workspaces.slots"
   ],
   "runtime.persona.instance.steering": [
-   "agent-flow.chart",
-   "hermes-connection",
-   "hermes-connection.per-call-reads"
+   "agent-flow",
+   "agent-flow.chart"
   ],
   "runtime.persona.instance.subscribe": [
    "agent-identity.agents",
+   "hermes-connection",
    "hermes-connection.per-call-reads"
   ],
   "runtime.persona.instance.update_profile": [
-   "hermes-connection.per-call-reads"
+   "hermes-connection"
   ],
   "runtime.persona.list": [
    "agent-identity.agents",
-   "hermes-connection.per-call-reads"
-  ],
-  "runtime.persona.permission.preview": [
-   "hermes-connection.per-call-reads"
-  ],
-  "runtime.persona.permission.set": [
+   "hermes-connection",
    "hermes-connection.per-call-reads"
   ],
   "runtime.persona.set_context": [
+   "hermes-connection",
    "hermes-connection.per-call-reads"
   ],
   "runtime.persona.set_model": [
    "hermes-connection.agents"
   ],
   "runtime.persona.set_skills": [
-   "hermes-connection.per-call-reads"
+   "hermes-connection"
   ],
   "runtime.persona.toolset.approve": [
-   "agent-chat.tool-access",
-   "hermes-connection.per-call-reads",
-   "hermes-connection.rpc-clients"
+   "hermes-connection",
+   "hermes-connection.per-call-reads"
   ],
   "runtime.persona.toolset.list": [
-   "agent-chat.tool-access",
-   "hermes-connection.per-call-reads",
-   "hermes-connection.rpc-clients"
+   "hermes-connection",
+   "hermes-connection.per-call-reads"
   ],
   "runtime.persona.update_profile": [
-   "hermes-connection.per-call-reads"
+   "hermes-connection"
   ],
   "runtime.pets.thumb": [
    "agent-chat.media-remote-portraits",
+   "hermes-connection",
    "hermes-connection.per-call-reads"
   ],
   "runtime.prefab": [
@@ -723,23 +833,26 @@
   ],
   "runtime.profile.identity.get": [
    "agent-chat.model",
+   "hermes-connection.operator-conversation",
    "hermes-connection.per-call-reads"
   ],
   "runtime.profiles.avatar": [
    "agent-chat.media-remote-portraits",
+   "hermes-connection",
    "hermes-connection.per-call-reads"
   ],
   "runtime.profiles.avatar.set": [
-   "hermes-connection.per-call-reads"
+   "hermes-connection"
+  ],
+  "runtime.profiles.faces": [
+   "hermes-connection"
   ],
   "runtime.prompt_context.show": [
+   "hermes-connection",
    "hermes-connection.per-call-reads"
   ],
   "runtime.prompt_observability.agent": [
    "hermes-connection.action-relay"
-  ],
-  "runtime.provider.configure": [
-   "hermes-connection.providers"
   ],
   "runtime.provider.credential.remove": [
    "hermes-connection.providers"
@@ -760,7 +873,7 @@
    "hermes-connection.providers"
   ],
   "runtime.provider.pack.activate": [
-   "hermes-connection.providers",
+   "hermes-connection",
    "hermes-connection.serve-session"
   ],
   "runtime.provider.refresh": [
@@ -791,17 +904,20 @@
    "hermes-connection.providers"
   ],
   "runtime.realm.adopt": [
+   "hermes-connection",
    "hermes-connection.realms",
    "realms.sync"
   ],
   "runtime.realm.agent_rekeys.resolve": [
-   "hermes-connection.per-call-reads"
+   "hermes-connection"
   ],
   "runtime.realm.agents.set": [
+   "hermes-connection",
    "hermes-connection.realms",
    "realms.sync"
   ],
   "runtime.realm.agents.show": [
+   "hermes-connection",
    "hermes-connection.realms",
    "realms.sync"
   ],
@@ -811,54 +927,62 @@
   "runtime.realm.create": [
    "workspaces.edits"
   ],
+  "runtime.realm.files.looked": [
+   "hermes-connection",
+   "hermes-connection.realms",
+   "realms.sync"
+  ],
   "runtime.realm.get": [
-   "hermes-connection.per-call-reads",
+   "hermes-connection",
    "hermes-connection.realms"
   ],
   "runtime.realm.list": [
-   "hermes-connection.per-call-reads"
+   "hermes-connection",
+   "hermes-connection.realms"
   ],
   "runtime.realm.publishing.push": [
+   "hermes-connection",
    "hermes-connection.realms",
    "realms.hosting"
   ],
   "runtime.realm.revoked": [
+   "hermes-connection",
    "hermes-connection.realms",
    "realms.sync"
   ],
   "runtime.realm.rights.set": [
+   "hermes-connection",
    "hermes-connection.realms",
-   "realms"
+   "workspaces.detail"
   ],
   "runtime.realm.set_default": [
    "workspaces.edits"
   ],
   "runtime.realm.skills.list": [
-   "hermes-connection.per-call-reads",
-   "realms",
    "realms.sync"
   ],
   "runtime.realm.skills.put_back": [
+   "hermes-connection",
    "hermes-connection.realms",
-   "realms",
    "realms.sync"
   ],
   "runtime.realm.skills.settle": [
+   "hermes-connection",
    "hermes-connection.realms",
-   "realms",
    "realms.sync"
   ],
   "runtime.realm.skills.share": [
+   "hermes-connection",
    "hermes-connection.realms",
-   "realms",
    "realms.sync"
   ],
   "runtime.realm.skills.sync": [
+   "hermes-connection",
    "hermes-connection.realms",
-   "realms",
    "realms.sync"
   ],
   "runtime.realm.sync.status": [
+   "hermes-connection",
    "hermes-connection.realms",
    "realms.sync"
   ],
@@ -869,106 +993,104 @@
    "workspaces.edits"
   ],
   "runtime.schedule.arm": [
-   "boot.qa-tools",
-   "hermes-connection.feeds",
-   "hermes-connection.lens-reads",
+   "hermes-connection",
    "hermes-connection.rpc-clients",
    "hermes-connection.work"
   ],
   "runtime.schedule.disarm": [
-   "boot.qa-tools",
-   "hermes-connection.feeds",
-   "hermes-connection.lens-reads",
+   "hermes-connection",
    "hermes-connection.rpc-clients",
    "hermes-connection.work"
   ],
   "runtime.schedule.list": [
-   "hermes-connection.feeds",
-   "hermes-connection.lens-reads",
+   "hermes-connection",
    "hermes-connection.rpc-clients",
-   "hermes-connection.work",
-   "work-board.schedules-calendar",
-   "workspaces.lens"
+   "hermes-connection.work"
+  ],
+  "runtime.schedule.move": [
+   "hermes-connection",
+   "hermes-connection.rpc-clients",
+   "hermes-connection.work"
   ],
   "runtime.schedule.pause": [
-   "hermes-connection.feeds",
-   "hermes-connection.lens-reads",
+   "hermes-connection",
    "hermes-connection.rpc-clients",
    "hermes-connection.work"
   ],
   "runtime.schedule.resume": [
-   "hermes-connection.feeds",
-   "hermes-connection.lens-reads",
+   "hermes-connection",
    "hermes-connection.rpc-clients",
    "hermes-connection.work"
   ],
   "runtime.skills.catalog": [
    "agent-chat.skills",
+   "hermes-connection",
    "hermes-connection.per-call-reads"
   ],
   "runtime.skills.installed.list": [
    "agent-chat.skills",
+   "hermes-connection",
    "hermes-connection.per-call-reads"
   ],
   "runtime.skills.links.list": [
+   "hermes-connection",
    "hermes-connection.per-call-reads",
-   "realms",
    "realms.sync"
   ],
   "runtime.skills.mode.set": [
    "agent-chat.skills"
   ],
   "runtime.speech.call_settings": [
-   "agent-voice-call.talk-over",
-   "hermes-connection"
+   "agent-chat.speech",
+   "agent-voice-call.talk-over"
   ],
   "runtime.speech.load": [
-   "agent-chat.speech-client",
-   "hermes-connection"
+   "agent-chat.speech",
+   "agent-chat.speech-client"
   ],
   "runtime.speech.recognize.begin": [
-   "agent-chat.speech-client",
-   "hermes-connection"
+   "agent-chat.speech",
+   "agent-chat.speech-client"
   ],
   "runtime.speech.recognize.cancel": [
-   "agent-chat.speech-client",
-   "hermes-connection"
+   "agent-chat.speech",
+   "agent-chat.speech-client"
   ],
   "runtime.speech.recognize.end": [
-   "agent-chat.speech-client",
-   "hermes-connection"
+   "agent-chat.speech",
+   "agent-chat.speech-client"
   ],
   "runtime.speech.recognize.final": [
-   "agent-chat.speech-client",
-   "hermes-connection"
+   "agent-chat.speech",
+   "agent-chat.speech-client"
   ],
   "runtime.speech.recognize.partial": [
-   "agent-chat.speech-client",
-   "hermes-connection"
+   "agent-chat.speech",
+   "agent-chat.speech-client"
   ],
   "runtime.speech.recognize.push": [
-   "agent-chat.speech-client",
-   "hermes-connection"
+   "agent-chat.speech",
+   "agent-chat.speech-client"
   ],
   "runtime.speech.status": [
-   "agent-chat.speech-client",
-   "hermes-connection"
+   "agent-chat.speech",
+   "agent-chat.speech-client"
   ],
   "runtime.speech.synthesize": [
-   "agent-chat.speech-client",
-   "hermes-connection"
+   "agent-chat.speech",
+   "agent-chat.speech-client"
   ],
   "runtime.speech.synthesize.cancel": [
-   "agent-chat.speech-client",
-   "hermes-connection"
+   "agent-chat.speech",
+   "agent-chat.speech-client"
   ],
   "runtime.speech.synthesize.chunk": [
-   "agent-chat.speech-client",
-   "hermes-connection"
+   "agent-chat.speech",
+   "agent-chat.speech-client"
   ],
   "runtime.speech.unload": [
-   "agent-chat.speech-client",
-   "hermes-connection"
+   "agent-chat.speech",
+   "agent-chat.speech-client"
   ],
   "runtime.text.summarize": [
    "hermes-connection.rpc-clients"
@@ -982,16 +1104,17 @@
    "hermes-connection.work"
   ],
   "runtime.work.background.promote": [
+   "hermes-connection",
    "hermes-connection.link",
    "hermes-connection.running-work",
    "running-work.stop-restart"
   ],
   "runtime.work.board_links": [
-   "hermes-connection.feeds",
    "hermes-connection.work",
    "workspaces.sharing"
   ],
   "runtime.work.cancel": [
+   "hermes-connection",
    "hermes-connection.feeds",
    "hermes-connection.link",
    "hermes-connection.running-work",
@@ -1036,10 +1159,9 @@
    "work-board.tasks"
   ],
   "runtime.work.link_board": [
-   "hermes-connection.feeds"
+   "hermes-connection.work"
   ],
   "runtime.work.list": [
-   "hermes-connection",
    "hermes-connection.feeds",
    "hermes-connection.work",
    "work-board.tasks"
@@ -1069,12 +1191,19 @@
    "hermes-connection.work"
   ],
   "runtime.work.start": [
-   "hermes-connection",
    "hermes-connection.feeds",
    "hermes-connection.work"
   ],
   "runtime.work.unlink_board": [
-   "hermes-connection.feeds"
+   "hermes-connection.work"
+  ],
+  "runtime.work.unsent.dismiss": [
+   "hermes-connection.feeds",
+   "hermes-connection.work"
+  ],
+  "runtime.work.unsent.retry": [
+   "hermes-connection.feeds",
+   "hermes-connection.work"
   ],
   "runtime.workspace.archive": [
    "workspaces.edits"
@@ -1104,9 +1233,10 @@
    "workspaces.edits"
   ],
   "runtime.workspace.get": [
-   "hermes-connection.per-call-reads"
+   "hermes-connection"
   ],
   "runtime.workspace.list": [
+   "hermes-connection",
    "hermes-connection.per-call-reads",
    "workspaces.slots"
   ],
@@ -1114,7 +1244,8 @@
    "workspaces.edits"
   ],
   "runtime.workspace.recipe.run_step": [
-   "hermes-connection.rpc-clients"
+   "hermes-connection.rpc-clients",
+   "workspaces.slots"
   ],
   "runtime.workspace.recipe.script": [
    "hermes-connection.rpc-clients"
@@ -1138,20 +1269,24 @@
    "hermes-connection.rpc-clients"
   ],
   "runtime.workspace.slot.clone": [
-   "hermes-connection.rpc-clients"
+   "hermes-connection.rpc-clients",
+   "workspaces.slots"
   ],
   "runtime.workspace.slot.create": [
-   "hermes-connection.rpc-clients"
+   "hermes-connection.rpc-clients",
+   "workspaces.slots"
   ],
   "runtime.workspace.slot.env.set": [
-   "hermes-connection.rpc-clients"
+   "hermes-connection.rpc-clients",
+   "workspaces.slots"
   ],
   "runtime.workspace.slot.unbind": [
    "hermes-connection.rpc-clients",
    "workspaces.slots"
   ],
   "runtime.workspace.slots.declare": [
-   "hermes-connection.rpc-clients"
+   "hermes-connection.rpc-clients",
+   "workspaces.slots"
   ],
   "runtime.workspace.slots.report": [
    "hermes-connection.rpc-clients"
@@ -1170,7 +1305,7 @@
  },
  "prefixes": {
   "runtime.characters.*": [
-   "hermes-connection.characters"
+   "characters"
   ],
   "runtime.chat.goal.*": [
    "agent-chat.chat"
@@ -1248,10 +1383,14 @@
    "hermes-connection.account-folders"
   ],
   "namespace probe": [
-   "hermes-connection.serve-session"
+   "hermes-connection.account-folders",
+   "hermes-connection.installation"
   ],
   "namespace seed": [
    "hermes-connection.installation"
+  ],
+  "namespace start-keys-over": [
+   "hermes-connection.account-folders"
   ],
   "postinstall": [
    "hermes-connection.runtime-setup"
