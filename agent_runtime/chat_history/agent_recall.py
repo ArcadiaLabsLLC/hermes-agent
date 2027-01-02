@@ -3,8 +3,10 @@
 The asker is the chat the turn runs in, as the runtime hands it to the tool, never an argument of the call. A chat that
 records an account reads as that account, under the one owner rule (``conversation_owner.owner_admits``). One that records
 none is this computer's operator's and reads everything, unless somebody else started the turn: then it reads what no
-account owns. A paired install's chat, one nobody stamped and a run beside a chat (``/bg``) read themselves alone. A
-chat that may not be read is answered as one that does not exist, and is left out before any limit is counted.
+account owns. A paired install's chat, one nobody stamped, a run beside a chat (``/bg``) and one a store that does not
+open may hold read themselves alone, and are asked about themselves alone. Every reader passes the one rule,
+:meth:`RecallReader.admits`. A chat that may not be read is answered as one that does not exist, and is left out before
+any limit is counted.
 """
 
 from __future__ import annotations
@@ -33,7 +35,8 @@ __all__ = ["RecallReader", "agent_recall_store", "chat_in_lane", "recall_reader"
 @dataclass(frozen=True, slots=True)
 class RecallReader:
     """Who reads: the chat's root, and the account it acts for (``None``: the operator). ``unowned_only``: somebody
-    else started a turn in an untagged chat. ``alone``: no chat but its own."""
+    else started a turn in an untagged chat. ``alone``: no chat but its own, its earlier and later compressed parts
+    included, and no shared store."""
 
     root: str | None = None
     account: str | None = None
@@ -64,15 +67,9 @@ class RecallReader:
         install = (self.thread_owner or {}).get("peer_install_id")
         return self.admits(chat) or install is not None and row_metadata(chat.root).get("peer_install_id") == install
 
-    @property
-    def everything(self) -> bool:
-        return self.account is None and not (self.unowned_only or self.alone)
-
     def readable(self, session_ids: Iterable[str | None]) -> frozenset[str]:
         """Those of *session_ids* this reader may read; one no store holds is not among them."""
 
-        if self.everything:
-            return frozenset(item for item in session_ids if item)
         with open_chat_stores() as stores:
             return frozenset(item for item in {*session_ids} if item and any(
                 self.admits(chat) for _, db in stores if db is not None and (chat := chat_in(db, item)) is not None))
@@ -93,7 +90,8 @@ def recall_reader(session_id: str | None) -> RecallReader:
         chat = next((chat for _, db in stores if db is not None and (chat := chat_in(db, session_id)) is not None), None)
     if chat is None:  # a terminal chat is saved with its first message
         nobodys = nobodys_id(session_id)
-        return RecallReader(session_id, unowned_only=outsider or unread, alone=nobodys, unread=unread,
+        # MUTATION: leave ``unread`` out of ``alone`` and test_a_store_that_does_not_open_narrows_a_reader reddens.
+        return RecallReader(session_id, unowned_only=outsider, alone=nobodys or unread, unread=unread,
                             thread_owner=None if nobodys else {})
     root = chat.root["id"]
     try:
@@ -127,8 +125,9 @@ def chat_in_lane(session_id: str, *, handle: str, default_session: str | None, a
             theirs = session_id == default_session or bool(handle) and chat.is_root and chat.instance_id == handle
             # MUTATION: skip the reader and test_an_agent_reads_its_accounts_chats_alone opens the other's thread.
             return theirs and (peer or recall_reader(asker).admits(chat))
-    except ChatNotFound:
-        return session_id == default_session  # the read itself says why
+    except ChatNotFound as exc:
+        # MUTATION: leave the reason out and test_a_store_that_does_not_open_narrows_a_reader reddens.
+        return session_id == default_session and exc.reason == "session_not_found"  # never used yet: nobody's words
 
 
 _reader: ContextVar[RecallReader | None] = ContextVar("agent_recall_reader", default=None)
@@ -152,7 +151,7 @@ def agent_recall_store(store: Any) -> Any:
     reader = _reader.get()
     if reader is None:
         return store
-    return _WholeStore(store) if reader.everything else _RecallStore(store, reader)
+    return _RecallStore(store, reader)
 
 
 #: SQLite's word for a record that is no JSON; the store's error class for it is that of a damaged file.
@@ -163,7 +162,6 @@ def _recent(store: Any, query: Any) -> tuple[Any, ...]:
     """The store's recent chats, less any whose record does not read. Upstream's browse reads every candidate's record in
     one query, so one that is no JSON fails it for the whole store; its plain listing passes over the damage."""
 
-    from persistence.conversation.sessions import SessionQuery, SessionWindow
     from persistence.core.errors import PermanentStoreError
 
     try:
@@ -175,34 +173,20 @@ def _recent(store: Any, query: Any) -> tuple[Any, ...]:
         logger.warning("a chat's record does not read; the recent chats are listed without it")
     unread = {row["id"] for row in session_db_read_all(
         store, "SELECT id FROM sessions WHERE model_config IS NOT NULL AND NOT json_valid(model_config)", ())}
-    listed = store.sessions.list_sessions(SessionQuery(exclude_sources=query.exclude_sources),
-                                          SessionWindow(limit=query.candidate_limit), compact_rows=True)
-    kept = [SimpleNamespace(session_id=row.session.session_id, title=row.session.title, source=row.session.source,
-                            started_at=row.session.started_at, last_active=row.last_active,
-                            message_count=row.session.message_count, preview=row.preview)
-            for row in listed if row.session.session_id not in unread]
+    kept = [row for row in _listed(store, query, limit=query.candidate_limit) if row.session_id not in unread]
     return tuple(sorted(kept, key=lambda row: row.last_active or row.started_at or 0, reverse=True)[:query.limit])
 
 
-class _WholeStore:
-    """*store* for a reader that may read every chat of it."""
+def _listed(store: Any, query: Any, *, limit: int | None, **only: Any) -> list[Any]:
+    """Rows of the store's plain listing, in the shape its browse gives them."""
 
-    def __init__(self, store: Any) -> None:
-        self._store, self.sessions = store, _WholeSessions(store)
+    from persistence.conversation.sessions import SessionQuery, SessionWindow
 
-    def __getattr__(self, name: str) -> Any:
-        return getattr(self._store, name)
-
-
-class _WholeSessions:
-    def __init__(self, store: Any) -> None:
-        self._store = store
-
-    def __getattr__(self, name: str) -> Any:
-        return getattr(self._store.sessions, name)
-
-    def list_recent_sessions(self, query: Any) -> tuple[Any, ...]:
-        return _recent(self._store, query)
+    listed = store.sessions.list_sessions(SessionQuery(exclude_sources=query.exclude_sources, **only),
+                                          SessionWindow(limit=limit), compact_rows=True)
+    return [SimpleNamespace(session_id=row.session.session_id, title=row.session.title, source=row.session.source,
+                            started_at=row.session.started_at, last_active=row.last_active,
+                            message_count=row.session.message_count, preview=row.preview) for row in listed]
 
 
 class _RecallStore:
@@ -229,6 +213,13 @@ class _View:
             self.seen[session_id] = chat is not None and self.reader.admits(chat)
         return self.seen[session_id]
 
+    def itself(self) -> list[str] | None:
+        """The chat's own parts, oldest first, for a reader that reads no other chat; ``None`` for any other reader."""
+
+        if not self.reader.alone:
+            return None
+        return list(self.store.lineage.lineage(self.reader.root)) if self.reader.root else []
+
 
 @dataclass(slots=True)
 class _Sessions:
@@ -244,6 +235,8 @@ class _Sessions:
     def list_recent_sessions(self, query: Any) -> list[Any]:
         """The newest ``query.limit`` readable rows: the store is asked for more until it has no more."""
 
+        if self.view.reader.alone:
+            return self._itself(query)
         wanted = asked = query.limit
         while True:
             rows = _recent(self.view.store, replace(query, limit=asked, candidate_limit=None, lineage_limit=None))
@@ -252,6 +245,13 @@ class _Sessions:
             if len(kept) >= wanted or len(rows) < asked or asked >= _BROWSE_MOST:
                 return kept[:wanted]
             asked = min(asked * 4, _BROWSE_MOST)
+
+    def _itself(self, query: Any) -> list[Any]:
+        from persistence.conversation.sessions import SessionOrder
+
+        root = self.view.reader.root
+        rows = _listed(self.view.store, query, limit=None, id_query=root, order=SessionOrder.LAST_ACTIVE) if root else []
+        return [row for row in rows if self.view.admits(row.session_id)][:query.limit]
 
 
 #: As many recent chats as upstream's own browse ever weighs (``RECENT_BROWSE_CANDIDATE_CAP``).
@@ -265,6 +265,10 @@ class _Search:
     def search_messages(self, *, limit: int, offset: int = 0, **query: Any) -> list[Any]:
         """The best *limit* readable hits after *offset*, however many of another account's lie between them."""
 
+        if (itself := self.view.itself()) is not None and query.get("compacted_in_session") is None:
+            # MUTATION: leave it out and test_a_chat_that_reads_only_itself_asks_inside_itself reddens.
+            asked = query.get("session_ids")
+            query["session_ids"] = itself if asked is None else [item for item in asked if item in itself]
         kept: list[Any] = []
         at, size = 0, max(limit + offset, 100)
         while len(kept) < limit + offset:
