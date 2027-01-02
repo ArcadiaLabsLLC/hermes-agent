@@ -13,7 +13,7 @@ from __future__ import annotations
 import contextlib
 import hashlib
 from dataclasses import dataclass, replace
-from typing import Any, Iterable
+from typing import Any, Iterable, Mapping
 
 __layer__ = "lanes"
 __all__ = ["TurnGiven", "carry_turn_note", "drop_turn_note", "given_to_turn", "notices_of_this_turn", "own_character",
@@ -32,11 +32,12 @@ class TurnGiven:
 
 def given_to_turn(given: TurnGiven, persona: Any, instance: Any, *, root: str, turn_id: str, history: Iterable[Any],
                   max_seconds: Any, folder_is_chosen: bool, run_workdir: str | None, kept_agent: Any,
-                  message: Any) -> dict[str, Any]:
+                  message: Any, record: Mapping[str, Any] | None = None) -> dict[str, Any]:
     """Fills ``given`` and returns the request's own part of it (``MissionChatTurn`` fields). ``folder_is_chosen``: the
     chat's folder is the person's or a project's, so the agent's own is not looked for. ``kept_agent``: the chat's
     agent of the turn before, whose settled tools the note names. ``message``: the new message, which the pieces of the
-    note may read beside the recent ones (``turn_pieces.TurnTalk``)."""
+    note may read beside the recent ones (``turn_pieces.TurnTalk``). ``record``: the chat's root row,
+    for what is kept on the chat."""
 
     from agent_runtime.turn_context.mission_chat_slots import bound_turn_resolvers
     from agent_runtime.turn_context.mission_chat_turn_context import build_mission_chat_turn_context
@@ -53,7 +54,7 @@ def given_to_turn(given: TurnGiven, persona: Any, instance: Any, *, root: str, t
             context = build_mission_chat_turn_context(
                 persona=persona, instance=instance, session_id=root, native_history=_as_sent(history),
                 max_seconds=max_seconds, run_workdir=run_workdir, resolvers=resolvers,
-                talk=turn_talk(message, history))
+                talk=turn_talk(message, history), record=record)
     except RunWorkdirRefused as exc:
         raise ProfileRunnerError(str(exc)) from exc
     context_id = "ctx_" + hashlib.sha256(f"{root}|{turn_id}".encode()).hexdigest()[:16]
