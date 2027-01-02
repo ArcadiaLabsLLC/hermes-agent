@@ -120,7 +120,8 @@ def _shared_homes_now(own: Path | None, root: Path, bound_own: Path) -> _Shared 
     own, held = Path(real_path(own or bound_own)), _HELD.get()
     if held is not None and (own, root) in held:
         return held[own, root]
-    shared = _shared_between(_home(connections, root), _home(root), own)
+    shared = _shared_between(read_once(("provider home", connections, root), lambda: _home(connections, root)),
+                             read_once(("provider home", root), lambda: _home(root)), own)
     if held is not None:
         held[own, root] = shared
     return shared
@@ -208,11 +209,22 @@ def standing_in(shared: _Shared, home: Path, entry: Any) -> Any:
 
 def variable_providers(variable: str) -> set[str]:
     """The providers whose key or address *variable* is."""
-    from hermes_cli.auth import PROVIDER_REGISTRY
+    from hermes_constants import hermes_home_key
 
     plain = re.sub(r"_\d+$", "", variable)
-    return {_provider_name(name) for name, provider in PROVIDER_REGISTRY.items()
-            if plain in (*provider.api_key_env_vars, provider.base_url_env_var)} | ({_VARIABLES[plain]} if plain in _VARIABLES else set())
+    # A list of models asks for every provider's keys: each asking went through every provider again.
+    named = read_once(("variables' providers", hermes_home_key()), _variables_providers)
+    return set(named.get(plain, ())) | ({_VARIABLES[plain]} if plain in _VARIABLES else set())
+
+
+def _variables_providers() -> dict[str, set[str]]:
+    from hermes_cli.auth import PROVIDER_REGISTRY
+
+    found: dict[str, set[str]] = {}
+    for name, provider in PROVIDER_REGISTRY.items():
+        for variable in {*provider.api_key_env_vars, provider.base_url_env_var} - {None, ""}:
+            found.setdefault(variable, set()).add(_provider_name(name))
+    return found
 
 
 def shared_definitions(shared: _Shared, configs: dict[Path, dict]) -> dict[str, Any]:

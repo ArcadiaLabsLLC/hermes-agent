@@ -96,6 +96,7 @@ DOOR: dict[str, str] = {
     "brief_request_tools": "agent_runtime.chat_tools",
     "capture_final_request_tools": "agent_runtime.turn_run",
     "current_persona_turn_agent": "agent_runtime.vocabulary",
+    "message_reached_its_model": "agent_runtime.vocabulary",
     "settle_turn_tool_form": "agent_runtime.chat_tools",
     "arm_review_prompts": "agent_runtime.skill_review",
     "fold_review_timing": "agent_runtime.skill_review",
