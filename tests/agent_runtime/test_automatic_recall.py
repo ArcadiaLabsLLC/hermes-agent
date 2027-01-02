@@ -144,7 +144,7 @@ def test_a_recall_that_fails_costs_only_itself(reminded, monkeypatch):
 
 
 def test_the_panel_names_only_chats_its_reader_may_open(shared):
-    a, b, c = shared
+    a, b, _c = shared
     AgentStore().save(AgentPersona(id="builder", display_name="Builder", role="builder"))
     note = '<runtime_context context_id="ctx_1" revision="hud_0" delivery="snapshot">\nHere\n</runtime_context>'
     sources = [{"session_id": each, "day": f"2026-12-0{day}"} for day, each in enumerate((a, b, "deleted"), 1)]

@@ -267,6 +267,15 @@ def test_a_guest_only_talks_and_the_same_person_marked_as_the_owner_can(desk):
         said = one.get("not_your_user", "")
         assert ("Another person" in said) is ("is mine" in str(one)) and "nobody" not in said, one
     assert "is ripe" in str(hers) and "is mine" in str(hers) and "is mine" in str(listed)
+    # Reminded of by itself, your chat has none of the guest's words, and theirs has nothing of yours.
+    setup, told = {"setup": {"memory": "automatic", "narrators": [], "revision": 1}}, "Remembered by Hermes"
+    for one in (chat.session_id, *desk.app_chats()):
+        authority_persistence(desk.owner.held["authority"]).sessions.patch_model_config(one, setup)
+    desk.owner.turn("a papaya, please", session_id=chat.session_id)
+    last = str(desk.model.requests[-1]["messages"][-1])
+    assert told in last and "is ripe" in last and "is mine" not in last
+    desk.says(desk.app.push_message, "a melon, please", user_id=GUEST)
+    assert told not in str(desk.model.requests[-1]["messages"][-1])
 
     call("person.allow", **desk.agent, user_id=str(GUEST), name="Ana", owner=True)
     (read, found, _kept), asked = does(reads, finds, ("memory", {"action": "add", "target": "memory", "content": "tea at four"}))

@@ -11,6 +11,7 @@ import logging
 from collections.abc import Iterable
 from typing import Any
 
+from agent_runtime.chat_binding import with_a_guest
 from agent_runtime.chat_history import recalled_lines
 from agent_runtime.chat_settings import chat_setup
 from agent_runtime.chats import ChatNotFound, open_chat
@@ -52,8 +53,10 @@ def _asked(session_id: str, talk: Any, api_mode: Any) -> tuple[str, list[dict[st
                 return "", []
             if api_mode == "codex_app_server":
                 raise RuntimeError("Codex's app server takes no text beside the message")
-            return recalled_lines(chat, db, new=talk.new, earlier=[words for role, words in talk.recent if role == "user"],
-                                  standing=[words for _role, words in talk.recent])
+            return recalled_lines(
+                chat, db, with_a_guest=with_a_guest, new=talk.new,
+                earlier=[words for role, words in talk.recent if role == "user"],
+                standing=[words for _role, words in talk.recent])
     except ChatNotFound as exc:
         if exc.reason != "session_not_found":
             raise
