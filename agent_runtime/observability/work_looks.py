@@ -39,7 +39,7 @@ _SWEEPS = ("memory.sweep.young", "memory.sweep.middle", "memory.sweep.full")
 #: What hands work to others: who works is above it.
 _HANDS_ON = frozenset(("_run_once", "_run", "_worker", "_bootstrap_inner", "run", "_work", "_runner", "_timed", "_take", "<module>"))
 #: Calls that wait for somebody, by the name of the frame that makes them.
-_WAITS = frozenset(("select", "poll", "wait", "_wait_for_tstate_lock", "acquire", "accept", "recv", "recv_into", "read", "readline",
+_WAITS = frozenset(("select", "poll", "_poll", "wait", "_wait_for_tstate_lock", "acquire", "accept", "recv", "recv_into", "read", "readline",
                     "sleep", "join", "connect", "get", "communicate", "result", "_recv_bytes"))
 
 
@@ -220,7 +220,7 @@ class _Loop:
         return None
 
     def look(self, frame: Any, step: Any, now_us: int, held: Callable[..., None], thread: int) -> None:
-        if frame.f_code.co_name == "select":
+        if _sleeps(frame):
             return
         if self._asked:
             self._by = self._by or (step.name if step is not None else _whose(frame)[1])
@@ -236,6 +236,15 @@ class _Loop:
             self._loop.call_soon_threadsafe(sign)
         except RuntimeError:  # it is closed
             self._asked = 0
+
+
+def _sleeps(frame: Any) -> bool:
+    """Whether a loop's thread waits for the next thing to do: in ``select``, and on Windows in the ``_poll`` under it."""
+
+    # MUTATION: know only ``select`` and a loop that sleeps on Windows is woken at every look.
+    if frame.f_code.co_name == "_poll" and frame.f_back is not None:
+        frame = frame.f_back
+    return frame.f_code.co_name == "select"
 
 
 def _whose(frame: Any) -> tuple[str, str]:

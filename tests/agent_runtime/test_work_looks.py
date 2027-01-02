@@ -6,6 +6,8 @@ import asyncio
 import gc
 import json
 import os
+import select
+import selectors
 import sys
 import threading
 import time
@@ -143,6 +145,38 @@ def test_a_loop_that_answers_nobody_is_held_by_the_step_on_it():
     (held,) = _lines(said, "loop.held")
     (by,) = [job for job in _lines(said, "holds it") if job[5] is not None]
     assert 150_000 < held[4] < 400_000 and said["jobs"][by[5]] is held
+
+
+def test_a_loop_that_sleeps_as_on_windows_is_not_woken():
+    class Sleeps(selectors.SelectSelector):
+        def select(self, timeout=None):  # as ``IocpProactor``: the call that waits is in ``_poll``
+            self._poll(timeout)
+            return super().select(0)
+
+        def _poll(self, timeout):
+            select.select(list(self.get_map()), [], [], timeout)
+
+    class Loop(asyncio.SelectorEventLoop):
+        woken = 0
+
+        def call_soon_threadsafe(self, *args, **kwargs):
+            Loop.woken += 1
+            return super().call_soon_threadsafe(*args, **kwargs)
+
+    def serves():
+        with asyncio.Runner(loop_factory=lambda: Loop(Sleeps())) as runner:
+            runner.run(sleeps())
+
+    async def sleeps():
+        threading.Timer(0.4, lambda: why.append(looks._why_by_its_frame(sys._current_frames()[thread.ident]))).start()
+        await asyncio.sleep(0.8)
+
+    why = []
+    thread = threading.Thread(target=serves)
+    said = _recorded(thread)
+    # Some twenty looks; one or two may find it at work, as it begins and ends.
+    assert Loop.woken <= 2 and not _lines(said, "loop.held")
+    assert why == [looks.OUTSIDE]
 
 
 def test_what_computes_without_a_step_is_named_by_our_function_and_nothing_else(monkeypatch):
