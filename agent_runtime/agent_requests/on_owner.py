@@ -167,6 +167,7 @@ def send_request(dispatch_id: str, target: Any, *, session_id: str | None, clari
     if not root and asking.thread_owner is None:
         raise SendRefused("Your own chat records no agent and no account, so no new thread was opened and nothing was "
                           "sent. Tell the person you work for to ask you in a new chat.", "dispatch_queue_failed")
+    _refuse_from_a_story(sender_root)  # after the chats that do not read, which are told so
     request, asker = _noted_request(sender_root, dispatch_id, message, target_persona=target.persona, title=title or "",
                               target_instance_id=target.instance_id, notify_operator=notify_operator)
     subject, author = _here(asker)
@@ -201,6 +202,16 @@ def send_request(dispatch_id: str, target: Any, *, session_id: str | None, clari
     return root
 
 
+def _refuse_from_a_story(sender_root: str) -> None:
+    """A story asks no other agent, here or on a paired install: the request would carry it out."""
+
+    from agent_runtime.turn_run import STORY_STAYS_HERE, turn_in_a_story
+
+    # MUTATION: let it through and test_a_story_asks_no_other_agent sends the marker.
+    if turn_in_a_story(sender_root):
+        raise SendRefused(STORY_STAYS_HERE, "asked_from_a_story")
+
+
 def _thread_that_asked(clarify_token: str, sender_root: str) -> str:
     """The thread of the question this answers; only the agent whose request it was asked in answers it."""
 
@@ -223,6 +234,7 @@ def note_far_request(dispatch_id: str, spec: dict[str, Any], *, sender_root: str
 
     from agent_runtime.turn_requests import note_run
 
+    _refuse_from_a_story(sender_root)
     request, _asker = _noted_request(sender_root, dispatch_id, message, target_persona=spec["persona_id"], title=title or "",
                                target_instance_id="", notify_operator=notify_operator, far=spec)
     note_run(f"dispatch:{dispatch_id}", "", {_KEY: request})

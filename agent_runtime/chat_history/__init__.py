@@ -16,6 +16,7 @@ and whose it is are ``chats``', below; undoing a chat is ``chat-undo``, above. I
 - ``conversation_access``: checks a console caller may read a peer chat through the native transcript reader.
 - ``history_rows``: reads the roster's SessionDB rows: the chat session list, one session's row and the fields it
   shows.
+- ``chats_on_screen``: leaves out of what Eternia tells an agent of the chats on screen those its chat may not read.
 - ``instance_history``: answers account-scoped pages of an instance's past conversations from native history.
 - ``live_chats``: which chats are live: a turn running, or a question waiting.
 - ``media_messages``: reads the saved chats' messages that declare media, newest first, from every chat head.
@@ -78,6 +79,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "INTERNAL_SCAFFOLDING_MARKERS": "agent_runtime.chat_history.text",
     "list_instance_conversations": "agent_runtime.chat_history.instance_history",
     "logical_persona_chat_client_message_id": "agent_runtime.chat_history.read_words",
+    "chats_on_screen_told": "agent_runtime.chat_history.chats_on_screen",
     "newest_chat": "agent_runtime.chat_history.instance_history",
     "read_persona_chat": "agent_runtime.chat_history.instance_history",
     "read_thread": "agent_runtime.chat_history.thread_reader",

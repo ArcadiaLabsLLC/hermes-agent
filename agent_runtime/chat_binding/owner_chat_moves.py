@@ -1,5 +1,5 @@
 """A chat renamed, archived or deleted on the session owner, told as the serve's own verbs tell it; a deleted one's own
-folder goes with it when the client asked for that.
+folder goes with it when the client asked for that. A branch made there says for itself what it keeps of its chat.
 
 There the app sends upstream's ``session.mutate``, which knows no agent's chat. Every such change is one write
 (``gateway.session_mutations.write_mutation``), so the owner's process says it from there: the one line of
@@ -47,6 +47,9 @@ def tell_chat_moves() -> None:
             if chat is not None and files_too:
                 await asyncio.to_thread(files_stay_of, chat[0])
             raise
+        if params["operation"] == "branch":
+            # MUTATION: leave it out and test_a_storys_branch_stays_one_when_the_story_is_deleted reddens.
+            await asyncio.to_thread(_keep_on_its_branch, authority, result["branched_session_id"])
         if chat is not None:
             await asyncio.to_thread(_tell_moves, *chat, moves)
             # MUTATION: do it before the write and test_a_deleted_chats_own_folder_goes_when_the_client_says_so loses a refused chat's.
@@ -60,6 +63,18 @@ def tell_chat_moves() -> None:
     write_and_tell.tells_chat_moves = True
     session_mutations.write_mutation = write_and_tell
     _finish_deletes()
+
+
+def _keep_on_its_branch(authority: Any, branch: str) -> None:
+    """Never raises: the branch is made, and reads what it keeps from its chat until one of the two is stamped or gone."""
+    from gateway.session_persistence import authority_persistence
+
+    from agent_runtime.chats import keep_what_it_goes_on_from
+
+    try:
+        keep_what_it_goes_on_from(authority_persistence(authority), branch)
+    except Exception:
+        logger.warning("what branch %s keeps of its chat could not be written on it", branch, exc_info=True)
 
 
 def _finish_deletes() -> None:

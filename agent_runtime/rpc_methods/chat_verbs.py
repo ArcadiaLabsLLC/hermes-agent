@@ -9,6 +9,7 @@ else its ``status``, else ``<verb>_refused``); every other key on the row rides 
 
 from __future__ import annotations
 
+from types import SimpleNamespace
 from typing import Any
 
 from agent_runtime.vocabulary import TIER_CONSOLE
@@ -103,6 +104,7 @@ def begin_chat_method(rid: Any, params: dict, context: RpcContext | None = None)
     list of file ids), ``client_scope`` (as the standing rule's). Answers ``{"ok", "session_id", "begins": {"story",
     "opening", "lore"}}``; other facts than it has, or a chat somebody wrote in: ``chat_has_begun``."""
     from agent_runtime.chats import request_client_scope
+    from agent_runtime.chat_history import newest_chat
     from agent_runtime.chat_settings import begin_chat
 
     params = _params(params)
@@ -114,4 +116,5 @@ def begin_chat_method(rid: Any, params: dict, context: RpcContext | None = None)
     scope = request_client_scope(params)
     return defer_or_inline(rid, "runtime.persona.chat.begin", context, lambda: ok(rid, begin_chat(
         session_id=session_id, story=params.get("story"), opening=params.get("opening"), lore=params.get("lore"),
-        client_scope=scope)))
+        client_scope=scope, newest=lambda instance, account, but: newest_chat(
+            SimpleNamespace(unbounded=False, scope=account), instance, but=but))))
