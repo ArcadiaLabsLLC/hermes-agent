@@ -62,6 +62,8 @@ engines        (none)                                          a process of this
 boards         ``workspace_id``, ``change``                    a task board's sync brought ``rows``, its
                                                                commit ``times`` are known, or what of it is
                                                                ``unsent`` moved; ``runtime.work.list``
+schedules      (none)                                          a scheduled job ran, was stopped or ended by
+                                                               itself; ``runtime.schedule.list``
 =============  ==============================================  =======================================
 
 A call's change is published here by the peer calls themselves (``peer_calls.pair_call.changes``), and a
@@ -139,6 +141,7 @@ class ListKind(StrEnum):
     BUILD = "build"
     ENGINES = "engines"
     BOARDS = "boards"
+    SCHEDULES = "schedules"
 
 
 #: A store event's type prefix -> the list it moves.

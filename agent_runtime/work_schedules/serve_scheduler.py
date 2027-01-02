@@ -76,7 +76,7 @@ from agent_runtime.vocabulary import write_json_atomic
 from agent_runtime.store import RING_SCHEDULES, owner_runs_chat, ring, schedules_lock, wake_on
 from agent_runtime.work import GoalMode, Reason, RowRef, WorkRefused, this_machine
 from agent_runtime.work_schedules import schedule_clock, schedule_store
-from agent_runtime.work_schedules.job_chat import JobChat, chat_to_run_in
+from agent_runtime.work_schedules.job_chat import JobChat, chat_to_run_in, is_job_of
 from agent_runtime.work_schedules.monitor_look import monitor_look
 from agent_runtime.work_schedules.schedule_store import ScheduleRecord
 from agent_runtime.work_schedules.scheduler import (
@@ -280,6 +280,8 @@ class ServeTickScheduler:
         self._clock = clock
         #: The paired device this view acts for, when one asks (``schedule_ops.execute``).
         self.device: Mapping[str, str] | None = None
+        #: The account that asks, whose schedules alone this view tells of and changes; None: every one.
+        self.account: str | None = None
         #: The ``armed_by`` whose schedules alone this view changes, when an agent asks; None: every one.
         self.only_of: str | None = None
         self._ticking = threading.Lock()
@@ -326,10 +328,13 @@ class ServeTickScheduler:
                                           ends_after_fires=ends[0], ends_until=ends[1], skip_while_running=skip,
                                           fires=existing.fires if replaced else 0, device=self.device, enabled=on,
                                           chat_id=chat.chat_id,
-                                          title=title if title is not None else existing.title if replaced else "")
+                                          title=title if title is not None else existing.title if replaced else "",
+                                          account=self.account or (existing.account if replaced else None) or chat.account)
                 schedule_store.save(existing)
                 joined = False
             else:
+                # MUTATION: drop this and test_a_job_is_its_persons' arm answers what the other person's job says.
+                self._refuse_another_accounts(existing)
                 joined = True
         wake_schedule_ticker()
         receipts.emit("schedule.arm", key=key, trigger=existing.trigger.kind.value, next_fire=existing.next_fire,
@@ -397,9 +402,18 @@ class ServeTickScheduler:
     def _refuse_anothers(self, record: ScheduleRecord | None) -> None:
         """Asked under the lock the change is written in."""
 
+        self._refuse_another_accounts(record)
         # MUTATION: drop this and test_an_agent_changes_the_schedules_it_armed_and_lists_the_others reddens.
         if record is not None and self.only_of is not None and record.armed_by != self.only_of:
             raise WorkRefused(Reason.DENIED, "you did not arm this schedule; the person can change it")
+
+    def is_asked_by_its_own(self, record: ScheduleRecord) -> bool:
+        return self.account is None or is_job_of(
+            self.account, record.account, record.chat_id, _agent_of(record.action))
+
+    def _refuse_another_accounts(self, record: ScheduleRecord | None) -> None:
+        if record is not None and not self.is_asked_by_its_own(record):
+            raise WorkRefused(Reason.OTHER_ACCOUNT, "This job is another account's on this computer.")
 
     @staticmethod
     def _clear_own_pause(key: str) -> None:
@@ -716,6 +730,14 @@ def wake_schedule_ticker() -> None:
     ring(RING_SCHEDULES)
 
 
+def _tell_eternia() -> None:
+    """A schedule ran, stopped or ended: whoever shows them reads them again."""
+
+    from agent_runtime.serve import ListKind, publish_list_change
+
+    publish_list_change(ListKind.SCHEDULES, {})
+
+
 def start_schedule_ticker(*, stop_event: threading.Event, scheduler: ServeTickScheduler, home: Any = None) -> threading.Thread:
     """Tick ``scheduler`` on a daemon thread whenever something is due (the module's "When it looks") until
     ``stop_event``, whose setter calls :func:`wake_schedule_ticker`; a failed tick is logged, never fatal.
@@ -742,7 +764,9 @@ def start_schedule_ticker(*, stop_event: threading.Event, scheduler: ServeTickSc
                 return
             try:
                 with home_scope(home):
-                    scheduler.tick()
+                    # MUTATION: tick alone and test_eternia_hears_that_a_job_stopped hears nothing.
+                    if scheduler.tick():
+                        _tell_eternia()
             except Exception:
                 logger.warning("schedule tick failed", exc_info=True)
 

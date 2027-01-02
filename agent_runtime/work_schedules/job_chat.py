@@ -11,7 +11,7 @@ from typing import NamedTuple
 from agent_runtime.work import Reason, WorkRefused, scheduled_runs_account
 
 __layer__ = "lanes"
-__all__ = ["JobChat", "chat_to_run_in"]
+__all__ = ["JobChat", "chat_to_run_in", "is_job_of"]
 
 NO_CHAT = "it needs a chat: choose the chat it runs in"
 DELETED = "its chat was deleted"
@@ -60,6 +60,25 @@ def chat_to_run_in(chat_id: str | None, *, was_with: str | None = None) -> JobCh
         raise WorkRefused(Reason.UNAVAILABLE, f"{holder} could not be read") from unread
     _refuse_anothers_chat(account)
     return JobChat(str(root["id"]), holder, account)
+
+
+def is_job_of(account: str, set_for: str | None, chat_id: str | None, was_with: str | None) -> bool:
+    """Whether *account* reads and changes a job. ``set_for`` is the account it was set for. A job that names none is
+    its chat's account's, or everybody's whose chat names none, as that chat is; where its chat cannot be read, it is
+    *account*'s only in a namespace that is that account's alone."""
+    from agent_runtime.chats import ChatNotFound, ConversationOwnerError, open_chat, recorded_client_scope
+    from agent_runtime.devices import is_namespace_account
+
+    if set_for is None and chat_id:
+        try:
+            with open_chat(chat_id, likely_home=_home_of(was_with)) as (chat, _):
+                set_for = recorded_client_scope(chat.root)
+            if set_for is None:
+                return True
+        except (ChatNotFound, ConversationOwnerError):
+            pass
+    # MUTATION: answer True for a job nobody is known for and test_a_job_is_its_persons reddens.
+    return is_namespace_account(account) if set_for is None else set_for == account
 
 
 def _home_of(instance_id: str | None) -> Path | None:

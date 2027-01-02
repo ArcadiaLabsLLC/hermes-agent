@@ -22,6 +22,9 @@ resumed carries ``device`` and is paused once that device is removed; whoever re
 record is ``schedule_store.record_wire``: the stored record plus ``last_result``
 (``RT-SCHEDULE-PAUSE-END-AND-LAST-RESULT``).
 
+Asked for an account (``account``), ``list`` answers that account's schedules, and every other verb refuses another
+account's (``other_account``); ``others`` is how many more run on this computer. Each goes on running whoever asks.
+
 ``list`` answers ``supports`` beside ``schedules``: the words (:data:`SUPPORTS`) a client waits for before it
 shows a control (``RT-SCHEDULE-RUN-TASK-REPEATS``).
 """
@@ -112,7 +115,10 @@ def _disarm(scheduler: ServeTickScheduler, params: Mapping[str, Any], _armed_by:
 
 
 def _list(scheduler: ServeTickScheduler, _params: Mapping[str, Any], _armed_by: str) -> dict[str, Any]:
-    return {"schedules": [schedule_store.record_wire(record) for record in scheduler.records()],
+    records = scheduler.records()
+    own = [record for record in records if scheduler.is_asked_by_its_own(record)]
+    return {"schedules": [schedule_store.record_wire(record) for record in own],
+            "others": sum(record.enabled for record in records) - sum(record.enabled for record in own),
             "supports": list(SUPPORTS)}
 
 
@@ -122,13 +128,14 @@ _OPS: dict[str, Callable[[ServeTickScheduler, Mapping[str, Any], str], dict[str,
 
 def execute(op: str, params: Mapping[str, Any] | None, *, armed_by: str,
             scheduler: ServeTickScheduler | None = None, device: Mapping[str, str] | None = None,
-            own_only: bool = False) -> dict[str, Any]:
-    """``own_only``: an agent asks, and changes no schedule but those ``armed_by`` armed. ``device`` (``devices.device_note``): the paired device that asks, whose the schedule it arms or resumes is."""
+            own_only: bool = False, account: str | None = None) -> dict[str, Any]:
+    """``account``: the account that asks, which is told of its own schedules and changes no other. ``own_only``: an agent asks, and changes no schedule but those ``armed_by`` armed. ``device`` (``devices.device_note``): the paired device that asks, whose the schedule it arms or resumes is."""
 
     verb = _OPS.get(op)
     if verb is None:
         raise WorkRefused(Reason.INVALID, f"unknown schedule verb {op!r}")
     scheduler = scheduler or ServeTickScheduler()
     scheduler.device = device
+    scheduler.account = account
     scheduler.only_of = armed_by if own_only else None
     return verb(scheduler, dict(params or {}), armed_by)

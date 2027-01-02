@@ -219,6 +219,8 @@ class ScheduleRecord:
     #: The saved chat it runs in (``job_chat``).
     chat_id: str | None = None
     title: str = ""
+    #: The account it was set for (``job_chat.is_job_of``); ``None`` on a record of before, or when nobody named one.
+    account: str | None = None
 
     def armed(self) -> Armed:
         return Armed(self.key, self.trigger, self.action, self.next_fire, self.last_fire, self.enabled,
@@ -236,6 +238,7 @@ class ScheduleRecord:
                 "ends": {"after_fires": self.ends_after_fires, "until": _stamp(self.ends_until)},
                 "fires": self.fires, "skip_while_running": self.skip_while_running, "missed": self.missed,
                 "chat_id": self.chat_id, "title": self.title,
+                **({"account": self.account} if self.account else {}),
                 **({"device": dict(self.device)} if self.device else {})}
 
     @classmethod
@@ -249,6 +252,7 @@ class ScheduleRecord:
                    **dict(zip(("ends_after_fires", "ends_until"), ends_from_wire(raw.get("ends")), strict=True)),
                    fires=int(raw.get("fires") or 0), skip_while_running=bool(raw.get("skip_while_running", False)),
                    missed=int(raw.get("missed") or 0), chat_id=raw.get("chat_id") or None, title=str(raw.get("title") or ""),
+                   account=raw.get("account") or None,
                    device=raw["device"] if isinstance(raw.get("device"), Mapping) else None)
 
 
@@ -375,7 +379,7 @@ def last_result(key: str) -> dict[str, Any] | None:
 
 
 def record_wire(record: ScheduleRecord) -> dict[str, Any]:
-    """The record as the verbs answer it: its stored wire plus ``last_result``.
+    """The record as the verbs answer it: its stored wire without the account, plus ``last_result``.
 
     ``last_result.missed`` is the slots its fire stood in for: the record's ``missed`` when the result is
     the latest fire's (written at or after ``last_fire``), else 0 — an older result is not that fire's.
@@ -388,4 +392,6 @@ def record_wire(record: ScheduleRecord) -> dict[str, Any]:
         # MUTATION: answer ``record.missed`` whatever the result's age and test_serve_tick_scheduler's
         # "an older result carries no miss" reddens.
         result = {**result, "missed": record.missed if latest else 0}
-    return {**record.wire(), "last_result": result}
+    told = record.wire()
+    told.pop("account", None)
+    return {**told, "last_result": result}

@@ -223,6 +223,38 @@ def test_a_schedule_set_while_the_ticker_sleeps_fires_on_time_and_the_end_wakes_
     assert not thread.is_alive()
 
 
+def test_eternia_hears_that_a_job_stopped():
+    """MUTATION: tell it before the list says so and the reader below finds the job still on."""
+    import threading
+
+    from agent_runtime.serve import LIST_SUBSCRIPTIONS, LIST_WATCH_KEY
+    from agent_runtime.work_schedules import start_schedule_ticker, wake_schedule_ticker
+
+    heard, stop, found = threading.Event(), threading.Event(), []
+
+    def emit(frame):
+        if frame["params"]["kind"] == "schedules":
+            record = schedule_store.load_one("mine")
+            found.append((record.enabled, (schedule_store.last_result("mine") or {}).get("verdict")))
+            heard.set()
+        return True
+
+    assert LIST_SUBSCRIPTIONS.register("open-eternia", emit, LIST_WATCH_KEY)
+    serve, _ = _scheduler()
+    serve.arm("mine", Trigger.every(60), PROMPT)
+    schedule_store.save(schedule_store.load_one("mine").evolve(device={"device_id": "gone"}))
+    serve._device_is_gone = lambda _device: True
+    thread = start_schedule_ticker(stop_event=stop, scheduler=serve)
+    try:
+        wake_schedule_ticker()
+        assert heard.wait(5) and found == [(False, "paused")]
+    finally:
+        LIST_SUBSCRIPTIONS.unwatch("open-eternia", LIST_WATCH_KEY)
+        stop.set()
+        wake_schedule_ticker()
+        thread.join(5)
+
+
 def test_when_idle_gives_up_after_fifteen_minutes():
     scheduler, clock = _scheduler(root_idle=lambda root: False)
     scheduler.arm("after-reply", Trigger.when_idle(ROOT), PROMPT)

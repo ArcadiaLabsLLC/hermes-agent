@@ -5,10 +5,12 @@ from __future__ import annotations
 
 import dataclasses
 import json
+from contextlib import contextmanager
 from types import SimpleNamespace
 
 import pytest
 
+from agent_runtime import chat_history, chats
 from agent_runtime.install_roots import get_hermes_head_home
 from agent_runtime.serve_methods import RpcContext, serve_rpc
 from agent_runtime.serve_methods.serve_rpc import caller_scope
@@ -69,6 +71,51 @@ def test_the_schedules(devices, monkeypatch):
     _in_namespace(monkeypatch, ACCOUNT)
     for verb in ("pause", "resume", "arm", "disarm"):
         assert "result" in ask(own, f"runtime.schedule.{verb}", **verbs[verb]), verb
+
+
+def test_a_job_is_its_persons(world, monkeypatch):  # noqa: F811
+    """Two people use one launch profile on this computer: each is told of their own jobs and changes those alone."""
+    from agent_runtime.work_schedules import schedule_store
+
+    _in_namespace(monkeypatch, "shared-profile")
+    every_job_has_a_chat(monkeypatch)
+    owners = {"job-chat-1": MEMBER, "job-chat-2": None}
+
+    @contextmanager
+    def opened(chat, **_):
+        if chat not in owners:
+            raise chats.ChatNotFound("session_not_found")
+        yield SimpleNamespace(root=chat), None
+    monkeypatch.setattr(chats, "open_chat", opened)
+    monkeypatch.setattr(chats, "recorded_client_scope", owners.get)
+    monkeypatch.setattr(chat_history, "chat_owner_refusal", lambda *_a, **_k: None)
+
+    def told(person):
+        answer = ask(CONSOLE, "runtime.schedule.list", client_scope=person)["result"]
+        return [job["key"] for job in answer["schedules"]], answer["others"]
+
+    for person, key in ((MEMBER, "mine"), (STRANGER, "theirs")):
+        made = ask(CONSOLE, "runtime.schedule.arm", key=key, client_scope=person, chat_id="any", **ARM)["result"]["schedule"]
+        assert "account" not in made
+    assert (told(MEMBER), told(STRANGER)) == ((["mine"], 1), (["theirs"], 1))
+    verbs = {"pause": {}, "resume": {}, "disarm": {}, "move": {"chat_id": "any"}, "arm": ARM,
+             "arm ": {**ARM, "replace": True}}
+    for verb, params in verbs.items():
+        no = ask(CONSOLE, f"runtime.schedule.{verb.strip()}", key="mine", client_scope=STRANGER, **params)
+        assert reason(no) == "other_account" and "walnut" not in json.dumps(no), verb
+    assert schedule_store.load_one("mine").enabled
+    assert "result" in ask(CONSOLE, "runtime.schedule.pause", key="mine", client_scope=MEMBER)
+    assert told(STRANGER) == (["theirs"], 0)  # one that does not run is not counted
+    assert "result" in ask(CONSOLE, "runtime.schedule.move", key="theirs", client_scope=STRANGER, chat_id="any")
+    # Jobs of before name no account: the chat's says whose, and one without a chat that can be read is nobody's here.
+    mine = schedule_store.load_one("mine").evolve(account=None, enabled=True)
+    schedule_store.remove("mine"), schedule_store.remove("theirs")
+    for key, chat in (("by-chat", "job-chat-1"), ("open", "job-chat-2"), ("lost", "gone"), ("older", None)):
+        schedule_store.save(mine.evolve(key=key, chat_id=chat))
+    assert (told(MEMBER), told(STRANGER)) == ((["by-chat", "open"], 2), (["open"], 3))
+    _in_namespace(monkeypatch, ACCOUNT)  # a home that is one account's alone
+    assert told(MEMBER) == (["by-chat", "lost", "older", "open"], 0)
+    assert len(ask(CONSOLE, "runtime.schedule.list")["result"]["schedules"]) == 4  # the command line names nobody
 
 
 def test_who_may_write_from_a_platform(devices):
