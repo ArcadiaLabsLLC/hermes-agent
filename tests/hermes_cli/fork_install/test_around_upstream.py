@@ -82,3 +82,30 @@ print(said)
         said = subprocess.run([sys.executable, "-c", ask, *argv], cwd=ROOT, capture_output=True, text=True, timeout=30, check=False, env={
             **os.environ, "PYTHONPATH": str(ROOT), "HERMES_HOME": str(tmp_path), "HOME": str(tmp_path)})
         assert said.stdout.split("\n")[-2:-1] == [str([kept, kept, -900, -900])], said.stderr[-1500:]
+
+
+def test_a_new_store_is_made_in_one_go(tmp_path):
+    """Only while it is empty: what follows, and every later start, is on the disk before it is answered for."""
+    ask = """
+import hermes_bootstrap
+from pathlib import Path
+from hermes_constants import get_hermes_home
+from persistence.sqlite import _schema
+from persistence.sqlite._holder import StoreHolder
+said, level, columns = [], lambda conn: conn.execute("PRAGMA synchronous").fetchone()[0], _schema._reconcile_columns
+def looked(cursor, home):
+    said.append(level(cursor.connection))
+    return columns(cursor, home)
+_schema._reconcile_columns = looked
+import sqlite3
+with sqlite3.connect(Path(get_hermes_home()) / "state.db") as discussions:
+    discussions.execute("CREATE TABLE rooms (id)")
+discussions.close()
+for _ in range(2):
+    with StoreHolder(Path(get_hermes_home()) / "state.db") as store:
+        said.append(level(store._conn))
+print(said)
+"""
+    said = subprocess.run([sys.executable, "-c", ask], cwd=ROOT, capture_output=True, text=True, timeout=30, check=False, env={
+        **os.environ, "PYTHONPATH": str(ROOT), "HERMES_HOME": str(tmp_path), "HOME": str(tmp_path)})
+    assert said.stdout.split("\n")[-2:-1] == ["[1, 2, 2, 2]"], said.stdout + said.stderr[-1500:]
