@@ -49,6 +49,44 @@ def test_each_agents_plugins_are_found_with_one_parse_a_manifest(tmp_path, monke
     assert (weather(homes[1]).version, weather(homes[2]).version) == ("1.11", "1.10")
 
 
+@pytest.mark.parametrize("text", [
+    "version: 1.10", "version: '010'", "version: 1.0\n  beta", "version: |\n  a\nb: 1", "{version: yes}", "x: &a 1.20\nversion: *a", "version: ~",
+    "version: 1 # c", "version: 1\nversion: 2", "a: [{url: http://h}]\nversion: 2", "\tversion: 1", "[1]", "%YAML 1.1\n---\nversion: 2026-01-01",
+    *(each.read_text("utf-8-sig") for each in sorted((ROOT / "plugins").rglob("plugin.yaml")))])
+def test_a_version_reads_as_upstream_reads_it(text):
+    hold_to_shipped_plugins()
+
+    def said(read):
+        try:
+            return read(text)
+        except hermes_yaml.YAMLError as error:
+            return type(error)
+
+    assert said(hermes_yaml.text_load) == said(hermes_yaml.text_load.__wrapped__)
+
+
+def test_the_shipped_plugins_are_looked_through_once_a_start(tmp_path, monkeypatch):
+    from hermes_cli.fork_install import manifests_parsed_once
+
+    shipped, looks = str(tmp_path / "shipped"), []
+    monkeypatch.setattr(manifests_parsed_once, "_SHIPPED", shipped)
+
+    def scan(path, source, *, skip_names=None, **names):
+        looks.append((str(path), source))
+        return [[f"found {len(looks)}"]]
+
+    look = manifests_parsed_once._shipped_looked_through_once(scan)
+    first, second = (look(Path(shipped), "bundled", skip_names={"a"}) for _agent in range(2))
+    first[0].append("its own")
+    assert second == [["found 1"]] and len(looks) == 1
+    look(Path(shipped), "bundled")  # another question
+    look(tmp_path, "user")
+    look(tmp_path, "user")
+    assert len(looks) == 4
+    monkeypatch.setattr(manifests_parsed_once, "_LOOKED_THROUGH_FOR_S", -1.0)
+    assert look(Path(shipped), "bundled", skip_names={"a"}) == [["found 5"]]
+
+
 _CHILD = """
 import gc, time
 from hermes_cli.fork_install import start_without_sweeps
