@@ -247,8 +247,8 @@ class PersonaTurnExecutor:
             return _submit(client, home, root, message, f"sched:{fire_id}", f"schedule:{fire_id}", key, origin)
 
 
-#: An owner's refusals that pass by themselves: it is stopping, or its store is busy.
-_FOR_NOW = frozenset({"runtime_draining", "runtime_retired", "storage_unavailable"})
+#: An owner's refusals that pass by themselves: it is stopping, its store is busy, or the chat holds all it can.
+_FOR_NOW = frozenset({"runtime_draining", "runtime_retired", "storage_unavailable", "queue_full"})
 
 
 @contextmanager

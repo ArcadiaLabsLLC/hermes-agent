@@ -46,6 +46,8 @@ class _Rig:
         [receipt] = self.scheduler.tick()
         if receipt["refused"] is None:
             [sent] = self.owner.sent[before:]
+            self.owner.take(sent["session_id"], sent["home"])
+            self.owner.end(sent["session_id"])
             return sent["text"]
         assert len(self.owner.sent) == before
         result = schedule_store.last_result("lens:status")

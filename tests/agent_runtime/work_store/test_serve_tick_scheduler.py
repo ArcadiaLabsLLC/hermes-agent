@@ -507,7 +507,7 @@ def test_a_fire_while_the_last_run_is_still_going_is_skipped_not_counted():
     assert record.fires == 0 and record.next_fire == T0 + timedelta(minutes=10)
     result = schedule_store.last_result("skip")
     assert result["verdict"] == "skipped" and result["run_id"] == "nightly@x" and result["at"]
-    scheduler.arm("noskip", Trigger.every(5), TASK, skip_while_running=False)
+    scheduler.arm("noskip", Trigger.every(5), TASK, skip_while_running=False, chat_id="chat-2")
     [fire] = [r for r in scheduler.tick(T0 + timedelta(minutes=5)) if r["key"] == "noskip"]
     assert fire["kind"] == "schedule.fire" and fire["refused"] == "already_taken"
     assert schedule_store.last_result("noskip")["verdict"] == "refused"
@@ -532,7 +532,7 @@ def _last_result(scheduler, key):
     return wire["last_result"]
 
 
-def test_a_missed_slot_fires_once_and_its_last_result_counts_the_misses():
+def test_a_missed_slot_fires_once_and_its_last_result_counts_the_misses(recorded_owner):  # noqa: F811
     """Killing mutations: ``_fire`` advances from ``record.next_fire`` instead of now → the second tick fires
     another missed slot, red; ``_missed_slots`` answers 0 → ``missed == 19`` red; ``record_wire`` answers
     ``record.missed`` for an older result → the pre-restart result's ``missed == 0`` red."""
@@ -541,6 +541,7 @@ def test_a_missed_slot_fires_once_and_its_last_result_counts_the_misses():
     scheduler.arm("half-hourly", Trigger.every(30), PROMPT)
     clock.now = T0 + timedelta(minutes=30)
     scheduler.tick()
+    recorded_owner.take(recorded_owner.sent[0]["session_id"], recorded_owner.sent[0]["home"])
     schedule_store.write_result("half-hourly", "done", at=clock.now)
     assert _last_result(scheduler, "half-hourly")["missed"] == 0
     clock.now = T0 + timedelta(hours=10, minutes=30)  # off since 12:30: twenty slots, 13:00 to 22:30, passed

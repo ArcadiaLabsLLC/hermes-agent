@@ -134,10 +134,10 @@ def test_the_tool_arms_a_run_task_as_the_same_record_the_rpc_stores():
     Killing mutation: ``_arm_action`` ignores ``run_task`` (arms the prompt) → the actions differ, red."""
 
     task = {key: value for key, value in TASK_ACTION.items() if key != "type"}
-    by_rpc = _call("arm", key="by-rpc", trigger=EVERY_HOUR, action=TASK_ACTION)["result"]["schedule"]
+    by_rpc = _call("arm", key="by-rpc", chat_id="chat-2", trigger=EVERY_HOUR, action=TASK_ACTION)["result"]["schedule"]
     by_tool = json.loads(handle_schedule_manage({"action": "arm", "key": "by-tool", "trigger": EVERY_HOUR,
                                                  "run_task": task}, task_id="sess-1"))["schedule"]
-    who = {"key", "armed_by", "armed_at", "next_fire"}
+    who = {"key", "armed_by", "armed_at", "next_fire", "chat_id"}
     assert {k: v for k, v in by_tool.items() if k not in who} == {k: v for k, v in by_rpc.items() if k not in who}
     assert by_tool["action"] == TASK_ACTION and by_tool["armed_by"] == "tool:schedule_manage:inst-1"
     again = json.loads(handle_schedule_manage({"action": "arm", "key": "by-tool", "trigger": EVERY_HOUR,
@@ -167,7 +167,7 @@ def test_arm_echoes_ends_and_skip_while_running_and_list_names_what_it_serves():
     task = _call("arm", key="t", trigger=EVERY_HOUR, action=TASK_ACTION, ends=ends)["result"]["schedule"]
     assert task["ends"] == ends and task["fires"] == 0 and task["last_result"] is None
     assert task["skip_while_running"] is True, "on by default for a run_task"
-    off = _call("arm", key="t2", trigger=EVERY_HOUR, action=TASK_ACTION, skip_while_running=False)
+    off = _call("arm", key="t2", chat_id="chat-2", trigger=EVERY_HOUR, action=TASK_ACTION, skip_while_running=False)
     assert off["result"]["schedule"]["skip_while_running"] is False
     prompt = _call("arm", key="p", trigger=EVERY_HOUR, action=PROMPT_ACTION)["result"]["schedule"]
     assert prompt["ends"] == {"after_fires": None, "until": None} and prompt["skip_while_running"] is False

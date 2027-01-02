@@ -90,3 +90,45 @@ def test_a_store_that_does_not_open_pauses_no_job(desk, monkeypatch):
     assert schedule_store.load_one("daily").enabled
     desk.scheduler.tick()
     assert desk.sent() == [(desk.chat, "water for daily")]
+
+
+def test_a_job_has_at_most_one_run_waiting(desk):
+    """Two jobs due during a reply run one after the other once it is done; one due again meanwhile is skipped."""
+    desk.owner.start(desk.chat, desk.home)
+    desk.arm()
+    desk.arm("nightly")
+    desk.hour()
+    assert desk.sent() == [(desk.chat, "water for daily"), (desk.chat, "water for nightly")]
+    first = schedule_store.load_one("daily").last_fire
+    assert [(told["kind"], told["reason"]) for told in desk.hour()] == [("schedule.skipped", "still_waiting")] * 2
+    result = schedule_store.last_result("daily")
+    assert (result["verdict"], result["detail"]) == ("skipped", "its last run still waits for its chat")
+    assert result["run_id"].startswith(f"{desk.chat}/sched:daily:") and len(desk.sent()) == 2
+    assert schedule_store.load_one("daily").last_fire > first and schedule_store.load_one("daily").fires == 1
+    for _run in ("daily", "nightly"):
+        desk.owner.end(desk.chat)
+        desk.owner.take(desk.chat, desk.home)
+    desk.hour()  # one runs, none waits
+    assert len(desk.sent()) == 4
+
+
+def test_a_full_chat_is_tried_again(desk):
+    from hermes_cli.gateway_client import GatewayRPCError
+
+    desk.arm()
+    desk.owner.refuses = GatewayRPCError("queue_full")
+    [held] = desk.hour()
+    assert (held["kind"], held["reason"]) == ("schedule.queued", "work_unavailable")
+    desk.owner.refuses = None
+    [fire] = desk.scheduler.tick()
+    assert fire["refused"] is None and desk.sent() == [(desk.chat, "water for daily")]
+
+
+def test_one_chat_takes_one_until_done_job(desk):
+    task = {"type": "run_task", "workspace_id": "ws1", "slot": "repo", "task_id": "RT-N", "note": "q.md",
+            "persona_instance_id": desk.agent, "goal_mode": "until_done"}
+    desk.arm("first", action=task)
+    assert _refused(desk.arm, "second", action=task) is Reason.SCHEDULE_INVALID
+    desk.arm("second", action={**task, "goal_mode": "none"})
+    desk.arm("third", action=task, chat_id=desk.other)
+    desk.arm("first", action=task, replace=True)  # its own edit

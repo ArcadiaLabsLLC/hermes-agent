@@ -1251,6 +1251,9 @@ schedule is set or changed and again at each run (`work_schedules/job_chat.py`):
   (`agent_runtime.scheduler.max_parallel`). An `every` or `cron` that was due while no serve ran fires once,
   and `last_result.missed` counts the rest.
 - `ends {after_fires, until}` removes a schedule when it is spent; only fires that started a run count.
+- At most one run of a schedule waits for its chat: one due again meanwhile is `skipped`. Two schedules of one chat run
+  one after the other. A chat whose queue is full is tried again.
+- A chat holds one goal, so a second `until_done` schedule in one chat is `schedule_invalid`.
 - `skip_while_running` is on for `run_task`. A repeating task that waits on an answer from the owner is
   skipped until it has one.
 - `run_task` keeps the note it was armed with. A task that moved, or whose id is no longer unique, is

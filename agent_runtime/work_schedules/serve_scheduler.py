@@ -110,6 +110,7 @@ _FOR_NOW = frozenset({Reason.DRAIN_BEGUN, Reason.UNAVAILABLE, Reason.UNKNOWN, Re
 #: ``last_result.detail`` of a skipped fire, by why it was skipped.
 _SKIP_RUNNING = "the task's last run was still going"
 _SKIP_WAITS = "the task is waiting on your answer"
+_SKIP_QUEUED = "its last run still waits for its chat"
 #: The kinds whose schedule fires again: a ``RunTask`` run of one leaves its task open when it ends DONE.
 _REPEATING = frozenset({TriggerKind.EVERY, TriggerKind.CRON})
 
@@ -159,6 +160,32 @@ def _in_flight() -> int:
     from agent_runtime.turn_requests import lent_runs
 
     return len(lent_runs(ORIGIN_KEY))
+
+
+def _waiting_run(key: str, fire_id: str) -> str | None:
+    """The run of an earlier fire of ``key`` that its chat has not started yet."""
+    from agent_runtime.turn_requests import scheduled_sends
+
+    return next((f"{run.root_session_id}/{run.message_id}" for run in scheduled_sends()
+                 if run.key == key and run.queued and run.origin.get("fire") != fire_id), None)
+
+
+def _goes_on(action: Action) -> bool:
+    """Whether its run sets the chat a goal and works on until that is done."""
+
+    goal = action.assignment.goal_mode if isinstance(action, RunAssignment) else getattr(action, "goal_mode", GoalMode.NONE)
+    return GoalMode(goal) is GoalMode.UNTIL_DONE
+
+
+def _refuse_a_second_goal(key: str, action: Action, chat_id: str) -> None:
+    """A chat holds one goal. Asked under the schedules' lock."""
+
+    # MUTATION: drop this and test_one_chat_takes_one_until_done_job reddens.
+    other = next((record for record in schedule_store.load_all() if record.key != key and record.chat_id == chat_id
+                  and _goes_on(record.action)), None) if _goes_on(action) else None
+    if other is not None:
+        raise WorkRefused(Reason.SCHEDULE_INVALID, f"{other.title or other.key} already works in that chat until it is done; "
+                                                   "choose another chat")
 
 
 def _stamp(when: datetime) -> str:
@@ -263,6 +290,7 @@ class ServeTickScheduler:
             if existing is None or replaced:
                 self._refuse_anothers(existing)
                 chat = chat_to_run_in(chat_id or (existing.chat_id if existing else None))
+                _refuse_a_second_goal(key, action, chat.chat_id)
                 now = self._clock()
                 if not replaced:
                     schedule_store.remove(key)  # a result file a removed schedule's late settle left behind
@@ -523,6 +551,9 @@ class ServeTickScheduler:
         try:
             # MUTATION: run it with the action as armed and test_a_moved_chats_job_runs_with_the_copy_that_has_it_now reddens.
             chat = chat_to_run_in(record.chat_id)
+            # MUTATION: skip this and test_a_job_has_at_most_one_run_waiting fills the chat's queue.
+            if (waiting := _waiting_run(record.key, fire_id)) is not None:
+                raise WorkRefused(Reason.ALREADY_TAKEN, _SKIP_QUEUED, data={"waiting_run": waiting})
             running = record.evolve(action=_held_by(record.action, chat.instance_id))
             result, refused = self._fires[type(record.action)](running, chat, _per_fire(running), fire_id, origin), None
         except WorkRefused as refusal:
@@ -545,26 +576,26 @@ class ServeTickScheduler:
         # MUTATION: advance from ``record.next_fire`` instead of ``now`` and test_serve_tick_scheduler's
         # "a missed slot fires once" reddens (each tick fires one more of the missed slots).
         nxt = None if record.trigger.kind in _ONE_SHOT else _NEXT_FIRE[record.trigger.kind](record.trigger, now)
-        live_run = refused.data.get("live_run") if refused is not None else None
+        told = refused.data if refused is not None else {}
         # A repeating task whose last run asked the owner a question is skipped until it is answered,
         # whatever ``skip_while_running`` says (``engine.fire_row`` refuses it ``waits_on_owner``).
-        waits = refused is not None and bool(refused.data.get("waits_on_owner"))
-        skipped = waits or (bool(live_run) and record.skip_while_running)
+        skipped = ((_SKIP_WAITS, "waits_on_owner", None) if told.get("waits_on_owner")
+                   else (_SKIP_QUEUED, "still_waiting", told["waiting_run"]) if told.get("waiting_run")
+                   else (_SKIP_RUNNING, "still_running", str(told["live_run"]))
+                   if told.get("live_run") and record.skip_while_running else None)
         # MUTATION: count every fire (``fires + 1`` unconditionally) and test_serve_tick_scheduler's "a refused
         # fire counts nothing" reddens.
         after = running.evolve(next_fire=nxt, last_fire=now, held_since=None, idle_since=None,
                               fires=record.fires + (1 if refused is None else 0), missed=_missed_slots(record, now))
         if skipped:
-            schedule_store.write_result(record.key, "skipped", at=now, run_id=None if waits else str(live_run),
-                                        detail=_SKIP_WAITS if waits else _SKIP_RUNNING)
+            schedule_store.write_result(record.key, "skipped", at=now, run_id=skipped[2], detail=skipped[0])
         elif refused is not None:
             schedule_store.write_result(record.key, "refused", at=now,
                                         detail=f"{refused.reason.value}: {refused.detail}")
         if skipped:
             receipt = receipts.emit("schedule.skipped", key=record.key, trigger=record.trigger.kind.value,
                                     next_fire=nxt, action=type(record.action).__name__, fire=fire_id,
-                                    run_id=None if waits else str(live_run),
-                                    reason="waits_on_owner" if waits else "still_running")
+                                    run_id=skipped[2], reason=skipped[1])
         else:
             receipt = receipts.emit("schedule.fire", key=record.key, trigger=record.trigger.kind.value, next_fire=nxt,
                                     action=type(record.action).__name__, fire=fire_id, waited_s=waited, **result,
