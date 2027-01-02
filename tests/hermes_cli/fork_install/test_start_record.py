@@ -59,3 +59,25 @@ def test_only_the_first_time_of_such_an_instant_counts():
     assert record.when_reached("can send") is None
     first = record.first_reached("can send")
     assert [record.first_reached("can send") for _ in range(2)] == [first, first] and len(record._start.steps) == 1
+
+
+def test_the_first_word_is_heard_once_and_then_nobody_listens():
+    """In every start, recorded or not: an answer of many thousand words passes there."""
+    told = subprocess.run([sys.executable, "-c", """
+from agent_runtime.observability import when_reached
+from hermes_cli.fork_install.start_watch import watch_the_start
+watch_the_start()
+from agent.stream_delivery import StreamDeliveryMixin as Delivery
+class Agent(Delivery):
+    def _stream_writer_superseded(self): return True
+    def _note_dropped_stream_writer(self, name): pass
+around, agent = Delivery._fire_stream_delta, Agent()
+agent._fire_stream_delta("")
+assert when_reached("first word") is None and Delivery._fire_stream_delta is around
+agent._fire_stream_delta("word")
+first = when_reached("first word")
+assert first and Delivery._fire_stream_delta is around.__wrapped__
+agent._fire_stream_delta("more")
+assert when_reached("first word") == first
+"""], capture_output=True, text=True, timeout=60, check=False)
+    assert told.returncode == 0, told.stderr[-2000:]

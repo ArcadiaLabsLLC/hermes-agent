@@ -11,7 +11,7 @@ import logging
 import sys
 import time
 
-from agent_runtime.observability import import_marks_from, loads_from, start_reached, start_step, start_was, step_ended, waits_from
+from agent_runtime.observability import first_reached, import_marks_from, loads_from, start_reached, start_step, start_was, step_ended, waits_from
 from agent_runtime.vocabulary import function_in, on_import, when_whole
 from hermes_cli.fork_install import boot_clock, spent
 
@@ -75,17 +75,27 @@ WATCHED = (
 IMPORTS = {"gateway.run": "chat code", "tui_gateway.ws": "connection code"}
 
 
-def _first_word(function):
-    from hermes_cli.fork_install.load_watch import note_first_word
+def _hear_the_first_word(module) -> None:
+    """Around the function that hands on an answer, until it did so once: after that the original's own stands there again."""
+    try:
+        owner, name, function, _wrapper = function_in(module, "StreamDeliveryMixin._fire_stream_delta")
+    except LookupError:
+        logging.getLogger(__name__).warning("the start's record lacks the first word: who hands it on is gone")
+        return
 
     @functools.wraps(function)
     def sent(self, text):
         answer = function(self, text)
         if text:
-            note_first_word()
+            if (loads := sys.modules.get("hermes_cli.fork_install.load_watch")) is not None:
+                loads.note_first_word()
+            first_reached("first word")
+            # MUTATION: leave it there and test_the_first_word_is_heard_once_and_then_nobody_listens finds it around every word.
+            if vars(owner).get(name) is sent:
+                setattr(owner, name, function)
         return answer
 
-    return sent
+    setattr(owner, name, sent)
 
 
 class _SeesImportsBegin(importlib.abc.MetaPathFinder):
@@ -109,15 +119,14 @@ def watch_the_start() -> None:
     import_marks_from(boot_clock.boot_marks, lambda: boot_clock.LOOKS, spent.look, spent.STEP_US)
     if any(isinstance(finder, _SeesImportsBegin) for finder in sys.meta_path):
         return
-    watched = WATCHED
     if (loads := sys.modules.get("hermes_cli.fork_install.load_watch")) is not None:  # Eternia asked what loading costs
         loads_from(loads.what_loading_cost)
         if (waits := loads.waits) is not None:
             waits_from(waits.told, waits.columns, waits.reached)
             when_whole("asyncio.base_events", "waits", waits.around_asyncio)
             when_whole("sqlite3", "waits", waits.around_sqlite)
-        watched = (*WATCHED, ("agent.stream_delivery", "StreamDeliveryMixin._fire_stream_delta", _first_word))
-    for module, qualname, around in watched:
+    on_import("agent.stream_delivery", "first word", _hear_the_first_word)
+    for module, qualname, around in WATCHED:
         on_import(module, ("start", qualname), functools.partial(_watch, qualname, around))
     sees = _SeesImportsBegin()
     for module in IMPORTS:
