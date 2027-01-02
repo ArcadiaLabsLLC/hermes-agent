@@ -1,8 +1,8 @@
 {
   "measured_at": "2027-01-01",
   "base": "364f658202",
-  "files": 237,
-  "deleted_lines": 834,
+  "files": 239,
+  "deleted_lines": 837,
   "heavy": 1,
   "reasons": [
     {
@@ -2215,6 +2215,36 @@
       },
       "reason": "Nothing Eternia uses needs the tracing package, and a chat owner no longer loads it. A requirement is dropped only by taking its lines out of upstream's own project file and lock; the code that asks for it stays upstream's and runs without it",
       "owner_ruling": "2027-01-01 · coordinator session: \"sounds good lets take the idea and remove the package as long as it doesn't break anything we need\""
+    },
+    {
+      "change": "lane/w0102-mem-code",
+      "before": {
+        "files": 237,
+        "deleted_lines": 834,
+        "heavy": 1
+      },
+      "after": {
+        "files": 238,
+        "deleted_lines": 836,
+        "heavy": 1
+      },
+      "reason": "aiohttp is loaded when a schedule call has to be refused while Hermes starts, not at every start: nothing else in a program that only Eternia talks to loads it. A messaging app that needs it loads it itself. No hook: the import stood at the head of upstream's file",
+      "owner_ruling": "2027-01-01 · coordinator session: asked about loading two web libraries later for 13 MB, the owner answered \"right\""
+    },
+    {
+      "change": "lane/w0102-mem-code",
+      "before": {
+        "files": 238,
+        "deleted_lines": 836,
+        "heavy": 1
+      },
+      "after": {
+        "files": 239,
+        "deleted_lines": 837,
+        "heavy": 1
+      },
+      "reason": "the web dashboard's helpers, and fastapi with them, are loaded when a tool server is added, switched or taken away, not at every start. No hook: the import stood at the head of upstream's file",
+      "owner_ruling": "2027-01-01 · coordinator session: asked about loading two web libraries later for 13 MB, the owner answered \"right\""
     }
   ]
 }
