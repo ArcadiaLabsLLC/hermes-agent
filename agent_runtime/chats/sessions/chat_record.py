@@ -99,7 +99,10 @@ class ChatRecord:
     def story(self) -> bool:
         """Whether the chat is a story. Its own record says so, each continuation's too (``KEPT_BY_CONTINUATIONS``), so one
         whose record says nothing is none, also when the chat it went on from is gone. Raises ``ValueError`` when its record
-        does not read."""
+        does not read.
+
+        The accepted gap: a story's branch whose own record was not written, as the owner stopped between making it and
+        writing it (``owner_chat_moves``), counts as none once that story is deleted."""
 
         said = [_says_story(row) for row in (self.root, self.row)]
         return any(said)

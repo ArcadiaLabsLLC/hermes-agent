@@ -1,6 +1,6 @@
 """What an agent is told of the chats Eternia shows on screen: ``launcher_agent_chat_read`` answers the one that is open and
 ``launcher_agent_chat_list`` the titles of its agent's, whoever asks. The agent hears of those its own chat may read, by
-the one rule of its searches (``agent_recall``)."""
+the one rule of its searches, and of those no store here knows, a paired computer's (``RecallReader.may_be_told``)."""
 
 from __future__ import annotations
 
@@ -42,9 +42,9 @@ def _readable(told: Mapping[str, Any], asker: str, is_read: bool) -> dict[str, A
     # A query's matches name a chat by ``id``.
     rows = {key: [row for row in told.get(key) or () if isinstance(row, Mapping)] for key in ("chats", "matches") if key in told}
     ids = {row.get("session_id") or row.get("id") for found in rows.values() for row in found} | {open_chat}
-    readable = recall_reader(asker).readable(ids)
+    readable = recall_reader(asker).may_be_told(ids)
     if is_read:
-        return dict(told) if open_chat in readable else None
+        return dict(told) if "session_id" in told and open_chat in readable else None
     kept = {key: [row for row in found if (row.get("session_id") or row.get("id")) in readable] for key, found in rows.items()}
     hidden = {"unique_id"} if told.get("unique_id") not in readable else set()
     if open_chat not in readable:

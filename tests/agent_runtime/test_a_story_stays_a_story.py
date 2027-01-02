@@ -183,17 +183,20 @@ def test_an_agent_is_told_of_the_chats_on_screen_it_may_read(chats):  # noqa: F8
     mine, other, story = chat("1", MINE, "hello"), chat("2", OTHER, SECRET), chat("3", MINE, SECRET, story=True)
     hook = importlib.import_module("plugins.eternia-harness").chats_on_screen_result
 
-    def told(tool, **data):
+    def told(tool, by=mine, **data):
         raw = json.dumps({"ok": True, "data": data})
-        return json.loads(hook(tool_name=f"launcher_agent_chat_{tool}", result=raw, session_id=mine) or raw)
+        return json.loads(hook(tool_name=f"launcher_agent_chat_{tool}", result=raw, session_id=by) or raw)
 
-    for hidden in (other, story, None):
+    for hidden in (other, story):
         answer = told("read", session_id=hidden, messages=[{"text": SECRET}])
         assert SECRET not in str(answer) and "error" in answer, hidden
     assert told("read", session_id=mine, messages=[{"text": "hello"}])["data"]["messages"] == [{"text": "hello"}]
-    rows = [{"session_id": each, "title": each} for each in (mine, other, story)]
+    # A chat of a paired computer is in no store here; who reads itself alone hears of none.
+    paired = {"session_id": "local-on-the-laptop", "messages": [{"text": SECRET}]}
+    assert told("read", **paired)["data"] == paired and "error" in told("read", by=story, **paired)
+    rows = [{"session_id": each, "title": each} for each in (mine, "local-on-the-laptop", other, story)]
     listed = told("list", open_session_id=story, chats=rows, images=["secret.png"], has_more=False)["data"]
-    assert listed == {"chats": rows[:1], "has_more": False}
+    assert listed == {"chats": rows[:2], "has_more": False}
     found = told("list", open_session_id=mine, images=[], matches=[{"id": story, "name": SECRET}], unique_id=story)["data"]
     assert found == {"open_session_id": mine, "images": [], "matches": []}
     assert SECRET not in str(told("read", messages=SECRET)) and hook(tool_name="terminal", result="x", session_id=mine) is None
@@ -203,7 +206,7 @@ def test_a_storys_schedules_and_the_other_chats_are_strangers(chats, monkeypatch
     from agent_runtime.work_schedules import schedule_store, schedule_tool
     from agent_runtime.work_schedules.schedule_ops import execute
 
-    agent, _store, chat = chats
+    agent, store, chat = chats
     story, older, others = chat("1", MINE, SECRET, story=True), chat("2", MINE, "hello"), chat("3", OTHER, "hello")
     monkeypatch.setattr(schedule_tool, "_calling_agent", lambda: agent)
     monkeypatch.setattr("agent_runtime.devices.turn_is_on_own_account", lambda _asker: True)
@@ -225,6 +228,19 @@ def test_a_storys_schedules_and_the_other_chats_are_strangers(chats, monkeypatch
     assert [record.to_wire() if hasattr(record, "to_wire") else record for record in schedule_store.load_all()] == before
     assert len(execute("list", {}, armed_by="operator")["schedules"]) == 3  # the person's own list
     assert tool(older, "pause", key="olders")["schedule"]["enabled"] is False
+
+    # A chat that is deleted, or was never here: its key alone is told, and only its own agent copy stops it.
+    assert store.sessions.delete(story, media_root="")
+    nobodys = chat("4", None, "hello")
+    for asks in (older, nobodys):
+        listed = {each["key"]: each for each in tool(asks, "list")["schedules"]}
+        assert set(listed["storys"]) == {"key", "note"} and SECRET not in str(listed["storys"])
+        for action, args in (("move", {"chat_id": asks}), ("pause", {}), ("resume", {})):
+            assert "only disarm" in tool(asks, action, key="storys", **args)["detail"], (asks, action)
+    monkeypatch.setattr(schedule_tool, "_calling_agent", lambda: "personainst_dev")
+    assert tool(older, "disarm", key="storys")["error"] == "scope_denied"
+    monkeypatch.setattr(schedule_tool, "_calling_agent", lambda: agent)
+    assert tool(older, "disarm", key="storys")["disarmed"] is True
 
 
 @pytest.mark.timeout(60)  # a real gateway start
