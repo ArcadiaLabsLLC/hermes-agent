@@ -5382,6 +5382,7 @@
             "bounded",
             "profile_default",
             "read_only",
+            "talk_only",
             "unbounded"
           ],
           "nargs": 1,
