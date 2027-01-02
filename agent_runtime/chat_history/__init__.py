@@ -8,7 +8,10 @@ and whose it is are ``chats``', below; undoing a chat is ``chat-undo``, above. I
 - ``agent_reach``: says whether a paired account reaches an agent's chat that records no account, and who may set how
   much an agent of a shared realm may do in a chat.
 - ``agent_recall``: says which saved chats an agent's own tools may read in the turn it runs.
+- ``automatic_recall``: finds the lines of saved chats that share telling words with a message, for a turn that is
+  reminded without tools.
 - ``chat_list``: one chat's lean list row.
+- ``everyday_words``: which words of a message tell what it is about.
 - ``harness_query/``: the one read-only core answering roster, instance, sessions and live QA questions for the
   in-turn ``harness_query`` tool and the ``hermes harness query`` verb.
 - ``chat_pages``: reads a saved chat's rows by the page, for a window that opens a long one by its end.
@@ -83,6 +86,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "newest_chat": "agent_runtime.chat_history.instance_history",
     "read_persona_chat": "agent_runtime.chat_history.instance_history",
     "read_thread": "agent_runtime.chat_history.thread_reader",
+    "recalled_lines": "agent_runtime.chat_history.automatic_recall",
     "recall_reader": "agent_runtime.chat_history.agent_recall",
     "recall_scope": "agent_runtime.chat_history.agent_recall",
     "safe_display_body_text": "agent_runtime.chat_history.text",

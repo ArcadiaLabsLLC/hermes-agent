@@ -80,9 +80,10 @@ def _sent_situation(session_db: Any, session_id: str | None, *, skill_text: bool
     ``newest_message`` is false when something was sent after it that keeps no note, such as a message with a picture,
     whose note goes with its request alone. When the note only says that the situation is unchanged,
     ``unchanged_since`` is the earlier message that holds it in full. A shortened chat is read through all its parts,
-    from the one in use. ``skill_text``: see ``note_in``."""
+    from the one in use. ``skill_text``: see ``note_in``. ``remembered_from``: the chats and days of the lines of past
+    chats that went with the message and are stored nowhere."""
 
-    from agent_runtime.turn_context import note_in
+    from agent_runtime.turn_context import PAST_CHATS, REMEMBERED_FROM, note_in
     from agent_runtime.upstream_doors import session_store, transcript_rows
     from persistence.conversation.messages import TranscriptRead, TranscriptView
     from session_rules.turns import is_compaction_summary_message
@@ -106,6 +107,11 @@ def _sent_situation(session_db: Any, session_id: str | None, *, skill_text: bool
                     return {**shown, "unchanged_since": stood}
                 continue
             shown = {**stood, "newest_message": newest, "could_not_be_read": note["unread"]}
+            if REMEMBERED_FROM in (marks := row.get("display_metadata") or {}):
+                if (sources := marks[REMEMBERED_FROM]) is None:
+                    shown["could_not_be_read"] = [*note["unread"], PAST_CHATS]
+                else:
+                    shown[REMEMBERED_FROM] = sources
             if note["whole"]:
                 return shown
         if len(rows) < _PAGE:
@@ -144,11 +150,28 @@ def prompt_observability_for_instance(instance_id: str, *, reader, session_id: s
         roster = [replace(item, default_chat_session_id=chat) for item in roster if item.id == token]
         # A device or another computer gets the skills as its lists show them, by name; here they are read whole.
         section = _section(roster=roster, session_id=chat, skill_text=reader.operator)
+        for context in section["chat_contexts"]:
+            if sources := context["situational_hud"].get("remembered_from"):
+                context["situational_hud"]["remembered_from"] = _named_for(reader, sources)
     except ChatNotFound:
         return None
     if not reader.unbounded:
         section = {"chat_contexts": section["chat_contexts"]}
     return {"found": True, "instance_id": token, **section}
+
+
+def _named_for(reader, sources: list[dict[str, str]]) -> list[dict[str, str]]:
+    """*sources* as *reader* may see them: a chat they may not open, or that is gone, is its day alone."""
+    from agent_runtime.chat_history import existing_chat
+
+    def opens(session_id: str) -> bool:
+        try:
+            return existing_chat(session_id, client_scope=reader.scope)["ok"]
+        except Exception:  # its record does not read
+            return False
+
+    # MUTATION: name them all and test_the_panel_names_only_chats_its_reader_may_open shows the other account's.
+    return [source if opens(source["session_id"]) else {"day": source["day"]} for source in sources]
 
 
 def own_chats_skills_catalog(content_hash: str, *, reader, readable) -> list[dict[str, Any]] | None:
