@@ -1120,6 +1120,8 @@ sorts:
       - agent_runtime/chat_settings/standing_rule.py
       - agent_runtime/chat_settings/chat_facts.py
       - agent_runtime/chat_settings/chat_beginning.py
+      - agent_runtime/chat_settings/scene.py
+      - agent_runtime/chat_settings/setup.py
       - agent_runtime/chat_settings/chat_limits.py
       - agent_runtime/chat_settings/session_model_catalog.py
     kind: good
