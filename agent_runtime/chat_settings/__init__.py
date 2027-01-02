@@ -73,6 +73,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "chat_session_model_config": "agent_runtime.chat_settings.persona_chat_session",
     "execute": "agent_runtime.chat_settings.chat_goal",
     "GoalOp": "agent_runtime.chat_settings.chat_goal",
+    "is_story": "agent_runtime.chat_settings.chat_beginning",
     "log_model_selection": "agent_runtime.chat_settings.persona_chat_session",
     "MAX_PASSES": "agent_runtime.chat_settings.chat_goal",
     "next_turn_model_selection": "agent_runtime.chat_settings.persona_chat_session",
