@@ -20,6 +20,7 @@ from agent_runtime.reply_stream import one_writer_for_every_word
 from agent_runtime.serve.lifecycle.files_replaced import hold_new_turns
 from agent_runtime.serve.lifecycle.owner_folders import look_for_folders_once
 from agent_runtime.serve.lifecycle.owner_loops import hold_what_eternia_has_not
+from agent_runtime.serve.lifecycle.owner_model_list import read_the_model_list_in_parts
 from agent_runtime.serve.lifecycle.owner_pipe import wait_at_the_pipe_until_somebody_comes
 from agent_runtime.serve.lifecycle.owner_rest import let_the_owner_rest
 from agent_runtime.serve.lifecycle.owner_token_memo import remember_counts_by_contents
@@ -46,6 +47,7 @@ def quicken_owner_start() -> None:
     when_whole("hermes_cli.nous_account", "asked-once", _ask_for_the_account_once)
     when_whole("hermes_cli.model_switch_providers", "vertex-named", ask_vertex_only_where_it_is_named)
     when_whole("agent.model_metadata", "counts-by-contents", remember_counts_by_contents)
+    when_whole("agent.models_dev", "the-list-in-parts", read_the_model_list_in_parts)
     when_whole("tui_gateway.transport", "one-writer", one_writer_for_every_word)
     look_for_folders_once()
     turns_stand_back()

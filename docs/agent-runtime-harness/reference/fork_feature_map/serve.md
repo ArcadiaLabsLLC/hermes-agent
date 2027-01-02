@@ -9,7 +9,7 @@ Carries Eternia's calls to the long-running Hermes process: its socket and pushe
 - **socket** (The socket): One durable socket per runtime root: its hello and connections, the CLI relay, request control, and its pushes and subscriptions.
 - **registry** (Which serves run): Which serves run on this root, who started them, their secret and boot timeline.
 - **lifecycle** (Local serve recovery and gateway listener): Reconciles the desktop gateway in place and reports its live address, recovers an authenticated serve on request, and says when the serve is busy or idle.
-Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 41 / 7,613; not sorted yet 24 / 2,448.
+Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 41 / 7,614; not sorted yet 25 / 2,557.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.engines.in_use`: hermes-connection.providers, hermes-connection.serve-session
@@ -45,7 +45,7 @@ Each file's job is its line in its package's docstring (`scripts/fork_feature_jo
 | file | job | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---|---:|---|---|---|---|---|
 | `agent_runtime/serve/__init__.py` |  |  | 172 | good | move whole | w1219am-hmowners: a behaviour-free door, a docstring over a lazy name table (or a docstring-only inner folder note); the agents, console and serve doors still list private names for the CLI and tests, and the agents/identity and workspaces docstrings miss modules, trimmed when each feature next moves | command-start, harness-cli, peer-calls, plugin-doors, public-access, rpc-methods, serve-process |  |
-| `agent_runtime/serve/lifecycle/__init__.py` |  | lifecycle | 39 | good | move whole | Part folder docstrings and the two per-call pushes (lane w1127m-hmdoors-serve). |  |  |
+| `agent_runtime/serve/lifecycle/__init__.py` |  | lifecycle | 40 | good | move whole | Part folder docstrings and the two per-call pushes (lane w1127m-hmdoors-serve). |  |  |
 | `agent_runtime/serve/lifecycle/account_left.py` | asked before each turn and tool call: may this process still work in its account's folder. | lifecycle | 60 | not sorted yet |  |  |  |  |
 | `agent_runtime/serve/lifecycle/engine_report.py` | which engine folders this program really imports from (``runtime.engines.in_use``). | lifecycle | 29 | not sorted yet |  |  |  |  |
 | `agent_runtime/serve/lifecycle/eternia_open.py` | whether Eternia is open, for whoever acts only while it is. | lifecycle | 15 | not sorted yet |  |  |  |  |
@@ -62,10 +62,11 @@ Each file's job is its line in its package's docstring (`scripts/fork_feature_jo
 | `agent_runtime/serve/lifecycle/owner_folders.py` | a turn works out once which profile a home is. | lifecycle | 39 | not sorted yet |  |  |  |  |
 | `agent_runtime/serve/lifecycle/owner_listener.py` | so does its listener, where one may run: a phone listens on no port. | lifecycle | 78 | not sorted yet |  |  |  |  |
 | `agent_runtime/serve/lifecycle/owner_loops.py` | holds back that owner's loops for what Eternia has not, until something of theirs is there. | lifecycle | 228 | not sorted yet |  |  |  |  |
+| `agent_runtime/serve/lifecycle/owner_model_list.py` | the public list of all models is read in parts that stop nobody, and its equal parts are held once. | lifecycle | 107 | not sorted yet |  |  |  |  |
 | `agent_runtime/serve/lifecycle/owner_pipe.py` | on Windows, that owner's control pipe waits until somebody comes, and its stop comes as somebody too. | lifecycle | 70 | not sorted yet |  |  |  |  |
 | `agent_runtime/serve/lifecycle/owner_rest.py` | an owner that was asked to leave leaves also when its chats are never all quiet at once. | lifecycle | 128 | not sorted yet |  |  |  |  |
 | `agent_runtime/serve/lifecycle/owner_sleep.py` | that owner's housekeeping and the terminal's tidying sleep until they are told or due. | lifecycle | 85 | not sorted yet |  |  |  |  |
-| `agent_runtime/serve/lifecycle/owner_start.py` | takes out of that owner's start what it does twice or for nothing. | lifecycle | 283 | not sorted yet |  |  |  |  |
+| `agent_runtime/serve/lifecycle/owner_start.py` | takes out of that owner's start what it does twice or for nothing. | lifecycle | 285 | not sorted yet |  |  |  |  |
 | `agent_runtime/serve/lifecycle/owner_token_memo.py` | that owner remembers the count of a message's tokens by what it says, and keeps no text for it. | lifecycle | 40 | not sorted yet |  |  |  |  |
 | `agent_runtime/serve/lifecycle/owner_tool_servers.py` | has a chat owner take chats before it has reached its agents' tool servers, and end that search before it closes them. | lifecycle | 66 | not sorted yet |  |  |  |  |
 | `agent_runtime/serve/lifecycle/owner_whole.py` | puts Eternia's part on the gateway once that is whole, and has an owner without it leave. | lifecycle | 83 | not sorted yet |  |  |  |  |
