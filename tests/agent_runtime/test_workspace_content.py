@@ -38,8 +38,8 @@ def _rpc(verb, **params):
     return serve_rpc.handle_request({"jsonrpc": "2.0", "id": "t", "method": verb, "params": params})
 
 
-def _workspace(slots=(CLONED, LOCAL), issued_at=OLD):
-    workspace_id = WorkspaceStore().create(name="Team").id
+def _workspace(slots=(CLONED, LOCAL), issued_at=OLD, realm_id=None):
+    workspace_id = WorkspaceStore().create(name="Team", realm_id=realm_id).id
     declare(workspace_id, list(slots), issued_at=issued_at, machine="mach_a")
     return workspace_id
 
@@ -99,7 +99,7 @@ def _slot(url="https://example.com/launcher.git", issued_at=NEW, revision=0, loc
 
 
 def test_a_peers_categories_merge_key_by_key_and_a_bad_entry_drops_alone(tmp_path):
-    ws = _workspace()
+    ws = _workspace(realm_id="realm")
     text = {"description": "", "instructions": "Be kind.", "issued_at": OLD, "revision": 1}
     switch = {"slot": None, "subpath": None, "shared": True, "issued_at": OLD, "revision": 1}
     held = load_document(ws)

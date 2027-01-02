@@ -30,8 +30,9 @@ def shared(tmp_path, monkeypatch):
     published. ``(team, realm, workspace, the skills folder of her clone)``. On the phone's git, which starts no process."""
     monkeypatch.setattr(git_plumbing, "sync_git_backend", lambda: git_plumbing.SyncGitBackend.DULWICH)
     team = _Team(tmp_path, monkeypatch)
-    realm, workspace = _shared_workspace(team, members=())
+    team.be("alice")
     _agent("sol")
+    realm, workspace = _shared_workspace(team, members=())
     _level(workspace, 1)
     skills = team.clone("alice", "srv_team") / "realms" / roots.safe_path_token(realm.id) / "skills"
     _skill(skills, "review", "v1")

@@ -147,7 +147,7 @@ def test_pull_leaves_shipped_agent_unchanged(tmp_path):
     assert personas.adopted == [] and personas.held == [] and personas.changed is False
     assert files.adopted == [] and files.changed is False
     assert sorted(files.shipped) == ["neko:SOUL.md", "neko:memories/MEMORY.md"]
-    assert "neko" not in files.created_profiles
+    assert personas.profiles_made == []
     # A second pull reads the same: nothing became a pending local change.
     again = apply_persona_config_pull("realm", subtree)
     assert again.kept_local == [] and again.held == [] and again.changed is False

@@ -22,7 +22,7 @@ from agent_runtime.install_roots import roots
 from agent_runtime.vocabulary import AgentPersona
 from agent_runtime.realm_families.persona_config_pull import apply_persona_config_pull
 from agent_runtime.realm_families.persona_config_local import load_raw_config
-from agent_runtime.realm_families import persona_def_hash, read_persona_config_baseline, write_persona_config_baseline
+from agent_runtime.realm_families import local_persona_bodies, persona_def_hash, read_persona_config_baseline, write_persona_config_baseline
 from agent_runtime.realm_families.persona_config_projection import project_persona_definitions
 from agent_runtime.realm_families.persona_config_projection import PROJECTION_KIND, PROJECTION_RELATIVE_PATH
 from agent_runtime.store import RealmStore, WorkspaceStore
@@ -136,11 +136,10 @@ def test_a_pulled_definition_key_lands_in_the_store_record_not_a_shadowed_config
 
     assert summary.adopted == ["dev"]
     assert AgentStore().get("dev").repo_scope_label == "realm-label"
-    # A key the record cannot carry still goes to config — its only home.
+    # A setting is this computer's, and the realm's copy still reads as the realm has it.
     personas = (yaml_io.load(get_config_path().read_text(encoding="utf-8")) or {})["agent_runtime"]["personas"]
-    assert personas["dev"]["chat_lane_restore_toolsets"] == ["web"]
-    assert "repo_scope_label" not in personas["dev"]
-    assert _local_body() == remote
+    assert "dev" not in personas
+    assert local_persona_bodies(["dev"], realm_id="r")["dev"] == remote
     assert read_persona_config_baseline("r")["dev"] == persona_def_hash(remote)
 
 

@@ -132,8 +132,8 @@ def test_realm_asset_roundtrip_uses_existing_file_owner_and_refuses_tampering(ap
     write_agent_appearance(request(sibling, color="green"))
     records = {p.id: p for p in PersonaInstanceStore().list_all()}
     projection = project_persona_instances([subject["id"]], records=records)
-    assets, held = _instance_portrait_artifacts(projection)
-    assert not _instance_portrait_artifacts(project_persona_instances([], records=records))[0]
+    assets, held = _instance_portrait_artifacts(projection, "realm_team")
+    assert not _instance_portrait_artifacts(project_persona_instances([], records=records), "realm_team")[0]
     portrait = [a for a in assets if a.kind == "profile_portrait"]
     assert len(portrait) == 1 and not any(r["kind"] == "profile_portrait" for r in held)
     path = tmp_path / portrait[0].relative_path

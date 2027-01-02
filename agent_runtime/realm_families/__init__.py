@@ -4,7 +4,9 @@ The door of the fork feature ``realm-families``, ordered below ``realm-sync`` (t
 applier) and ``realms``: upstream code, the serve's RPC methods and every other fork feature import only the names in
 ``__all__``; the modules here import one another, never this door. Its modules and inner package:
 
+- ``belongs``: what on this computer is a realm's, the one check every record a pull brings passes.
 - ``baseline_holds``: the held rule of a sync baseline: a row a pull held keeps the baseline entry it had.
+- ``kept_here``: what stays this computer's of an agent it shares with a realm, and what the realm has for it.
 - ``office_sync``: the Mission Office family, a per-actor three-way baseline merge with loud conflicts.
 - ``level_sync``: a workspace's level as a synced family.
 - ``map_sync``: the map catalogue as a synced family.
@@ -31,6 +33,7 @@ __layer__ = "stores"
 
 # name -> module owning it (the single source of truth for __all__ and __getattr__).
 _LAZY_EXPORTS: dict[str, str] = {
+    "RealmsOwn": "agent_runtime.realm_families.belongs",
     "LevelDocumentError": "agent_runtime.realm_families.level_sync",
     "LevelStore": "agent_runtime.realm_families.level_sync",
     "MapDocumentError": "agent_runtime.realm_families.map_sync",
@@ -43,6 +46,9 @@ _LAZY_EXPORTS: dict[str, str] = {
     "body_as_pulled": "agent_runtime.realm_families.persona_instance_sync.pull",
     "flow_graph_def_hash": "agent_runtime.realm_families.flow_graph_sync",
     "instance_baseline_key": "agent_runtime.realm_families.persona_instance_sync.sidecars",
+    "files_as_the_realm_has_them": "agent_runtime.realm_families.kept_here",
+    "names_here": "agent_runtime.realm_families.kept_here",
+    "names_in_the_realm": "agent_runtime.realm_families.kept_here",
     "keep_other_realms_skills": "agent_runtime.realm_families.other_realms",
     "level_document_hash": "agent_runtime.realm_families.level_sync",
     "level_document_row": "agent_runtime.realm_families.level_sync",

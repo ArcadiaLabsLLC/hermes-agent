@@ -194,12 +194,10 @@ def test_a_members_older_copy_published_before_the_movers_cannot_bring_the_works
 
 @pytest.mark.parametrize("first", ["target", "source"])
 def test_a_member_of_both_realms_ends_with_the_workspace_in_the_target_whichever_they_pull_first(team, first):
-    """A move between two shared realms; Carol is in both. Target first: she keeps it throughout. Source first:
-    it is gone until the pull of the target brings it back (the plan's stated order across machines).
+    """A move between two shared realms; Carol is in both. The target's copy waits, named in the report, until the
+    source has let the workspace go here; its next pull brings it.
 
-    Mutations: drop the other-realm skip in ``_apply_workspace_tombstones`` -> pulling the source after the
-    target deletes it, red (target-first, NotFound); make ``publish_owed`` list the source first -> red on the
-    order assertion."""
+    Mutation: make ``publish_owed`` list the source first -> red on the order assertion."""
     shared, workspace = _shared_workspace(team, members=("carol",))
     other = team.found("alice", "Other Team", "srv_other")
     publish_realm_sync(other.id)
@@ -213,13 +211,12 @@ def test_a_member_of_both_realms_ends_with_the_workspace_in_the_target_whichever
 
     team.be("carol")
     if first == "target":
-        pull_realm_sync(other.id)
-        _whole(workspace.id, other.id)
-        pull_realm_sync(shared.id)
-    else:
-        pull_realm_sync(shared.id)
-        _gone(workspace.id)
-        pull_realm_sync(other.id)
+        [waits] = pull_realm_sync(other.id)["records_refused"]
+        assert (waits["key"], waits["code"]) == (f"workspace:{workspace.id}", "held_elsewhere")
+        _whole(workspace.id, shared.id)
+    pull_realm_sync(shared.id)
+    _gone(workspace.id)
+    pull_realm_sync(other.id)
     _whole(workspace.id, other.id)
     pull_realm_sync(shared.id)
     _whole(workspace.id, other.id)

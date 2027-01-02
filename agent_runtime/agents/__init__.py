@@ -175,7 +175,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "persona_by_id": "agent_runtime.agents.create.agent_create.roster",
     "persona_roster": "agent_runtime.agents.create.agent_create.roster",
     "PERSONA_ROSTER_UNAVAILABLE_REASON": "agent_runtime.agents.create.agent_create.outcome",
-    "agent_home": "agent_runtime.agents.identity.profile_owners",
+    "agent_home": "agent_runtime.agents.identity.agent_records",
     "profile_agent": "agent_runtime.agents.identity.profile_owners",
     "profile_seats": "agent_runtime.agents.identity.profile_owners",
     "agent_profile_config": "agent_runtime.agents.identity.agent_records",

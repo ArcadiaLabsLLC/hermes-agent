@@ -21,6 +21,7 @@ from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
+    from agent_runtime.realm_families.belongs import RealmsOwn
     from agent_runtime.agents import InstanceVisibility
 from pathlib import Path
 from typing import Any, Callable, Mapping, NamedTuple
@@ -580,6 +581,27 @@ def _retire_hold(store: OfficeStore, summary: OfficePullSummary, workspace_id: s
         summary.holds_retired.append({"workspace_id": workspace_id, "actor_key": actor_key})
 
 
+def _refuse_desks(
+    own: RealmsOwn, summary: OfficePullSummary, workspace_id: str, remote_actors: dict[str, OfficeActor]
+) -> set[str]:
+    """Takes the desks that are not admitted out of ``remote_actors``, each with its row in the report; their keys."""
+
+    from agent_runtime.realm_families.belongs import refusal
+    from agent_runtime.realm_kit import refuse_entity
+
+    refused: set[str] = set()
+    for actor_key in sorted(remote_actors):
+        desk, key = remote_actors[actor_key], _actor_key(workspace_id, actor_key)
+        actor_refusal = refuse_entity(key, payload=to_jsonable(desk))
+        if actor_refusal is None and (code := own.desk(actor_key, desk.persona_id, desk.persona_instance_id)) is not None:
+            actor_refusal = refusal(key, code)
+        if actor_refusal is not None:
+            summary.refused.append(actor_refusal.as_dict())
+            refused.add(actor_key)
+            del remote_actors[actor_key]
+    return refused
+
+
 def apply_office_pull(realm_id: str, subtree: Path, *, event_log: EventLog | None = None) -> OfficePullSummary:
     """Apply the per-actor decision table across every office surface in the
     pulled realm subtree. Updates the baseline for converged/adopted actors,
@@ -587,8 +609,10 @@ def apply_office_pull(realm_id: str, subtree: Path, *, event_log: EventLog | Non
     sidecars. Never a silent overwrite of local changes.
     """
 
+    from agent_runtime.realm_families.belongs import RealmsOwn, refusal
     from agent_runtime.realm_kit import refuse_entity
 
+    own = RealmsOwn(realm_id)
     store = OfficeStore(event_log=event_log)
     baseline = read_office_baseline(realm_id)
     summary = OfficePullSummary(
@@ -611,6 +635,9 @@ def apply_office_pull(realm_id: str, subtree: Path, *, event_log: EventLog | Non
                 summary.unreadable_remote += 1
             continue
         workspace_id = remote_surface.workspace_id
+        if (code := own.workspace(workspace_id)) is not None:
+            summary.refused.append(refusal(_surface_key(workspace_id), code).as_dict())
+            continue
         # The LOCAL half has to be knowable before any decision is taken about
         # it, so ``scan.unreadable`` is READ here and not discarded: an actor
         # whose file will not decode is absent from the rows, reaches the
@@ -632,15 +659,7 @@ def apply_office_pull(realm_id: str, subtree: Path, *, event_log: EventLog | Non
         if surface_refusal is not None:
             summary.refused.append(surface_refusal.as_dict())
             continue
-        refused_actor_keys: set[str] = set()
-        for actor_key in sorted(remote_actors):
-            actor_refusal = refuse_entity(
-                _actor_key(workspace_id, actor_key), payload=to_jsonable(remote_actors[actor_key])
-            )
-            if actor_refusal is not None:
-                summary.refused.append(actor_refusal.as_dict())
-                refused_actor_keys.add(actor_key)
-                remote_actors.pop(actor_key, None)
+        refused_actor_keys = _refuse_desks(own, summary, workspace_id, remote_actors)
         summary.workspaces.append(workspace_id)
 
         local_surface = store.get_surface(workspace_id) if store.surface_exists(workspace_id) else None

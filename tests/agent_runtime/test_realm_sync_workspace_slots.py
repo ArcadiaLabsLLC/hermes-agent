@@ -69,7 +69,7 @@ def test_the_same_machine_keeps_its_newest_report():
 
 
 def test_the_pull_applier_merges_into_the_local_document(tmp_path):
-    workspace = WorkspaceStore().create(name="Synced").id
+    workspace = WorkspaceStore().create(name="Synced", realm_id="realm").id
     write_document(workspace, {**_doc({"launcher": _slot(OLD)}), "workspace_id": workspace})
     published = tmp_path / "subtree" / "store" / "workspace_slots"
     published.mkdir(parents=True)
@@ -108,7 +108,7 @@ def _publish(tmp_path, workspace: str, slots: dict, *, workspace_id: str | None 
 
 
 def _pull_into(tmp_path, slots: dict, *, local: dict | None = None) -> tuple[str, dict, dict]:
-    workspace = WorkspaceStore().create(name="Peer").id
+    workspace = WorkspaceStore().create(name="Peer", realm_id="realm").id
     if local is not None:
         write_document(workspace, {**_doc(local), "workspace_id": workspace})
     _publish(tmp_path, workspace, slots)
@@ -210,7 +210,7 @@ def _full_row() -> dict:
 
 
 def _pull_doc(tmp_path, remote: dict, *, local: dict | None = None) -> tuple[str, dict, dict]:
-    workspace = WorkspaceStore().create(name="Peer").id
+    workspace = WorkspaceStore().create(name="Peer", realm_id="realm").id
     if local is not None:
         write_document(workspace, {**local, "workspace_id": workspace})
     published = tmp_path / "subtree" / "store" / "workspace_slots"

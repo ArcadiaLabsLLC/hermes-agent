@@ -27,7 +27,7 @@ by :func:`site_paths` and used for the dry run's ``paths``, the count and the co
   the files in ``safe_details.paths``, before the clone is touched (dry run included): realm sync's own
   predicates (``realm_kit.families.is_secretish_path`` — ``SECRET_PATH_MARKERS`` — and
   ``realm_kit.file_contains_secret_assignment``, the token-shaped text) plus the publishing name
-  patterns :data:`SECRET_NAME_PATTERNS` and a private-key block (:data:`_PRIVATE_KEY_BLOCK`). A file whose content
+  patterns (``is_secret_file_name``) and a private-key block (:data:`_PRIVATE_KEY_BLOCK`). A file whose content
   the person looked at and said holds none goes up (``realm_git.looked_files``, place ``website``).
 
 A push (not a dry run) goes up only as the list the player confirmed (RT-REALM-PUBLISHING-PUSH-SENDS-ONLY-THE-
@@ -54,7 +54,7 @@ from agent_runtime.realm_kit import realm_publishing_clone_dir
 from agent_runtime.vocabulary import object_envelope
 from agent_runtime.vocabulary import run_git
 from agent_runtime.realm_membership import CredentialSubject, RealmSyncCredential, ask_backend_permission
-from agent_runtime.realm_kit import file_contains, file_contains_secret_assignment, file_key_line, is_secretish_path
+from agent_runtime.realm_kit import file_contains, file_contains_secret_assignment, file_key_line, is_secret_file_name, is_secretish_path
 from agent_runtime.realm_git import _sync_git_stdout, _push_was_rejected, run_sync_git
 from agent_runtime.realm_git import WEBSITE, LookedFiles, _redact_text, file_mark, scrub_config_values
 from agent_runtime.realm_kit import RealmSyncError
@@ -67,7 +67,6 @@ __all__ = [
     "IGNORE_FILE",
     "LIST_CHANGED",
     "NOT_CONNECTED",
-    "SECRET_NAME_PATTERNS",
     "publish_folder",
     "site_paths",
 ]
@@ -87,25 +86,6 @@ NOJEKYLL = ".nojekyll"
 #: The folder's own ignore file: its patterns are left out of the publish (syntax: :func:`_read_ignore_file`).
 #: A dotfile, so it never goes up itself.
 IGNORE_FILE = ".publishignore"
-#: File-name globs (case-insensitive, matched against each path part) that publishing refuses beside realm
-#: sync's ``SECRET_PATH_MARKERS``: the ruled ``.env*``, ``id_rsa*``, ``*.pem``, ``*.key`` and the usual key and
-#: credential files. ``.env*`` only bites through a path the default skip does not hide; it stays as ruled.
-SECRET_NAME_PATTERNS = (
-    ".env*",
-    "id_rsa*",
-    "id_dsa*",
-    "id_ecdsa*",
-    "id_ed25519*",
-    "*.pem",
-    "*.key",
-    "*.p12",
-    "*.pfx",
-    "*.jks",
-    "*.keystore",
-    "credentials.*",
-    "*.credentials",
-    "service-account*.json",
-)
 #: A private key's armour, whatever the file is called.
 _PRIVATE_KEY_BLOCK = re.compile(rb"-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY-----")
 #: The robot every publishing commit is authored by; who published is the ``Eternia-Member`` trailer
@@ -321,7 +301,7 @@ def _refuse_secrets(source: Path, files: list[str], realm_id: str) -> None:
     for rel in files:
         path = source / rel
         try:
-            if is_secretish_path(rel) or _secret_name(rel):
+            if is_secretish_path(rel) or is_secret_file_name(rel):
                 found.append(rel)
                 continue
             if path.is_symlink():
@@ -355,12 +335,6 @@ def _refuse_secrets(source: Path, files: list[str], realm_id: str) -> None:
             f"{shown}. Close what holds them or list them in {IGNORE_FILE}, then publish again.",
             retryable=True, safe_details={"paths": unread},
         )
-
-
-def _secret_name(rel: str) -> bool:
-    # MUTATION: return False here and test_publishing_adds_its_own_secret_names reddens.
-    return any(fnmatch.fnmatchcase(part.lower(), pattern) for part in PurePosixPath(rel).parts
-               for pattern in SECRET_NAME_PATTERNS)
 
 
 # ── the publishing clone ─────────────────────────────────────────────────────

@@ -188,7 +188,7 @@ def test_office_pull_refuses_a_machine_shaped_actor(isolate_agent_runtime_root, 
     from agent_runtime.office import OfficeStore
     from agent_runtime.store import WorkspaceStore
 
-    workspace = WorkspaceStore().create(name="W")
+    workspace = WorkspaceStore().create(name="W", realm_id="realm_test")
     store = OfficeStore()
     surface = store.ensure_surface(workspace.id)
 

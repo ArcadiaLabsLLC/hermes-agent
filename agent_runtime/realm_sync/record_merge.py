@@ -38,6 +38,7 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any, Final
 
+from agent_runtime.install_roots import roots
 from agent_runtime.realm_kit import record_baseline_path, record_conflicts_root, record_conflict_path
 from agent_runtime.store import realm_path, workspace_path
 from agent_runtime.vocabulary import PullAction, classify_three_way_pull
@@ -58,6 +59,7 @@ __all__ = [
     "merge_record_pull",
     "record_baselines_after_publish",
     "resolve_record_hold",
+    "team_record",
 ]
 
 #: The resolve key's prefix: ``record::workspace:<id>`` / ``record::realm:<id>``.
@@ -68,7 +70,7 @@ _MERGED_KINDS = (str(SyncFamily.WORKSPACE), str(SyncFamily.REALM))
 STAMP_FIELDS: Final = ("updated_at",)
 #: Realm fields ``pull_overwrite._pulled_artifact_bytes`` already reconciled (unioned ledgers; ``archived`` and
 #: the server authority fields are this machine's): the reconciled team copy is taken as it is.
-_REALM_RECONCILED_FIELDS = frozenset((*_UNIONED_REALM_LEDGERS, "archived"))
+_REALM_RECONCILED_FIELDS = frozenset((*_UNIONED_REALM_LEDGERS, "archived", "sync_manifest_ref", "server_id"))
 #: A workspace's realm is the move rules' (``pull_overwrite._workspaces_moved_out`` skips a workspace that left the
 #: pulled realm before this merge; one the loop writes the team placed there, re-homed by
 #: ``_leave_realms_a_pull_rehomed_from``): the team copy's value is taken as it is.
@@ -196,6 +198,12 @@ def _read_baseline(realm_id: str) -> dict[str, dict[str, Any]]:
         return {}
     entries = raw.get("entries") if isinstance(raw, dict) else None
     return {str(k): v for k, v in entries.items() if isinstance(v, dict)} if isinstance(entries, dict) else {}
+
+
+def team_record(realm_id: str, kind: str, record_id: str) -> dict[str, Any]:
+    """One workspace or realm record as the team last had it here; ``{}`` when it never did."""
+
+    return _read_baseline(realm_id).get(_record_key(str(kind), roots.safe_path_token(record_id)), {})
 
 
 def _write_baseline(realm_id: str, entries: dict[str, dict[str, Any]]) -> None:

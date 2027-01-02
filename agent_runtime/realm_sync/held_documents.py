@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 from collections.abc import Callable
+from dataclasses import replace
 from datetime import UTC
 from pathlib import Path
 from typing import Any
@@ -21,7 +22,8 @@ from agent_runtime.realm_kit import document_hash, held_tokens, read_document_ba
 from agent_runtime.realm_kit import write_document_baseline
 
 __layer__ = "stores"
-__all__ = ["DOCUMENT_FAMILIES", "choosable_document", "document_label", "keep_held_documents", "settle_document"]
+__all__ = ["DOCUMENT_FAMILIES", "choosable_document", "document_label", "keep_held_documents",
+           "keep_held_profile_files", "settle_document", "waiting_profile_paths"]
 
 
 def _map() -> DocumentFamily:
@@ -83,6 +85,31 @@ def keep_held_documents(realm_id: str, subtree: Path, resolved: Any) -> list[Rea
             path = family.document_path(token)
             kept.append(RealmSyncArtifact(kind=family.sync_kind, source=path, relative_path=rel, destination=path, content=team))
     return kept
+
+
+def waiting_profile_paths(realm_id: str, subtree: Path) -> set[str]:
+    """The realm's profile files that wait for the person's yes, or are for a profile that is not the realm's here."""
+
+    from agent_runtime.realm_families import apply_profile_artifact_pull
+    from agent_runtime.realm_kit import published_relative_path, split_entity_key
+
+    waiting = apply_profile_artifact_pull(realm_id, subtree, dry_run=True).waiting
+    paths = {published_relative_path(*split_entity_key(key)) for key in waiting}
+    return {rel for rel in paths if (subtree / rel).is_file()}
+
+
+def keep_held_profile_files(realm_id: str, subtree: Path, resolved: Any) -> tuple[Any, list[RealmSyncArtifact]]:
+    """``resolved`` without the profile files that wait for the person's yes and were not changed here, and those files as the
+    team has them."""
+
+    from agent_runtime.realm_kit import _kind_for_sync_path
+
+    team = {rel: RealmSyncArtifact(kind=_kind_for_sync_path(rel), source=(path := subtree / rel), relative_path=rel,
+                                   destination=path, content=path.read_bytes())
+            for rel in waiting_profile_paths(realm_id, subtree)}
+    mine = [artifact for artifact in resolved.artifacts if artifact.relative_path.replace("\\", "/") not in team]
+    # MUTATION: answer ``resolved`` and no files and test_a_members_publish_keeps_the_files_it_does_not_use reddens.
+    return replace(resolved, artifacts=mine), list(team.values())
 
 
 def choosable_document(family: DocumentFamily, subtree: Path, token: str) -> bytes | None:

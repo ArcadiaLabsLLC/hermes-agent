@@ -1,6 +1,6 @@
 """A paired account's call on a chat that records no account follows the workspace its agent is placed in
 (``chat_history.agent_reach``); a chat that records one stays that account's, and this computer's own console and its own
-account are asked nothing."""
+account are asked nothing. How much an agent of a shared realm may do is set, in any chat, by who may publish the realm."""
 
 from __future__ import annotations
 
@@ -78,7 +78,7 @@ def test_a_chat_that_records_no_account_follows_its_agents_workspace(world, publ
     # MUTATION: leave the agent out of ``ChatRecord.require_owner`` and both are let in everywhere.
     assert _told(_as(STRANGER), chat, every) == _all("session_not_found", every)
     assert _told(_as(MEMBER), chat, READS) == _all(None, READS)
-    # MUTATION: ask READ for ``change`` too and a member who may only pull sets the level.
+    # MUTATION: ask READ in ``publishes`` too and a member who may only pull sets the level.
     assert _told(_as(MEMBER), chat, SETS_LEVEL) == _all("role_insufficient", SETS_LEVEL)
     world["backend"]["up"] = False
     # MUTATION: answer None for UNKNOWN and an outage lets everybody in.
@@ -109,13 +109,22 @@ def test_its_mission_is_told_as_the_chat_is(world):  # noqa: F811
     assert not whole(MEMBER) and whole(None)  # one is left out, and the list says so
 
 
-def test_a_chat_that_records_its_account_is_that_accounts_as_before(world):  # noqa: F811
-    chat = _chat(world["team"], owner=MEMBER)
+def test_a_chat_that_records_its_account_is_that_accounts(world, publishes_later):  # noqa: F811
+    chat, elsewhere = _chat(world["team"], owner=MEMBER), _chat(world["local"], owner=MEMBER, workspace=WORKSPACE)
     every = READS + SETS_LEVEL
-    world["backend"]["up"] = False  # nobody is asked
-    assert _told(_as(MEMBER), chat, every) == _all(None, every)
+    world["backend"]["up"] = False
+    assert _told(_as(MEMBER), chat, READS) == _all(None, READS)  # nobody is asked
+    assert _told(_as(MEMBER), elsewhere, every) == _all(None, every)  # nor about an agent of no team
+    assert _told(_as(MEMBER), chat, SETS_LEVEL) == _all("membership_unavailable", SETS_LEVEL)
     told = _told(_as(STRANGER), chat, every)
     assert set(told.values()) == {"conversation_owner_changed", "session_not_found"}
+    world["backend"]["up"] = True
+    # MUTATION: ask only for a chat that records no account and a member who may only pull sets the level of their own.
+    assert _told(_as(MEMBER), chat, SETS_LEVEL) == _all("role_insufficient", SETS_LEVEL)
+    assert _permission(chat) is None and _permission(elsewhere).mode == "unbounded"
+    publishes_later()
+    assert _told(_as(MEMBER), chat, SETS_LEVEL) == _all(None, SETS_LEVEL)
+    assert _permission(chat).mode == "unbounded"
 
 
 def test_an_agent_of_no_team_answers_every_paired_account(world):  # noqa: F811

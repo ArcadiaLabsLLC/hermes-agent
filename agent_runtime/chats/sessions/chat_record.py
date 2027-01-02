@@ -93,25 +93,24 @@ class ChatRecord:
         """Whether the chat records no agent and no account though it was made on the session owner."""
         return self.row.get(UNSTAMPED) is True
 
-    def require_owner(self, client_scope: str | None, *, change: bool = False) -> str | None:
+    def require_owner(self, client_scope: str | None) -> str | None:
         """The account that owns the chat, or the one owner rule's ``ConversationOwnerError``. A chat that records none
-        follows its agent for a paired caller (``ChatPrincipal.agent_reach``); ``change``: the call changes what the
-        agent may do in it."""
+        follows its agent for a paired caller (``ChatPrincipal.agent_reach``)."""
         for row in (self.root, self.row):
             require_session_owner(row, client_scope)
         owner = recorded_client_scope(self.root)
-        if client_scope is not None and (reason := refused_for_its_agent(owner, self.instance_id, change=change)):
+        if client_scope is not None and (reason := refused_for_its_agent(owner, self.instance_id)):
             raise ConversationOwnerError(reason)
         return owner
 
 
-def refused_for_its_agent(owner: str | None, instance_id: str | None, *, change: bool = False) -> str | None:
+def refused_for_its_agent(owner: str | None, instance_id: str | None) -> str | None:
     """Why this request's paired account does not reach a chat that records no account, by its agent; ``None`` where it
     does, where the chat records one and where the request is no paired account's."""
     asker = current_chat_principal()
     if owner is not None or not instance_id or asker is None or asker.agent_reach is None:
         return None
-    return asker.agent_reach.refuses(instance_id, change=change)
+    return asker.agent_reach.refuses(instance_id)
 
 
 def row_metadata(row: Mapping[str, Any]) -> dict[str, Any]:

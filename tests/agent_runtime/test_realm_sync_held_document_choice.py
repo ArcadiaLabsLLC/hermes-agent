@@ -147,3 +147,8 @@ def test_a_status_names_what_it_tells_by_id(held):
     prefab = held.documents["prefab"][1]
     told = {"held": [INSTANCE_ID, prefab], "refused": [{"key": f"runtime:{INSTANCE_ID}", "code": "gone_agent"}]}
     assert names_told(told) == {INSTANCE_ID: "Neko", f"runtime:{INSTANCE_ID}": "Neko", prefab: "Name"}
+    # An id inside a longer key is named by itself: a record's, a desk's surface, a desk, a slot file.
+    realm = held.realm.id
+    assert names_told([{"key": f"realm:{realm}"}, f"{held.room}:office", "workspace:gone"]) == {realm: "Team", held.room: "Office"}
+    assert names_told(f"workspace:{held.room}") == names_told(f"{held.room}.json") == {held.room: "Office"}
+    assert names_told(f"{held.room}:actor:{INSTANCE_ID}") == {held.room: "Office", INSTANCE_ID: "Neko"}

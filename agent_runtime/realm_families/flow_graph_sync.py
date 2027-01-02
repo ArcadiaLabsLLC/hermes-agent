@@ -42,7 +42,7 @@ from __future__ import annotations
 
 from collections.abc import Iterable
 from dataclasses import dataclass, field
-from typing import Any, Callable, Mapping
+from typing import TYPE_CHECKING, Any, Callable, Mapping
 
 from agent_runtime.realm_kit import (
     DocumentPullSummary,
@@ -55,6 +55,9 @@ from agent_runtime.vocabulary import PullAction, canonical_json_sha256, yaml_io
 
 from agent_runtime.store import realm_write_lock
 from agent_runtime.flow_charts import owner_instance_id_of
+
+if TYPE_CHECKING:
+    from agent_runtime.flow_charts import FlowGraphStore
 
 __layer__ = "stores"
 
@@ -459,7 +462,6 @@ def apply_flow_graph_pull(
     """
 
     from agent_runtime.flow_charts import FlowGraphStore
-    from agent_runtime.vocabulary import classify_three_way_pull
 
     summary = FlowGraphPullSummary()
     if live_instance_ids is not None:
@@ -488,6 +490,9 @@ def apply_flow_graph_pull(
         return summary
     summary.upstream_absent.extend(released)
 
+    from agent_runtime.realm_families.belongs import RealmsOwn, refusal
+
+    own = RealmsOwn(realm_id)
     store = FlowGraphStore()
     baseline = read_flow_graph_baseline(realm_id)
 
@@ -499,28 +504,11 @@ def apply_flow_graph_pull(
     prefix = flow_graph_baseline_key("")
     baselined = {key[len(prefix):] for key in baseline if key.startswith(prefix)}
     for graph_id in sorted(set(remote) | baselined):
+        if graph_id in remote and (code := own.seat(owner_instance_id_of(graph_id))) is not None:
+            summary.refused.append(refusal(graph_id, code).as_dict())
+            continue
         with store.locked(graph_id):
-            remote_body = remote.get(graph_id)
-            remote_hash = flow_graph_def_hash(remote_body) if remote_body is not None else None
-            try:
-                local_hash = _local_canvas_hash(store, graph_id)
-            except ValueError:
-                summary.refused.append(_refusal(graph_id, REFUSAL_UNREADABLE_LOCAL))
-                continue
-            if remote_body is None:
-                # ARCHIVE_LOCAL and edit-vs-remove are the same fact for this family:
-                # the realm stopped carrying a drawing this machine still has. Held
-                # and named, baseline KEPT so a repaired publish still converges —
-                # unless this machine will not publish it either (released above).
-                summary.upstream_absent.append(graph_id)
-                continue
-            decision = classify_three_way_pull(
-                local_hash, remote_hash, baseline.get(flow_graph_baseline_key(graph_id))
-            )
-            row = _CanvasRow(
-                store, summary, baseline, realm_id, graph_id, remote_body, local_hash, remote_hash, in_scope(graph_id), live
-            )
-            _CANVAS_ARMS[decision.action](row)
+            _settle_canvas(store, summary, baseline, realm_id, graph_id, remote.get(graph_id), in_scope(graph_id), live)
     if summary.adopted:
         write_flow_graph_baseline(realm_id, baseline)
     for graph_id in summary.adopted:
@@ -528,6 +516,32 @@ def apply_flow_graph_pull(
         summary.graph_scopes.append({"graph_id": graph_id, "owner_instance_id": owner,
                                      "workspace_id": owners.get(owner)})
     return summary
+
+
+def _settle_canvas(
+    store: FlowGraphStore, summary: FlowGraphPullSummary, baseline: dict[str, str], realm_id: str, graph_id: str,
+    remote_body: dict[str, Any] | None, in_scope: bool, live: set[str],
+) -> None:
+    """Decide one drawing of the pull, under its lock, and act on the decision."""
+
+    from agent_runtime.vocabulary import classify_three_way_pull
+
+    try:
+        local_hash = _local_canvas_hash(store, graph_id)
+    except ValueError:
+        summary.refused.append(_refusal(graph_id, REFUSAL_UNREADABLE_LOCAL))
+        return
+    if remote_body is None:
+        # ARCHIVE_LOCAL and edit-vs-remove are the same fact for this family:
+        # the realm stopped carrying a drawing this machine still has. Held
+        # and named, baseline KEPT so a repaired publish still converges —
+        # unless this machine will not publish it either (released by the caller).
+        summary.upstream_absent.append(graph_id)
+        return
+    remote_hash = flow_graph_def_hash(remote_body)
+    decision = classify_three_way_pull(local_hash, remote_hash, baseline.get(flow_graph_baseline_key(graph_id)))
+    row = _CanvasRow(store, summary, baseline, realm_id, graph_id, remote_body, local_hash, remote_hash, in_scope, live)
+    _CANVAS_ARMS[decision.action](row)
 
 
 def settle_flow_graph_scope(realm_id: str, owner_ids: Iterable[str]) -> list[str]:

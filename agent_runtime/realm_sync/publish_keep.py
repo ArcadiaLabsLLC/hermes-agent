@@ -15,6 +15,8 @@ changed, and shipped over what the member had not yet chosen:
   copy over the hold re-added a desk a teammate deleted before the member chose anything. Until they do, the
   publish carries the team's copy of it (the team's bytes, or its absence), and the baseline keeps the entry it
   had (``baseline_holds.held_baseline_entries``), so the next pull still sees the two-sided change.
+* **What a pull did not bring here stays the realm's** (:func:`keep_what_did_not_come_here`): a record refused because
+  it is not this realm's on this computer (``realm_families.belongs``) is no delete of this person's.
 """
 
 from __future__ import annotations
@@ -22,14 +24,15 @@ from __future__ import annotations
 import json
 from dataclasses import replace
 from pathlib import Path
+from typing import Any
 
 from agent_runtime.install_roots import roots
-from agent_runtime.vocabulary import Workspace
+from agent_runtime.vocabulary import Realm, Workspace, yaml_io
 from agent_runtime.realm_kit import SyncFamily
-from agent_runtime.realm_kit import RealmSyncArtifact
+from agent_runtime.realm_kit import RealmSyncArtifact, _kind_for_sync_path, projection_bytes
 
 __layer__ = "stores"
-__all__ = ["held_document_paths", "keep_team_copies"]
+__all__ = ["as_a_publish_writes_it", "held_document_paths", "keep_team_copies", "keep_what_did_not_come_here"]
 
 #: The published families whose documents the content compare decides, and where each holds its rows.
 _HOLDING_FAMILIES = (("office", "actors", SyncFamily.OFFICE_ACTOR),)
@@ -145,3 +148,128 @@ def _filter_kept_office(artifacts: list[RealmSyncArtifact], visibility) -> list[
                 artifact = replace(artifact, content=_office_bytes(shared))
         result.append(artifact)
     return result
+
+
+def as_a_publish_writes_it(realm: Realm, workspaces: list[Workspace], subtree: Path, resolved: Any) -> tuple[Any, list[RealmSyncArtifact]]:
+    """``resolved`` less the files that wait for the person, which is what the baselines record, and the artifacts as they
+    are written: what was not changed here, what a pull held and what did not come here stand as the team has them."""
+
+    from agent_runtime.realm_sync.held_documents import keep_held_documents, keep_held_profile_files
+    from agent_runtime.realm_sync.record_merge import keep_team_fields
+
+    resolved, held_files = keep_held_profile_files(realm.id, subtree, resolved)
+    written = [*keep_held_documents(realm.id, subtree, resolved), *held_files]
+    written = keep_team_copies(realm.id, workspaces, subtree, written, visibility=resolved.visibility)
+    return resolved, keep_what_did_not_come_here(realm, subtree, keep_team_fields(realm.id, written))
+
+
+def _json_or_empty(path: Path) -> dict:
+    try:
+        value = json.loads(path.read_bytes())
+    except (OSError, ValueError):
+        return {}
+    return value if isinstance(value, dict) else {}
+
+
+def keep_what_did_not_come_here(realm: Realm, subtree: Path, artifacts: list[RealmSyncArtifact]) -> list[RealmSyncArtifact]:
+    """``artifacts`` and what the team's copy holds that no pull took here, as the team has it: the workspaces and
+    records that are not the realm's on this computer with everything filed under them, and the desks, agents and
+    drawings of its own workspaces that were refused. One this computer had and took away is on a ledger or in a
+    baseline, and leaves."""
+
+    from agent_runtime.realm_families import RealmsOwn
+
+    own, store, left = RealmsOwn(realm.id), subtree / "store", set(realm.deleted_workspace_ids or ())
+    outside = {path.stem for path in (store / "workspaces").glob("*.json")
+               if (key := _json_or_empty(path).get("id")) not in own.workspaces and key not in left}
+    files = [path for path in (store / "realms").glob("*.json") if path.stem != roots.safe_path_token(realm.id)]
+    for family in ("workspaces", "office", "levels", "workspace_slots", "lens_recipes"):
+        for token in outside:
+            place = store / family / token
+            files += [path for path in place.rglob("*") if path.is_file()] if place.is_dir() else []
+            files += [path] if (path := store / family / f"{token}.json").is_file() else []
+    desks, archived = _desks_not_taken(realm.id, own.workspaces, store)
+    written = {artifact.relative_path.replace("\\", "/"): artifact for artifact in artifacts}
+    for path in (*files, *desks):
+        rel = path.relative_to(subtree).as_posix()
+        written.setdefault(rel, RealmSyncArtifact(kind=_kind_for_sync_path(rel), source=path, relative_path=rel,
+                                                  destination=path, content=path.read_bytes()))
+    for rel, content in _rows_not_taken(realm.id, own, subtree, written, archived).items():
+        path = subtree / rel
+        written[rel] = replace(written[rel], content=content) if rel in written else RealmSyncArtifact(
+            kind=_kind_for_sync_path(rel), source=path, relative_path=rel, destination=path, content=content)
+    _list_what_the_team_lists(realm, store, own.workspaces | left, written)
+    return list(written.values())
+
+
+def _desks_not_taken(realm_id: str, workspaces, store: Path) -> tuple[list[Path], set[str]]:
+    """The team's desks that never stood here, and the desks this computer took away itself."""
+
+    from agent_runtime.office import OfficeStore, office_actor_path
+    from agent_runtime.realm_families import _actor_key, read_office_baseline
+
+    synced, office, found, archived = read_office_baseline(realm_id), OfficeStore(), [], set()
+    for workspace_id in workspaces:
+        mine = office.own_archived_actor_keys(workspace_id) if office.surface_exists(workspace_id) else set()
+        archived |= mine
+        for path in (store / "office" / roots.safe_path_token(workspace_id) / "actors").glob("*.json"):
+            key = str(_json_or_empty(path).get("actor_key") or "")
+            if _actor_key(workspace_id, key) not in synced and key not in mine and not office_actor_path(workspace_id, key).exists():
+                found.append(path)
+    return found, archived
+
+
+def _rows_not_taken(realm_id: str, own, subtree: Path, written: dict[str, RealmSyncArtifact], archived: set[str]) -> dict[str, bytes]:
+    """The three one-file families with the team's rows this computer never took, where there are any."""
+
+    from agent_runtime.flow_charts import owner_instance_id_of
+    from agent_runtime.realm_families import FLOW_GRAPH_PROJECTION_RELATIVE_PATH, PROJECTION_RELATIVE_PATH as DEFINITIONS
+    from agent_runtime.realm_families import instance_baseline_key, read_persona_instance_baseline
+    from agent_runtime.realm_kit import PROJECTION_RELATIVE_PATH as SEATS
+
+    synced, kept_seats = read_persona_instance_baseline(realm_id), set()
+
+    def definition(key: str) -> bool:
+        return own.agent(key) is not None
+
+    def seat(key: str) -> bool:
+        kept = key not in archived and (instance_baseline_key(key) not in synced or own.seat(key) is not None)
+        if kept:
+            kept_seats.add(key)
+        return kept
+
+    found = {}
+    for rel, name, stays in ((DEFINITIONS, "personas", definition), (SEATS, "instances", seat),
+                             (FLOW_GRAPH_PROJECTION_RELATIVE_PATH, "graphs", lambda key: owner_instance_id_of(key) in kept_seats)):
+        team, mine = _yaml_or_empty(subtree / rel), _yaml_of(written.get(rel))
+        rows, ours = team.get(name), mine.get(name) or {}
+        kept = {key: row for key, row in rows.items() if key not in ours and stays(key)} if isinstance(rows, dict) else {}
+        if kept:
+            # MUTATION: answer {} and test_a_placed_agent_is_one_of_the_realms finds the realm's rows gone.
+            found[rel] = projection_bytes({**team, **mine, name: {**kept, **ours}})
+    return found
+
+
+def _yaml_or_empty(path: Path) -> dict:
+    try:
+        value = yaml_io.load(path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError, yaml_io.YAMLError):
+        return {}
+    return value if isinstance(value, dict) else {}
+
+
+def _yaml_of(artifact: RealmSyncArtifact | None) -> dict:
+    return yaml_io.load(artifact.read_bytes().decode("utf-8")) if artifact is not None else {}
+
+
+def _list_what_the_team_lists(realm: Realm, store: Path, settled: set[str], written: dict[str, RealmSyncArtifact]) -> None:
+    """The realm's record goes out listing the workspaces the team lists and this computer has no say in."""
+
+    rel = f"store/realms/{roots.safe_path_token(realm.id)}.json"
+    listed = _json_or_empty(store / "realms" / f"{roots.safe_path_token(realm.id)}.json").get("workspace_ids") or []
+    if rel not in written or not (theirs := [key for key in listed if key not in settled]):
+        return
+    record = json.loads(written[rel].read_bytes())
+    mine = record.get("workspace_ids") or []
+    record["workspace_ids"] = [key for key in listed if key in theirs or key in mine] + [key for key in mine if key not in listed]
+    written[rel] = replace(written[rel], content=json.dumps(record, indent=2, sort_keys=True, default=str).encode("utf-8"))

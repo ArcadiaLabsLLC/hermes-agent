@@ -101,11 +101,6 @@
    "unit": "agent_runtime/providers/visibility.py|build_provider_visibility"
   },
   {
-   "depth": 3,
-   "lines": 105,
-   "unit": "agent_runtime/realm_families/flow_graph_sync.py|apply_flow_graph_pull"
-  },
-  {
    "depth": 2,
    "lines": 112,
    "unit": "agent_runtime/realm_sync/artifacts.py|_resolve_artifacts_with_projection"

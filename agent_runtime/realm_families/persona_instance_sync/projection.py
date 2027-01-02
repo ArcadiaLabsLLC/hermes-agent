@@ -14,9 +14,11 @@ from typing import Any
 from agent_runtime.vocabulary import canonical_json_sha256
 
 from agent_runtime.vocabulary import looks_like_persona_instance_id
+from agent_runtime.realm_families.kept_here import folders_as_the_realm_has_them
 from agent_runtime.realm_families.other_realms import instance_for_realm
 from agent_runtime.realm_kit import (
     PERSONA_INSTANCE_ALLOWED_KEYS,
+    PERSONA_INSTANCE_MODEL_KEYS,
     hash_spelled_body,
     projection_bytes,
     PROJECTION_KIND,
@@ -28,7 +30,7 @@ from agent_runtime.realm_kit import (
     REFUSAL_UNEXPECTED_KEY,
 )
 
-__layer__ = "policy"
+__layer__ = "stores"
 
 
 # --- projection ---------------------------------------------------------------
@@ -149,11 +151,12 @@ _OMITTED_WHEN_OFF: frozenset[str] = frozenset({"recall_shared_workspaces"})
 
 
 def project_persona_instance(
-    record: Any, *, dropped: list[str] | None = None, realm_id: str | None = None
+    record: Any, *, dropped: list[str] | None = None, realm_id: str | None = None, settings_travel: bool = False
 ) -> dict[str, Any]:
     """Project ONE persona-instance record through the allowlist, as ``realm_id``'s copy may hold it
     (:func:`~agent_runtime.realm_families.other_realms.instance_for_realm`). Every compare with that realm's copy
-    passes the realm; without one the body is this computer's own.
+    passes the realm; without one the body is this computer's own. ``settings_travel``: the same person's own copy of
+    the agent, which brings its model along.
 
     Field names come FROM the record (dataclass fields when it is one), never
     from a hard-coded list — the ``_record_field_names`` precedent, and what
@@ -167,6 +170,7 @@ def project_persona_instance(
     merge key and the definition pointer.
     """
 
+    allowed = _allowed_keys(settings_travel)
     accounting = dropped if dropped is not None else []
     instance_id = str(getattr(record, "id", "") or "")
     try:
@@ -178,7 +182,7 @@ def project_persona_instance(
         # Every field publishes under its own name since RT-WS-RECALL-RENAME-S3-PUBLISH; the hash
         # still reads ``recall_shared_workspaces`` as the Project spelling (``hash_spelled_body``).
         key = name
-        if key not in PERSONA_INSTANCE_ALLOWED_KEYS:
+        if key not in allowed:
             accounting.append(f"instances.{instance_id}.{name}")
             continue
         value = getattr(record, name, None)
@@ -190,7 +194,11 @@ def project_persona_instance(
             body[key] = _wire_value(value)
         except TypeError:
             accounting.append(f"instances.{instance_id}.{name}")
-    return body if realm_id is None else instance_for_realm(body, realm_id)
+    return body if realm_id is None else instance_for_realm(folders_as_the_realm_has_them(instance_id, body, realm_id), realm_id)
+
+
+def _allowed_keys(settings_travel: bool) -> frozenset[str]:
+    return PERSONA_INSTANCE_ALLOWED_KEYS | PERSONA_INSTANCE_MODEL_KEYS if settings_travel else PERSONA_INSTANCE_ALLOWED_KEYS
 
 
 def shared_instance_body(body: dict[str, Any], local_ids: frozenset[str]) -> dict[str, Any]:
@@ -340,7 +348,7 @@ def valid_persona_instance_id(instance_id: str) -> bool:
     return path_refusal(instance_relative_path(text)) is None
 
 
-def refuse_persona_instance(instance_id: str, body: Any):
+def refuse_persona_instance(instance_id: str, body: Any, *, settings_travel: bool = False):
     """One admission decision for one pulled instance row, or ``None``.
 
     Order is deliberate: the ID first (a body keyed by an unsafe id has nothing
@@ -380,7 +388,7 @@ def refuse_persona_instance(instance_id: str, body: Any):
     if refusal is not None:
         return refusal
 
-    unexpected = sorted(str(key) for key in body if str(key) not in PERSONA_INSTANCE_ALLOWED_KEYS)
+    unexpected = sorted(str(key) for key in body if str(key) not in _allowed_keys(settings_travel))
     if unexpected:
         return Refusal(
             instance_id,

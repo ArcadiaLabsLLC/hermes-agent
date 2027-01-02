@@ -93,5 +93,5 @@ def test_a_shared_agent_runs_on_the_members_default_model(tmp_path):
     apply_persona_config_pull("realm_team", subtree)
 
     assert {"model", "provider", "api_mode"} & set(published.personas["qa"]) == set()
-    assert {"model", "provider", "api_mode"} & set(raw_persona_overrides(load_raw_config())["qa"]) == set()
+    assert {"model", "provider", "api_mode"} & set(raw_persona_overrides(load_raw_config()).get("qa", {})) == set()
     assert _next_turn_model("qa") == "member-model"

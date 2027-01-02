@@ -26,6 +26,7 @@ from agent_runtime.realm_kit import (
     PERSONA_INSTANCE_ALLOWED_KEYS,
     PERSONA_INSTANCE_DERIVED_KEYS,
     PERSONA_INSTANCE_LOCAL_ONLY_KEYS,
+    PERSONA_INSTANCE_MODEL_KEYS,
     PERSONA_INSTANCE_NEVER_TRAVELS_KEYS,
     PERSONA_INSTANCE_TRAVEL_FIELDS,
     REFUSAL_CANONICAL_CHANNEL,
@@ -91,6 +92,7 @@ def test_every_persona_instance_field_is_classified():
         PERSONA_INSTANCE_TRAVEL_FIELDS
         | PERSONA_INSTANCE_DERIVED_KEYS
         | PERSONA_INSTANCE_LOCAL_ONLY_KEYS
+        | PERSONA_INSTANCE_MODEL_KEYS
     )
     assert unclassified == set(), (
         f"unclassified PersonaInstance field(s): {sorted(unclassified)} — decide "
@@ -109,13 +111,13 @@ def test_every_persona_instance_field_is_classified():
     assert PERSONA_INSTANCE_DERIVED_KEYS & PERSONA_INSTANCE_LOCAL_ONLY_KEYS == set()
     # The plan's counts, pinned so a silent reclassification reads as a change.
     # +1 slot_context_files (RT-SLOT-CONTEXT-FILE-PICKS); character assignment is portable identity.
-    assert len(PERSONA_INSTANCE_ALLOWED_KEYS) == 20
+    assert len(PERSONA_INSTANCE_ALLOWED_KEYS) == 15
     # +1 chat_head_kind (RT-CHAT-HEAD-CH2-LADDER), +1 slot_context_custom (RT-SLOT-CONTEXT-FILE-PICKS).
     # +1 display_name_custom (RT-PERSONA-ENSURE-REVERTS-INSTANCE-RENAME), +1 adopted_from_global
     # (RT-AGENTS-THAT-LIVED-NOWHERE-BECOME-ORDINARY-AGENTS-IN-THE-DEFAULT-WORKSPACE).
     # -1 session_id (the mirror field is gone; default_chat_session_id is the one chat pointer).
     # -1 profile_id (an instance's profile is its persona's).
-    assert len(PERSONA_INSTANCE_NEVER_TRAVELS_KEYS) == 16
+    assert len(PERSONA_INSTANCE_NEVER_TRAVELS_KEYS) == 21
     assert len(PERSONA_INSTANCE_DERIVED_KEYS) == 4
 
 
@@ -127,7 +129,7 @@ def test_the_fields_the_ruling_named_are_on_the_side_it_named():
     for name in ("id", "persona_id", "display_name", "realm_id", "workspace_id"):
         assert name in PERSONA_INSTANCE_ALLOWED_KEYS
     for name in ("model", "provider", "api_mode", "reasoning_effort", "model_override_issued_at"):
-        assert name in PERSONA_INSTANCE_ALLOWED_KEYS, "the override tier and its clock travel together"
+        assert name in PERSONA_INSTANCE_NEVER_TRAVELS_KEYS, "each computer's own choice"
     for name in ("runtime_root", "default_chat_session_id", "chat_head_home"):
         assert name in PERSONA_INSTANCE_NEVER_TRAVELS_KEYS
     for name in ("goal_id", "returned_to"):
@@ -150,7 +152,7 @@ def test_every_travelling_field_has_a_cleared_value_for_the_adopt_arm():
     assert cleared_travel_value("display_name") == ""
     assert cleared_travel_value("steered_by") == []
     assert cleared_travel_value("mode") == "configured"
-    assert cleared_travel_value("model") is None
+    assert cleared_travel_value("primary_slot") is None
 
 
 # --- projection ---------------------------------------------------------------
@@ -199,23 +201,6 @@ def test_a_live_binding_never_reaches_the_wire():
         "current_chat_goal",
     ):
         assert name not in body
-
-
-def test_the_supersession_clock_travels_as_a_parseable_timestamp():
-    """``model_override_issued_at`` must travel WITH the four override fields it
-    orders, and it must come back as a datetime — a clock that arrives as an
-    unparseable blob lets a stale local write silently win."""
-
-    from agent_runtime.vocabulary import from_jsonable
-
-    issued = datetime(2026, 8, 31, 12, 0, 0, tzinfo=UTC)
-    body = project_persona_instance(
-        _placement_instance(model="claude-x", provider="anthropic", model_override_issued_at=issued)
-    )
-    assert isinstance(body["model_override_issued_at"], str)
-    round_tripped = from_jsonable(PersonaInstance, {**body, "role": "",
-                                                   "runtime_root": "", "state": "idle"})
-    assert round_tripped.model_override_issued_at == issued
 
 
 def test_the_projection_is_deterministic_and_lf():

@@ -99,11 +99,11 @@ def _profile_rows(realm, subtree):
         return
     shipped = profiles.shipped_profile_tokens()
     for key in sorted(set(remote) | set(baseline)):
-        step = profiles._settle_file(key, remote, baseline, shipped)
+        step = profiles._settle_file(realm.id, key, remote, baseline, shipped)
         if not step or step.outcome is not profiles._Outcome.HOLD:
             continue
         profile, dest = profiles.split_entity_key(key)
-        home = profiles._profile_home(profile)
+        home = profiles._profile_home(realm.id, profile)
         target = home / dest
         if not target.resolve().is_relative_to(home.resolve()) or target.is_symlink():
             raise ValueError

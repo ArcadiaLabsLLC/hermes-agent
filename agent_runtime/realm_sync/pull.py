@@ -126,7 +126,7 @@ def _pull_realm_sync(realm, repo: Path, *, dry_run: bool, credential, operation=
     # A workspace record here that cannot be read stops the pull before it writes: the team's copy never replaces it.
     # MUTATION: drop this read and test_a_pull_leaves_a_broken_record_alone finds the team's bytes in the file.
     WorkspaceStore().list_all(include_archived=True)
-    written, rehomed = _overwrite_generic_families(artifacts, realm=realm)
+    written, rehomed, refused = _overwrite_generic_families(artifacts, realm=realm)
     run = _PullRun(realm=realm, subtree=subtree, changed=bool(written) or rehomed)
     for applier in PULL_APPLIERS:
         if applier.apply(run):
@@ -156,6 +156,8 @@ def _pull_realm_sync(realm, repo: Path, *, dry_run: bool, credential, operation=
     result[FILES_WITH_KEYS_KEY] = files_with_keys(subtree, looked)
     # The workspace and realm records a pull held: changed here and by the team (``record_merge``).
     result["records_held"] = held_record_keys(run.realm.id)
+    # The workspace and realm records left alone: not this realm's here (``realm_families.belongs``).
+    result["records_refused"] = refused
     from .pull_receipt import finish
     result.update(taken=True, last_pull_outcome=finish(run, operation, sync_git(repo).resolve("HEAD"), result, families))
     _write_sync_sidecar(
@@ -392,14 +394,17 @@ def _pull_workspace_tombstones(run: _PullRun) -> bool:
 
 
 #: Every applier a pull runs after the generic overwrite loop, IN ORDER — and the
-#: order is the argument, not a preference. The persona-definition and
-#: profile-file lanes run before the instance mint, because the mint reads the
+#: order is the argument, not a preference. The persona-definition lane runs first: what it settles says which
+#: agents are shared with the realm, which desks and placed agents are checked against (``realm_families.belongs``).
+#: It and the profile-file lane run before the instance mint, because the mint reads the
 #: definition to derive ``role`` (the replica's profile is the definition's) and a mint from a definition that
 #: has not landed yet builds the wrong agent. The mint runs before the canvas
 #: (owner liveness decides what a canvas is) and before the workspace tombstone
 #: lane, so a replica is never minted into a workspace this same pull is about
 #: to archive. ``pull_realm_sync`` iterates this and nothing else.
 PULL_APPLIERS: Final[tuple[PullApplier, ...]] = (
+    PullApplier("persona_config_sync", _pull_persona_config),
+    PullApplier("profile_artifact_sync", _pull_profile_files),
     PullApplier("office_sync", _pull_office),
     PullApplier("level_sync", _pull_level),
     PullApplier("map_sync", _pull_map),
@@ -407,8 +412,6 @@ PULL_APPLIERS: Final[tuple[PullApplier, ...]] = (
     PullApplier("lens_recipe_sync", _pull_lens_recipes),
     PullApplier("workspace_slots_sync", _pull_workspace_slots),
     PullApplier("workspace_chat_fold", _pull_shared_chats),
-    PullApplier("persona_config_sync", _pull_persona_config),
-    PullApplier("profile_artifact_sync", _pull_profile_files),
     PullApplier("persona_instance_sync", _pull_persona_instances),
     PullApplier("flow_graph_sync", _pull_flow_graphs),
     PullApplier("workspace_tombstones", _pull_workspace_tombstones),

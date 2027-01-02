@@ -13,11 +13,11 @@ from pathlib import Path
 from agent_runtime.agents.locations import agent_path, agents_dir
 from agent_runtime.agents.shipped_records import resolve_record
 from agent_runtime.store import _list_models, _read_model
-from agent_runtime.vocabulary import AgentPersona, read_once
+from agent_runtime.vocabulary import AgentPersona, NotFound, read_once
 
 __layer__ = "stores"
 
-__all__ = ["agent_profile_config", "profile_personas", "read_agent", "read_agents"]
+__all__ = ["agent_home", "agent_profile_config", "profile_personas", "read_agent", "read_agents"]
 
 logger = logging.getLogger(__name__)
 
@@ -29,6 +29,18 @@ def read_agent(persona_id: str) -> AgentPersona:
 def read_agents() -> list[AgentPersona]:
     folder = agents_dir()
     return list(read_once(("agents", folder), lambda: [resolve_record(row) for row in _list_models(AgentPersona, folder)]))
+
+
+def agent_home(persona_id: str) -> Path | None:
+    """The home of the agent's own profile, where its turns run and its skills load; None for an unknown agent or one
+    with no profile of its own."""
+
+    from agent_runtime.install_roots import resolve_persona_profile
+
+    try:
+        return resolve_persona_profile(read_agent(persona_id)).profile_home
+    except NotFound:
+        return None
 
 
 def profile_personas(home: Path) -> list[AgentPersona]:

@@ -5,7 +5,8 @@ import only the names in ``__all__``; the modules here import one another, never
 and whose it is are ``chats``', below; undoing a chat is ``chat-undo``, above. Its modules:
 
 - ``agent_chat_list``: lists an agent's chats for the agent tools and a paired install's roster.
-- ``agent_reach``: says whether a paired account reaches an agent's chat that records no account.
+- ``agent_reach``: says whether a paired account reaches an agent's chat that records no account, and who may set how
+  much an agent of a shared realm may do in a chat.
 - ``agent_recall``: says which saved chats an agent's own tools may read in the turn it runs.
 - ``chat_list``: one chat's lean list row.
 - ``harness_query/``: the one read-only core answering roster, instance, sessions and live QA questions for the
@@ -42,6 +43,7 @@ __layer__ = "lanes"
 _LAZY_EXPORTS: dict[str, str] = {
     "AgentReach": "agent_runtime.chat_history.agent_reach",
     "StandingReach": "agent_runtime.chat_history.agent_reach",
+    "chat_level_refusal": "agent_runtime.chat_history.agent_reach",
     "answer": "agent_runtime.chat_history.harness_query.core",
     "chat_media_messages": "agent_runtime.chat_history.media_messages",
     "exact_operator_agent": "agent_runtime.chat_history.operator_session_access",

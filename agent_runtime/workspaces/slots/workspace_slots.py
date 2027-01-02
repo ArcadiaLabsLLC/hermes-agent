@@ -36,6 +36,7 @@ import re
 import time
 from datetime import datetime, UTC
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any, NamedTuple
 
 from utils import atomic_json_write
@@ -64,6 +65,8 @@ REASON_MACHINE_UNIDENTIFIED = "machine_identity_unavailable"
 #: A declared clone URL never carries userinfo: no credential enters a synced record (call 8b).
 REASON_CLONE_URL_CARRIES_CREDENTIAL = "clone_url_carries_credential"
 
+#: A branch's plain name: never an option of git's.
+BRANCH_RE = re.compile(r"^[A-Za-z0-9._][A-Za-z0-9._/-]*$")
 _CLONE_URL_RE = re.compile(r"^(https?://\S+|ssh://\S+|[\w.-]+@[\w.-]+:\S+)$")
 
 
@@ -216,6 +219,30 @@ def _context(value: Any) -> dict[str, Any]:
     return held
 
 
+def load_shareable(root: Path | str, file: str, load: Any) -> Any:
+    """``file`` of the bound folder ``root`` through the turn's loader ``load``, when it is one the person could share
+    anyway: inside the folder, behind no link that leaves it, and no key or credential file. Otherwise a receipt that
+    says ``not_shareable``. The names come from a declaration, which a realm's copy may have written."""
+
+    from agent.file_safety import get_read_block_error
+    from agent_runtime.realm_kit import is_secret_file_name, is_secretish_path
+
+    def named_so(rel: str) -> bool:
+        return ".git" in Path(rel).parts or is_secret_file_name(rel) or is_secretish_path(rel)
+
+    folder = Path(root).resolve()
+    path = folder / file
+    if path.exists():
+        target = path.resolve()
+        # MUTATION: drop this test and test_a_slots_context_files_are_ones_the_person_could_share reddens.
+        if (named_so(file) or not target.is_relative_to(folder) or named_so(target.relative_to(folder).as_posix())
+                or get_read_block_error(str(target)) is not None):
+            return SimpleNamespace(content=None, receipt={"path": str(path), "name": path.name, "included": False,
+                                                          "status": "not_shareable"})
+        path = target
+    return load(str(path), allowed_names=None)
+
+
 def _inside_checkout(value: Any) -> bool:
     return (isinstance(value, str) and bool(value) and ".." not in value.replace("\\", "/").split("/")
             and not Path(value).is_absolute())
@@ -234,7 +261,7 @@ def normalize_declaration(entry: Any) -> tuple[str, dict[str, Any]]:
     if not clone_url and isinstance(repo, dict) and repo.get("local") is True:
         # A LOCAL slot (the Work default brain, work-on-markdown §4): no remote until one is declared.
         return name, {
-            "repo": {"clone_url": None, "default_branch": str(repo.get("default_branch") or "main"), "local": True},
+            "repo": {"clone_url": None, "default_branch": _declared_branch(repo), "local": True},
             "toolchain": _toolchain(entry.get("toolchain")),
             "context": _context(entry.get("context")),
         }
@@ -243,7 +270,7 @@ def normalize_declaration(entry: Any) -> tuple[str, dict[str, Any]]:
     if url_carries_credential(clone_url):
         raise SlotRefused(REASON_CLONE_URL_CARRIES_CREDENTIAL, "a clone URL names no userinfo; the machine's git authenticates")
     return name, {
-        "repo": {"clone_url": clone_url, "default_branch": str(repo.get("default_branch") or "main")},
+        "repo": {"clone_url": clone_url, "default_branch": _declared_branch(repo)},
         "toolchain": _toolchain(entry.get("toolchain")),
         "context": _context(entry.get("context")),
     }
@@ -267,6 +294,16 @@ def slot_revision(slot: dict[str, Any]) -> int:
         return max(int(value or 0), 0)
     except (TypeError, ValueError):
         return 0
+
+
+def _declared_branch(repo: dict[str, Any]) -> str:
+    """The declared branch, ``main`` when none; only a branch's plain name, which is all git is ever given it as."""
+
+    branch = str(repo.get("default_branch") or "main")
+    # MUTATION: answer ``branch`` at once and test_a_declared_branch_is_a_plain_name reddens.
+    if not BRANCH_RE.match(branch) or ".." in branch:
+        raise SlotRefused(REASON_INVALID_DECLARATION, "default_branch is not a branch name")
+    return branch
 
 
 def _record(held: dict[str, Any], **fields: Any) -> dict[str, Any]:

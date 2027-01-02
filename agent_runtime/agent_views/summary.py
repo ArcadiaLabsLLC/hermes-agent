@@ -353,11 +353,17 @@ def active_persona_instance_agent_summaries(
 def instance_activity(instance: PersonaInstance, in_turn: frozenset[str] | None, *,
                       instance_id: str) -> dict[str, Any]:
     """Hermes' one verdict on whether an agent is working: a chat turn of it in flight (*in_turn*,
-    ``in_turn.agents_in_turn``); not known (``working`` null, ``status`` ``unknown``) while nobody can say."""
+    ``in_turn.agents_in_turn``); not known (``working`` null, ``status`` ``unknown``) while nobody can say.
+    ``not_set_up``: this computer holds no record or no profile of it, so a message to it is refused."""
 
+    from agent_runtime.agents import agent_home
+
+    working = in_turn is not None and (instance_id in in_turn or instance.id in in_turn)
+    # MUTATION: drop this and test_an_agent_not_defined_here_does_not_stand_by reddens.
+    if not working and agent_home(instance.persona_id) is None:
+        return {"state": "idle", "working": None if in_turn is None else False, "status": "not_set_up"}
     if in_turn is None:
         return {"state": "idle", "working": None, "status": "unknown"}
-    working = instance_id in in_turn or instance.id in in_turn
     return {"state": "idle", "working": working, "status": "running" if working else "idle"}
 
 

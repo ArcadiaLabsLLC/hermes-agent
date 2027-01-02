@@ -25,6 +25,7 @@ from agent_runtime.store import EventLog
 from agent_runtime.vocabulary import PersonaInstance
 from agent_runtime.office import OfficeStore
 from agent_runtime.agents import PersonaInstanceStore
+from agent_runtime.realm_families.persona_config_pull import write_persona_config_baseline
 from agent_runtime.realm_families.persona_instance_sync.pull import apply_persona_instance_pull
 from agent_runtime.realm_families import instance_baseline_key, read_persona_instance_baseline
 from agent_runtime.realm_families.persona_instance_sync import PROJECTION_KIND, PROJECTION_RELATIVE_PATH
@@ -41,6 +42,7 @@ INSTANCE_ID = "personainst_dev_agent_9682caf4"
 def _realm_workspace(sync_repo=None) -> tuple[str, str]:
     realm = RealmStore().create(name="Realm")
     ws = WorkspaceStore().create(name="WS", realm_id=realm.id)
+    write_persona_config_baseline(realm.id, {"dev": "shared"})
     realm = RealmStore().get(realm.id)
     realm.workspace_ids.append(ws.id)
     if sync_repo is not None:

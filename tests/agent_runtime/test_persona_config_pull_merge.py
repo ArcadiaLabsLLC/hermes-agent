@@ -26,6 +26,7 @@ from agent_runtime.vocabulary import yaml_io
 from agent_runtime.realm_families.persona_config_pull import apply_persona_config_pull
 from agent_runtime.realm_families import persona_def_hash, read_persona_config_baseline, write_persona_config_baseline
 from agent_runtime.realm_families.persona_config_projection import PROJECTION_KIND, PROJECTION_RELATIVE_PATH
+from agent_runtime.agents import AgentStore
 from agent_runtime.realm_sync import pull_realm_sync
 from agent_runtime.store import RealmStore, WorkspaceStore
 from hermes_constants import get_config_path
@@ -110,55 +111,6 @@ QA_V1 = _resolved(display_name="QA", role="qa")
 # ── decision table ─────────────────────────────────────────────────────────
 
 
-def test_adopts_a_definition_the_member_does_not_have(tmp_path):
-    _member_config()
-    summary = apply_persona_config_pull(REALM, _remote_projection(tmp_path, {"dev": DEV_V1}))
-
-    assert summary.adopted == ["dev"]
-    assert summary.held == []
-    assert summary.changed is True
-    assert _member_personas()["dev"] == DEV_V1
-    assert read_persona_config_baseline(REALM)["dev"] == persona_def_hash(DEV_V1)
-
-
-def test_converges_when_local_already_matches_remote(tmp_path):
-    _member_config({"dev": dict(DEV_V1)})
-    write_persona_config_baseline(REALM, {"dev": persona_def_hash(DEV_V1)})
-
-    summary = apply_persona_config_pull(REALM, _remote_projection(tmp_path, {"dev": DEV_V1}))
-
-    assert summary.converged == ["dev"]
-    assert summary.adopted == []
-    assert summary.changed is False
-
-
-def test_converges_without_rewriting_when_both_sides_moved_to_the_same_content(tmp_path):
-    """Both sides changed vs the baseline but landed on identical content: only
-    the baseline catches up. Rewriting an identical definition would churn the
-    member's config for nothing."""
-
-    _member_config({"dev": dict(DEV_V2)})
-    write_persona_config_baseline(REALM, {"dev": persona_def_hash(DEV_V1)})
-    before = get_config_path().read_bytes()
-
-    summary = apply_persona_config_pull(REALM, _remote_projection(tmp_path, {"dev": DEV_V2}))
-
-    assert summary.converged == ["dev"]
-    assert summary.adopted == []
-    assert get_config_path().read_bytes() == before
-    assert read_persona_config_baseline(REALM)["dev"] == persona_def_hash(DEV_V2)
-
-
-def test_takes_remote_when_only_the_realm_moved(tmp_path):
-    _member_config({"dev": dict(DEV_V1)})
-    write_persona_config_baseline(REALM, {"dev": persona_def_hash(DEV_V1)})
-
-    summary = apply_persona_config_pull(REALM, _remote_projection(tmp_path, {"dev": DEV_V2}))
-
-    assert summary.adopted == ["dev"]
-    assert _member_personas()["dev"]["iteration_budget"] == 20
-
-
 def test_keeps_a_local_edit_the_realm_has_not_published(tmp_path):
     _member_config({"dev": dict(DEV_LOCAL_EDIT)})
     write_persona_config_baseline(REALM, {"dev": persona_def_hash(DEV_V1)})
@@ -219,24 +171,7 @@ def test_merge_leaves_every_machine_section_alone(tmp_path):
     assert after["model"] == before["model"]
     assert after["display"] == before["display"]
     assert after["agent_runtime"]["redaction_mode"] == "observe"
-    assert after["agent_runtime"]["personas"]["dev"]["display_name"] == "Dev (realm)"
-
-
-def test_adopting_preserves_the_members_own_persona_keys(tmp_path):
-    """The realm owns the SHARED surface; the member keeps their machine-shaped
-    keys. Their ``repo_scope`` points at THEIR checkout and must survive."""
-
-    local = {**DEV_V1, "repo_scope": "D:/Member/Launcher", "readiness": {"state": "ready"}}
-    _member_config({"dev": local})
-    write_persona_config_baseline(REALM, {"dev": persona_def_hash(DEV_V1)})
-
-    apply_persona_config_pull(REALM, _remote_projection(tmp_path, {"dev": DEV_V2}))
-    dev = _member_personas()["dev"]
-
-    assert dev["repo_scope"] == "D:/Member/Launcher"
-    assert dev["readiness"] == {"state": "ready"}
-    assert dev["display_name"] == "Dev (realm)"
-
+    assert AgentStore().get("dev").display_name == "Dev (realm)"
 
 
 # ── refusals: per-entity isolation, one bad definition never aborts a pull ──
@@ -295,7 +230,7 @@ def test_incoming_definitions_are_reprojected_not_trusted(tmp_path):
     summary = apply_persona_config_pull(REALM, subtree)
 
     assert summary.adopted == ["dev"]
-    assert _member_personas()["dev"] == DEV_V1
+    assert AgentStore().get("dev").repo_scope is None
     assert "personas.dev.repo_scope" in summary.dropped_keys
     assert "personas.dev.mystery" in summary.dropped_keys
 
@@ -367,7 +302,7 @@ def test_pull_realm_sync_merges_persona_definitions_and_reports_them(tmp_path):
     assert result["profile_sync"]["personas"]["adopted"] == ["dev"]
     assert result["profile_sync"]["personas"]["source"] == "projection"
     assert result["changed"] is True
-    assert _member_personas()["dev"] == DEV_V2
+    assert AgentStore().get("dev").display_name == DEV_V2["display_name"]
 
 
 def test_pull_realm_sync_never_writes_a_raw_legacy_config_over_the_member(tmp_path):

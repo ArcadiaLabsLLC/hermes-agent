@@ -468,11 +468,25 @@ def test_a_chat_that_waits_for_a_yes_says_so_in_the_list(placed_agent, recorded_
     assert [*seen, said()] == [("busy", None, None), ("busy", True, None), ("cold", None, None)]
 
 
+def own_profile(persona_id):
+    from dataclasses import replace
+
+    from hermes_cli.profiles import get_profile_dir
+
+    from agent_runtime.agents import AgentStore
+
+    home = get_profile_dir(persona_id)
+    home.mkdir(parents=True)
+    (home / "config.yaml").write_text("{}\n")
+    AgentStore().save(replace(AgentStore().get(persona_id), hermes_profile=persona_id))
+
+
 def test_a_silent_owners_agents_and_chats_are_not_said_to_be_idle(placed_agent, monkeypatch):
     """Another Hermes that starts or is stuck: the lists do not wait for it and say "not known"."""
     from agent_runtime.store import OwnerChat, OwnerWork, session_owner
     from tests.agent_runtime.placed_agent import WORKSPACE, rpc
 
+    own_profile("qa")
     chat = create(placed_agent, "1")
     said, waited = [OwnerWork(answered=False)], []
 

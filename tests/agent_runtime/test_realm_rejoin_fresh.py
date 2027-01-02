@@ -393,6 +393,7 @@ class _Personas(_Maps):
 class _ProfileFiles(_Maps):
     """One profile home, one file per case: the entity is ``<profile>:<destination>``."""
     key = "profile_artifact_sync"
+    TAKES = False  # the person's own profile: the team's change waits for a yes
     DESTINATIONS = {"team": "memories/MEMORY.md", "mine": "CLAUDE.md", "both": "AGENTS.md"}
 
     def _path(self, name):
@@ -457,8 +458,9 @@ def test_after_a_rejoin_each_shared_catalogue_takes_the_teams_change_keeps_yours
     _join(monkeypatch, tmp_path)
     summary = family.summary(pull_realm_sync(realm.id))
 
-    assert family.entity("team") in summary["adopted"]
+    takes = getattr(family, "TAKES", True)
+    assert (family.entity("team") in summary["adopted"]) is takes
     assert summary["kept_local"] == [family.entity("mine")]
-    assert summary["held"] == [family.entity("both")]
+    assert summary["held"] == sorted([family.entity("both")] + ([] if takes else [family.entity("team")]))
     assert {name: family.read(name) for name in _CASES} == {
-        "team": "team v2 team", "mine": "mine v2, edited while local", "both": "both v2, edited while local"}
+        "team": "team v2 team" if takes else "team v1", "mine": "mine v2, edited while local", "both": "both v2, edited while local"}

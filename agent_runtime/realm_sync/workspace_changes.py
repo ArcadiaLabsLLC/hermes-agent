@@ -141,6 +141,8 @@ def workspace_publish_changes(realm: Realm, repo: Path) -> list[dict[str, Any]]:
             continue
         record = _published_record(path)
         workspace_id = str(record.get("id") or token)
+        if workspace_id not in (realm.deleted_workspace_ids or ()):
+            continue  # it never was the realm's here, and a publish leaves it to the realm (``publish_keep``)
         moved_to = _alive_elsewhere(workspace_id, realm)
         name = moved_to.name if moved_to is not None else str(record.get("name") or workspace_id)
         rows.append(_row(workspace_id, name, WORKSPACE_LEFT if moved_to is not None else WORKSPACE_DELETED, moved_to))

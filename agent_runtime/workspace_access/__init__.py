@@ -27,6 +27,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "account_may_only_read": "agent_runtime.workspace_access.only_read",
     "account_workspace_list": "agent_runtime.workspace_access.access",
     "account_workspaces": "agent_runtime.workspace_access.access",
+    "known_only_read": "agent_runtime.workspace_access.only_read",
     "may_only_read": "agent_runtime.workspace_access.only_read",
 }
 

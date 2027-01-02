@@ -286,7 +286,7 @@ def _seat(here: _Here, row: Any, left_out: list[LeftOut]) -> dict[str, Any]:
     desk = next((desk for desk in here.desks.get(row.workspace_id, ()) if desk.persona_instance_id == row.id), None)
     chart = FlowGraphStore().current(graph_id_for_owner(row.id))
     graph = project_flow_graph(chart) if chart else None
-    seat = {"row": project_persona_instance(row), "desk": _plain(desk) if desk else None, "graph": graph,
+    seat = {"row": project_persona_instance(row, settings_travel=True), "desk": _plain(desk) if desk else None, "graph": graph,
             "own_name": bool(row.display_name_custom), "adopted_from_global": row.adopted_from_global}
     if (clean := blanked(seat, own_record=True)) != seat:
         left_out.append(LeftOut(row.display_name, "seat", "key_blanked"))
@@ -519,7 +519,7 @@ def _check_agent(name: str, document: dict[str, Any]) -> None:
         return
     # MUTATION: drop the refusal and test_a_hostile_file_writes_nothing's bad id makes an agent.
     _need(seat["row"]["id"] == name and seat["row"]["persona_id"] == persona_id
-          and refuse_persona_instance(name, seat["row"]) is None)
+          and refuse_persona_instance(name, seat["row"], settings_travel=True) is None)
     if seat["desk"] is not None:
         _need(refuse_entity(name, payload=seat["desk"]) is None)
         from_jsonable(OfficeActor, seat["desk"])
@@ -601,7 +601,8 @@ def _make_persona(document: Mapping[str, Any], persona_id: str, profile: str | N
     body = {**body, "display_name": name, "hermes_profile": profile}
     known = AgentPersona.__dataclass_fields__
     AgentStore().save(from_jsonable(AgentPersona, {"id": persona_id, **{k: v for k, v in body.items() if k in known}}))
-    adopt_persona_def(persona_id, body, realm_id=DEFAULT_REALM_ID)
+    # The same person's own agent on their other device: its settings come with it.
+    adopt_persona_def(persona_id, body, realm_id=DEFAULT_REALM_ID, settings_travel=True)
 
 
 def _workspace_for(key: Any, here: _Here) -> Any:
@@ -640,7 +641,7 @@ def _seat_again(seat: Mapping[str, Any], instance_id: str, persona_id: str, prof
         if ((row.get("character_assignment") or {}).get("portrait") or {}).get("mode") == "custom" and profile:
             row = json.loads(json.dumps(row))
             row["character_assignment"]["portrait"]["profile"] = profile
-        replicate_instance(store, row, realm_id=space.realm_id)
+        replicate_instance(store, row, realm_id=space.realm_id, settings_travel=True)
     kept = {"display_name_custom": seat["own_name"] is True, "adopted_from_global": seat["adopted_from_global"]}
     store.patch_fields(instance_id, **{key: value for key, value in kept.items() if value})
     if as_it_was and seat["graph"] is not None:

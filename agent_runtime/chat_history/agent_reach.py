@@ -4,6 +4,9 @@ Such a chat (made from the command line) is open to every account paired here, s
 is placed: THE access rule (``workspace_access``) answers, with the account's live membership where that workspace is in
 a realm with a server. Anything that cannot be read or asked refuses. The dispatcher hands one :class:`AgentReach` to
 each paired request's ``ChatPrincipal``, and ``ChatRecord.require_owner`` asks it, so every call on a chat does.
+
+How much an agent of a shared realm may do in a chat is the realm's to set (:func:`level_change_refusal`): in every chat
+with it, whoever's the chat is, only who may publish the realm changes it.
 """
 
 from __future__ import annotations
@@ -13,11 +16,12 @@ import logging
 import time
 from typing import Any
 
+from agent_runtime.chats import current_chat_principal
 from agent_runtime.vocabulary import register_process_state
-from agent_runtime.workspace_access import Access, AccessCheck, AccessReader, Intent, add_answer_listener
+from agent_runtime.workspace_access import Access, AccessCheck, AccessReader, Intent, add_answer_listener, known_only_read
 
 __layer__ = "lanes"
-__all__ = ["AgentReach", "StandingReach", "placed_agent"]
+__all__ = ["AgentReach", "StandingReach", "chat_level_refusal", "level_change_refusal", "placed_agent"]
 
 logger = logging.getLogger(__name__)
 
@@ -41,55 +45,67 @@ class AgentReach:
         self._checks: dict[Intent, AccessCheck] = {}
         self.unasked = False
 
-    def refuses(self, instance_id: str, *, change: bool = False) -> str | None:
-        """Why the account may not read the agent's chat, or ``change`` what the agent may do in it; else ``None``."""
-        told, unable = self._told(instance_id, change)
+    def refuses(self, instance_id: str) -> str | None:
+        """Why the account may not read the agent's chat; else ``None``."""
+        told = self.reads(instance_id)
         if told is Access.ALLOWED:
             return None
-        if told is Access.UNKNOWN:
-            return "membership_unavailable"
-        return "role_insufficient" if unable else "session_not_found"  # as for a chat that is not there
+        return "membership_unavailable" if told is Access.UNKNOWN else "session_not_found"  # as one that is not there
 
     def reads(self, instance_id: str) -> Access:
         """The rule's answer for reading the agent's chat."""
-        return self._told(instance_id, False)[0]
-
-    def _told(self, instance_id: str, change: bool) -> tuple[Access, bool]:
         try:
-            told, unable = self._answer(instance_id, change)
+            read, agent = self._check(Intent.READ), placed_agent(instance_id)
+            # Where an unknown one was nobody can say: the namespace's own account alone.
+            told = read.instance(agent) if agent else Access.ALLOWED if read.reader.own else Access.DENIED
         except Exception:
             logger.warning("where the agent %s of a chat is placed could not be read", instance_id, exc_info=True)
-            told, unable = Access.UNKNOWN, False
+            told = Access.UNKNOWN
         self.unasked = self.unasked or told.unasked
-        return told, unable
+        return told
 
-    def _answer(self, instance_id: str, change: bool) -> tuple[Access, bool]:
-        read, agent = self._check(Intent.READ), placed_agent(instance_id)
-        if agent is None:  # where it was nobody can say: the namespace's own account alone
-            return (Access.ALLOWED if read.reader.own else Access.DENIED), False
-        told = read.instance(agent)
-        if told is not Access.ALLOWED or not change:
-            return told, False
-        realm = self._server_realm(agent)
-        # What no account owns any paired device changes, as the owner's own (``account_fence.changes``).
-        return (Access.ALLOWED if realm is None else self._check(Intent.WRITE).realm(realm)), True
+    def publishes(self, realm: Any) -> Access:
+        """The rule's answer for changing what the realm holds."""
+        return self._check(Intent.WRITE).realm(realm)
 
     def _check(self, intent: Intent) -> AccessCheck:
         if intent not in self._checks:
             self._checks[intent] = AccessCheck(self._reader(), intent=intent)
         return self._checks[intent]
 
-    @staticmethod
-    def _server_realm(agent: Any) -> Any:
-        from agent_runtime.store import RealmStore, WorkspaceStore
-        from agent_runtime.vocabulary import NotFound
 
-        try:
-            workspace = WorkspaceStore().get(agent.workspace_id) if agent.workspace_id else None
-            realm = RealmStore().get(workspace.realm_id) if workspace and workspace.realm_id else None
-        except (NotFound, FileNotFoundError):  # deleted since: no account's, as the rule reads it
-            return None
-        return realm if realm is not None and realm.server_id else None
+def level_change_refusal(agent: Any, client_scope: str | None) -> str | None:
+    """Why this request may not change how much the agent may do in a chat; ``None`` where it may. An agent of no realm
+    with a server is asked nothing. A paired account must be one that may publish the realm; on this computer only an
+    account known not to is refused, as for an agent added there (``known_only_read``)."""
+    from agent_runtime.store import RealmStore, WorkspaceStore
+    from agent_runtime.vocabulary import NotFound
+
+    try:
+        workspace = WorkspaceStore().get(agent.workspace_id) if agent.workspace_id else None
+        realm = RealmStore().get(workspace.realm_id) if workspace and workspace.realm_id else None
+    except (NotFound, FileNotFoundError):  # deleted since: no account's, as the rule reads it
+        return None
+    except Exception:
+        logger.warning("where the agent %s is placed could not be read", agent.id, exc_info=True)
+        return "membership_unavailable"
+    if realm is None or not realm.server_id:
+        return None
+    asker = current_chat_principal()
+    if asker is None or asker.agent_reach is None:
+        return "role_insufficient" if known_only_read(realm, client_scope) else None
+    told = asker.agent_reach.publishes(realm)
+    if told is Access.ALLOWED:
+        return None
+    return "membership_unavailable" if told is Access.UNKNOWN else "role_insufficient"
+
+
+def chat_level_refusal(session_id: str) -> str | None:
+    """:func:`level_change_refusal` for the chat ``session_id``; ``None`` for a chat of no agent."""
+    from agent_runtime.chats import chat_agent
+
+    agent = placed_agent(chat_agent(session_id) or "")
+    return None if agent is None else level_change_refusal(agent, None)
 
 
 #: How long a subscription goes on with an answer nobody gave news about: a realm may drop a member from afar.

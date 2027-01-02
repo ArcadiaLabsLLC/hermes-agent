@@ -8,6 +8,17 @@ from collections.abc import Callable
 from typing import Any
 
 from agent_runtime.realm_kit import own_skill_copies, persona_config_baseline_path
+from agent_runtime.realm_families.kept_here import (
+    BUDGET_KEYS,
+    KEPT_KEYS,
+    lower_budget,
+    make_realm_profile,
+    name_portrait,
+    names_here,
+    note_own_config_agents,
+    note_what_the_realm_has,
+    own_config_agents,
+)
 from agent_runtime.realm_families.other_realms import keep_other_realms_skills, without_other_realms
 from agent_runtime.realm_families.persona_config_local import load_raw_config, raw_persona_overrides
 from agent_runtime.realm_families.persona_config_projection import (
@@ -36,7 +47,6 @@ __all__ = [
     "adopt_persona_def",
     "apply_persona_config_pull",
     "config_only_keys",
-    "merge_persona_def",
     "persona_def_admission_refusal",
     "read_persona_config_baseline",
     "read_remote_persona_defs",
@@ -70,75 +80,39 @@ def adopt_persona_def(
     remote_body: dict[str, Any],
     *,
     realm_id: str,
+    settings_travel: bool,
+    soul: bytes | None = None,
     config_path: Path | None = None,
     store: Any = None,
 ) -> str:
-    """Write ONE adopted shared body where the runtime reads it. Returns the
-    destination: ``"record"`` or ``"config"``.
+    """Write ONE adopted shared body into the agent's record, where the runtime reads it. Returns ``"record"``, or
+    ``"shipped"`` for an agent the build defines.
 
-    The pull's adopt arm and the revert's, spelled once.
+    The pull's adopt arm, the revert's and a phone copy's, spelled once.
 
-    - **A persona with a store record**: the record-backed shared keys go through
-      ``AgentStore.save`` — the same single write path ``harness persona
-      set-skills`` uses — because the record is what resolution
-      reads and a config key would be shadowed by it. A shared key the remote
-      body omits is cleared to the value the projection reads as absent
-      (``None`` / ``[]``); a non-nullable field (``display_name``, ``role``,
-      ``autonomy``, the bools) keeps its local value, since the record cannot
-      express its absence. Machine-local fields (``repo_scope``, ``readiness``,
-      the issue clocks) are never touched. The config-only shared keys still go
-      to ``config.yaml``, their only home; the member's other config keys stay.
-    - **No store record** (a config-declared persona, or a new one): today's
-      key-wise config write, unchanged — minting a store row here would freeze
-      every other field of that persona (the ``persona_not_persisted`` ruling).
+    - The record-backed shared keys go through ``AgentStore.save``. A shared key the remote body omits is cleared to
+      the value the projection reads as absent (``None`` / ``[]``); a non-nullable field (``display_name``, ``role``)
+      keeps its local value. Machine-local fields (``repo_scope``, ``readiness``, the issue clocks) are never touched.
+    - ``settings_travel`` False (a realm's body): the agent keeps this computer's own profile and settings, a budget is
+      only ever lowered, and what the realm has for them is noted (``kept_here``). True (the same person's own copy
+      of the agent): every key is taken, the config-only ones into ``config.yaml``.
+    - No record here yet (:func:`_place_shared_agent`): a new one, in a profile made for it, ``soul`` its SOUL.
     """
 
     from dataclasses import replace
 
-    from utils import atomic_roundtrip_yaml_update
-
-    from agent_runtime.agents import AgentStore
+    from agent_runtime.agents import AgentStore, agent_path
 
     if is_shipped_id(persona_id):
         # The build owns a shipped agent's definition; no realm body is written over it.
         return "shipped"
     path = Path(config_path) if config_path is not None else get_config_path()
-    local_raw = raw_persona_overrides(load_raw_config(path)).get(persona_id)
     store = store if store is not None else AgentStore()
-    try:
-        record = store.get(persona_id)
-    except Exception:  # no store row: the config lane owns this persona
-        record = None
-    mine = record.skills if record is not None else (local_raw or {}).get("skills")
-    # The list on this computer keeps naming the person's own where the realm's names its copy (``names_the_realms_copies``).
-    # MUTATION: leave ``own`` empty and test_an_agent_that_also_works_elsewhere_keeps_the_persons_own reddens.
-    own = {copy: skill for skill, copy in own_skill_copies(realm_id).items() if skill in (mine or ())}
-    incoming = [own.get(skill, skill) for skill in remote_body.get("skills") or ()]
-    skills = keep_other_realms_skills(incoming, mine, realm_id)
-    if skills:
-        remote_body = {**remote_body, "skills": skills}
-    if record is None:
-        from agent_runtime.store import agent_record_write_lock
-        with agent_record_write_lock("persona", persona_id):
-            local_raw = raw_persona_overrides(load_raw_config(path)).get(persona_id)
-            atomic_roundtrip_yaml_update(
-                path, f"agent_runtime.personas.{persona_id}", merge_persona_def(local_raw, remote_body)
-            )
-        return "config"
-
-    types = _record_field_types()
-    updates: dict[str, Any] = {}
-    for name in sorted(record_backed_keys()):
-        if name in remote_body:
-            value = remote_body[name]
-        elif "None" in types[name]:
-            value = None
-        elif types[name].startswith("list"):
-            value = []
-        else:
-            continue
-        if getattr(record, name) != value:
-            updates[name] = value
+    if not agent_path(persona_id).is_file():
+        _place_shared_agent(persona_id, remote_body, realm_id=realm_id, soul=soul, config_path=path, store=store)
+        return "record"
+    record = store.get(persona_id)
+    updates = _record_updates(record, _as_named_here(remote_body, record.skills, realm_id), settings_travel=settings_travel)
     if updates:
         from agent_runtime.agents import CharacterAssignmentReplication
         character = updates.pop("character_assignment", record.character_assignment)
@@ -150,18 +124,96 @@ def adopt_persona_def(
             store.save(replace(record, **updates), character_change=CharacterAssignmentReplication(record.character_assignment, character))
         elif updates:
             store.save(replace(record, **updates))
+    if settings_travel:
+        _write_config_only_keys(persona_id, remote_body, path)
+    else:
+        _note_kept(realm_id, {persona_id: remote_body}, path)
+    return "record"
 
+
+def _as_named_here(remote_body: dict[str, Any], mine: Any, realm_id: str) -> dict[str, Any]:
+    """The realm's body with its skills and its portrait's profile under the names they have on this computer."""
+
+    # The list on this computer keeps naming the person's own where the realm's names its copy (``names_the_realms_copies``).
+    # MUTATION: leave ``own`` empty and test_an_agent_that_also_works_elsewhere_keeps_the_persons_own reddens.
+    own = {copy: skill for skill, copy in own_skill_copies(realm_id).items() if skill in (mine or ())}
+    incoming = [own.get(skill, skill) for skill in remote_body.get("skills") or ()]
+    skills = keep_other_realms_skills(incoming, mine, realm_id)
+    if skills:
+        remote_body = {**remote_body, "skills": skills}
+    return name_portrait(remote_body, names_here(realm_id))
+
+
+def _record_updates(record: Any, body: dict[str, Any], *, settings_travel: bool) -> dict[str, Any]:
+    types = _record_field_types()
+    updates: dict[str, Any] = {}
+    for name in sorted(record_backed_keys()):
+        mine = getattr(record, name)
+        # MUTATION: drop this test and test_an_agent_held_here_keeps_this_computers_settings reddens.
+        if not settings_travel and (name in KEPT_KEYS or name in BUDGET_KEYS and not lower_budget(body.get(name), mine)):
+            continue
+        if name in body:
+            value = body[name]
+        elif "None" in types[name]:
+            value = None
+        elif types[name].startswith("list"):
+            value = []
+        else:
+            continue
+        if mine != value:
+            updates[name] = value
+    return updates
+
+
+def _write_config_only_keys(persona_id: str, body: dict[str, Any], path: Path) -> None:
+    from utils import atomic_roundtrip_yaml_update
+
+    local_raw = raw_persona_overrides(load_raw_config(path)).get(persona_id)
     only = config_only_keys()
     current = dict(local_raw) if isinstance(local_raw, dict) else {}
-    wanted = {
-        key: value
-        for key, value in current.items()
-        if str(key) not in only
-    }
-    wanted.update({key: remote_body[key] for key in sorted(only) if key in remote_body})
+    wanted = {key: value for key, value in current.items() if str(key) not in only}
+    wanted.update({key: body[key] for key in sorted(only) if key in body})
     if wanted != current and (wanted or local_raw is not None):
         atomic_roundtrip_yaml_update(path, f"agent_runtime.personas.{persona_id}", wanted)
-    return "record"
+
+
+def _place_shared_agent(persona_id: str, body: dict[str, Any], *, realm_id: str, soul: bytes | None,
+                        config_path: Path, store: Any) -> None:
+    """A shared agent this computer holds no record of: its own record in its own profile, with the narrowest settings.
+
+    A definition an earlier pull left in ``config.yaml`` moves into the record; what else its entry says (``repo_scope``)
+    stays the person's."""
+
+    from dataclasses import replace
+
+    from agent_runtime.runtime_config import load_agent_runtime_config, persona_records_from_config
+    from agent_runtime.vocabulary import PROFILE_ROLE_SENTINEL, AgentPersona, AutonomyLevel
+    from utils import atomic_roundtrip_yaml_update
+
+    declared = next((p for p in persona_records_from_config(load_agent_runtime_config(config_path)) if p.id == persona_id), None)
+    entry = raw_persona_overrides(load_raw_config(config_path)).get(persona_id)
+    base = declared or AgentPersona(persona_id, persona_id.replace("_", " ").title(), PROFILE_ROLE_SENTINEL)
+    # MUTATION: take the body's own values and test_a_new_shared_agent_answers_in_a_profile_of_its_own reddens.
+    record = replace(
+        base, autonomy=AutonomyLevel.PROPOSE_ONLY, include_profile_memory=False, include_core_context_files=False,
+        required_mcp_servers=[], hermes_profile=make_realm_profile(realm_id, persona_id, body.get("hermes_profile"), soul),
+    )
+    named = _as_named_here(body, base.skills, realm_id)
+    shared = {key: named[key] for key in record_backed_keys() - KEPT_KEYS if named.get(key) is not None}
+    if isinstance(entry, dict):
+        rest = {key: value for key, value in entry.items() if str(key) not in PERSONA_DEF_ALLOWED_KEYS}
+        atomic_roundtrip_yaml_update(config_path, f"agent_runtime.personas.{persona_id}", rest)
+    try:
+        store.save(replace(record, **shared))
+    except BaseException:
+        if isinstance(entry, dict):
+            atomic_roundtrip_yaml_update(config_path, f"agent_runtime.personas.{persona_id}", entry)
+        raise
+    _note_kept(realm_id, {persona_id: body}, config_path)
+
+
+def _note_kept(realm_id: str, theirs: dict[str, dict[str, Any]], config_path: Path | None = None) -> None:
+    note_what_the_realm_has(realm_id, theirs, local_persona_bodies(list(theirs), config_path=config_path))
 
 
 # --- baseline sidecar (never synced, never published) ------------------------
@@ -181,9 +233,16 @@ def update_persona_config_baseline_after_publish(realm_id: str, projection: Pers
     """Record the published definition hashes as the new baseline so the next
     pull sees local == baseline (no spurious conflict on my own publish)."""
 
+    from agent_runtime.agents import agent_path
+
     baseline = read_persona_config_baseline(realm_id)
+    # MUTATION: leave this out and test_the_persons_own_agent_of_the_config_keeps_its_profile_and_settings reddens.
+    note_own_config_agents(realm_id, [key for key, body in projection.personas.items() if key not in baseline
+                                      and not is_reference_body(body) and not agent_path(key).is_file()])
     baseline.update(projection.hashes())
     write_persona_config_baseline(realm_id, baseline)
+    # MUTATION: leave this out and test_a_setting_put_back_after_a_publish_is_no_other_value reddens.
+    _note_kept(realm_id, {key: body for key, body in projection.personas.items() if not is_reference_body(body)})
 
 
 # --- pull -------------------------------------------------------------------
@@ -196,8 +255,7 @@ class PersonaConfigPullSummary:
     Nothing is silently dropped and nothing is silently overwritten:
 
     - ``adopted`` — the member had no copy, or an unchanged copy the realm moved
-      forward; written through :func:`adopt_persona_def` (the store record when
-      one exists, else key-wise into ``agent_runtime.personas.<id>``).
+      forward; written into its record (:func:`adopt_persona_def`).
     - ``converged`` — local already equals remote (no write).
     - ``kept_local`` — the member edited it and the realm did not; stays local
       and unpublished.
@@ -228,6 +286,7 @@ class PersonaConfigPullSummary:
     shipped: list[str] = field(default_factory=list)
     shipped_ignored: list[str] = field(default_factory=list)
     shipped_placed: list[str] = field(default_factory=list)
+    profiles_made: list[str] = field(default_factory=list)
 
     @property
     def changed(self) -> bool:
@@ -303,28 +362,6 @@ def _refusal(persona_id: str, code: str, message: str) -> dict[str, str]:
     return {"persona_id": persona_id, "code": code, "message": message}
 
 
-def merge_persona_def(local_raw: Any, remote_body: dict[str, Any]) -> dict[str, Any]:
-    """The value written back for an adopted persona.
-
-    The realm owns the SHARED surface (:data:`PERSONA_DEF_ALLOWED_KEYS`); the
-    member keeps every other key they authored. Without this, adopting a realm
-    definition would silently delete the member's own machine-shaped keys — the
-    member's ``repo_scope`` pointing at THEIR checkout is the concrete case —
-    which is the same clobber class this whole change exists to retire.
-    """
-
-    preserved = {
-        str(key): value
-        for key, value in (local_raw or {}).items()
-        if isinstance(local_raw, dict)
-        and str(key) not in PERSONA_DEF_ALLOWED_KEYS
-    }
-    if isinstance(local_raw, dict) and local_raw.get("character_assignment") is not None and remote_body.get("character_assignment") is None:
-        # A pre-capability publisher has no assignment opinion.
-        remote_body = {**remote_body, "character_assignment": local_raw["character_assignment"]}
-    return {**preserved, **remote_body}
-
-
 def persona_def_admission_refusal(persona_id: str, remote_body: dict[str, Any]):
     """The shared ``sync_admission.Refusal`` for one incoming definition, or
     ``None`` — the door the pull holds, in the shape the revert lane reads."""
@@ -372,10 +409,9 @@ def apply_persona_config_pull(
 
     ONE authority (owner ruling 2026-09-28): the local body compared against the
     baseline is the resolved record's projection (:func:`local_persona_bodies`,
-    what a publish would ship), and an adopt writes where resolution reads
-    (:func:`adopt_persona_def` — the store record through ``AgentStore.save`` when
-    one exists, else the key-wise ``agent_runtime.personas.<id>`` write through
-    ``utils.atomic_roundtrip_yaml_update``). The member's own machine sections
+    what a publish would ship), and an adopt writes the store record
+    (:func:`adopt_persona_def`), the one place an agent is defined for every reader.
+    The member's own machine sections
     (``mcp_servers``, ``model``, ``display``, everything else) are untouched by
     construction. Decisions come from the SHARED ``sync_merge.classify_three_way_pull``
     against a never-synced baseline sidecar; there is no second merge engine.
@@ -401,7 +437,8 @@ def apply_persona_config_pull(
         realm_id=realm_id,
     )
 
-    step = _PullStep(realm_id, summary, baseline, path, dry_run)
+    own = own_config_agents(realm_id)
+    step = _PullStep(realm_id, summary, baseline, path, dry_run, Path(subtree))
     for persona_id in sorted(set(remote) | set(baseline)):
         remote_body = remote.get(persona_id)
         if is_shipped_id(persona_id):
@@ -419,8 +456,17 @@ def apply_persona_config_pull(
                 continue
 
         local_body = local.get(persona_id)
+        if _same_but_for_kept(local_body, remote_body) and persona_id not in baseline:
+            # First met here with this computer's own settings: no clash, only noted.
+            if not dry_run:
+                _note_kept(realm_id, {persona_id: remote_body}, path)
+            local_body = remote_body
         local_hash = persona_def_hash(local_body) if local_body else None
         remote_hash = persona_def_hash(remote_body) if remote_body else None
+        if remote_hash is not None and persona_id not in own and _is_unplaced(
+                persona_id, local_hash, remote_hash, baseline.get(persona_id)):
+            _adopt_definition(step, persona_id, remote_body, remote_hash)
+            continue
         decision = classify_three_way_pull(local_hash, remote_hash, baseline.get(persona_id))
         handler = _PULL_HANDLERS.get(decision.action)
         if handler is None:
@@ -441,6 +487,57 @@ class _PullStep:
     baseline: dict[str, str]
     config_path: Path
     dry_run: bool
+    subtree: Path
+
+
+def _same_but_for_kept(local_body: dict[str, Any] | None, remote_body: dict[str, Any] | None) -> bool:
+    if not local_body or not remote_body:
+        return False
+    mine, theirs = ({key: value for key, value in body.items() if key not in KEPT_KEYS} for body in (local_body, remote_body))
+    return mine == theirs
+
+
+def _is_unplaced(persona_id: str, local_hash: str | None, remote_hash: str, base_hash: str | None) -> bool:
+    """A definition the realm has and no record here holds: new, or left in ``config.yaml`` by an earlier pull. Not one
+    the person changed there, and not one of theirs: that was published from here first (``own_config_agents``), or was
+    never this realm's here."""
+
+    from agent_runtime.agents import agent_path
+
+    # MUTATION: answer False and test_a_definition_left_in_the_config_gets_its_record reddens.
+    return not agent_path(persona_id).is_file() and (
+        local_hash is None or (base_hash is not None and local_hash in (remote_hash, base_hash)))
+
+
+def _soul_of(subtree: Path, profile: Any) -> bytes | None:
+    """The SOUL the realm shares for the profile it calls ``profile``."""
+
+    from agent_runtime.install_roots import safe_path_token
+    from agent_runtime.realm_families.profile_artifact_sync import read_remote_profile_files
+    from agent_runtime.realm_kit import entity_key
+
+    if not isinstance(profile, str) or not profile:
+        return None
+    found = read_remote_profile_files(subtree)[0].get(entity_key(safe_path_token(profile), "SOUL.md"))
+    return None if found is None else found.data
+
+
+def _adopt_definition(step: _PullStep, persona_id: str, remote_body: dict[str, Any], remote_hash: str) -> None:
+    from agent_runtime.agents import agent_path, persona_profiles
+
+    if not step.dry_run:
+        new = not agent_path(persona_id).is_file()
+        try:
+            adopt_persona_def(persona_id, remote_body, realm_id=step.realm_id, settings_travel=False,
+                              soul=_soul_of(step.subtree, remote_body.get("hermes_profile")) if new else None,
+                              config_path=step.config_path)
+        except (OSError, ValueError) as failed:
+            step.summary.refused.append(_refusal(persona_id, "agent_not_written", str(failed)))
+            return
+        if new:
+            step.summary.profiles_made.append(str(persona_profiles().get(persona_id)))
+    step.summary.adopted.append(persona_id)
+    step.baseline[persona_id] = remote_hash
 
 
 def _pull_noop(step: _PullStep, persona_id: str, remote_body: Any, remote_hash: str | None, decision: PullDecision) -> None:
@@ -475,11 +572,9 @@ def _pull_write_remote(step: _PullStep, persona_id: str, remote_body: Any, remot
         # to catch up. Rewriting an identical definition would churn the
         # member's config file for nothing.
         step.summary.converged.append(persona_id)
+        step.baseline[persona_id] = remote_hash or ""
     else:
-        step.summary.adopted.append(persona_id)
-        if not step.dry_run:
-            adopt_persona_def(persona_id, remote_body, realm_id=step.realm_id, config_path=step.config_path)
-    step.baseline[persona_id] = remote_hash or ""
+        _adopt_definition(step, persona_id, remote_body, remote_hash or "")
 
 
 _PULL_HANDLERS: dict[PullAction, Callable[[_PullStep, str, Any, str | None, PullDecision], None]] = {

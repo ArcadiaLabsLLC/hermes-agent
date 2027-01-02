@@ -64,6 +64,7 @@ from collections.abc import Callable
 from typing import Any
 
 from agent_runtime.realm_families.persona_config_local import load_raw_config, raw_persona_overrides, resolved_persona_records
+from agent_runtime.realm_families.kept_here import as_the_realm_has_it
 from agent_runtime.realm_families.other_realms import without_other_realms
 from agent_runtime.vocabulary import canonical_json_sha256
 
@@ -392,6 +393,17 @@ def local_persona_bodies(
     ).personas
 
 
+def _fill_from_override(body: dict[str, Any], override: dict[str, Any]) -> tuple[list[str], list[str]]:
+    """Puts what only ``override`` has into ``body``. The keys it filled, and those both have with another value: the
+    record is runtime truth, and naming the divergence is how a config-vs-store drift stops being invisible until a
+    member pulls a definition their publisher never read."""
+
+    contributed = sorted(override.keys() - body.keys())
+    shadowed = sorted(name for name in override.keys() & body.keys() if body[name] != override[name])
+    body.update((name, override[name]) for name in contributed)
+    return contributed, shadowed
+
+
 def project_persona_definitions(
     persona_ids: list[str] | set[str],
     *,
@@ -415,6 +427,7 @@ def project_persona_definitions(
 
     No body names a skill of a realm other than ``realm_id`` (``other_realms``), and one of the person's own that the
     realm holds a copy of is named as that copy: the other members have no other (:func:`names_the_realms_copies`).
+    A setting this computer keeps its own of reads as the realm has it (``kept_here``).
 
     No body carries a model: an agent's model is its profile's, not realm-shared
     (owner 2026-12-20; :data:`PERSONA_DEF_ALLOWED_KEYS`).
@@ -451,20 +464,12 @@ def project_persona_definitions(
         override_body = (
             allowlist_persona_def(persona_id, raw_override, dropped) if raw_override is not None else {}
         )
-        contributed = 0
-        for name in sorted(override_body):
-            if name in body:
-                # Both sources carry it. The record is runtime truth; naming the
-                # divergence is how a config-vs-store drift stops being invisible
-                # until a member pulls a definition their publisher never read.
-                if body[name] != override_body[name]:
-                    config_shadowed.append(f"personas.{persona_id}.{name}")
-                continue
-            body[name] = override_body[name]
-            config_contributed.append(f"personas.{persona_id}.{name}")
-            contributed += 1
+        contributed, shadowed = _fill_from_override(body, override_body)
+        config_contributed.extend(f"personas.{persona_id}.{name}" for name in contributed)
+        config_shadowed.extend(f"personas.{persona_id}.{name}" for name in shadowed)
         if realm_id is not None:
             body = names_the_realms_copies(without_other_realms(body, realm_id), realm_id)
+            body = as_the_realm_has_it(persona_id, body, realm_id)
         if not body:
             missing.append(persona_id)
             continue

@@ -39,7 +39,6 @@ from __future__ import annotations
 
 import logging
 import os
-import re
 import shlex
 import threading
 import uuid
@@ -52,7 +51,7 @@ from agent_runtime.workspaces.slots.workspace_slot_recipe import CLONE_STEP_ID, 
 from agent_runtime.workspaces.slots.workspace_slot_runs import LOCK, RUN_ENDED, RUN_FAILED, RUN_KIND_CLONE, RUN_KIND_COMMAND, RUN_LOST, RUN_RUNNING, RUN_STOPPED, RUN_SUCCEEDED, all_runs, latest_runs, record_run, update_run
 from agent_runtime.workspaces.slots.workspace_slot_fills import bound_path
 from agent_runtime.workspaces.slots.workspace_slot_here import bind
-from agent_runtime.workspaces.slots.workspace_slots import REASON_CLONE_URL_CARRIES_CREDENTIAL, REASON_INVALID_DECLARATION, REASON_INVALID_PATH, REASON_SLOT_NOT_DECLARED, SlotRefused, resolve_slot, stamp_epoch
+from agent_runtime.workspaces.slots.workspace_slots import BRANCH_RE, REASON_CLONE_URL_CARRIES_CREDENTIAL, REASON_INVALID_DECLARATION, REASON_INVALID_PATH, REASON_SLOT_NOT_DECLARED, SlotRefused, resolve_slot, stamp_epoch
 
 __layer__ = "lanes"
 
@@ -89,7 +88,6 @@ WATCH_INTERVAL_SECONDS = 0.5
 EVIDENCE_LINES = 8
 EVIDENCE_CHARS = 800
 
-_BRANCH_RE = re.compile(r"^[A-Za-z0-9._][A-Za-z0-9._/-]*$")
 #: git's own words for "the server wants a credential you did not give it".
 _AUTH_MARKERS = (
     "terminal prompts disabled", "could not read username", "could not read password", "authentication failed",
@@ -170,7 +168,7 @@ def clone_argv(slot: dict[str, Any], dest: Path) -> list[str]:
     url, branch = str(repo.get("clone_url") or ""), str(repo.get("default_branch") or "main")
     if url_carries_credential(url):
         raise SlotRefused(REASON_CLONE_URL_CARRIES_CREDENTIAL, "the declared clone URL carries userinfo; hermes passes none")
-    if not _BRANCH_RE.match(branch):
+    if not BRANCH_RE.match(branch):
         raise SlotRefused(REASON_INVALID_DECLARATION, f"{branch!r} is not a branch name")
     return [git_command(), "clone", "--branch", branch, "--", url, str(dest)]
 

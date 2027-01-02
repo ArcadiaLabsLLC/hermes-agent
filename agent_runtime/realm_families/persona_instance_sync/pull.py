@@ -18,6 +18,8 @@ from agent_runtime.vocabulary import (
     classify_three_way_pull,
 )
 from agent_runtime.realm_kit import PROJECTION_RELATIVE_PATH, PersonaInstancePullSummary
+from agent_runtime.realm_families.belongs import RealmsOwn, refusal as not_the_realms
+from agent_runtime.realm_families.kept_here import folders_waiting
 from agent_runtime.realm_families.persona_instance_sync.replicate import (
     apply_replicated_steering,
     replicate_instance,
@@ -273,7 +275,7 @@ def settle_reverted_instance(realm_id: str, store, instance_id: str, remote_body
     The ledger is otherwise the pull's alone; this merges the one row the revert wrote."""
 
     parents = [str(item) for item in (remote_body.get("steered_by") or [])]
-    _applied, dropped = apply_replicated_steering(store, instance_id, parents, realm_id=realm_id)
+    _applied, dropped = apply_replicated_steering(store, instance_id, parents, realm_id=realm_id, own=RealmsOwn(realm_id))
     ledger = read_dropped_steering_ledger(realm_id)
     _record_still_absent(store, ledger, instance_id, remote_body, dropped, realm_id=realm_id)
     write_dropped_steering_ledger(realm_id, ledger)
@@ -309,6 +311,7 @@ class PullPass:
     summary: PersonaInstancePullSummary
     baseline: dict[str, str]
     ledger: dict[str, dict[str, Any]]
+    own: RealmsOwn
     archived_keys: set[str] = field(default_factory=set)
     written: list[tuple[str, dict[str, Any]]] = field(default_factory=list)
     heal_pending: dict[str, list[str]] = field(default_factory=dict)
@@ -319,6 +322,8 @@ class PullPass:
         # peer can retire a desk in the same pull where their projection is absent,
         # unreadable, or unchanged, and the replica has to follow the desk in all
         # three cases.
+        # MUTATION: hand over every desk and test_a_placed_agent_is_one_of_the_realms reddens.
+        desks_removed = [key for key in desks_removed or () if key and self.own.seat(str(key)) is None]
         _retire_replicas_for_removed_desks(
             self.store, self.summary, self.baseline, realm_id=self.realm_id, desks_removed=desks_removed
         )
@@ -367,6 +372,8 @@ class PullPass:
 
         if remote_body is not None:
             refusal = refuse_persona_instance(instance_id, remote_body)
+            if refusal is None and (code := self.own.seat_body(instance_id, remote_body)) is not None:
+                refusal = not_the_realms(instance_id, code)
             if refusal is not None:
                 # Untouched, named, and the pull continues — the store never
                 # learns this row existed.
@@ -477,7 +484,7 @@ class PullPass:
             pending = self.heal_pending.get(instance_id)
             try:
                 applied, dropped = apply_replicated_steering(
-                    self.store, instance_id, parents, realm_id=self.realm_id
+                    self.store, instance_id, parents, realm_id=self.realm_id, own=self.own
                 )
             except Exception as exc:  # accounted; a bad edge never fails a pull
                 self.summary.steering_dropped.append(
@@ -577,7 +584,8 @@ def apply_persona_instance_pull(
     summary.source = source
     store = PersonaInstanceStore(event_log=event_log) if event_log is not None else PersonaInstanceStore()
     run = PullPass(
-        realm_id, store, summary, read_persona_instance_baseline(realm_id), read_dropped_steering_ledger(realm_id)
+        realm_id, store, summary, read_persona_instance_baseline(realm_id), read_dropped_steering_ledger(realm_id),
+        RealmsOwn(realm_id),
     )
     run.retire_removed_desks(desks_removed)
     if source is None or source == "unreadable":
@@ -597,6 +605,8 @@ def apply_persona_instance_pull(
         return summary
     run.phase_one(remote)
     run.commit(run.phase_two())
+    summary.folders_waiting = folders_waiting(realm_id, {
+        row.id: project_persona_instance(row) for row in store.list_all() if row.id in remote})
     return summary
 
 

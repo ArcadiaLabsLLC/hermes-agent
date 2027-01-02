@@ -8,6 +8,7 @@ import pytest
 
 from agent_runtime.agents import AgentStore, PersonaInstanceStore, ensure_persisted_personas
 from agent_runtime.office import OfficeStore
+from agent_runtime.realm_families.persona_config_pull import write_persona_config_baseline
 from agent_runtime.realm_families import apply_persona_instance_pull
 from agent_runtime.realm_sync import publish_realm_sync, pull_realm_sync, realm_sync_status, store_drift_items
 from agent_runtime.runtime_config import load_agent_runtime_config
@@ -66,7 +67,7 @@ def test_a_publish_names_no_other_realm_and_the_person_keeps_the_skill(tmp_path,
     assert _lists(workspace.id) == (whole,) * 3
 
     team.join("bob", harbour)
-    assert _lists(workspace.id)[::2] == (shared, shared)  # an agent's own list is read from its record, which Bob has not
+    assert _lists(workspace.id) == (shared,) * 3
     assert PersonaInstanceStore().get(AGENT).realm_id == harbour.id
     more = [OWN, "local/tides", nets]  # a workspace keeps its list sorted
     PersonaInstanceStore().patch_fields(AGENT, skill_overrides=more)
@@ -87,6 +88,7 @@ def test_a_copy_an_older_build_published_brings_no_other_realm_in(tmp_path):
     changed here."""
     harbour = RealmStore().create(name="Harbour")
     workspace = WorkspaceStore().create(name="Dock", realm_id=harbour.id)
+    write_persona_config_baseline(harbour.id, {"scout": "shared"})
     (tmp_path / "store").mkdir()
     (tmp_path / "store" / "persona_instances.yaml").write_text(yaml_io.dump({
         "kind": "realm_persona_instances", "schema_version": 1, "instances": {AGENT: {

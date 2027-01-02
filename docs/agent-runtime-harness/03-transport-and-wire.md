@@ -572,6 +572,12 @@ have.
 `service_tier`. A write names the provider and model it was decided for and is refused `model_changed` when
 they moved; other refusals are `setting_managed` and `setting_unavailable`.
 
+How much an agent of a shared realm may do in a chat is the realm's to set, whoever's the chat is: `.level.set` and an
+`approval_mode` of `.control.set` answer `role_insufficient` to an account that may not publish the realm
+(`chat_history/agent_reach.py::level_change_refusal`). This computer's own account is refused the same way where it is
+known only to read the realm, and so is its rename of a workspace there, a new or moved-in one, and a level change
+(`rpc_methods/account_fence.py::where_it_may_publish`).
+
 `runtime.operator.conversation.level` answers how much the chat's agent may do, as one choice over its permission mode
 and its approval mode (`chat_verbs/chat_level.py`):
 
@@ -734,7 +740,7 @@ The read calls behind each screen ask the owning feature (`rpc_methods/agent_rea
 
 | Call | Answers |
 | --- | --- |
-| `runtime.persona.instance.list {workspace_id? \| realm_id?}` | the agents placed there, in roster order; with neither, the five changed last. `working` null with `status: unknown` means the session owner did not answer |
+| `runtime.persona.instance.list {workspace_id? \| realm_id?}` | the agents placed there, in roster order; with neither, the five changed last. `working` null with `status: unknown` means the session owner did not answer; `status: not_set_up` that this computer holds no record or no profile of the agent, so a message to it is refused |
 | `runtime.persona.instance.detail {instance_id, session_id?}` | one agent whole, with `settings` of exactly `model`, `provider` and `toolsets`, and in `persona_instance` the `provider_account` that pays its turns: `own`, `connections`, `account_folder` or null, and `default_level`, how much it may do in a chat that chose no level; a miss is `{found: false}`. `tool_resolution`, `turn_tool_context`, `permission_state` and `blocked_tools` are of its default chat, or of the chat `session_id`, which they then name as it was sent. A chat that is not there, not this agent's or not yours to read is `{ok: false, reason: chat_unavailable}` for all three |
 | `runtime.persona.instance.steering {workspace_id}` | who steers whom, and the chart that set each line. `complete: false` with a `reason` means a missing line proves nothing |
 | `runtime.persona.instance.resolve` | canonical ids for old spellings, or an exact [target](#agent-identity-edits) |

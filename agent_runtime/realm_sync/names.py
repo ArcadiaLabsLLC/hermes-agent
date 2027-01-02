@@ -3,11 +3,14 @@
 from __future__ import annotations
 
 from collections.abc import Iterator
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from agent_runtime.install_roots import roots
 
 from .held_documents import DOCUMENT_FAMILIES, document_label
+
+if TYPE_CHECKING:
+    from agent_runtime.store import RealmStore, WorkspaceStore
 
 __layer__ = "stores"
 __all__ = ["names_told"]
@@ -15,10 +18,11 @@ __all__ = ["names_told"]
 
 def names_told(*told: Any) -> dict[str, str]:
     """``{id: name}`` for each id in *told* that something on this computer has: a workspace, an agent, its definition
-    or its canvas, a map, a prefab or a monitor recipe. What is gone from here has no name and is left out."""
+    or its canvas, a map, a prefab, a monitor recipe or a realm. An id inside a longer key (``workspace:<id>``,
+    ``<workspace>:actor:<id>``, ``<id>.json``) is named by itself. What is gone from here has no name and is left out."""
 
-    said = {text for value in told for text in _strings_in(value)}
-    known = {**_documents(said), **_agents(), **_workspaces()}
+    said = {key for value in told for text in _strings_in(value) for key in _ids_in(text)}
+    known = {**_documents(said), **_realms(), **_agents(), **_workspaces()}
     return {key: known[key] for key in sorted(said) if known.get(key)}
 
 
@@ -33,10 +37,27 @@ def _strings_in(value: Any) -> Iterator[str]:
                 yield from _strings_in(item)
 
 
+def _ids_in(text: str) -> set[str]:
+    # MUTATION: answer ``{text}`` and test_a_status_names_what_it_tells_by_id reddens.
+    return {text, *text.removesuffix(".json").split(":")}
+
+
 def _workspaces() -> dict[str, str]:
     from agent_runtime.store import WorkspaceStore
 
-    readable, _unreadable = WorkspaceStore().scan_all()
+    return _names_in(WorkspaceStore())
+
+
+def _realms() -> dict[str, str]:
+    from agent_runtime.store import RealmStore
+
+    return _names_in(RealmStore())
+
+
+def _names_in(store: RealmStore | WorkspaceStore) -> dict[str, str]:
+    """Each record's name, under its id and under the name of its file."""
+
+    readable, _unreadable = store.scan_all()
     return {key: item.name for item in readable for key in (item.id, roots.safe_path_token(item.id))}
 
 

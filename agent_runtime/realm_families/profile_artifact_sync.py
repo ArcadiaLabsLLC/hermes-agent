@@ -77,11 +77,12 @@ reader, owner ruling); its publisher republishes in the current layout.
 from __future__ import annotations
 
 from collections.abc import Callable, Collection
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from enum import Enum
 from pathlib import Path
 from typing import Any
 
+from agent_runtime.realm_families.kept_here import is_the_realms_profile, profile_here, shared_agent_uses
 from agent_runtime.realm_kit import profile_artifact_baseline_path
 from agent_runtime.agents import shipped_profile_tokens
 from agent_runtime.realm_git import team_marks
@@ -244,7 +245,8 @@ class ProfileArtifactPullSummary:
     retained: list[str] = field(default_factory=list)
     refused: list[dict[str, str]] = field(default_factory=list)
     profiles: list[str] = field(default_factory=list)
-    created_profiles: list[str] = field(default_factory=list)
+    #: The held and the refused ones nobody changed here: a publish sends them as the team has them.
+    waiting: list[str] = field(default_factory=list)
     kinds: dict[str, int] = field(default_factory=dict)
     source: str | None = None
     #: Files the realm carried into a shipped agent's profile home, not written
@@ -264,7 +266,6 @@ class ProfileArtifactPullSummary:
             "retained": sorted(set(self.retained)),
             "refused": list(self.refused),
             "profiles": sorted(set(self.profiles)),
-            "created": sorted(set(self.created_profiles)),
             "kinds": dict(sorted(self.kinds.items())),
             "source": self.source,
             "shipped": sorted(set(self.shipped)),
@@ -290,10 +291,25 @@ def _may_write(local_hash: str | None, baseline_hash: str | None) -> bool:
     return local_hash is None or local_hash == baseline_hash
 
 
-def _profile_home(token: str) -> Path | None:
+def _profile_home(realm_id: str, token: str) -> Path | None:
+    """Where the profile the realm calls ``token`` lies here."""
+
     from agent_runtime.agent_readiness import profile_home_for_token
 
-    return profile_home_for_token(token)
+    return profile_home_for_token(profile_here(realm_id, token))
+
+
+def _only_into_the_realms_own(step: _FileStep, realm_id: str, profile: str) -> _FileStep:
+    """A write into a profile the realm did not make here waits for the person, or is refused when no agent shared with
+    the realm runs in it."""
+
+    # MUTATION: answer ``step`` and test_the_persons_own_profile_is_never_written reddens.
+    if step.data is None or is_the_realms_profile(realm_id, profile):
+        return step
+    if shared_agent_uses(realm_id, profile):
+        return _FileStep(step.key, _Outcome.HOLD, waits=True)
+    return replace(_refuse(step.key, "profile_not_shared", "the profile is this computer's own and no shared agent uses it"),
+                   waits=True)
 
 
 def _local_hash(path: Path) -> str | None:
@@ -301,28 +317,6 @@ def _local_hash(path: Path) -> str | None:
         return content_hash(path.read_bytes())
     except OSError:
         return None
-
-
-def _created_profile_tokens(profiles: list[str]) -> list[str]:
-    """Profile homes this pull would MATERIALIZE (W-H4, plan §5.1): adoption is a
-    typed row, never a silent side effect."""
-
-    from agent_runtime.install_roots import safe_path_token
-    from agent_runtime.install_roots import active_profile_name
-
-    active = safe_path_token(active_profile_name())
-    created: list[str] = []
-    for token in profiles:
-        if token == active:
-            continue
-        try:
-            from hermes_cli.profiles import normalize_profile_name, profile_exists
-
-            if not profile_exists(normalize_profile_name(token)):
-                created.append(token)
-        except Exception:  # an unresolvable profile is simply not "created"
-            continue
-    return created
 
 
 class _Outcome(Enum):
@@ -350,6 +344,8 @@ class _FileStep:
     refusal: dict[str, str] | None = None
     destination: Path | None = None
     data: bytes | None = None
+    #: Held though nobody changed the file here: the profile is the person's own.
+    waits: bool = False
 
 
 def _refuse(key: str, code: str, message: str) -> _FileStep:
@@ -397,7 +393,7 @@ _ON_DECISION: dict[PullAction, Callable[[str, RemoteProfileFile | None, bool, Pa
 
 
 def _settle_file(
-    key: str, remote: dict[str, RemoteProfileFile], baseline: dict[str, str], shipped_profiles: frozenset[str] | set[str]
+    realm_id: str, key: str, remote: dict[str, RemoteProfileFile], baseline: dict[str, str], shipped_profiles: frozenset[str] | set[str]
 ) -> _FileStep | None:
     """The outcome for one destination key (remote, baseline or both); ``None`` changes nothing."""
 
@@ -409,7 +405,7 @@ def _settle_file(
     if profile_token in shipped_profiles:
         # A shipped agent's SOUL and memory are this install's own; an older publisher's copy is never written over them.
         return _FileStep(key, _Outcome.SHIPPED if entry is not None else _Outcome.FORGET, forget=True)
-    home = _profile_home(profile_token)
+    home = _profile_home(realm_id, profile_token)
     if home is None:
         return _refuse(key, "unsafe_profile_token", f"profile token is not a safe home: {profile_token}")
     if entry is None and classify_destination(dest_rel) is None:
@@ -420,7 +416,8 @@ def _settle_file(
     handler = _ON_DECISION.get(decision.action)
     if handler is None:
         raise ValueError(f"profile-file pull has no handler for {decision.action!r}")
-    return handler(key, entry, _may_write(local_hash, baseline.get(key)), destination, decision.reason)
+    step = handler(key, entry, _may_write(local_hash, baseline.get(key)), destination, decision.reason)
+    return None if step is None else _only_into_the_realms_own(step, realm_id, profile_here(realm_id, profile_token))
 
 
 def _apply_file_step(step: _FileStep, summary: ProfileArtifactPullSummary, baseline: dict[str, str], *, dry_run: bool) -> None:
@@ -428,6 +425,8 @@ def _apply_file_step(step: _FileStep, summary: ProfileArtifactPullSummary, basel
         summary.refused.append(step.refusal or {})
     elif step.outcome is not _Outcome.FORGET:
         getattr(summary, step.outcome.value).append(step.key)
+    if step.waits:
+        summary.waiting.append(step.key)
     if step.forget:
         baseline.pop(step.key, None)
     if step.record is not None:
@@ -464,13 +463,12 @@ def apply_profile_artifact_pull(
         # "this realm publishes none", never "the realm removed mine".
         return summary
     shipped_profiles = shipped_profile_tokens()
-    summary.created_profiles = _created_profile_tokens([token for token in profiles if token not in shipped_profiles])
     for entry in remote.values():
         summary.kinds[entry.kind] = summary.kinds.get(entry.kind, 0) + 1
 
     baseline = read_sync_baseline(_baseline_path(realm_id))
     for key in sorted(set(remote) | set(baseline)):
-        step = _settle_file(key, remote, baseline, shipped_profiles)
+        step = _settle_file(realm_id, key, remote, baseline, shipped_profiles)
         if step is not None:
             _apply_file_step(step, summary, baseline, dry_run=dry_run)
     if not dry_run:
@@ -520,7 +518,7 @@ def resolve_profile_artifact(
     if split is None:
         raise ProfileArtifactResolveError("invalid_request", f"not a profile-file entity key: {key}")
     profile_token, dest_rel = split
-    home = _profile_home(profile_token)
+    home = _profile_home(realm_id, profile_token)
     if home is None:
         raise ProfileArtifactResolveError("invalid_request", f"profile token is not a safe home: {profile_token}")
     remote, _refusals, source, _profiles = read_remote_profile_files(Path(subtree))
@@ -533,7 +531,7 @@ def resolve_profile_artifact(
     destination = home.joinpath(*dest_rel.split("/"))
     remote_hash = entry.content_hash
     baseline = read_sync_baseline(_baseline_path(realm_id))
-    step = _settle_file(key, remote, baseline, shipped_profile_tokens())
+    step = _settle_file(realm_id, key, remote, baseline, shipped_profile_tokens())
     if step is None or step.outcome is not _Outcome.HOLD:
         raise ProfileArtifactResolveError("row_changed", "The file is no longer held.")
     if not dry_run:
