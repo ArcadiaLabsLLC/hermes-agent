@@ -22,7 +22,8 @@ from agent_runtime.chats.sessions.persona_chat_identity import PERSONA_CHAT_SESS
 from agent_runtime.upstream_doors import session_record_row
 
 __layer__ = "stores"
-__all__ = ["KEPT_BY_CONTINUATIONS", "TERMINAL_SOURCES", "chat_is_held", "nobodys_id", "settle_owner_facts"]
+__all__ = ["KEPT_BY_CONTINUATIONS", "ORIGIN_KEYS", "SIDE_RUNS", "TERMINAL_SOURCES", "chat_is_held", "nobodys_id",
+           "settle_owner_facts"]
 
 #: The facts kept on a chat (``chat_settings``) that every chat going on from it keeps: a branch, a helper's, ``/new``
 #: and a compressed one. Each reads them here with whose it is, and the stamp writes them on its own row. To mark a
@@ -34,12 +35,12 @@ _FACTS = ("client_scope", "lens_monitor_id", "mission_chat_root_id", "peer_insta
           "persona_instance_id")
 #: ``mission_chat_root_id`` alone says no owner; any other fact settles the row.
 _OWNING = frozenset(_FACTS) - {"mission_chat_root_id"}
-_ORIGINS = ("_compressed_from", "_branched_from", "_reset_from", "_delegate_from")
+ORIGIN_KEYS = ("_compressed_from", "_branched_from", "_reset_from", "_delegate_from")
 #: ``session.create``'s own id form (``persistence.authority.bindings.local_session_id``), kept as every
 #: continuation's ``chat_id``.
 _AUTHORITY_CHAT = "local-"
 #: The ids upstream gives a run beside a chat; its row keeps the run's words and says no more of whose they are.
-_SIDE_RUNS = ("bg_", "btw_", "preview_")
+SIDE_RUNS = ("bg_", "btw_", "preview_")
 #: The labels of a chat the person's own terminal opened.
 TERMINAL_SOURCES = frozenset({"cli", "tui"})
 
@@ -75,7 +76,7 @@ def chat_is_held(db: Any, session_id: str) -> bool:
             return True
         seen.add(session_id)
         # MUTATION: stop at the first row and test_a_chat_that_continues_an_agents_or_does_not_read_is_held reddens.
-        session_id = next((config[key] for key in _ORIGINS if config.get(key)), row.get("parent_session_id"))
+        session_id = next((config[key] for key in ORIGIN_KEYS if config.get(key)), row.get("parent_session_id"))
     return False
 
 
@@ -84,7 +85,7 @@ def _origin_facts(db: Any, row: Mapping[str, Any], config: Mapping[str, Any]) ->
     ``_LOST`` when a link is missing, None when the first of them is nobody's."""
 
     seen, branch = {row.get("id")}, None
-    while (origin := next((config[key] for key in _ORIGINS if config.get(key)), row.get("parent_session_id"))):
+    while (origin := next((config[key] for key in ORIGIN_KEYS if config.get(key)), row.get("parent_session_id"))):
         if origin in seen:
             return _LOST
         seen.add(origin)
@@ -118,15 +119,15 @@ def _kept_by_the_root(db: Any, session_id: str) -> Mapping[str, Any]:
 def nobodys_id(session_id: str) -> bool:
     """Whether the id says it is a chat of the session authority or a run beside one: with no owner fact, nobody's."""
 
-    # MUTATION: leave _SIDE_RUNS out and test_a_run_beside_a_chat_is_nobodys reads and is read by every account.
-    return session_id.startswith((_AUTHORITY_CHAT, *_SIDE_RUNS))
+    # MUTATION: leave SIDE_RUNS out and test_a_run_beside_a_chat_is_nobodys reads and is read by every account.
+    return session_id.startswith((_AUTHORITY_CHAT, *SIDE_RUNS))
 
 
 def _is_nobodys(row: Mapping[str, Any]) -> bool:
     session_id = str(row.get("id") or "")
     # A run beside a messaging chat carries the platform's chat id.
     # MUTATION: ask the chat id alone and test_a_run_beside_a_chat_is_nobodys reads that run as anyone's.
-    named = nobodys_id(str(row.get("chat_id") or session_id)) or session_id.startswith(_SIDE_RUNS)
+    named = nobodys_id(str(row.get("chat_id") or session_id)) or session_id.startswith(SIDE_RUNS)
     return named and row.get("source") not in TERMINAL_SOURCES
 
 
