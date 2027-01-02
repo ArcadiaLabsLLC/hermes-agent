@@ -427,11 +427,13 @@ against that account (`chat_binding/acting_account.py`): `method_not_allowed`, `
 
 `runtime.loaded_code` (this computer only) lists what those same processes hold in code: `{contract, processes: [{process,
 modules, bytes, owners, packages: [{name, owner, modules, bytes}], kept}]}`; `bytes` is the source's size, not memory. `kept` is
-what they keep in memory (`observability/kept_memory.py`): `{private, memory, counts: {agents, built, messages, threads, store_files},
+what they keep in memory (`observability/kept_memory.py`): `{private, memory, libraries, counts: {agents, built, messages, threads, store_files},
 code: {ours | engine | libraries | python: estimated}, packages: [[name, owner, estimated]], copies: [{name, files, copies, extra, estimated}], lists: [{name, entries, estimated}], agents: [{agent, built, messages,
 estimated: {messages, tools, prompts, rest, and by its own name any other part of 100 KB or more}}], looked_ms}`. `private` is what the process alone holds, null where the system does
 not say; it and the counts are exact; a count is null where an update renamed what is looked up. `estimated` is bytes, each object counted once, so the estimates add up and what `private`
-has beyond them is not named. `memory: {objects, threads, free, not_named, files_here, files_shared}` is bytes of all that is in
+has beyond them is not named. `libraries` is about what libraries keep for themselves outside Python's objects, databases above
+all (each open one 0.3 MB for its tables' description and up to 0.5 MB of pages): a part of `memory.objects`, null elsewhere than on
+Linux. In `lists`, `sys.intern` is Python's table of names. `memory: {objects, threads, free, not_named, files_here, files_shared}` is bytes of all that is in
 memory and adds up to it: in use by Python and libraries, stacks, given back and kept for later (at most), what none of these
 explains, and of program and library files what only this process has open and what another has too; a part can go from the
 second to the first because the other ended, without growth. Elsewhere than on Linux it is `{not_named, files_shared}`, or null. `copies` is code loaded more than once, `extra` the modules more than needed; `lists` the largest

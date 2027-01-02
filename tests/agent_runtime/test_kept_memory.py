@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import sqlite3
 import sys
 import threading
 import time
@@ -188,6 +189,50 @@ def test_a_functions_code_is_weighed_with_it():
     names: dict = {}
     exec(f"def long():\n    return {'w' * 50_000!r}, lambda: {'v' * 50_000!r}", names)
     assert kept_memory._Weighing([], 0).weigh(names["long"]) > 100_000
+
+
+def test_the_names_in_code_are_weighed():
+    names = ", ".join(f"a_name_{number}" for number in range(200))
+    made: dict = {}
+    exec("\n".join(f"def f{at}({names}): pass" for at in range(4)), made)
+    codes = [made[f"f{at}"].__code__ for at in range(4)]
+    weighing = kept_memory._NamesInCode()
+    rooms = [weighing.room(code) for code in codes]
+    assert 200 * 8 < rooms[0] - 240 < 200 * 8 + 80 and rooms[1:] == [240] * 3, (
+        "Python no longer says the names in a function's code (code._varname_from_oparg): about 12 MB of Hermes lose their name in Insights")
+
+
+def test_pythons_table_of_names_is_weighed():
+    count, table = kept_memory._python_names()
+    assert count > 1000, "Python no longer says how many names it keeps (sys.getunicodeinternedsize): about 7 MB of Hermes lose their name in Insights"
+    grown = {}
+    for number in range(count):
+        grown[str(number)] = None
+    assert abs(table - sys.getsizeof(grown)) < 200
+
+
+@pytest.mark.skipif(sys.platform != "linux", reason="the parts are Linux's")
+def test_what_a_library_keeps_for_itself_is_told_from_objects(monkeypatch):
+    from agent_runtime.observability import work_looks
+
+    before = what_is_kept()["libraries"]
+    monkeypatch.setattr(work_looks, "_LARGE", [bytes(100_000) for _ in range(200)], raising=False)
+    monkeypatch.setattr(work_looks, "_SMALL_ONES", {f"{number} a text": [number] for number in range(100_000)}, raising=False)
+    store = sqlite3.connect(":memory:")
+    store.execute("create table t (b)")
+    store.execute("insert into t values (zeroblob(20000000))")
+    assert 17 * MB < what_is_kept()["libraries"] - before < 22 * MB
+    store.close()
+
+
+@pytest.mark.skipif(sys.platform != "linux", reason="Python is asked what is in use")
+def test_small_objects_weigh_what_python_takes_for_them():
+    before = kept_memory._pythons_own()[0]
+    kept = [(number, f"{number} a text", b"%d bytes" % number) for number in range(10_000, 110_000)]
+    took = kept_memory._pythons_own()[0] - before
+    weighed = kept_memory._Weighing([], 0).weigh(kept) - sys.getsizeof(kept)
+    # MUTATION: leave the rounding out and it is a tenth short.
+    assert abs(weighed - took) < took * 0.02
 
 
 @pytest.mark.skipif(sys.platform != "linux", reason="the parts are Linux's")

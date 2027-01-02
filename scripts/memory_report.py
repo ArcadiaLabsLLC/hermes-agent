@@ -214,7 +214,9 @@ def summed(kept: dict[str, Any]) -> dict[str, dict[str, int]]:
     everything = dict(kept["memory"] or {"its own": kept["private"]})
     named = sum(sum(groups[name].values()) for name in groups if name != "packages")
     if "objects" in everything:
-        everything |= {"in use, named below": named, "in use, without a name": everything.pop("objects") - named}
+        libraries = kept["libraries"] or 0
+        everything |= {"in use, named below": named, "in use by libraries, databases above all": libraries,
+                       "in use, without a name": everything.pop("objects") - named - libraries}
     return {"all in memory": everything, **groups}
 
 

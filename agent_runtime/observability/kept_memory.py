@@ -1,7 +1,8 @@
 """What this process keeps in memory, by kind: read when the page asks, and as the growth between a recording's ends.
 
-Counts and ``private`` are exact. ``estimated`` is the sum of ``sys.getsizeof`` over what hangs on a thing, each object
-counted once and with the first that leads to it; no stack, no library's own memory (a database's page cache) is in it.
+Counts and ``private`` are exact. ``estimated`` is the room that what hangs on a thing takes (:func:`_room`), each object
+counted once and with the first that leads to it; no stack, no library's own memory (a database's page cache) is in it:
+``libraries`` is about what that is, all of it together.
 ``memory`` is all this process has in memory in parts that add up, so that a rise has a name (:func:`_memory`). Agents are
 numbers in the order they came. Nothing is imported for it: a module that is not loaded keeps nothing, and a thing is asked
 for its type, never for its class. The stand-ins of a library load what they stand for when they are asked that: the look
@@ -45,6 +46,57 @@ RUNNER, BUILT_AGENTS, AGENTS_OF_HOMES = "_gateway_runner_ref", "_agent_cache", "
 def _is(thing: Any, kinds: Any) -> bool:
     # MUTATION: ask isinstance and test_a_look_loads_nothing finds a module more.
     return issubclass(type(thing), kinds)
+
+
+def _room(thing: Any) -> tuple[int, int]:
+    """What *thing* takes in memory, and how much of it lies with the C library: Python keeps what is up to 512 bytes itself.
+    Both hand out 16 bytes at a time. What a list, a set or a dictionary holds lies apart from it."""
+
+    try:
+        size = sys.getsizeof(thing, 0)
+    except Exception:  # noqa: BLE001 - an object that cannot say weighs nothing
+        return 0, 0
+    if size <= 512:
+        return (size + 15) & ~15, 0
+    large = (size - type(thing).__basicsize__ if _is(thing, _LISTS) else size) + 23 & ~15
+    return (size + 23) & ~15, large if large > 512 else 0
+
+
+class _NamesInCode:
+    """The names a function gives its own things: a list and a byte each that its code keeps and no size of it tells. Equal
+    lists of one file are one. Asked for as a list, Python would keep another copy of it with the code for good."""
+
+    def __init__(self) -> None:
+        self._file, self._there = "", set()
+
+    def room(self, code: types.CodeType) -> int:
+        if code.co_filename is not self._file:
+            self._file, self._there = code.co_filename, set()
+        names = []
+        try:
+            while True:
+                names.append(code._varname_from_oparg(len(names)))
+        except (IndexError, AttributeError):  # the last was there, or an update took the question away
+            pass
+        if not names:
+            return 0
+        room, listed = (len(names) + 48) & ~15, tuple(names)
+        # MUTATION: count each list and test_the_names_in_code_are_weighed finds one list four times.
+        if listed not in self._there:
+            self._there.add(listed)
+            room += _room(listed)[0]
+        return room
+
+
+def _python_names() -> tuple[int, int]:
+    """How many names and short texts Python keeps once for all, and about what its table of them takes beside them: it
+    says the number alone, and the table is a dictionary."""
+
+    count = getattr(sys, "getunicodeinternedsize", lambda: 0)()
+    places = 8
+    while places * 2 // 3 < count:
+        places *= 2
+    return count, places * (1 if places <= 128 else 2 if places <= 32768 else 4) + places * 2 // 3 * 16
 
 
 class _Seen:
@@ -97,7 +149,9 @@ class _Weighing:
 
     def __init__(self, built: list[tuple[int, Any]], patience_s: float) -> None:
         self._give_way, self._weighed = _GivesWay(patience_s), 0
-        self.seen = _Seen()
+        self.seen, self._names = _Seen(), _NamesInCode()
+        #: Of all that was weighed, what lies with the C library.
+        self.large = 0
         for _, agent in built:
             self.seen.add(agent)
         # An agent and the gateway are weighed by themselves, whatever leads to them.
@@ -108,21 +162,24 @@ class _Weighing:
         weight, todo, new = 0, list(things), self.seen.add
         while todo:
             thing = todo.pop()
-            if _is(thing, self._stop):
+            kind = type(thing)
+            text = kind is str or kind is bytes  # four of ten objects, and nothing hangs on one
+            if not text and _is(thing, self._stop):
                 continue
             # A module's own names belong to the module, not to each function of it.
-            if type(thing) is dict and "__name__" in thing and "__builtins__" in thing:
+            if kind is dict and "__name__" in thing and "__builtins__" in thing:
                 continue
             if not new(thing):
                 continue
-            try:
-                weight += sys.getsizeof(thing, 0)
-            except Exception:  # noqa: BLE001 - an object that cannot say weighs nothing
-                pass
-            todo.extend(gc.get_referents(thing))
-            if type(thing) is types.CodeType:
+            room, large = _room(thing)
+            weight += room
+            self.large += large
+            if not text:
+                todo.extend(gc.get_referents(thing))
+            if kind is types.CodeType:
                 # Python's tidying up does not follow a function's code, so it is not among them: 30 MB and more.
                 # MUTATION: leave it out and test_a_functions_code_is_weighed_with_it finds next to nothing.
+                weight += self._names.room(thing)
                 todo += (thing.co_consts, thing.co_names, thing.co_linetable, thing.co_exceptiontable, thing.co_filename, thing.co_qualname)
             self._weighed += 1
             if self._weighed % _GivesWay.AT_ONCE == 0:
@@ -133,13 +190,16 @@ class _Weighing:
         """What the module defines itself: a class or function it only imported is its maker's."""
 
         names = vars(module)
-        weight = sys.getsizeof(names, 0)
+        weight, large = _room(names)
+        self.large += large
         for thing in list(names.values()):
             if _is(thing, (type, types.FunctionType)) and getattr(thing, "__module__", None) != module.__name__:
                 continue
             weight += self.weigh(thing)
             if _is(thing, type) and self.seen.add(thing):
-                weight += sys.getsizeof(thing, 0) + self.weigh(*gc.get_referents(thing))
+                room, large = _room(thing)
+                self.large += large
+                weight += room + self.weigh(*gc.get_referents(thing))
         return weight
 
 
@@ -219,6 +279,13 @@ def _the_c_librarys() -> tuple[int, int]:
     ask.restype = Said
     said = ask()
     return said.uordblks + said.hblkhd, said.fordblks
+
+
+def _in_use_of_the_c_library() -> int | None:
+    try:
+        return _the_c_librarys()[0] if sys.platform == "linux" else None
+    except AttributeError:  # a C library that does not say
+        return None
 
 
 def _stacks() -> int:
@@ -325,7 +392,9 @@ def _copies(weighing: _Weighing, code: collections.Counter[tuple[str, str]]) -> 
         row["files"] += 1
         row["copies"] = max(row["copies"], len(same))
         row["extra"] += len(same) - 1
+        before = weighing.large
         row["estimated"] += weighing.module(second) * (len(same) - 1)
+        weighing.large += (weighing.large - before) * (len(same) - 2)
     return sorted(rows.values(), key=lambda row: -row["estimated"])
 
 
@@ -372,12 +441,12 @@ def _largest(rows: list[list[Any]]) -> list[list[Any]]:
 
 
 def what_is_kept() -> dict[str, Any]:
-    """``{private, memory, counts, code, packages, copies, lists, agents, looked_ms}``. It takes seconds of computing, a million objects,
+    """``{private, memory, libraries, counts, code, packages, copies, lists, agents, looked_ms}``. It takes seconds of computing, a million objects,
     in which others work on: for a page that is open, never while something is measured."""
 
     began, found = time.monotonic(), _built()
     built = found or []
-    private, memory = _private(), _memory()
+    private, memory, with_c = _private(), _memory(), _in_use_of_the_c_library()
     weighing, code = _Weighing(built, 20.0), collections.Counter()
     copies, rows = _copies(weighing, code), []
     # What agents share hangs on modules: those come first, so that the first agent does not carry it.
@@ -390,14 +459,18 @@ def what_is_kept() -> dict[str, Any]:
     for module in list(sys.modules.values()):
         if _is(module, types.ModuleType):
             code[_whose(module)] += weighing.module(module)
-    lists = _largest(rows)
+    names, table = _python_names()
+    rows.append(["sys.intern", names, table])
+    lists, agents = _largest(rows), _by_agent(built, weighing)
     owners: collections.Counter[str] = collections.Counter()
     for (_, owner), weight in code.items():
         owners[owner] += weight
-    return {"private": private, "memory": memory, "counts": _counts(found), "code": dict(owners),
+    return {"private": private, "memory": memory,
+            # MUTATION: leave the large objects in and test_what_a_library_keeps_for_itself_is_told_from_objects finds them there.
+            "libraries": None if with_c is None else max(0, with_c - weighing.large - table), "counts": _counts(found), "code": dict(owners),
             "packages": [[*whose, weight] for whose, weight in code.most_common() if weight >= _SMALL], "copies": copies,
             "lists": [{"name": name, "entries": entries, "estimated": weight} for name, entries, weight in lists],
-            "agents": _by_agent(built, weighing), "looked_ms": round((time.monotonic() - began) * 1000)}
+            "agents": agents, "looked_ms": round((time.monotonic() - began) * 1000)}
 
 
 #: A recording's stop is waited for, and what it says is said once: what is not weighed by then has no weight.
