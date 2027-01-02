@@ -17,6 +17,8 @@ block. Its modules:
 - ``mission_chat_workspace_context``: The turn's workspace facts: the slots or ``--agents-file`` alias, the categories,
   the receipt and the workdir.
 - ``prompt_guidance``: Stable downstream tool guidance, independent of upstream prompt layout.
+- ``recalled``: The lines of past chats in a turn's requests, in a chat set to remember that way, and where the stored
+  message says they came from.
 - ``repo_context``: Repo labels and the repo workdir alias a turn's repo context uses.
 - ``surface_prompt_note``: A changed surface prompt reaches the model on its own turn (RT-SURFACE-INSTRUCTIONS-FROZEN-
   AT-A-CHATS-FIRST-TURN).
@@ -31,6 +33,9 @@ __layer__ = "lanes"
 
 # name -> module owning it: the single source of truth for __all__ and __getattr__.
 _LAZY_EXPORTS: dict[str, str] = {
+    "PAST_CHATS": "agent_runtime.turn_context.recalled",
+    "REMEMBERED_FROM": "agent_runtime.turn_context.recalled",
+    "remembered": "agent_runtime.turn_context.recalled",
     "ambient": "agent_runtime.turn_context.hud.ambient",
     "bind_turn_resolvers": "agent_runtime.turn_context.mission_chat_slots",
     "bound_turn_resolvers": "agent_runtime.turn_context.mission_chat_slots",

@@ -1098,6 +1098,7 @@ sorts:
       - agent_runtime/chat_history/agent_chat_list.py
       - agent_runtime/chat_history/agent_reach.py
       - agent_runtime/chat_history/agent_recall.py
+      - agent_runtime/chat_history/automatic_recall.py
       - agent_runtime/old_chats/__init__.py
       - agent_runtime/old_chats/legacy_adoption.py
       - agent_runtime/old_chats/old_chat_parts.py
@@ -1132,6 +1133,7 @@ sorts:
       - agent_runtime/turn_context/mission_chat_turn_context.py
       - agent_runtime/turn_context/mission_chat_skill_preload.py
       - agent_runtime/turn_context/turn_pieces.py
+      - agent_runtime/turn_context/recalled.py
       - agent_runtime/turn_context/mission_chat_workspace_context.py
       - agent_runtime/chat_turn/engine/mission_chat_outcome.py
       - agent_runtime/turn_run/operator_agent_build.py

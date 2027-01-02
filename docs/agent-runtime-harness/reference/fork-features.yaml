@@ -657,7 +657,7 @@ features:
     name: Reading saved chats back
     does: >-
       Reads a saved chat back: what was said in it, which media it names, who may address it, an agent's own
-      questions about its chats, and the list of missions.
+      questions about its chats, the lines of past chats a message brings up, and the list of missions.
     layer: L2
     home: agent_runtime/chat_history/
     door: agent_runtime/chat_history/__init__.py
