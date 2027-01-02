@@ -147,11 +147,12 @@ def _with_a_small_page_memory(apply):
 def _makes_a_new_store_in_one_go(init):
     """A new chat store is about 90 small commits, and each waited until the disk had it for good: a first start makes
     three stores. 0.5 s each on a disk at rest, 13 s on one that others kept busy (2 Jan 2027). Nobody's word is in it
-    yet, so they are safe together, with the first commit after them. A store that has tables is opened as ever."""
+    yet, so they are safe together, with the first commit after them. A store that has chats is opened as ever."""
 
     def making(holder):
         conn = holder._conn
-        if conn is None or conn.execute("SELECT 1 FROM sqlite_master LIMIT 1").fetchone() is not None:
+        # MUTATION: ask for any table and the file that the discussions wrote into first is made the slow way.
+        if conn is None or conn.execute("SELECT 1 FROM sqlite_master WHERE name='sessions'").fetchone():
             return init(holder)
         ((mode,), (level,)) = (conn.execute(f"PRAGMA {name}").fetchone() for name in ("journal_mode", "synchronous"))
         if mode != "wal" or level < 2:

@@ -97,6 +97,10 @@ def looked(cursor, home):
     said.append(level(cursor.connection))
     return columns(cursor, home)
 _schema._reconcile_columns = looked
+import sqlite3
+with sqlite3.connect(Path(get_hermes_home()) / "state.db") as discussions:
+    discussions.execute("CREATE TABLE rooms (id)")
+discussions.close()
 for _ in range(2):
     with StoreHolder(Path(get_hermes_home()) / "state.db") as store:
         said.append(level(store._conn))
