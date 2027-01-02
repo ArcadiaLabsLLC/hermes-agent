@@ -4,6 +4,8 @@ that they stay a quote, and that they go with one turn's requests and are kept n
 from __future__ import annotations
 
 import json
+import threading
+import time
 from types import SimpleNamespace
 
 import pytest
@@ -12,13 +14,14 @@ from agent_runtime.agents import AgentStore
 from agent_runtime.chat_history import automatic_recall
 from agent_runtime.chat_turn import turn_authority_scope
 from agent_runtime.chats import chat_in, open_chat, open_chat_writer
-from agent_runtime.turn_context import REMEMBERED_FROM, remembered
+from agent_runtime.turn_context import REMEMBERED_FROM, recalled, remembered
 from agent_runtime.vocabulary import UNKNOWN_CALLER, AgentPersona
 from persistence.conversation.messages import NewMessage
 from tests.agent_runtime.one_owner import persona_turns, shared_owner
 from tests.agent_runtime.test_agent_recall_by_account import MINE, OTHER, chats
 from tests.agent_runtime.test_artifact_authority import A, B, call, shared
 from tests.fixtures.storage_seed import seed_session
+from tests.waiting import wait_until
 
 ASK = "what is the lighthouse keeper called?"
 
@@ -95,6 +98,7 @@ def test_an_agent_is_reminded_of_what_its_chat_may_read_alone(reminded):
     send.set(client_scope=None, peer_install_id="far")
     assert names() == set()
     send.set(client_scope=None, peer_install_id=None)
+    assert names() == {"Nobodys"}  # this computer's own may look the others up, and is told of none unasked
     with turn_authority_scope(UNKNOWN_CALLER, ""):
         assert names() == {"Nobodys"}
 
@@ -145,9 +149,27 @@ def test_a_recall_that_fails_costs_only_itself(reminded, monkeypatch):
     _store, chat, send = reminded
     chat("1", MINE, "the lighthouse keeper is called Marrow")
     assert send(api_mode="codex_app_server") == ("", None)  # it takes no text of ours: the panel says so
-    monkeypatch.setattr(automatic_recall, "_SECONDS", -1)  # no time left: never taken for "nothing there"
+    monkeypatch.setattr(automatic_recall, "_ranked", lambda *_a: 1 / 0)
     text, sources = send()
     assert "Could not be read" in text and text.endswith("past chats") and sources is None
+
+
+def test_a_stalled_look_up_holds_no_message(reminded, monkeypatch):
+    _store, chat, send = reminded
+    chat("1", MINE, "the lighthouse keeper is called Marrow")
+    assert len(_quotes(send())) == 1
+    disk, began, ranked = threading.Event(), [], automatic_recall._ranked
+    start = time.monotonic()
+    with monkeypatch.context() as stalled:
+        stalled.setattr(automatic_recall, "_ranked", lambda *a: began.append(1) or disk.wait(20) and ranked(*a))
+        stalled.setattr(recalled, "_SECONDS", 0.1)
+        for _message in range(3):
+            text, sources = send()
+            assert text.endswith("past chats") and sources is None  # said, and never taken for "nothing there"
+        assert len(began) == 1 and time.monotonic() - start < 2
+        disk.set()
+    wait_until(lambda: not any(each.name == "past-chats" for each in threading.enumerate()), timeout=10)
+    assert len(_quotes(send())) == 1  # the next message has them again
 
 
 def test_the_panel_names_only_chats_its_reader_may_open(shared):
