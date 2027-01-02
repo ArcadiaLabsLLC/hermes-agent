@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import copy
 import functools
+import importlib.metadata
 import os
 import pickle
 import sys
@@ -82,10 +83,57 @@ def _shipped_looked_through_once(scan):
     return scanned
 
 
+def _for_the_moment(look, place):
+    """*look*'s answer for as long as a start asks it again, each asker its own; *place* names all it depends on."""
+    kept: dict[object, tuple[float, bytes]] = {}
+
+    def looked(*asked):
+        where, now = place(), time.monotonic()
+        at, found = kept.get(where, (0.0, b""))
+        if not found or now - at > _LOOKED_THROUGH_FOR_S:
+            answer = look(*asked)
+            kept.clear()
+            kept[where] = now, pickle.dumps(answer)
+            return answer
+        return pickle.loads(found)
+
+    return looked
+
+
+def _installed_as_it_is() -> tuple[object, ...]:
+    """A library that is added or removed changes the time of the folder it lies in."""
+    folders = []
+    for each in sys.path:
+        try:
+            folders.append((each, os.stat(each or ".").st_mtime_ns))
+        except OSError:
+            folders.append((each, None))
+    return importlib.metadata.entry_points, *folders
+
+
+def _libraries_asked_once(discover):
+    """Whether an installed library brings a plugin: some ninety files opened, for each agent and each way to search."""
+    # MUTATION: leave the folders' times out and test_what_is_installed_is_asked_once_a_start misses the new library.
+    return _for_the_moment(discover, _installed_as_it_is)
+
+
+def _platforms_looked_at_once(scan):
+    """Which messaging platforms come with the program: twenty files for each agent's store of chats."""
+
+    def folder():
+        from hermes_cli.plugins import get_bundled_plugins_dir
+
+        return os.fspath(get_bundled_plugins_dir())
+
+    return _for_the_moment(scan, folder)
+
+
 #: Module, function, and what holds it. ``plugins_manifest`` and ``gateway.config`` parse nothing but manifests.
 HELD = (
     ("hermes_yaml", "text_load", _by_the_quick_reader),
     ("hermes_cli.plugins_discovery", "scan_directory", _shipped_looked_through_once),
+    ("hermes_cli.plugins_discovery", "discover_entrypoint_manifests", _libraries_asked_once),
+    ("gateway.config", "Platform._scan_bundled_plugin_platforms", _platforms_looked_at_once),
     ("hermes_cli.plugins_manifest", "fast_safe_load", _parsed_once),
     ("hermes_cli.plugins_manifest", "declared_version", _parsed_once),
     ("gateway.config", "fast_safe_load", _parsed_once),
