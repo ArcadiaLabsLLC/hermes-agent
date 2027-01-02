@@ -10,13 +10,15 @@ itself once begun (its monitor, terminal frame and watchdog) is
 
 from __future__ import annotations
 
+import asyncio
 import os
 from pathlib import Path
 from typing import Any
 
-from agent_runtime.serve import chats_hold, claim_idle_drain, claim_restart_drain, no_new_owner, stop_session_owner
+from agent_runtime.serve import chats_hold, claim_idle_drain, claim_restart_drain, end_the_last_answers, no_new_owner, stop_session_owner
 from agent_runtime.serve_process.constants import _DRAIN_DEADLINE_FLOOR_SECONDS, READER_STOP
 from agent_runtime.serve_process.drain import _drain_deadline_seconds, _DrainState
+from agent_runtime.serve_process.lanes import _LongReply
 from agent_runtime.store import owner_work
 from agent_runtime.vocabulary import start_serve_thread
 
@@ -131,6 +133,7 @@ class DrainOps:
                 }
             )
             return None
+        self._let_the_answers_end()
         # Stop the delivery drain (and with it the busy pump) the
         # moment we stop accepting work: it forges completed
         # dispatches back into a sender's thread, and doing that to
@@ -145,6 +148,8 @@ class DrainOps:
             "boot_id": self.boot_id,
             "pending": len(pending_at_start),
             "request_ids": pending_at_start,
+            # ``chat_turn``: agents still answer, and this takes as long as they do.
+            "held_by": chats.value if chats is not None else None,
             "deadline_seconds": started.deadline_seconds,
             # What was ASKED for, beside what was granted: a client
             # that requested 0.05s and got 30 must be able to see that
@@ -172,6 +177,31 @@ class DrainOps:
         self._close_doors_for_drain(draining_frame, connection)
         start_serve_thread(self._drain_monitor, args=(started,), name="harness-serve-drain")
         return None
+
+    def _let_the_answers_end(self) -> None:
+        """The answers that run in this program end first, and none begins: one way for a person's Stop and for a closed
+        Eternia (``serve.lifecycle.last_answers``). Until then they stand in the in-flight table as a long run does, so
+        the drain waits for them past its deadline and says so."""
+
+        # MUTATION: leave it out and test_an_answer_ends_before_a_stop's answer is cut off.
+        authority = getattr(self, "authority", None)
+        if authority is None or (here := authority.running()) is None:
+            return
+        runner, loop = here
+        answers = _LongReply("answers")
+
+        def over(_ended: Any) -> None:
+            with self.inflight_lock:
+                self.inflight.pop(answers.key, None)
+
+        with self.inflight_lock:
+            self.inflight[answers.key] = answers
+        waits = end_the_last_answers(runner, lambda: True)
+        try:
+            asyncio.run_coroutine_threadsafe(waits, loop).add_done_callback(over)
+        except RuntimeError:  # the chats ended this very moment
+            waits.close()
+            over(None)
 
     def _defer(self, sink: Any, message: dict[str, Any], hold: Any) -> None:
         """Say what holds this serve."""

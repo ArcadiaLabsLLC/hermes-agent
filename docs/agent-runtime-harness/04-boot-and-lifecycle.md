@@ -401,7 +401,8 @@ none). A stdio `shutdown` before that is still an order. `--service --no-socket`
 [09](09-multi-device-runtime.md)'s. Without the flag nothing is watched until an Eternia beats.
 
 **Drained.** New work is refused, work in flight finishes, and one terminal frame accounts for both: `drain_complete`, or
-`drain_timeout` (exit 3) after `DEFAULT_DRAIN_DEADLINE_SECONDS` (30), which a running character generation extends. A drain
+`drain_timeout` (exit 3) after `DEFAULT_DRAIN_DEADLINE_SECONDS` (30), which a running character generation and the answers of
+agents extend: those end first and none begins ([09](09-multi-device-runtime.md)), and `draining` says `held_by: chat_turn`. A drain
 never also says `shutdown`. If the input ends first, the serve waits 5 s for the drain's word and then says
 `drain_abandoned` (exit 3). The wire is [03](03-transport-and-wire.md)'s.
 

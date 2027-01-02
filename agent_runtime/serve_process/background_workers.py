@@ -101,8 +101,9 @@ class BackgroundWorkers:
             return
         from agent_runtime.store import owner_runs_here
 
-        owner_runs_here(None)
+        # MUTATION: forget it first and test_an_answer_ends_before_a_stop reads the original's words about its gateway.
         authority.close(within=_CHATS_END_WITHIN_SECONDS)
+        owner_runs_here(None)
 
     def _start_owner_workers(self) -> None:
         """The workers only the store's owner runs, in order (the Work executor before the owed pass, whose

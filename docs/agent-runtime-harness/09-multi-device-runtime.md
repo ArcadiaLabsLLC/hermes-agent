@@ -355,8 +355,8 @@ runs on it, and stays as such a question too; once the person says yes, the agen
 not end at all then. It answers the `drain` with the same `drain_deferred`, and its chats and bots go on. The next Eternia
 joins it, and its quit is judged anew. Signing out of the computer or switching it off ends it as any program.
 
-An Eternia that beats meanwhile joins this runtime, the gates open and nothing ends. A `drain` while Eternia is open (an
-update, a restart) and a `--service` without a parent are as before.
+An Eternia that beats meanwhile joins this runtime, the gates open and nothing ends. A `drain` while Eternia is open (a
+person's Stop) ends the answers the same way, for good: nothing joins it any more. An update closes the chats before it drains.
 
 - **Relaunch** starts the last beat's `executable` with `--harness-relaunch=<crashed|hung|game_ended>`,
   hidden if it was hidden, outside this process tree, with the environment of the Eternia it replaces minus

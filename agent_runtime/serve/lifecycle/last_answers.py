@@ -1,4 +1,4 @@
-"""The person closed Eternia while agents answer: the answers that run end first, then this Hermes does.
+"""The person closed Eternia, or stopped this Hermes, while agents answer: the answers that run end first, then it does.
 
 Nothing new starts meanwhile. A message that waits, a schedule that falls due and another agent's request stop at their
 chat's ``claim_gate``, kept as always, and run in the next Hermes, or here as soon as Eternia is open again. What an
@@ -32,7 +32,7 @@ _NO_YES_YET = (
     "they closed Eternia; it stays open for them and their answer arrives as the next message in this same conversation. "
     "End your turn now, saying in a sentence what you want to run and why. Once they agreed, call the tool again: they "
     "are then asked to approve it")
-_MAY_I = "Eternia was closed before you answered. May I go on with this?"
+_MAY_I = "Your agents were stopped before you answered. May I go on with this?"
 _CHOICES = ["Yes, go on", "No"]
 
 

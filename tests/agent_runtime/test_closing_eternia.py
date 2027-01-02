@@ -141,3 +141,42 @@ def test_eternia_closes_while_agents_answer():
                 started.kill()
                 started.wait(10)
         desktop.model.close()
+
+
+@pytest.mark.timeout(120)
+@pytest.mark.live_system_guard_bypass  # a real serve, whose home and root are this test's own folder
+def test_an_answer_ends_before_a_stop():
+    """A person's Stop with Eternia open: the answer that runs is finished, what waits is kept. A Hermes that is made to
+    end at once cuts it, and the chat says so in plain words."""
+    desktop, held = _Desktop(in_memory()), threading.Event()
+
+    def kept_in_the_chats(words):
+        return any(words.encode() in path.read_bytes() for path in desktop.root.glob("**/state.db*"))
+
+    desktop.model.script = _ByWords(desktop.model, {"kiwi-one": [{"held": held, "text": "the whole answer"}],
+                                                    "kiwi-cut": [{"held": held, "text": "never read"}]})
+    try:
+        desktop.start()
+        chat = desktop.send("base", text="kiwi-one")
+        desktop.send("base", chat, "kiwi-later", until=("queued",))
+        desktop.process.stdin.write(json.dumps({"op": "drain", "deadline_seconds": 1}) + "\n")
+        desktop.process.stdin.flush()
+        assert desktop.frame(lambda frame: frame.get("event") == "draining")["held_by"] == "chat_turn"
+        desktop.frame(lambda frame: frame.get("event") == "drain_timeout" and frame["terminal"] is False)
+        held.set()
+        assert desktop.process.wait(40) == 0, desktop.log.read_text(encoding="utf-8")[-3000:]
+        assert kept_in_the_chats("the whole answer") and not kept_in_the_chats("was cut off")
+
+        held.clear()
+        desktop.start()
+        desktop.send("neko", text="kiwi-cut")
+        desktop.process.stdin.write(json.dumps({"op": "stop_session_owner", "force": True}) + "\n")
+        desktop.process.stdin.flush()
+        desktop.frame(lambda frame: frame.get("event") == "session_owner_stop" and frame["state"] == "gone")
+        wait_until(lambda: kept_in_the_chats("This answer was cut off because Hermes was stopped."), timeout=20, what="the plain words")
+    finally:
+        held.set()
+        if desktop.process is not None and desktop.process.poll() is None:
+            desktop.process.kill()
+            desktop.process.wait(10)
+        desktop.model.close()
