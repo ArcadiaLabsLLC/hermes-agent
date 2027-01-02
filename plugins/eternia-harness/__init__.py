@@ -382,8 +382,9 @@ def _course_grant(raw):
 
 def turn_facts_rpc(params, *, session_id=None, **_context):
     """``plugin.eternia-harness.turn_facts {session_id, submission_ids?, priced?}`` -> ``{facts: [line, ...]}``, the
-    chat's turn facts for a reload; ``priced``: each line's ``usage`` with its ``cost`` at today's prices. The gateway has already checked that the connection may control that chat."""
-    from agent_runtime.plugin_doors.harness import price_turn_usage, read_turn_facts
+    chat's turn facts for a reload, and of a chat that moved between agents, asked for whole, ``held_before: [{name, until},
+    ...]``; ``priced``: each line's ``usage`` with its ``cost`` at today's prices. The gateway has already checked that the connection may control that chat."""
+    from agent_runtime.plugin_doors.harness import former_holders, price_turn_usage, read_turn_facts
 
     if not session_id:
         raise ValueError("turn_facts reads one chat: pass its session_id")
@@ -391,7 +392,8 @@ def turn_facts_rpc(params, *, session_id=None, **_context):
     for line in facts if params.get("priced") is True else ():
         if isinstance(line.get("usage"), dict):
             line["usage"]["cost"] = price_turn_usage(line["usage"])
-    return {"facts": facts}
+    held = former_holders(session_id) if params.get("submission_ids") is None else []
+    return {"facts": facts, **({"held_before": held} if held else {})}
 
 
 def skip_question_rpc(params, *, session_id=None, **_context):

@@ -9,7 +9,7 @@ Gives an agent its own bot on a chat app such as Telegram, and keeps the fork's 
 - **platforms** (An agent's own bot): Keeps whose a bot is and who may write to it, stands guard in front of upstream's gateway that connects it, and answers the runtime.messaging calls.
 - **upstream_gateway** (Upstream's messaging gateway, fork side): What an external gateway's channel credential may reach and when, which home a gateway booted under, and the hermes gateway command's fork half.
 
-Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 13 / 1,817; not sorted yet 5 / 442.
+Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 13 / 1,824; not sorted yet 5 / 442.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.messaging.bot.add`: hermes-connection
@@ -29,7 +29,7 @@ Extraction: done (`RT-PKG-MESSAGING-PLATFORMS-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR
 - Waits on: agent-lifecycle, agent-readiness, agents, chat-binding, chat-turn, chats, install-roots, observability, store, turn-requests, turn-run, upstream-doors, vocabulary, work, workspaces.
 - Waited on by: harness-cli, hermes-install, peer-calls, rpc-methods, serve, serve-methods, serve-process.
 - Uses (links): vocabulary (16), agents (11), install-roots (10), chats (5), agent-lifecycle (3), turn-requests (3), work (3), agent-readiness (1), chat-binding (1), chat-turn (1), observability (1), store (1), turn-run (1), upstream-doors (1), workspaces (1).
-- Used by (links): rpc-methods (6), hermes-install (3), harness-cli (2), serve (2), peer-calls (1), serve-methods (1), serve-process (1).
+- Used by (links): rpc-methods (6), hermes-install (3), harness-cli (2), serve (2), serve-process (2), peer-calls (1), serve-methods (1).
 
 ### Upward edges it owns
 
@@ -41,12 +41,12 @@ Each file's job is its line in its package's docstring (`scripts/fork_feature_jo
 
 | file | job | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---|---:|---|---|---|---|---|
-| `agent_runtime/messaging/__init__.py` |  | platforms | 68 | good | move whole | An agent's own bot (its record, the guard and gate in front of upstream's gateway, its chats) and the gateway channel/home-receipt code with live callers; one job each. | harness-cli, hermes-install, peer-calls, plugin-doors, rpc-methods, serve, serve-methods, serve-process, upstream | hermes_cli/ (3) |
+| `agent_runtime/messaging/__init__.py` |  | platforms | 69 | good | move whole | An agent's own bot (its record, the guard and gate in front of upstream's gateway, its chats) and the gateway channel/home-receipt code with live callers; one job each. | harness-cli, hermes-install, peer-calls, plugin-doors, rpc-methods, serve, serve-methods, serve-process, upstream | hermes_cli/ (3) |
 | `agent_runtime/messaging/locations.py` | where messaging keeps its machine-local JSON state: the agents' bots and the messages an external gateway sent. | platforms | 35 | good | move whole | Each feature's own file locations under the store root, taken out of install_roots/paths.py so they live with the store that writes them (RT-PKG-EACH-STORES-FILE-LOCATIONS-LIVE-WITH-THE-FEATURE-THAT-OWNS-THE-STORE). |  |  |
 | `agent_runtime/messaging/message_times.py` | the time in front of a message is read back whatever its time zone is called. | upstream_gateway | 33 | not sorted yet |  |  |  |  |
 | `agent_runtime/messaging/platforms/__init__.py` |  | platforms | 16 | good | move whole | An agent's own bot (its record, the guard and gate in front of upstream's gateway, its chats) and the gateway channel/home-receipt code with live callers; one job each. | harness-cli, rpc-methods, serve, serve-process |  |
 | `agent_runtime/messaging/platforms/apps.py` | each app's package and keys, and which this Hermes can run. | platforms | 69 | not sorted yet |  |  |  |  |
-| `agent_runtime/messaging/platforms/bots.py` | a bot's record: whose it is, whether it answers and who may write to it, failing closed. | platforms | 185 | good | move whole | An agent's own bot (its record, the guard and gate in front of upstream's gateway, its chats) and the gateway channel/home-receipt code with live callers; one job each. |  |  |
+| `agent_runtime/messaging/platforms/bots.py` | a bot's record: whose it is, whether it answers and who may write to it, failing closed. | platforms | 191 | good | move whole | An agent's own bot (its record, the guard and gate in front of upstream's gateway, its chats) and the gateway channel/home-receipt code with live callers; one job each. |  |  |
 | `agent_runtime/messaging/platforms/chats.py` | a chat a bot opened becomes its agent's and its account's. | platforms | 81 | good | move whole | An agent's own bot (its record, the guard and gate in front of upstream's gateway, its chats) and the gateway channel/home-receipt code with live callers; one job each. |  |  |
 | `agent_runtime/messaging/platforms/discord_gate.py` | the gate at Discord's own intake, before upstream's handlers see a direct message. | platforms | 90 | not sorted yet |  |  |  |  |
 | `agent_runtime/messaging/platforms/guard.py` | the guard in the chat owner, without which no bot is connected. | platforms | 456 | good | move whole | An agent's own bot (its record, the guard and gate in front of upstream's gateway, its chats) and the gateway channel/home-receipt code with live callers; one job each. |  |  |

@@ -16,6 +16,7 @@ and whose it is recorded as are ``chats``', below; agents are ``agents``', below
   from whichever process made it.
 - ``current_chat``: makes the chat a person opens or writes in its agent's current one, moving it onto that copy of
   the agent first when another one, or the agent's bare name, has it.
+- ``held_before``: which agents held a chat before it moved, for the names on its older answers.
 - ``opened_outside``: whose a chat is that somebody opened by writing to an agent's bot, and whether it is a guest's.
 - ``owner_chat_moves``: tells a chat renamed, archived or deleted on the session owner, as the serve's verbs do.
 - ``persona_chat_durability``: makes sure a chat root's SessionDB row and ownership exist before its pointer is
@@ -34,6 +35,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "account_reaches_helper": "agent_runtime.chat_binding.authority_chat_owner",
     "archived_chats_rpc": "agent_runtime.chat_binding.authority_chat_owner",
     "CHAT_MOVED_EVENT": "agent_runtime.chat_binding.persona_chat_move",
+    "former_holders": "agent_runtime.chat_binding.held_before",
     "hold_connections_to_their_account": "agent_runtime.chat_binding.acting_account",
     "make_current": "agent_runtime.chat_binding.current_chat",
     "move_chat": "agent_runtime.chat_binding.persona_chat_move",

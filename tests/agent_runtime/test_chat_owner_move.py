@@ -69,7 +69,8 @@ def test_a_chat_moves_for_its_own_account_alone(persona_turns, seat, heard, monk
         await rpc(STAMP, session_id=session_id, persona_instance_id=gone, client_scope=MINE)
 
     chat = authority.turn("hello", before=stamp).session_id
-    store.patch_fields(gone, default_chat_session_id=chat)
+    store.patch_fields(gone, default_chat_session_id=chat, display_name="Gone")
+    store.patch_fields(second, display_name="Second")
 
     async def ask(times=1, acting=None, refused=False, **params):
         rpc, _ = await authority.client()
@@ -101,6 +102,19 @@ def test_a_chat_moves_for_its_own_account_alone(persona_turns, seat, heard, monk
     # The next copy takes it, and the one it leaves names it no more.
     [moved] = authority.run(ask(persona_instance_id=seat, client_scope=MINE))
     assert moved["persona_instance_id"] == seat and held() == (seat, MINE, [seat])
+
+    # Its older answers keep the names of who wrote them, the deleted agent's too.
+    async def known(**params):
+        rpc, _ = await authority.client()
+        page, facts = [await rpc("plugin.eternia-harness." + verb, session_id=chat, **more)
+                       for verb, more in (("chat_page", {}), ("turn_facts", params))]
+        return page["messages"][-1]["timestamp"], facts
+
+    said, facts = authority.run(known())
+    # MUTATION: read live agents alone and the deleted one has no name.
+    assert [was["name"] for was in facts["held_before"]] == ["Gone", "Second"]
+    assert said < facts["held_before"][0]["until"] <= facts["held_before"][1]["until"]
+    assert "held_before" not in authority.run(known(submission_ids=["another"]))[1]
     # On the copy that has it already: it becomes that copy's current one again.
     store.patch_fields(seat, default_chat_session_id="another")
     authority.run(ask(persona_instance_id=seat, client_scope=MINE))
@@ -181,6 +195,9 @@ def test_a_device_moves_its_own_chat_alone(persona_turns, seat, monkeypatch):  #
     assert store.get(second).default_chat_session_id is None
     assert phone.ask(MOVE, **{**asked, "client_scope": OTHER}) == {"session_id": chat, "persona_instance_id": second}
     assert store.get(second).default_chat_session_id == chat
+    # MUTATION: leave "held_before" out of ``gateway_view._REPLY`` and a phone shows the new name alone.
+    assert [was["name"] for was in phone.ask("plugin.eternia-harness.turn_facts", session_id=chat)["held_before"]] == [
+        store.get(seat).display_name]
 
 
 @pytest.mark.timeout(150)  # a real gateway start in a process of its own, and three turns

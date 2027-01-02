@@ -68,6 +68,7 @@ DOOR: dict[str, str] = {
     "waited_shown_rpc": "agent_runtime.old_chats",
     "archived_chats_rpc": "agent_runtime.chat_binding",
     "move_chat_rpc": "agent_runtime.chat_binding",
+    "former_holders": "agent_runtime.chat_binding",
     "stamp_chat_owner": "agent_runtime.chat_binding",
     "lent_local_model": "agent_runtime.serve",
     "lent_turn_token": "agent_runtime.serve",

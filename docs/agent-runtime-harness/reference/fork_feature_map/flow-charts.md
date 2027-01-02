@@ -25,7 +25,7 @@ Extraction: done (`RT-END-THE-LOWER-FEATURES-STOP-REACHING-UP-AND-MOVE-TO-THEIR-
 - Waits on: install-roots, store, vocabulary, workspace-access.
 - Waited on by: agent-views, harness-cli, phone-copies, realm-families, realm-revert, realm-sync, rpc-methods.
 - Uses (links): workspace-access (7), store (4), vocabulary (3), install-roots (1).
-- Used by (links): rpc-methods (7), realm-revert (6), harness-cli (4), realm-families (4), realm-sync (3), agent-views (2), phone-copies (2).
+- Used by (links): rpc-methods (7), realm-revert (6), harness-cli (4), realm-families (4), realm-sync (4), agent-views (2), phone-copies (2).
 
 ### Upward edges it owns
 

@@ -43,6 +43,7 @@ from agent_runtime.chats import record_chat_move, restore_chat_move
 from agent_runtime.agents import CHAT_BINDING_CLEARED_REASON_MOVED, chats_agent_changed
 from agent_runtime.chat_binding.chat_bind import bind_chat
 from agent_runtime.chat_binding.chat_list_moves import announce_saved_chat_move
+from agent_runtime.chat_binding.held_before import MOVES_CONFIG_KEY
 from agent_runtime.chats import persona_chat_session_owner, stored_model_config
 
 __layer__ = "lanes"
@@ -53,9 +54,6 @@ __all__ = ["CHAT_MOVED_EVENT", "ChatMoveRefused", "ChatMoved", "move_chat"]
 #: NOT patch-covered: the chat leaves one instance's history and joins another's,
 #: which only a full core carries (the ``chat_binding_cleared`` reasoning).
 CHAT_MOVED_EVENT = "persona_instance.chat_moved"
-
-#: Transcript ``model_config`` key: the moves this chat has made, oldest first.
-_MOVES_CONFIG_KEY = "persona_instance_moves"
 
 
 class ChatMoveRefused(Exception):
@@ -195,13 +193,13 @@ def move_chat(
     with _move_locks(store, holder_id, target, staffing_held=staffing_held), \
             nullcontext() if in_its_turn else chat_at_rest(session, owner_id=requested_by, observer_kind="move"):
         config = stored_model_config(session_db, session)
-        moves = list(config.get(_MOVES_CONFIG_KEY) or []) if isinstance(config.get(_MOVES_CONFIG_KEY), list) else []
+        moves = list(config.get(MOVES_CONFIG_KEY) or []) if isinstance(config.get(MOVES_CONFIG_KEY), list) else []
         moves.append({"from": holder_id, "to": target.id, "at": now().isoformat()})
         previous_entry = record_chat_move(session, target.id)
         before = None
         try:
             # The lease keeps every other move of this chat out, so the move list read above is current.
-            before = _write_move_owner(session_db, session, {"persona_instance_id": target.id, _MOVES_CONFIG_KEY: moves})
+            before = _write_move_owner(session_db, session, {"persona_instance_id": target.id, MOVES_CONFIG_KEY: moves})
             bound = bind_chat(
             store, persona_id=target.persona_id, persona_instance_id=target.id,
                 session_id=session, correlation_id=correlation_id,

@@ -11,7 +11,7 @@ Keeps saved chats: which state.db holds each one, opening and writing it, who ow
 - **live-turn** (A turn while it runs): Holds a chat turn's live state while it runs: its root lease, queued sends, reservations, budgets, workdir, settle outbox.
 - **chat-heads** (Which session is a chat): Finds which stored session is a chat's head, keeping its row in place: owner, model, the root minted before the pointer binds.
 
-Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 30 / 3,772; not sorted yet 2 / 441.
+Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 30 / 3,771; not sorted yet 2 / 441.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.persona.chat.get`: hermes-connection.agents, hermes-connection.conversations
@@ -24,7 +24,7 @@ Extraction: done (`RT-PKG-SAVED-CHATS-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave
 - Waits on: install-roots, observability, providers, store, upstream-doors, vocabulary.
 - Waited on by: agent-actions, agent-edits, agent-lifecycle, agent-requests, agent-views, agents, chat-binding, chat-history, chat-settings, chat-tools, chat-turn, chat-undo, chat-verbs, devices, discussions, harness-cli, lens, messaging, old-chats, phone-copies, prompt-observability, realm-sync, rpc-methods, running-work, serve, serve-methods, serve-process, shared-chats, turn-run, work.
 - Uses (links): vocabulary (30), upstream-doors (19), install-roots (9), observability (8), store (5), providers (1).
-- Used by (links): chat-binding (73), chat-history (68), old-chats (21), rpc-methods (21), chat-undo (14), chat-verbs (14), discussions (14), phone-copies (14), turn-run (11), serve (10), agent-views (9), agents (9), serve-methods (9), chat-settings (8), work (8), devices (7), agent-lifecycle (6), agent-requests (6), harness-cli (6), serve-process (6), messaging (5), shared-chats (5), chat-tools (4), agent-actions (3), prompt-observability (3), chat-turn (2), running-work (2), agent-edits (1), lens (1), realm-sync (1).
+- Used by (links): chat-binding (76), chat-history (70), old-chats (21), rpc-methods (21), chat-undo (14), chat-verbs (14), discussions (14), phone-copies (14), turn-run (11), serve (10), agent-views (9), agents (9), serve-methods (9), chat-settings (8), work (8), devices (7), agent-lifecycle (6), agent-requests (6), harness-cli (6), serve-process (6), messaging (5), shared-chats (5), chat-tools (4), agent-actions (3), prompt-observability (3), chat-turn (2), running-work (2), agent-edits (1), lens (1), realm-sync (1).
 
 ### Upward edges it owns
 
@@ -43,7 +43,7 @@ Each file's job is its line in its package's docstring (`scripts/fork_feature_jo
 | `agent_runtime/chats/sessions/chat_head_records.py` | reads the two recorded chat heads below the explicit ones: the shared-root pointer file and the config declaration. | sessions | 151 | good | move whole | Reads the chat head pointer and config declarations. |  |  |
 | `agent_runtime/chats/sessions/chat_moves.py` | the ledger of saved chats moved to another instance: records, reads and restores a chat move. | sessions | 145 | good | move whole | Reached, one job each (charsheet draft and pipeline, agent create phases, bundled agents, persona assignments and templates, profiles, looks, subagents), no copy and no design fault found; neko.md is packaged seed data read by fresh_install_seed and the bundled catalog. |  |  |
 | `agent_runtime/chats/sessions/chat_owners.py` | picks which of a set of chats an account may read, by each chat's recorded owner. | sessions | 52 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). |  |  |
-| `agent_runtime/chats/sessions/chat_record.py` | finds a saved chat by its id in whichever store holds it, and says which agent and account it belongs to: the one reader of every kept chat verb. | sessions | 313 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). |  |  |
+| `agent_runtime/chats/sessions/chat_record.py` | finds a saved chat by its id in whichever store holds it, and says which agent and account it belongs to: the one reader of every kept chat verb. | sessions | 312 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). |  |  |
 | `agent_runtime/chats/sessions/chat_scope_model.py` | the chat scope's types: where a chat head came from, an instance's recorded head, a mismatch and the resolved scope. | sessions | 260 | good | move whole | The chat scope's types and names. |  |  |
 | `agent_runtime/chats/sessions/chat_session_db.py` | opens the chat store for a declared read or write, prepares its writer and says whether one exists. | sessions | 205 | good | move whole | Opens, checks and purges a chat session database. |  |  |
 | `agent_runtime/chats/sessions/chat_session_policy.py` | says whether a guard may refuse on a chat store's silence. | sessions | 26 | good | move whole | Says when a session persists canonically and when an ambient read is allowed. |  |  |
