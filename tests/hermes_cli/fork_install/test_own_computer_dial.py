@@ -119,9 +119,10 @@ def test_a_start_loads_nothing_for_it():
 def test_our_code_dials_through_it():
     """A raw ``connect`` to this computer goes past the limit."""
 
-    # MUTATION: unhold the row, or write sock.connect(("127.0.0.1", ...)) in plugins/platforms/raft, and this names it.
+    # MUTATION: unhold the row, or write sock.connect(("127.0.0.1", ...)) in a file of ours, and this names it.
     assert function_in(hermes_bootstrap, "_happy_eyeballs_create_connection")[2].asks_for_shipped
     found = subprocess.run(
         ["git", "grep", "-lE", r"""\.connect(_ex)?\(\([ ]*["'](127\.|localhost|::1)""", "--", "*.py", ":!tests", ":!evals"],
         cwd=ROOT, capture_output=True, text=True, check=True, timeout=20).stdout.split()
-    assert found == ["hermes_cli/status.py"]  # upstream's, one look at a fixed port in `hermes status`
+    # Upstream's two: one look at a fixed port in `hermes status`, and raft's before it listens, a second at most.
+    assert sorted(found) == ["hermes_cli/status.py", "plugins/platforms/raft/adapter.py"]
