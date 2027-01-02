@@ -129,7 +129,7 @@ import copy
 import logging
 import os
 import threading
-from dataclasses import asdict, dataclass, is_dataclass
+from dataclasses import asdict, dataclass, is_dataclass, replace
 from typing import Any
 
 from agent_runtime.runtime_config import chat_lane_defer_tools
@@ -141,7 +141,7 @@ from agent_runtime.chat_tools.chat_lane_scope import (  # re-exported: the scope
     mission_chat_admission_line,
     mission_chat_operating_skills,
 )
-from agent_runtime.vocabulary import emit_json
+from agent_runtime.vocabulary import emit_json, one_reading, only_talks
 from agent_runtime.mcp import resolve_mcp_admission
 from agent_runtime.mcp import LANE_MISSION_CHAT
 from agent_runtime.vocabulary import register_process_state
@@ -447,6 +447,7 @@ def chat_lane_bundle_key_material(
 # ── the bundle ───────────────────────────────────────────────────────────────
 
 
+@one_reading()
 def chat_lane_bundle(persona: Any, *, session_id: str | None) -> ChatLaneBundle:
     """This chat lane's visibility, resolved once and reused while it holds.
 
@@ -508,11 +509,13 @@ def _build_bundle(
     admission = resolve_mcp_admission(
         persona, lane=LANE_MISSION_CHAT, permission_mode=mode
     )
+    if talks := only_talks(mode):  # no server is started for it, and none is named to it
+        admission = replace(admission, requested=(), server_names=(), denied=(), server_configs={}, blocked_tool_names=())
     enabled = tuple(
         _enabled_toolsets_for_chat(persona, session_id=session_id, admission=admission)
     )
     blocked = tuple(_blocked_tool_names_for_chat(persona, session_id=session_id))
-    defer = tuple(sorted(set(chat_lane_defer_tools(str(getattr(persona, "id", "") or "")))))
+    defer = () if talks else tuple(sorted(set(chat_lane_defer_tools(str(getattr(persona, "id", "") or "")))))
     from agent_runtime.chat_tools.bundled_toolsets import bundled_disabled_toolsets
 
     disabled = bundled_disabled_toolsets(persona)
@@ -535,13 +538,13 @@ def _build_bundle(
     # changed".
     degraded: list[str] = []
     try:
-        capability = capability_block_for_persona(persona, session_id=session_id) or {}
+        capability = {} if talks else capability_block_for_persona(persona, session_id=session_id) or {}
     except Exception as exc:
         logger.debug("chat-lane capability account unavailable for this turn", exc_info=True)
         capability = {}
         degraded.append(f"capability_account:{type(exc).__name__}")
     try:
-        admission_line = str(
+        admission_line = "" if talks else str(
             mission_chat_admission_line(persona, session_id=session_id) or ""
         )
     except Exception as exc:
@@ -549,7 +552,7 @@ def _build_bundle(
         admission_line = ""
         degraded.append(f"admission_line:{type(exc).__name__}")
     try:
-        operating_skills = tuple(
+        operating_skills = () if talks else tuple(
             mission_chat_operating_skills(persona, session_id=session_id) or ()
         )
     except Exception as exc:

@@ -1620,6 +1620,7 @@
     ]
   },
   "permission_modes": [
+    "talk_only",
     "profile_default",
     "bounded",
     "read_only",

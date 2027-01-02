@@ -11,8 +11,10 @@ from agent_runtime.vocabulary import (
     ModeTools,
     FALLBACK_DEFAULT_PERMISSION_MODE,
     SUPPORTED_PERMISSION_MODES,
+    cut_for_cost,
     effective_permission_mode,
     normalize_permission_mode,
+    only_talks,
     tools_allowed,
 )
 
@@ -59,13 +61,14 @@ def default_permission_mode(cfg: Any | None = None) -> str:
 
 
 def cost_cut_applies(mode: str | None, *, source: str = "") -> bool:
-    """Whether a chat on ``mode`` goes without the heavy tools of the bounded tier. A mode that names its
-    tools is held by those names, so it is cut only where this install's chats are. ``source``: who set the mode; the chat
-    of an unattended Lens turn, which reads text from outside, is always cut."""
+    """Whether a chat on ``mode`` goes without the heavy tools of the bounded tier. A mode that names its tools is held by
+    those names, so it is cut only where this install's chats are. One that only talks is not: its chat's memory switch says
+    what it has. ``source``: who set the mode; the chat of an unattended Lens turn, which reads text from outside, is always
+    cut."""
 
     if source == PERMISSION_SOURCE_LENS:
         return True
-    allowed = tools_allowed(mode)
-    if allowed.names_its_tools:
-        allowed = tools_allowed(default_permission_mode())
-    return allowed is ModeTools.BOUNDED
+    # MUTATION: ask no ``only_talks`` and test_a_chat_has_what_both_its_limits_allow[bounded]'s Talk only saves no notes.
+    return cut_for_cost(mode) or (
+        tools_allowed(mode).names_its_tools and not only_talks(mode)
+        and tools_allowed(default_permission_mode()) is ModeTools.BOUNDED)

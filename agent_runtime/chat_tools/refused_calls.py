@@ -13,8 +13,8 @@ import logging
 from typing import Any
 
 from agent_runtime.vocabulary import (
-    LEVEL_LOOK, PERMISSION_MODE_READ_ONLY, REFUSED_CANNOT_RUN, REFUSED_HELD_BACK, REFUSED_LEVEL, REFUSED_OTHER,
-    REFUSED_SWITCHED_OFF, RefusedCall, current_persona_turn_agent, when_whole)
+    LEVEL_CUSTOM, LEVEL_LOOK, LEVEL_TALK, ModeTools, PERMISSION_MODE_READ_ONLY, REFUSED_CANNOT_RUN, REFUSED_HELD_BACK, REFUSED_LEVEL, REFUSED_OTHER,
+    REFUSED_SWITCHED_OFF, RefusedCall, current_persona_turn_agent, tools_allowed, when_whole)
 
 __layer__ = "stores"
 __all__ = ["blocked_call_message", "say_why_a_call_is_refused", "show_refused_call", "why_refused"]
@@ -48,19 +48,25 @@ def why_refused(name: str) -> RefusedCall:
     if cannot_run(name):
         return RefusedCall(REFUSED_CANNOT_RUN, f"{name} cannot run now. {tool_needs(name)['text']}", group=group)
     # MUTATION: leave this out and test_a_write_under_look_only_says_the_level_stopped_it has no level.
-    only = only_tools(_mode_now())
+    only = only_tools(mode := _mode_now())
     if only is not None and name not in only and not _off_at_every_level(name):
-        return RefusedCall(REFUSED_LEVEL, f"{name} did not run: this chat is on Look only, which reads and changes "
-                           "nothing. Only the person can choose another level.", LEVEL_LOOK, group)
+        level, why = {
+            ModeTools.NONE: (LEVEL_CUSTOM, "what this chat may use can't be read, so it has no tools"),
+            ModeTools.RECALLING: (LEVEL_CUSTOM, "this chat may only talk and search its past chats"),
+            ModeTools.TALKING: (LEVEL_TALK, "this chat is on Talk only, where you have no tools but those of your memory"),
+        }.get(tools_allowed(mode), (LEVEL_LOOK, "this chat is on Look only, which reads and changes nothing"))
+        return RefusedCall(REFUSED_LEVEL, f"{name} did not run: {why}. Only the person can choose another level.", level, group)
     return not_here
 
 
 def blocked_call_message(tool_name: Any, *, session_id: Any = None) -> str | None:
     """The refusal for a call to a tool this run blocked, or None when the call may proceed."""
-    from agent_runtime.chat_tools.tool_blocks import blocked_tools_for
+    from agent_runtime.chat_tools.tool_blocks import blocked_tools_for, look_back_refuses
 
     name = str(tool_name or "")
-    return why_refused(name).text if name and name in blocked_tools_for(session_id) else None
+    if name and name in blocked_tools_for(session_id):
+        return why_refused(name).text
+    return f"{name} did not run: what this chat may do was changed since that reply." if look_back_refuses(name) else None
 
 
 def _mode_now() -> str | None:

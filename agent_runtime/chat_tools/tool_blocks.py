@@ -27,7 +27,7 @@ import threading
 from contextlib import contextmanager
 from contextvars import ContextVar, Token
 from dataclasses import dataclass
-from typing import Any, Iterable, Iterator
+from typing import Any, Callable, Iterable, Iterator
 
 from agent_runtime.tool_guards import ended_grant
 from agent_runtime.vocabulary import register_process_state
@@ -149,6 +149,29 @@ def blocked_tools_for(session_id: Any = None) -> frozenset[str]:
     return RUN_TOOL_BLOCKS.blocked_for(session_id) | (ended.block_after if ended else frozenset())
 
 
+#: What the look back after the turn of this context asks of each call: whether it may no longer run.
+_LOOK_BACK: ContextVar[Callable[[str], bool] | None] = ContextVar("eternia_look_back_refuses", default=None)
+
+
+@contextmanager
+def look_back_asks(refuses: Callable[[str], bool]) -> Iterator[None]:
+    """The look back copies its turn's context and runs when the turn is over, maybe much later. ``refuses(name)`` is
+    asked at each of its calls: what the person changed since then counts."""
+
+    token = _LOOK_BACK.set(refuses)
+    try:
+        yield
+    finally:
+        _LOOK_BACK.reset(token)
+
+
+def look_back_refuses(name: str) -> bool:
+    """Whether the call is the look back's and what the person set since its turn no longer allows it."""
+    from tools.skill_provenance import is_background_review
+
+    return (asks := _LOOK_BACK.get()) is not None and is_background_review() and asks(name)
+
+
 def tool_definition_name(entry: Any) -> str:
     """A tool definition's name in the chat, Responses or Anthropic payload shape."""
 
@@ -177,7 +200,8 @@ def own_tool_name(entry: Any) -> str:
 
 
 def drop_blocked_request_tools(request: Any, *, session_id: Any = None) -> dict[str, Any] | None:
-    """The provider kwargs without the session's blocked tool definitions, or None if unchanged."""
+    """The provider kwargs without the session's blocked tool definitions, or None if unchanged. With none left, what is
+    said about tools goes too: a strict provider refuses an empty list."""
 
     if not isinstance(request, dict) or not isinstance(request.get("tools"), list):
         return None
@@ -187,6 +211,8 @@ def drop_blocked_request_tools(request: Any, *, session_id: Any = None) -> dict[
     tools = [entry for entry in request["tools"] if own_tool_name(entry) not in block]
     if len(tools) == len(request["tools"]):
         return None
+    if not tools:
+        return {key: value for key, value in request.items() if key not in ("tools", "tool_choice", "parallel_tool_calls")}
     return {**request, "tools": tools}
 
 
@@ -235,6 +261,8 @@ __all__ = [
     "blocked_tools_for",
     "bound_tool_block",
     "drop_blocked_request_tools",
+    "look_back_asks",
+    "look_back_refuses",
     "own_tool_name",
     "prune_agent_tools",
     "reprune_turn_agent",

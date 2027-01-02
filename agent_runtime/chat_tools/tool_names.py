@@ -32,6 +32,10 @@ READING_TOOLS = frozenset({
     "web_extract", "web_search",
 })
 
+#: How an agent remembers by itself: its notes and the search of its past chats. Each is a toolset of the same name. All a
+#: chat on Talk only may use, and what a chat's memory switch takes away on any level.
+MEMORY_TOOLS = ("memory", "session_search")
+
 
 def tool_names_for_toolsets(toolsets: list[str], *, blocked_tool_names: list[str]) -> list[str]:
     """The tools of ``toolsets`` minus ``blocked_tool_names``, sorted."""
@@ -107,7 +111,9 @@ def only_tools(mode: str | None) -> frozenset[str] | None:
 
     allowed = tools_allowed(mode)
     # A kind added to ``ModeTools`` and forgotten here stops at the KeyError.
-    return {ModeTools.READING: reading_tools}[allowed]() if allowed.names_its_tools else None
+    return {ModeTools.NONE: frozenset, ModeTools.RECALLING: lambda: reading_tools().intersection(MEMORY_TOOLS),
+            ModeTools.TALKING: lambda: frozenset(MEMORY_TOOLS),
+            ModeTools.READING: reading_tools}[allowed]() if allowed.names_its_tools else None
 
 
 def mode_block(mode: str | None, blocked: Collection[str]) -> Collection[str]:

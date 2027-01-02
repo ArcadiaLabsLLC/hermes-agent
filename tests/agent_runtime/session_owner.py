@@ -28,6 +28,7 @@ class _Model:
 
     def __init__(self):
         self.script, self.requests, self.asking = [], [], threading.Lock()  # a script may answer by the last request
+        self.without_tools = []  # the streamed ones that name no tool: a turn of a chat that has none, a summary
         model = self
 
         class _Handler(BaseHTTPRequestHandler):
@@ -45,6 +46,8 @@ class _Model:
                         with model.asking:
                             model.requests.append(body)
                             step = model.script.pop(0) if model.script else {"text": "done"}
+                    else:
+                        model.without_tools.append(body)
                     if "held" in step:  # until the test has seen what it wants while the answer is awaited
                         step["held"].wait(60)
                     time.sleep(step.get("sleep", 0))

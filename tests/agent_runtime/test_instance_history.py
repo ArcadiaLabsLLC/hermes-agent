@@ -552,3 +552,16 @@ def test_the_list_asks_each_store_once(placed_agent, monkeypatch):
             db.messages.append(chat, NewMessage(role="user", content="hello"))
     shown, spoken = questions()
     assert shown == 5 and spoken - few <= 2 * 5
+
+
+def test_a_list_says_a_storys_level_and_opens_no_chat_for_it(placed_agent, monkeypatch):  # noqa: F811
+    """One whose mark does not read is listed as it is run: as a story."""
+    stories = [create(placed_agent, key) for key in ("story", "odd")]
+    plain = create(placed_agent, "plain")
+    with closing(chat_store(None)) as db:
+        for chat, story in zip(stories, (True, "perhaps"), strict=True):
+            db.sessions.patch_model_config(chat, {"story": story})
+    # MUTATION: leave ``story`` out of the row's question and this raises: each row opens its chat.
+    monkeypatch.setattr("agent_runtime.chat_tools.tool_permissions._is_story", lambda _chat: pytest.fail("opened a chat"))
+    modes = {row["session_id"]: row["permission_mode"] for row in read_history()["result"]["conversations"]}
+    assert [modes[chat] for chat in (*stories, plain)] == ["talk_only", "talk_only", "unbounded"]

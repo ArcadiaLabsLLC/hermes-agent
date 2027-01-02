@@ -17,7 +17,7 @@ from agent_runtime.chat_tools.permission_default import cost_cut_applies
 from agent_runtime.chat_tools.personas import PERSONA_BLOCKED_TOOLS, REGISTRY_HYGIENE_BLOCKED_TOOLS, ToolsetDeclaration, blocked_tool_names
 from agent_runtime.chat_tools.persona_profiles import declared_lane_toolsets, effective_toolsets
 from agent_runtime.mcp import declared_mcp_server_names
-from agent_runtime.vocabulary import tools_allowed, unique_texts
+from agent_runtime.vocabulary import only_talks, tools_allowed, unique_texts
 from agent_runtime.chat_tools.tool_surface import DispositionReason, blocked_reason
 
 from agent_runtime.chat_tools.registry_population import get_toolset_for_tool
@@ -284,7 +284,7 @@ def _requirement_failures(
     and threaded out rather than resolved a second time by the caller.
     """
 
-    declared = declared_mcp_server_names(persona)
+    declared = [] if only_talks(opts.permission_mode) else declared_mcp_server_names(persona)
     admitted: list[str] = []
     if not declared or not admission_enabled():
         rows = mcp_lane_requirement_failures(declared_servers=declared, lane=lane)

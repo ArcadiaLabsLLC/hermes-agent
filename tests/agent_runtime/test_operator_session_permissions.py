@@ -51,7 +51,7 @@ def test_one_call_sets_the_level_and_every_screen_reads_the_same(placed_agent):
     assert detail["default_level"] == first["default_level"]
     assert first["is_default"] and first["level"] == first["default_level"] and first["locked_by"] is None
     screens = [_Watcher("one", OWNER), _Watcher("two", OWNER)]
-    levels = ("look", "every", "unsure", "never")
+    levels = ("talk", "look", "every", "unsure", "never")
     try:
         for count, level in enumerate((*levels, None), 1):
             told = inspect("level.set", {**chat, "level": level})["result"]
@@ -80,7 +80,8 @@ def test_a_level_is_saved_whole_or_not_at_all(placed_agent, monkeypatch):
         assert "error" in inspect("level.set", {**chat, "level": "never"})
     assert inspect("level", chat)["result"] == before
     with persona_chat_root_lease(chat["session_id"], observer_kind="test"):  # it is replying
-        assert inspect("level.set", {**chat, "level": "never"})["error"]["data"]["reason"] == "conversation_busy"
+        for later in ("never", "talk"):  # a reply keeps the tools it began with
+            assert inspect("level.set", {**chat, "level": later})["error"]["data"]["reason"] == "conversation_busy"
         assert inspect("level.set", {**chat, "allow_next_reply": True})["result"]["lifted_replies"] == 1
         looks = inspect("level.set", {**chat, "level": "look"})["result"]
     assert (looks["level"], looks["lifted_replies"]) == ("look", 0)

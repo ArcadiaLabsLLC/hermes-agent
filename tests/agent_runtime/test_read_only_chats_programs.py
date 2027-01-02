@@ -19,12 +19,13 @@ READS = [False, True]
 
 
 def _put_on(persona, read_only):
-    """A turn's ``before``: the chat on read only, or as the install has it."""
+    """A turn's ``before``: the chat on ``read_only`` (or the mode it names), or as the install has it."""
     from agent_runtime.chat_tools import ChatToolPermissionStore
 
     def put(session_id):
         if read_only:
-            ChatToolPermissionStore().set(persona_id=persona.id, session_id=session_id, mode="read_only", reason="test")
+            mode = "read_only" if read_only is True else read_only
+            ChatToolPermissionStore().set(persona_id=persona.id, session_id=session_id, mode=mode, reason="test")
 
     return put
 
@@ -78,7 +79,7 @@ def test_a_skills_command_lines_are_text_in_a_read_only_chat(persona_turns, tmp_
         set() if read_only else {"carried", "opened", "typed", "lent"})
 
 
-@pytest.mark.parametrize("read_only", READS)
+@pytest.mark.parametrize("read_only", [*READS, "talk_only"])
 def test_a_read_only_chat_is_not_answered_by_a_program_with_its_own_tools(persona_turns, tmp_path, monkeypatch, read_only):  # noqa: F811
     authority, model, persona = persona_turns
     config = authority.home / "config.yaml"
@@ -89,8 +90,8 @@ def test_a_read_only_chat_is_not_answered_by_a_program_with_its_own_tools(person
     config.write_text(f"model:\n  provider: {acp.PROVIDER}\n  default: {acp.PLACEHOLDER_MODEL}\n  context_length: 128000\n",
                       encoding="utf-8")
     done = authority.turn(before=_put_on(persona, read_only))
-    assert bool(program.pids()) is not read_only
-    assert ("model_has_own_tools" in str(done.events)) is read_only
+    assert bool(program.pids()) is not bool(read_only)
+    assert ("model_has_own_tools" in str(done.events)) is bool(read_only)
 
     codex, ran = tmp_path / "bin" / "codex", tmp_path / "ran"
     codex.parent.mkdir()
@@ -100,8 +101,8 @@ def test_a_read_only_chat_is_not_answered_by_a_program_with_its_own_tools(person
     config.write_text(f"model:\n  provider: openai\n  default: gpt-5.2\n  base_url: {model.base_url}\n  api_key: k\n"
                       "  context_length: 128000\n  openai_runtime: codex_app_server\n", encoding="utf-8")
     done = authority.turn(before=_put_on(persona, read_only))
-    assert ran.exists() is not read_only
-    assert ("model_has_own_tools" in str(done.events)) is read_only
+    assert ran.exists() is not bool(read_only)
+    assert ("model_has_own_tools" in str(done.events)) is bool(read_only)
 
 
 @pytest.mark.parametrize(("read_only", "added"), [(False, "before"), (True, "before"), (False, "during"), (True, "during")])

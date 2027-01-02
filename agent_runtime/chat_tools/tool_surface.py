@@ -34,6 +34,7 @@ from enum import Enum
 from typing import Any, Iterable, Mapping
 
 from agent_runtime.chat_tools.tool_blocks import AllToolsBut, as_block, tool_definition_name as _def_name
+from agent_runtime.chat_tools.tool_names import MEMORY_TOOLS
 
 __layer__ = "stores"  # its never-defer read reaches the launcher app functions store (never_defer)
 
@@ -535,6 +536,25 @@ def assemble_surface(
     )
 
 
+def sends_its_memory_itself(blocked: Iterable[str] | None) -> bool:
+    """Whether a run may use its memory tools and no tool search: behind a search that is not there they would be gone."""
+
+    from tools.tool_labels import BRIDGE_TOOL_NAMES
+
+    return isinstance(blocked, AllToolsBut) and not blocked.allowed.isdisjoint(MEMORY_TOOLS) and blocked.allowed.isdisjoint(
+        BRIDGE_TOOL_NAMES)
+
+
+def search_settings(blocked: Iterable[str] | None) -> Any:
+    """The tool-search settings of a run with this block: the install's, but for one that :func:`sends_its_memory_itself`."""
+
+    from tools.deferral import load_config
+
+    base = load_config()
+    # MUTATION: answer ``base`` and test_the_switch_says_which_memory_tools_are_sent has no session_search.
+    return replace(base, never_defer=(*base.never_defer, *MEMORY_TOOLS)) if sends_its_memory_itself(blocked) else base
+
+
 def compute_tool_surface(
     *,
     enabled_toolsets: Iterable[str] | None,
@@ -563,7 +583,8 @@ def compute_tool_surface(
     ) or []
     return assemble_surface(
         raw, enabled_toolsets=enabled, disabled_toolsets=disabled, defer_tools=defer_tools,
-        context_length=context_length, tool_search_config=tool_search_config, extras=extras,
+        context_length=context_length, tool_search_config=tool_search_config or search_settings(blocked_tool_names),
+        extras=extras,
     ).with_block(blocked_tool_names, admission_stripped_toolsets=admission_stripped_toolsets)
 
 
@@ -585,4 +606,6 @@ __all__ = [
     "is_mcp_tool_name",
     "not_computed",
     "requested_tool_names",
+    "search_settings",
+    "sends_its_memory_itself",
 ]

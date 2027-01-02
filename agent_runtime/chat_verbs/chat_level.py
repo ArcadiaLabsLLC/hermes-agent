@@ -1,9 +1,9 @@
 """How much a chat's agent may do, as one choice: read for its owner, set whole, lifted for one reply.
 
 A level is a pair of what two stores keep: the chat's permission mode (``chat_tools.ChatToolPermissionStore``) and its
-approval policy (``chat_settings.SessionControlStore``). ``look`` reads and changes nothing, whatever the approvals say;
-``every``, ``unsure`` and ``never`` have all tools and ask before each flagged step, when Hermes is unsure, or not at
-all. A pair that is none of them reads ``custom``, which nobody sets.
+approval policy (``chat_settings.SessionControlStore``). ``talk`` has its memory tools at most and ``look`` reads and
+changes nothing, both whatever the approvals say; ``every``, ``unsure`` and ``never`` have all tools and ask before each
+flagged step, when Hermes is unsure, or not at all. A pair that is none of them reads ``custom``, which nobody sets.
 """
 
 from __future__ import annotations
@@ -15,17 +15,21 @@ from agent_runtime.agent_readiness import persona_profile_context
 from agent_runtime.chat_history import OperatorConversationRefused, inspection_identity, operator_session_read
 from agent_runtime.chat_settings import SessionControlStore, resolved_session_controls
 from agent_runtime.chat_tools import (
-    ChatToolPermissionStore, PermissionsUnreadable, approval_policy_mode, default_permission_mode)
+    ChatToolPermissionStore, PermissionsUnreadable, approval_policy_mode, chat_default_mode)
 from agent_runtime.chat_verbs.operator_session_controls import require_idle
 from agent_runtime.chat_verbs.operator_session_inspection import inspection_persona
 from agent_runtime.chats import PersonaChatBusyError, persona_chat_root_lease
 from agent_runtime.install_roots import resolve_persona_profile, roots
 from agent_runtime.runtime_config import load_agent_runtime_config
 from agent_runtime.vocabulary import (
-    LEVEL_APPROVALS, LEVEL_LOOK, LEVEL_MODES, PERMISSION_MODE_PROFILE_DEFAULT, PERMISSION_MODE_UNBOUNDED, level_name)
+    LEVEL_APPROVALS, LEVEL_LOOK, LEVEL_MODES, LEVEL_TALK, PERMISSION_MODE_PROFILE_DEFAULT,
+    PERMISSION_MODE_UNBOUNDED, level_name)
 
 __layer__ = "lanes"
 __all__ = ["chat_level_facts", "persona_and_binding", "set_chat_level"]
+
+#: The levels that leave the chat's approvals as they are.
+_NARROW = (LEVEL_TALK, LEVEL_LOOK)
 
 def persona_and_binding(instance: Any) -> tuple[Any, Any]:
     persona = inspection_persona(instance, load_agent_runtime_config())
@@ -41,7 +45,8 @@ def chat_level_facts(params: dict) -> dict:
         persona, binding = persona_and_binding(instance)
         with persona_profile_context(binding, runtime_root=roots.store_root()):
             approval = resolved_session_controls(params["session_id"], provider=None, model=None)["approval"]
-            default = level_name(default_permission_mode(), approval_policy_mode())
+            unchosen, _source = chat_default_mode(params["session_id"])
+            default = level_name(unchosen, approval_policy_mode())
         record = ChatToolPermissionStore().standing(persona_id=persona.id, session_id=params["session_id"])
         chosen = record is not None and record.mode != PERMISSION_MODE_PROFILE_DEFAULT
         managed = approval["source"] == "managed"
@@ -50,7 +55,7 @@ def chat_level_facts(params: dict) -> dict:
         lifted = ChatToolPermissionStore().get(persona_id=persona.id, session_id=params["session_id"])
         return {
             **inspection_identity(params, session.owner),
-            "level": level_name(record.mode if chosen else default_permission_mode(), approval["mode"]),
+            "level": level_name(record.mode if chosen else unchosen, approval["mode"]),
             "default_level": default,
             "is_default": not chosen and approval["source"] != "conversation",
             "writable": not managed,
@@ -64,8 +69,9 @@ def chat_level_facts(params: dict) -> dict:
 def set_chat_level(params: dict, *, in_a_discussion: Callable[[str], bool]) -> dict:
     """``level`` sets the chat's level, None back to its agent's default; ``allow_next_reply`` lets the next reply change
     things and leaves the level. Answers the level as it then is. A chat that is replying takes ``look`` and the one reply,
-    and no other level until it is done. ``in_a_discussion``: whether a chat is a discussion member's, which no message a
-    person writes reaches as theirs: nothing there would use the one reply, so it is refused."""
+    each for the next message, and no other level until it is done: a reply keeps the tools it began with.
+    ``in_a_discussion``: whether a chat is a discussion member's, which no message a person writes reaches as theirs:
+    nothing there would use the one reply, so it is refused."""
     lift, level = params.get("allow_next_reply", False), params.get("level")
     if type(lift) is not bool or lift == ("level" in params) or not (level is None or level in LEVEL_APPROVALS):
         raise OperatorConversationRefused("invalid_level")
@@ -110,12 +116,12 @@ def _save_level(chat: dict, level: str | None) -> None:
         raise OperatorConversationRefused("invalid_level")
     controls, session_id = SessionControlStore(), chat["session_id"]
     before = controls.read(session_id).get("approval_mode")
-    if level != LEVEL_LOOK:
+    if level not in _NARROW:
         controls.update(session_id, "approval_mode", LEVEL_APPROVALS.get(level))
     try:
         ChatToolPermissionStore().set(**chat, mode=LEVEL_MODES[level], reason="the chat's level")
     except BaseException:
         # MUTATION: drop this and test_a_level_is_saved_whole_or_not_at_all's chat asks less than its level says.
-        if level != LEVEL_LOOK:
+        if level not in _NARROW:
             controls.update(session_id, "approval_mode", before)
         raise
