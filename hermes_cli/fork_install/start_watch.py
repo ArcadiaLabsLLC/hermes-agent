@@ -61,6 +61,7 @@ def _reached(name: str):
 
 #: Module, function, and what times it. Upstream's own, so one it renames loses its step and nothing else.
 WATCHED = (
+    ("hermes_cli.post_update", "run_steps", _timed("after an update")),
     ("hermes_cli.plugins", "PluginManager.discover_and_load", _timed_once_a_sweep),
     ("gateway.run", "load_gateway_config_for_runner", _timed("profiles")),
     ("gateway.run_bootstrap", "_start_gateway_reserve_profiles", _timed("profiles")),
