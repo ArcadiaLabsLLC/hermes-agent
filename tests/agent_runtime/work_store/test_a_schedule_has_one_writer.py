@@ -25,6 +25,8 @@ PROMPT = {"persona_instance_id": "inst-2", "prompt": "the new words"}
 _CHATS_PROCESS = """
 import json, os, sys
 from agent_runtime.work_schedules import handle_schedule_manage
+from agent_runtime.work_schedules import schedule_tool
+schedule_tool._calling_agent = lambda: "inst-2"
 print("ready", flush=True)
 for line in sys.stdin:
     env, args = json.loads(line)
@@ -64,7 +66,7 @@ def _fire_while(change, trigger=Trigger.every(5)):
         return SimpleNamespace(run_id=f"root/{request_id}")
 
     serve = ServeTickScheduler(start_row=door, machine=lambda: "machine-a", clock=lambda: T0)
-    serve.arm("job", trigger, TASK)
+    serve.arm("job", trigger, TASK, armed_by="tool:schedule_manage:inst-2")
     [receipt] = serve.tick(T0 + timedelta(minutes=5))
     assert receipt["refused"] is None
     return serve
@@ -92,7 +94,7 @@ def test_a_schedule_paused_while_another_fires_does_not_fire(agent):
 
     serve = ServeTickScheduler(start_row=door, machine=lambda: "machine-a", clock=lambda: T0)
     for key in ("first", "job"):
-        serve.arm(key, Trigger.every(5), TASK)
+        serve.arm(key, Trigger.every(5), TASK, armed_by="tool:schedule_manage:inst-2")
     serve.tick(T0 + timedelta(minutes=5))
     assert len(fired) == 1 and fired[0].startswith("first")
 

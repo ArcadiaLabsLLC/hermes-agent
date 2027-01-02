@@ -218,6 +218,10 @@ def test_an_agent_uses_the_schedules_for_its_own_account_alone(persona_turns, se
                          persona_instance_id=seat, trigger={"kind": "when_idle", "root": root}) for root in (theirs, "sess_none", chat)}
     assert armed[theirs]["error"] == armed["sess_none"]["error"] == "schedule_invalid"
     assert armed[theirs]["detail"] == armed["sess_none"]["detail"] and armed[chat]["schedule"]["trigger"]["root"] == chat
+    # It is this agent copy's own; the person's it only reads.
+    assert armed[chat]["schedule"]["armed_by"] == f"tool:schedule_manage:{seat}"
+    told = {key: lists(lambda: mine.turn(chat, text="hold it"), action="pause", key=key) for key in ("daily", "rests")}
+    assert told["daily"]["error"] == "scope_denied" and told["rests"]["schedule"]["enabled"] is False
 
 
 @pytest.mark.timeout(90)  # the running gateway and its six short turns

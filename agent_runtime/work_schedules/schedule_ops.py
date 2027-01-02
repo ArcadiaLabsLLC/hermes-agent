@@ -98,12 +98,14 @@ _OPS: dict[str, Callable[[ServeTickScheduler, Mapping[str, Any], str], dict[str,
 
 
 def execute(op: str, params: Mapping[str, Any] | None, *, armed_by: str,
-            scheduler: ServeTickScheduler | None = None, device: Mapping[str, str] | None = None) -> dict[str, Any]:
-    """``device`` (``devices.device_note``): the paired device that asks, whose the schedule it arms or resumes is."""
+            scheduler: ServeTickScheduler | None = None, device: Mapping[str, str] | None = None,
+            own_only: bool = False) -> dict[str, Any]:
+    """``own_only``: an agent asks, and changes no schedule but those ``armed_by`` armed. ``device`` (``devices.device_note``): the paired device that asks, whose the schedule it arms or resumes is."""
 
     verb = _OPS.get(op)
     if verb is None:
         raise WorkRefused(Reason.INVALID, f"unknown schedule verb {op!r}")
     scheduler = scheduler or ServeTickScheduler()
     scheduler.device = device
+    scheduler.only_of = armed_by if own_only else None
     return verb(scheduler, dict(params or {}), armed_by)

@@ -222,6 +222,8 @@ class ServeTickScheduler:
         self._clock = clock
         #: The paired device this view acts for, when one asks (``schedule_ops.execute``).
         self.device: Mapping[str, str] | None = None
+        #: The ``armed_by`` whose schedules alone this view changes, when an agent asks; None: every one.
+        self.only_of: str | None = None
         self._ticking = threading.Lock()
         self._fires: dict[type, Callable[[ScheduleRecord, Any, str, dict[str, Any]], dict[str, Any]]] = {
             PersonaPrompt: self._fire_prompt, RunAssignment: self._fire_assignment,
@@ -248,6 +250,7 @@ class ServeTickScheduler:
             replaced = existing is not None and replace
             # MUTATION: drop ``or replaced`` and test_serve_tick_scheduler's "replace overwrites" reddens.
             if existing is None or replaced:
+                self._refuse_anothers(existing)
                 now = self._clock()
                 if not replaced:
                     schedule_store.remove(key)  # a result file a removed schedule's late settle left behind
@@ -272,6 +275,7 @@ class ServeTickScheduler:
 
     def disarm(self, key: str) -> bool:
         with schedules_lock():
+            self._refuse_anothers(schedule_store.load_one(key))
             gone = schedule_store.remove(key)
         wake_schedule_ticker()
         receipts.emit("schedule.disarm", key=key, disarmed=gone)
@@ -288,6 +292,7 @@ class ServeTickScheduler:
             record = schedule_store.load_one(key)
             if record is None:
                 raise WorkRefused(Reason.SCHEDULE_NOT_FOUND, key)
+            self._refuse_anothers(record)
             if record.enabled != enabled:
                 changes: dict[str, Any] = {"enabled": enabled, "held_since": None, "idle_since": None}
                 if enabled:
@@ -304,6 +309,13 @@ class ServeTickScheduler:
         wake_schedule_ticker()
         receipts.emit("schedule.resume" if enabled else "schedule.pause", key=key, next_fire=record.next_fire)
         return record
+
+    def _refuse_anothers(self, record: ScheduleRecord | None) -> None:
+        """Asked under the lock the change is written in."""
+
+        # MUTATION: drop this and test_an_agent_changes_the_schedules_it_armed_and_lists_the_others reddens.
+        if record is not None and self.only_of is not None and record.armed_by != self.only_of:
+            raise WorkRefused(Reason.DENIED, "you did not arm this schedule; the person can change it")
 
     @staticmethod
     def _clear_own_pause(key: str) -> None:

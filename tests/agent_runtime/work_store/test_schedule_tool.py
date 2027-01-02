@@ -14,9 +14,11 @@ import json
 from pathlib import Path
 from types import SimpleNamespace
 
+import pytest
+
 from agent_runtime.serve_methods import _METHODS, _METHOD_TIERS, refused_frame
 from agent_runtime.vocabulary import LOCAL_CONSOLE, Refusal
-from agent_runtime.work_schedules import schedule_store
+from agent_runtime.work_schedules import schedule_store, schedule_tool
 from agent_runtime.work_schedules import handle_schedule_manage
 
 from tests.agent_runtime._serve_rpc_manifest import expected_manifest
@@ -24,6 +26,20 @@ from tests.agent_runtime._serve_rpc_manifest import expected_manifest
 PLUGIN = Path(__file__).resolve().parents[3] / "plugins" / "eternia-harness" / "__init__.py"
 VERBS = ("arm", "disarm", "list", "pause", "resume")
 PROMPT_ACTION = {"type": "persona_prompt", "persona_instance_id": "inst-1", "prompt": "Say what is READY."}
+
+
+@pytest.fixture(autouse=True)
+def turn_of(monkeypatch):
+    """The agent whose turn calls the tool; ``turn_of(other)`` changes it."""
+
+    def of(agent):
+        monkeypatch.setattr(schedule_tool, "_calling_agent", lambda: agent)
+    of("inst-1")
+    return of
+
+
+def _tool(action, **args):
+    return json.loads(handle_schedule_manage({"action": action, **args}))
 
 
 def _frame(build):
@@ -70,7 +86,7 @@ def test_the_tool_arms_only_a_persona_prompt():
                                                                            "at": "2026-10-19T08:00:00+00:00"}},
                                             task_id="sess-1"))
     assert out["schedule"]["action"]["type"] == "persona_prompt"
-    assert out["schedule"]["armed_by"] == "tool:schedule_manage:sess-1"
+    assert out["schedule"]["armed_by"] == "tool:schedule_manage:inst-1"
     assert [r.key for r in schedule_store.load_all()] == ["t1"]
     refused = json.loads(handle_schedule_manage({"action": "arm", "key": "t2", "trigger": {"kind": "every",
                                                                                          "minutes": 5}}))
@@ -121,7 +137,7 @@ def test_the_tool_arms_a_run_task_as_the_same_record_the_rpc_stores():
                                                  "run_task": task}, task_id="sess-1"))["schedule"]
     who = {"key", "armed_by", "armed_at", "next_fire"}
     assert {k: v for k, v in by_tool.items() if k not in who} == {k: v for k, v in by_rpc.items() if k not in who}
-    assert by_tool["action"] == TASK_ACTION and by_tool["armed_by"] == "tool:schedule_manage:sess-1"
+    assert by_tool["action"] == TASK_ACTION and by_tool["armed_by"] == "tool:schedule_manage:inst-1"
     again = json.loads(handle_schedule_manage({"action": "arm", "key": "by-tool", "trigger": EVERY_HOUR,
                                                "persona_instance_id": "inst-1", "prompt": "ping", "replace": True}))
     assert again["schedule"]["action"]["type"] == "persona_prompt"
@@ -171,6 +187,37 @@ def test_the_tool_pauses_resumes_and_arms_with_an_end():
     assert json.loads(handle_schedule_manage({"action": "pause", "key": "tool-k"}))["schedule"]["enabled"] is False
     assert json.loads(handle_schedule_manage({"action": "resume", "key": "tool-k"}))["schedule"]["enabled"] is True
     assert json.loads(handle_schedule_manage({"action": "pause", "key": "none"}))["error"] == "schedule_not_found"
+
+
+def test_an_agent_changes_the_schedules_it_armed_and_lists_the_others(turn_of):
+    """Beside its own: the person's, another agent copy's, and one of before, which names the chat it was armed in."""
+
+    prompt = {"persona_instance_id": "inst-1", "prompt": "ping", "trigger": EVERY_HOUR}
+    _call("arm", key="person", trigger=EVERY_HOUR, action=PROMPT_ACTION)
+    _call("arm", key="older", trigger=EVERY_HOUR, action=PROMPT_ACTION)
+    schedule_store.save(schedule_store.load_one("older").evolve(armed_by="tool:schedule_manage:persona_chat_inst-1_0a"))
+    for agent in ("inst-2", "inst-1"):
+        turn_of(agent)
+        assert _tool("arm", key=agent, **prompt)["schedule"]["armed_by"] == f"tool:schedule_manage:{agent}"
+    before = _tool("list")["schedules"]
+    assert [row["key"] for row in before] == ["inst-1", "inst-2", "older", "person"]
+
+    for key in ("person", "inst-2", "older"):
+        for action, args in (("pause", {}), ("resume", {}), ("disarm", {}), ("arm", {**prompt, "replace": True})):
+            # A resume of one that runs changes nothing, and is no more the agent's to ask.
+            assert _tool(action, key=key, **args)["error"] == "scope_denied", (key, action)
+    turn_of(None)  # no agent's turn: nobody's schedule is its own
+    assert {_tool(action, key=key, **prompt)["error"] for action in ("arm", "pause", "disarm")
+            for key in ("new", "inst-1")} == {"scope_denied"}
+    assert _tool("list")["schedules"] == before
+
+    turn_of("inst-1")
+    assert _tool("pause", key="inst-1")["schedule"]["enabled"] is False
+    assert _tool("arm", key="inst-1", **{**prompt, "prompt": "pong"}, replace=True)["schedule"]["action"]["prompt"] == "pong"
+    assert _tool("disarm", key="inst-1")["disarmed"] is True
+    for key in ("person", "inst-2", "older"):  # the person changes every one
+        assert _call("pause", key=key)["result"]["schedule"]["enabled"] is False
+        assert _call("disarm", key=key)["result"]["disarmed"] is True
 
 
 def _plugin_tools() -> dict[str, str]:

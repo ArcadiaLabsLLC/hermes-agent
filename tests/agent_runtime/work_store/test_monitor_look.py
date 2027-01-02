@@ -104,8 +104,9 @@ def test_an_agents_tool_cannot_name_a_monitor_and_takes_it_off_what_it_overwrite
     from agent_runtime.work_schedules import schedule_tool
 
     monkeypatch.setattr("agent_runtime.work_schedules.schedule_ops.ServeTickScheduler", lambda: rig.scheduler)
+    monkeypatch.setattr(schedule_tool, "_calling_agent", lambda: AGENT)
     rig = _Rig(owner)
-    rig.arm()
+    rig.arm(by=f"tool:schedule_manage:{AGENT}")
     answer = json.loads(schedule_tool.handle_schedule_manage({
         "action": "arm", "key": "lens:status", "replace": True, "trigger": ARM["trigger"],
         "persona_instance_id": AGENT, "prompt": "Tell me all of it", "monitor_id": "status"}))

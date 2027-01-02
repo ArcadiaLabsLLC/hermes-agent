@@ -3,7 +3,8 @@
 A persona arms a ``PersonaPrompt`` (a prompt that arrives later as one queued turn of a named persona
 instance) or a ``RunTask`` (a board task run again and again by the agent it names — owner 2026-11-12:
 "agents should also be able to schedule it for you", ``RT-SCHEDULE-RUN-TASK-REPEATS``), lists, pauses,
-resumes or disarms;
+resumes or disarms. ``armed_by`` names the agent copy whose turn armed it, and only that copy's turns change it;
+every agent lists them all, and the person changes each (``runtime.schedule.*``);
 batches and frozen Work assignments are armed by the operator only (``runtime.schedule.arm``). An arm goes
 through ``schedule_ops.execute``, so the record it stores is the one the RPC stores. The tool lives in the opt-in ``schedule`` toolset, never ``harness_core``:
 manual by default means a persona schedules only when the operator opted its profile in. It replaces
@@ -28,7 +29,7 @@ SCHEDULE_MANAGE_SCHEMA: dict[str, Any] = {
         "Schedule a prompt to arrive later as a turn of a persona instance's chat (queued behind any turn "
         "already running there), or schedule a board task to be run by an agent (run_task: the task is read "
         "afresh at each run and stays open between runs of a repeating schedule), list armed schedules, or "
-        "pause, resume or disarm one. Triggers: at (UTC ISO time), every "
+        "pause, resume or disarm one you armed yourself; the person changes the others. Triggers: at (UTC ISO time), every "
         "(minutes), cron (5-field expression + tz), when_idle (fires once the chat root has been idle for "
         "a minute). A schedule here delivers a message to an agent's chat; a cron job (cronjob_manage, "
         "where you hold it) runs a standalone job with its own session and delivery target."
@@ -45,7 +46,7 @@ SCHEDULE_MANAGE_SCHEMA: dict[str, Any] = {
                 "description": "arm, instead of prompt: {workspace_id, slot, task_id, persona_instance_id, "
                                "goal_mode: none|until_done, note?} — omit note to bind the unique task at arm.",
             },
-            "replace": {"type": "boolean", "description": "arm: overwrite the schedule already under the key. A paused one stays "
+            "replace": {"type": "boolean", "description": "arm: overwrite your schedule already under the key. A paused one stays "
                                                            "paused unless enabled is true."},
             "enabled": {"type": "boolean", "description": "arm: false arms it paused, true turns a paused one on."},
             "ends": {"type": "object",
@@ -81,6 +82,14 @@ def _root_is_readable(args: dict[str, Any], session_id: Any) -> bool:
     return not root or str(root) in recall_reader(session_id).readable([str(root)])
 
 
+def _calling_agent() -> str | None:
+    """The agent copy whose live turn is calling, never from an argument; None outside an agent's turn."""
+    from agent_runtime.work import calling_instance
+
+    instance = calling_instance()
+    return None if instance is None else str(instance.id)
+
+
 def handle_schedule_manage(args: dict[str, Any], **kwargs: Any) -> str:
     from agent_runtime.chat_turn import turn_requester
     from agent_runtime.devices import device_note, peer_store_root, turn_is_on_own_account
@@ -95,7 +104,6 @@ def handle_schedule_manage(args: dict[str, Any], **kwargs: Any) -> str:
         params["ends"] = args.get("ends")
         params["skip_while_running"] = args.get("skip_while_running")
         params["enabled"] = args.get("enabled")
-    who = f"tool:schedule_manage:{kwargs.get('task_id') or '-'}"
     asker = turn_requester()
     try:
         # MUTATION: skip this and test_what_is_the_accounts_own's agent lists them for another account's phone.
@@ -104,7 +112,11 @@ def handle_schedule_manage(args: dict[str, Any], **kwargs: Any) -> str:
         # MUTATION: skip this and test_an_agent_uses_the_schedules_for_its_own_account_alone arms one on a chat that is not there.
         if op == "arm" and not _root_is_readable(args, kwargs.get("session_id")):
             raise WorkRefused(Reason.SCHEDULE_INVALID, "trigger.root names no saved chat that you can read")
+        agent = _calling_agent()
+        if agent is None and op != "list":
+            raise WorkRefused(Reason.DENIED, "only an agent's own turn sets or changes a schedule")
+        who = f"tool:schedule_manage:{agent or '-'}"
         device = device_note(peer_store_root(), asker.device_id) if asker is not None and asker.device_id else None
-        return json.dumps(execute(op, params, armed_by=who, device=device), default=str)
+        return json.dumps(execute(op, params, armed_by=who, own_only=True, device=device), default=str)
     except WorkRefused as refusal:
         return json.dumps({"error": refusal.reason.value, "detail": refusal.detail})
