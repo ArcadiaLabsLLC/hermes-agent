@@ -98,6 +98,8 @@ release branch, open pull requests and the state: [[Upstream Sync]].
    `tests/_downstream/id_markers/measured_walls.py` pairs a slow upstream file with its blob. Run the files whose blob
    moved, `scripts/run_tests.sh <files> -- --timeout=600 -p scripts.daily_test_timings --daily-test-timings=<dir>`, and
    write the slowest test and the new blob on the row. Never move a blob without the run.
+   Then `python scripts/memory_report.py` (a minute and a half): what changed in memory by 1 MB or more goes into the report,
+   and with `--save` the new figures go into the commit.
 6. **Push** `merge/upstream-<tag>` and report in 30 lines: the tag, conflicts and rules, the verdict counts, what
    [[Upstream Sync]]'s supersession pass retired, the `[up-fp]` line before and after, the reds and whose they are.
 7. **Landing.**

@@ -49,6 +49,7 @@ def test_each_agent_is_a_number_with_what_is_kept_for_it(agents):
     assert (first["agent"], first["built"], first["messages"]) == (1, 2, 5) and (second["agent"], second["built"], second["messages"]) == (2, 1, 2)
     assert 5 * 50_000 < first["estimated"]["messages"] < 5 * 52_000 and 60_000 < first["estimated"]["prompts"] < 61_000
     assert said["counts"]["messages"] == 7 and said["counts"]["built"] == 3 and said["counts"]["threads"] > 0
+    assert any(row[1] == "python" for row in said["packages"]) and sum(row[2] for row in said["packages"]) < sum(said["code"].values())
     assert said["private"] > 10 * MB and said["code"]["python"] > MB and said["code"]["ours"] > 0
     # MUTATION: give the home instead of its number and a name of somebody is in the answer.
     assert not [word for word in ("anna", "bert", "somebody", "/", "a tool") if word in json.dumps(said).replace("plugins/", "")]

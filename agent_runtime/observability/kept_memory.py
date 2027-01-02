@@ -169,11 +169,13 @@ def _memory() -> dict[str, int] | None:
     if sys.platform != "linux":
         try:
             import psutil
-
-            said = psutil.Process().memory_full_info()
-            return {"not_named": int(said.uss), "files_shared": max(0, int(said.rss - said.uss))}
-        except Exception:  # noqa: BLE001 - not said is an answer
+        except ImportError:
             return None
+        try:
+            said = psutil.Process().memory_full_info()
+        except (psutil.Error, OSError):
+            return None
+        return {"not_named": int(said.uss), "files_shared": max(0, int(said.rss - said.uss))}
     try:
         kb = {name: int(value) * 1024 for name, value in re.findall(r"(?m)^(\w+): +(\d+) kB", Path("/proc/self/smaps_rollup").read_text(encoding="ascii"))}
         own, files = kb["Anonymous"], kb["Rss"] - kb["Anonymous"]
@@ -299,12 +301,12 @@ def _by_agent(built: list[tuple[int, Any]], weighing: _Weighing) -> list[dict[st
     return [{**row, "estimated": dict(row["estimated"])} for row in rows.values()]
 
 
-def _owner(module: types.ModuleType) -> str:
+def _whose(module: types.ModuleType) -> tuple[str, str]:
     file = vars(module).get("__file__")
-    return package_and_owner(vars(module).get("__name__", ""), file if isinstance(file, str) else "")[1]
+    return package_and_owner(vars(module).get("__name__", ""), file if isinstance(file, str) else "")
 
 
-def _copies(weighing: _Weighing, code: collections.Counter[str]) -> list[dict[str, Any]]:
+def _copies(weighing: _Weighing, code: collections.Counter[tuple[str, str]]) -> list[dict[str, Any]]:
     """Files loaded as more than one module. One copy beside the first is weighed and stands for the others; the first is
     *code* like any other."""
 
@@ -317,7 +319,7 @@ def _copies(weighing: _Weighing, code: collections.Counter[str]) -> list[dict[st
         if len(same) < 2:
             continue
         first, second, *_ = same.values()
-        code[_owner(first)] += weighing.module(first)
+        code[_whose(first)] += weighing.module(first)
         name = plugin_kind(file) or named_module(file, vars(first)) or "other"
         row = rows.setdefault(name, {"name": name, "files": 0, "copies": 0, "extra": 0, "estimated": 0})
         row["files"] += 1
@@ -364,7 +366,7 @@ def _largest(rows: list[list[Any]]) -> list[list[Any]]:
 
 
 def what_is_kept() -> dict[str, Any]:
-    """``{private, memory, counts, code, copies, lists, agents, looked_ms}``. It takes seconds of computing, a million objects,
+    """``{private, memory, counts, code, packages, copies, lists, agents, looked_ms}``. It takes seconds of computing, a million objects,
     in which others work on: for a page that is open, never while something is measured."""
 
     began, found = time.monotonic(), _built()
@@ -378,12 +380,16 @@ def what_is_kept() -> dict[str, Any]:
         if weight >= _SMALL:
             rows.append([_named_list(*key), len(thing), weight])
         elif (module := sys.modules.get(key[0])) is not None:
-            code[_owner(module)] += weight
+            code[_whose(module)] += weight
     for module in list(sys.modules.values()):
         if _is(module, types.ModuleType):
-            code[_owner(module)] += weighing.module(module)
+            code[_whose(module)] += weighing.module(module)
     lists = _largest(rows)
-    return {"private": private, "memory": memory, "counts": _counts(found), "code": dict(code), "copies": copies,
+    owners: collections.Counter[str] = collections.Counter()
+    for (_, owner), weight in code.items():
+        owners[owner] += weight
+    return {"private": private, "memory": memory, "counts": _counts(found), "code": dict(owners),
+            "packages": [[*whose, weight] for whose, weight in code.most_common() if weight >= _SMALL], "copies": copies,
             "lists": [{"name": name, "entries": entries, "estimated": weight} for name, entries, weight in lists],
             "agents": _by_agent(built, weighing), "looked_ms": round((time.monotonic() - began) * 1000)}
 

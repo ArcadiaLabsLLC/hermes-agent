@@ -428,7 +428,7 @@ against that account (`chat_binding/acting_account.py`): `method_not_allowed`, `
 `runtime.loaded_code` (this computer only) lists what those same processes hold in code: `{contract, processes: [{process,
 modules, bytes, owners, packages: [{name, owner, modules, bytes}], kept}]}`; `bytes` is the source's size, not memory. `kept` is
 what they keep in memory (`observability/kept_memory.py`): `{private, memory, counts: {agents, built, messages, threads, store_files},
-code: {ours | engine | libraries | python: estimated}, copies: [{name, files, copies, extra, estimated}], lists: [{name, entries, estimated}], agents: [{agent, built, messages,
+code: {ours | engine | libraries | python: estimated}, packages: [[name, owner, estimated]], copies: [{name, files, copies, extra, estimated}], lists: [{name, entries, estimated}], agents: [{agent, built, messages,
 estimated: {messages, tools, prompts, rest, and by its own name any other part of 100 KB or more}}], looked_ms}`. `private` is what the process alone holds, null where the system does
 not say; it and the counts are exact; a count is null where an update renamed what is looked up. `estimated` is bytes, each object counted once, so the estimates add up and what `private`
 has beyond them is not named. `memory: {objects, threads, free, not_named, files_here, files_shared}` is bytes of all that is in
