@@ -68,7 +68,8 @@ def test_hermes_words_are_held_once(monkeypatch, tmp_path):
 def test_hermes_starts_without_a_name_we_change(monkeypatch, caplog, change, module, gone):
     """Nothing is changed by half, and the log says it."""
     without = types.ModuleType(module.__name__)
-    vars(without).update({name: value for name, value in vars(module).items() if name != gone})
+    # As upstream has each: a serve or a profile tested before this one may have changed them here already.
+    vars(without).update({name: getattr(value, "__wrapped__", value) for name, value in vars(module).items() if name != gone})
     before = dict(vars(without))
     or_leave(change)(without)
     assert vars(without) == before and change.__name__ in caplog.text and gone in caplog.text
