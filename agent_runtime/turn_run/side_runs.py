@@ -53,23 +53,17 @@ def side_run_refusal(session_id: str | None, profile_agents: Callable[[Path], An
 def hold_reviews_to_their_chat() -> None:
     """Wrap the gateway's ``/review`` and ``/refine`` in this process, once: typed in a chat and asked for by a button end in
     the same two, with the chat's agent loaded or gone."""
-    from gateway.slash_commands_goals import GatewayGoalCommandsMixin as commands
-
-    if hasattr(commands._handle_review_command, "_upstream"):
-        return
+    from agent_runtime.upstream_doors import wrap_reviews
 
     def held(start: Callable[..., Any], *, saves_notes: bool) -> Callable[..., Any]:
-        @functools.wraps(start)
         async def asked(runner: Any, event: Any) -> str:
             # MUTATION: start it at once and test_a_review_does_not_get_round_its_chats_level has the file it made.
             refused = await asyncio.to_thread(_review_refusal, runner, event.source, saves_notes)
             return refused or await start(runner, event)
 
-        asked._upstream = start
         return asked
 
-    commands._handle_review_command = held(commands._handle_review_command, saves_notes=False)
-    commands._handle_refine_command = held(commands._handle_refine_command, saves_notes=True)
+    wrap_reviews(functools.partial(held, saves_notes=False), functools.partial(held, saves_notes=True))
 
 
 def _review_refusal(runner: Any, source: Any, saves_notes: bool) -> str | None:
@@ -82,10 +76,11 @@ def _review_refusal(runner: Any, source: Any, saves_notes: bool) -> str | None:
     from hermes_constants import get_hermes_home
 
     try:
+        if not (agents := profile_personas(get_hermes_home())):
+            return None  # a plain profile's
         route = runner._session_key_for_source(source)
-        chat = session_of_route(route) or runner.session_store.peek_session_id(route)
-        if not chat or not (agents := profile_personas(get_hermes_home())):
-            return None  # nothing was said yet, or a plain profile's
+        if not (chat := session_of_route(route) or runner.session_store.peek_session_id(route)):
+            return None  # nothing was said yet
         if chat_names_its_tools(chat):
             return REVIEW_REFUSED
         if not saves_notes:

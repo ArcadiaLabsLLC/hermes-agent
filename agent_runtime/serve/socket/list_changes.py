@@ -33,7 +33,9 @@ chats          ``persona_instance_id``, ``session_id``,        a new chat of the
                                                                ``unarchived``, ``renamed`` or
                                                                ``titled`` (its automatic title), or its
                                                                standing rule was set or cleared
-                                                               (``standing_rule_changed``), or its
+                                                               (``standing_rule_changed``), its scene or
+                                                               setup was (``scene_changed``,
+                                                               ``setup_changed``), or its
                                                                level was changed, a reply spending
                                                                one included (``permission_changed``), or
                                                                it got or lost its Chrome (``tools_changed``); or

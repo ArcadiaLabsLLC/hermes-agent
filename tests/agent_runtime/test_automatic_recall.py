@@ -12,6 +12,7 @@ import pytest
 
 from agent_runtime.agents import AgentStore
 from agent_runtime.chat_history import automatic_recall
+from agent_runtime.chat_tools import ChatToolPermissionStore
 from agent_runtime.chat_turn import turn_authority_scope
 from agent_runtime.chats import chat_in, open_chat, open_chat_writer
 from agent_runtime.turn_context import REMEMBERED_FROM, recalled, remembered
@@ -275,3 +276,9 @@ def test_the_lines_go_with_every_request_of_their_turn_and_are_not_kept_in_the_c
     at = next(at for at, (one, two) in enumerate(zip(first, again)) if one != two)
     assert first[at]["role"] == "user" and first[at]["content"].startswith(again[at]["content"])
     assert [row["role"] for row in again[at:]] == ["user", "assistant", "tool", "assistant", "user", "assistant", "user"]
+
+    # On Talk only such a chat has no tool left, and a request without any still carries the lines.
+    ChatToolPermissionStore().set(persona_id=persona.id, session_id=chat, mode="talk_only", reason="test")
+    authority.turn("and the lighthouse keeper's dog?", submission_id="4", session_id=chat, before=sets("automatic"))
+    assert "tools" not in (body := model.without_tools[-1]) and "tool_choice" not in body
+    assert "Remembered by Hermes" in str(body["messages"][-1])

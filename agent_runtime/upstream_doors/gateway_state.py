@@ -45,6 +45,8 @@ __all__ = [
     "session_of_route",
     "stored_chat_policy",
     "turn_before_its_message",
+    "wrap_model_record",
+    "wrap_reviews",
 ]
 
 
@@ -98,6 +100,30 @@ def hygiene_agent_build() -> Any:
     from gateway.run_turn_hygiene import GatewayTurnHygieneMixin
 
     return GatewayTurnHygieneMixin._hmwa_hygiene_build_agent
+
+
+def _wrap_once(owner: Any, name: str, wrap: Callable[[Callable[..., Any]], Callable[..., Any]]) -> None:
+    upstream = getattr(owner, name)
+    if not hasattr(upstream, "_upstream"):
+        wrapped = functools.wraps(upstream)(wrap(upstream))
+        wrapped._upstream = upstream
+        setattr(owner, name, wrapped)
+
+
+def wrap_model_record(wrap: Callable[[Callable[..., Any]], Callable[..., Any]]) -> None:
+    """Put ``wrap(upstream's)`` in this process, once, where a turn's end writes the model that answered on its chat."""
+    from gateway.run_turn_prepare import GatewayTurnPrepareMixin
+
+    _wrap_once(GatewayTurnPrepareMixin, "_sync_session_model_from_agent", wrap)
+
+
+def wrap_reviews(review: Callable[[Callable[..., Any]], Callable[..., Any]],
+                 refine: Callable[[Callable[..., Any]], Callable[..., Any]]) -> None:
+    """The same for the gateway's ``/review`` and ``/refine``."""
+    from gateway.slash_commands_goals import GatewayGoalCommandsMixin
+
+    _wrap_once(GatewayGoalCommandsMixin, "_handle_review_command", review)
+    _wrap_once(GatewayGoalCommandsMixin, "_handle_refine_command", refine)
 
 
 def fallback_models_read() -> Any:

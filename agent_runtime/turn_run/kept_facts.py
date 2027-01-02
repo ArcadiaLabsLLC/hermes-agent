@@ -8,8 +8,8 @@ so that read and write are held under it too.
 
 from __future__ import annotations
 
-import functools
 import logging
+from collections.abc import Callable
 from contextlib import ExitStack
 
 __layer__ = "lanes"
@@ -23,13 +23,12 @@ _WAIT_SECONDS = 2.0
 
 def keep_facts_while_a_turn_ends() -> None:
     """Wrap it in this process, once."""
-    from gateway.run_turn_prepare import GatewayTurnPrepareMixin
+    from agent_runtime.upstream_doors import wrap_model_record
 
-    upstream = GatewayTurnPrepareMixin._sync_session_model_from_agent
-    if hasattr(upstream, "_upstream"):
-        return
+    wrap_model_record(_under_the_chats_lock)
 
-    @functools.wraps(upstream)
+
+def _under_the_chats_lock(upstream: Callable[..., None]) -> Callable[..., None]:
     def sync(self, session_id, agent):
         from agent_runtime.store import chat_root_config_lock
 
@@ -45,5 +44,4 @@ def keep_facts_while_a_turn_ends() -> None:
                 return
             upstream(self, session_id, agent)
 
-    sync._upstream = upstream
-    GatewayTurnPrepareMixin._sync_session_model_from_agent = sync
+    return sync

@@ -21,8 +21,8 @@ Its modules, by upstream area:
 - ``skill_lookups``: the skills tools' lookups and sync hash.
 - ``agent_loop``: the main model, compression threshold, surrogate sanitizing, streaming and the OpenAI class.
 - ``subagents``: the live subagent registry and the delegation settings.
-- ``gateway_state``: pid liveness, async delivery, the pending-agent sentinel, bundled platforms, the pass before a turn and
-  the turn's read of its profile.
+- ``gateway_state``: pid liveness, async delivery, the pending-agent sentinel, bundled platforms, the pass before a turn,
+  the turn's read of its profile, its record of the model, and ``/review`` and ``/refine``.
 - ``install_and_update``: startup, kept commands, checkout recovery, Git, backup, desktop and update completion.
 - ``plugins``: plugin admission filters and module eviction.
 - ``cli_home``: platform home, doctor sections, the config lock and ``${VAR}`` grammar, secret-source aliases, the gateway command's
@@ -204,6 +204,8 @@ _LAZY_EXPORTS: dict[str, str] = {
     "scan_bundled_platform_names": "agent_runtime.upstream_doors.gateway_state",
     "session_next_run": "agent_runtime.upstream_doors.gateway_state",
     "turn_before_its_message": "agent_runtime.upstream_doors.gateway_state",
+    "wrap_model_record": "agent_runtime.upstream_doors.gateway_state",
+    "wrap_reviews": "agent_runtime.upstream_doors.gateway_state",
     "stored_chat_policy": "agent_runtime.upstream_doors.gateway_state",
     "secret_profile_alias_target": "agent_runtime.upstream_doors.cli_home",
     "secret_profile_name": "agent_runtime.upstream_doors.cli_home",
