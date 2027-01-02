@@ -11,7 +11,8 @@ prefix takes effect, so ``LR=/x git -C "$LR" checkout`` runs in the CWD and must
 there. A variable defined in neither leaves the target UNRESOLVED:
 it is placed under :data:`UNRESOLVED_ROOT`, a root no real path lives under, so the guard
 neither mistakes it for the checkout nor waves it through — a mutating command aimed at it
-is refused with a message that names the unresolved word.
+is refused with a message that names the unresolved word. So is a target the guards take only
+as it is written (``path_identity.only_as_written``): nothing says what stands there.
 
 ``--git-dir`` without ``--work-tree`` is deliberately not handled here: git really does use
 the cwd as the work tree there, so the guard's cwd judgement is right.
@@ -19,10 +20,13 @@ the cwd as the work tree there, so the guard's cwd judgement is right.
 
 from __future__ import annotations
 
+import ntpath
 import os
 import re
 from pathlib import Path
 from typing import Mapping
+
+from agent_runtime.tool_guards.path_identity import only_as_written
 
 __layer__ = "models"
 
@@ -79,9 +83,10 @@ class ShellVars:
 def expand_target(word: str, env: Mapping[str, str]) -> str:
     """``word`` with each ``$VAR`` / ``${VAR}`` replaced from ``env``'s bound shell variables
     (:class:`BoundEnv`; never ``env``'s own prefix entries) then ``os.environ``; a word naming
-    an undefined variable is returned under :data:`UNRESOLVED_ROOT`."""
+    an undefined variable is returned under :data:`UNRESOLVED_ROOT`, and so is one that is
+    ``only_as_written``, unless it is another spelling of a drive's path, which is returned."""
     if "$" not in word:
-        return word
+        return _looked_up_here(word)
     unresolved = False
     shell_vars = getattr(env, "shell_vars", {})
 
@@ -96,7 +101,18 @@ def expand_target(word: str, env: Mapping[str, str]) -> str:
 
     expanded = _VAR_RE.sub(value, word)
     # A variable that itself held an unresolved target keeps the expansion unresolved.
-    return _under_unresolved_root(word) if unresolved or UNRESOLVED_ROOT.name in expanded else expanded
+    return _under_unresolved_root(word) if unresolved or UNRESOLVED_ROOT.name in expanded else _looked_up_here(expanded)
+
+
+def _looked_up_here(word: str) -> str:
+    # MUTATION: answer ``word`` and test_a_target_elsewhere_is_one_the_guard_cannot_know looks it up.
+    if not only_as_written(spelled := os.path.expanduser(word)):
+        return word
+    from agent.file_safety import local_drive_spelling
+
+    plain = local_drive_spelling(spelled)
+    # ``ntpath``: no ``..`` climbs out of such a path, nor out of the root it is placed under.
+    return _under_unresolved_root(ntpath.normpath(plain).replace("\\", "/")) if only_as_written(plain) else plain
 
 
 def _under_unresolved_root(word: str) -> str:

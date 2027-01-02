@@ -13,6 +13,8 @@ import pytest
 
 from agent_runtime.public_access import turn_flags
 from agent_runtime.tool_guards import execution_scope, flutter_build_guard, path_identity, saved_keys
+from agent_runtime.tool_guards.self_repo_guard_vars import expand_target, is_unresolved
+from approval.detection.self_repo_guard import detect_self_repo_git_mutation
 
 HOME = "C:\\Users\\neko\\.hermes"
 PROJECT = "C:\\work\\project"
@@ -151,3 +153,39 @@ def test_a_file_elsewhere_is_judged_as_written_for_somebody_elses_turn(looks, mo
     assert turn_flags._is_secret_path("//far/share/serve_auth_token")
     assert [path for path in looks if path.startswith("//")] == []
     assert turn_flags._is_secret_path(str(tmp_path / "x" / ".." / ".env"))
+
+
+@pytest.fixture
+def repo(tmp_path):
+    (tmp_path / "repo/sub").mkdir(parents=True)
+    (tmp_path / "other/sub").mkdir(parents=True)
+    return tmp_path / "repo"
+
+
+def test_a_target_elsewhere_is_one_the_guard_cannot_know(looks, repo):
+    def refused(command, cwd):
+        return detect_self_repo_git_mutation(command, str(cwd), source_root=repo)[0]
+
+    for command in ("cd //far/share && git reset --hard", "cd //far/share && git -C x reset --hard", "cd //far/share; cd x; git checkout main",
+                    "git -C //far/share reset --hard", "git -C//far/share/../../../x reset --hard", "git --work-tree=//far/share reset --hard",
+                    "GIT_WORK_TREE=//far/share git reset --hard", "A=//far; git -C $A/share reset --hard", "A=/; cd $A/far/share && git pull",
+                    "bash -c 'cd //far/share && git reset --hard'"):
+        for cwd in (repo, repo.parent / "other"):
+            assert refused(command, cwd), command
+    assert not refused("cd //far/share && git status", repo) and not refused("git -C //far/share log", repo)
+    assert refused("cd //far/share && cd " + str(repo) + " && git reset --hard", repo.parent)
+    assert not refused("cd sub && git reset --hard", repo.parent / "other") and refused("cd sub && git reset --hard", repo)
+    assert [path for path in looks if path.startswith("//")] == []
+
+
+def test_a_folder_elsewhere_that_the_person_works_in_is_as_before(looks, repo):
+    """It is not the command that names it."""
+    assert not detect_self_repo_git_mutation("git reset --hard && cd sub && git pull", f"/{repo.parent}/other", source_root=repo)[0]
+
+
+def test_another_spelling_of_a_drive_is_that_drive(windows):
+    for word in ("//localhost/C$/work/x", "\\\\localhost\\C$\\work\\x", "\\\\?\\C:\\work\\x", "//?/C:/work/x"):
+        assert expand_target(word, {}) == "C:\\work\\x"
+    for word in ELSEWHERE:
+        assert is_unresolved(Path(expand_target(word, {}))) is (word != "\\\\?\\C:\\x")
+    assert [expand_target(word, {}) for word in ("sub", "/home/a", "~/x", "D:/x")] == ["sub", "/home/a", "~/x", "D:/x"]
