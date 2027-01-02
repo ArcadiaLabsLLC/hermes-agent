@@ -20,7 +20,8 @@ def test_steps_are_told_by_when_they_began_beside_the_import_marks():
     record.start_was("stores", 12.0, 12.25)
     record.start_was("plugins", 11.5, None)
     # MUTATION: call all of it python and the imports are hidden in it.
-    assert record.what_it_did_at_the_start(10.0) == {"created": 10_000_000, "steps": [
+    told = record.what_it_did_at_the_start(10.0)
+    assert {name: told[name] for name in ("created", "steps")} == {"created": 10_000_000, "steps": [
         ["python", 10_000_000, 500_000], ["imports", 10_500_000, 500_000],
         ["plugins", 11_500_000, None], ["stores", 12_000_000, 250_000]]}
     record.command_began(11.25)

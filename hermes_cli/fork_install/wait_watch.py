@@ -1,0 +1,320 @@
+"""What a start that Eternia records waits for: files, folders, connections, programs it starts and its own pauses, each
+call counted and timed where Python makes it. Nothing of this is there in any other start (``load_watch.record_if_asked``).
+
+An audit hook would see an opening but not how long it took, tells nothing of a look at a file and stays for good. So the
+functions themselves are put in a timer and given back at the end. Not seen: what SQLite and other compiled code opens
+itself (its waiting for the disk too), reading on in a file that is open, and who kept the function before this was in place. A folder is named only
+inside Hermes' own places; a program by its name, without what it was asked; another computer not at all.
+"""
+
+from __future__ import annotations
+
+import builtins
+import contextlib
+import functools
+import importlib._bootstrap_external as imports
+import io
+import os
+import socket
+import subprocess
+import sys
+import threading
+import time
+from types import BuiltinFunctionType
+from typing import Any
+
+from hermes_cli.fork_install import spent
+
+KINDS = ("files_opened", "code_read", "libraries_loaded", "folders_listed", "looked_at", "changed", "forced_to_disk", "pauses")
+#: Of each kind how many and how long, then how many found nothing and how many asked for the same path again.
+COLUMNS = (*(f"{kind}{what}" for kind in KINDS for what in ("", "_us")), "found_nothing", "again")
+_NOTHING, _AGAIN = len(KINDS) * 2, len(KINDS) * 2 + 1
+_PAUSE = KINDS.index("pauses")
+#: In ``os`` and in the system's module under it, which ``importlib`` asks itself.
+_OF_THE_SYSTEM = {"open": 0, "listdir": 3, "scandir": 3, "stat": 4, "lstat": 4, "access": 4, "readlink": 4, "mkdir": 5, "rename": 5,
+                  "replace": 5, "remove": 5, "unlink": 5, "rmdir": 5, "fsync": 6}
+#: Compiled on Windows only; elsewhere they ask ``os.stat``.
+_OF_PATHS = ("exists", "lexists", "isfile", "isdir", "islink", "isjunction", "_getfinalpathname")
+_ABLE = (os.supports_dir_fd, os.supports_fd, os.supports_follow_symlinks, os.supports_effective_ids)
+LISTENS_S, AFTER_THE_FIRST_WORD_S = 600, 60
+PATHS_KEPT, ROWS_KEPT, FOLDERS_TOLD = 50_000, 500, 10
+
+_MISSING = (FileNotFoundError, NotADirectoryError)
+_now = time.monotonic_ns
+
+
+class _Timed:
+    """Not a function, for one of those kept in a class would get its object as the path."""
+
+    def __init__(self, watch: WaitWatch, kind: int, run: Any) -> None:
+        self.__wrapped__, self._watch, self._kind = run, watch, kind
+        self.__name__, self.__doc__ = getattr(run, "__name__", ""), run.__doc__
+
+    def __call__(self, *args, **kwargs):
+        watch, began, found = self._watch, _now(), True
+        if began > watch.until:
+            watch.end()
+            return self.__wrapped__(*args, **kwargs)
+        try:
+            answer = self.__wrapped__(*args, **kwargs)
+            found = answer is not False
+            return answer
+        except _MISSING:
+            found = False
+            raise
+        finally:
+            watch.add(self._kind, args[0] if args else None, _now() - began, found)
+
+
+class WaitWatch:
+    columns = COLUMNS
+
+    def __init__(self) -> None:
+        self.until, self.part = _now() + LISTENS_S * 10**9, 0
+        self.left_out = 0
+        self.paths: dict[tuple[int, Any], list[int]] = {}  # calls, ns, found nothing: until a message can go out, and after
+        self.connections: list[list[Any]] = []  # began, took, port or None for another computer, how it went
+        self.programs: list[list[Any]] = []  # began, until it was there, until it was seen to have ended, name
+        self._here, self._threads, self._lock = threading.local(), [], threading.Lock()
+        self._put: list[tuple[Any, str, Any, Any]] = []
+
+    def begin(self) -> None:
+        for name, kind in _OF_THE_SYSTEM.items():
+            if (run := getattr(os, name, None)) is not None:
+                timed = _Timed(self, kind, run)
+                self._swap(os, name, timed)
+                self._swap(imports._os, name, timed)
+                for able in _ABLE:
+                    # MUTATION: leave it out and test_everything_is_given_back_and_works_meanwhile finds a stat that cannot.
+                    if run in able:
+                        able.add(timed)
+        for name in _OF_PATHS:
+            if isinstance(run := getattr(os.path, name, None), BuiltinFunctionType):
+                self._swap(os.path, name, _Timed(self, 4, run))
+        opens = _Timed(self, 0, io.open)
+        self._swap(io, "open", opens)
+        self._swap(builtins, "open", opens)
+        self._swap(time, "sleep", _Timed(self, _PAUSE, time.sleep))
+        self._swap(imports.FileLoader, "get_data", self._method(1, imports.FileLoader.get_data, lambda _loader, path: path))
+        self._swap(imports.ExtensionFileLoader, "create_module", self._method(
+            2, imports.ExtensionFileLoader.create_module, lambda _loader, spec: spec.origin))
+        self._swap(socket.socket, "connect", self._connect(socket.socket.connect))
+        self._swap(subprocess.Popen, "__init__", self._start(subprocess.Popen.__init__))
+        for name in ("poll", "wait"):
+            self._swap(subprocess.Popen, name, self._end_of_program(getattr(subprocess.Popen, name)))
+        spent.counted = self.counted
+
+    def end(self) -> None:
+        with self._lock:
+            self.until, put, self._put = -1, self._put, []
+        for owner, name, timed, was in put:
+            # Somebody may have put theirs around it since: then ours only passes on.
+            if vars(owner).get(name) is timed:
+                if was is None:
+                    delattr(owner, name)
+                else:
+                    setattr(owner, name, was)
+            for able in _ABLE:
+                able.discard(timed)
+
+    def _swap(self, owner: Any, name: str, timed: Any) -> None:
+        self._put.append((owner, name, timed, vars(owner).get(name)))
+        setattr(owner, name, timed)
+
+    def _counts(self) -> list[int]:
+        try:
+            return self._here.counts
+        except AttributeError:
+            counts = self._here.counts = [0] * len(COLUMNS)  # of this thread alone, so none is lost between two
+            with self._lock:
+                self._threads.append(counts)
+            return counts
+
+    def add(self, kind: int, path: Any, took: int, found: bool) -> None:
+        counts = self._counts()
+        counts[kind * 2] += 1
+        counts[kind * 2 + 1] += took
+        if not found:
+            counts[_NOTHING] += 1
+        if kind == _PAUSE or path is None or isinstance(path, int):  # a file that is open already has no name here
+            return
+        try:
+            key = kind, os.fspath(path)
+        except TypeError:
+            return
+        if (entry := self.paths.get(key)) is None:
+            if len(self.paths) >= PATHS_KEPT:
+                self.left_out += 1
+                return
+            entry = self.paths[key] = [0] * 6
+        else:
+            counts[_AGAIN] += 1
+        at = self.part * 3
+        entry[at] += 1
+        entry[at + 1] += took
+        entry[at + 2] += not found
+
+    def counted(self) -> tuple[list[int], list[int]]:
+        here = self._counts()
+        with self._lock:
+            threads = list(self._threads)
+        return _in_us([sum(each) for each in zip(*threads, strict=True)]), _in_us(here)
+
+    def reached(self, name: str) -> None:
+        if name == "can send":
+            self.part = 1
+        elif name == "first word":
+            self.until = min(self.until, _now() + AFTER_THE_FIRST_WORD_S * 10**9)
+
+    def _method(self, kind: int, run: Any, path_of: Any) -> Any:
+        @functools.wraps(run)
+        def timed(*args):
+            began, found = _now(), True
+            try:
+                return run(*args)
+            except _MISSING:
+                found = False
+                raise
+            finally:
+                if began <= self.until:
+                    self.add(kind, path_of(*args), _now() - began, found)
+
+        return timed
+
+    def _row(self, rows: list[list[Any]], row: list[Any]) -> list[Any]:
+        if _now() <= self.until:
+            if len(rows) < ROWS_KEPT:
+                rows.append(row)
+            else:
+                self.left_out += 1
+        return row
+
+    @contextlib.contextmanager
+    def _connecting(self, address: Any):
+        row = self._row(self.connections, [_now(), None, _port_here(address), None])
+        try:
+            yield
+            row[3] = "answered"
+        except ConnectionRefusedError:
+            row[3] = "refused"
+            raise
+        except TimeoutError:
+            row[3] = "no_answer"
+            raise
+        except BaseException:
+            row[3] = "failed"
+            raise
+        finally:
+            row[1] = _now() - row[0]
+
+    def _connect(self, run: Any) -> Any:
+        @functools.wraps(run)
+        def connect(sock, address):
+            # One that does not wait is asyncio's: its whole connection is timed in around_asyncio.
+            if sock.family not in (socket.AF_INET, socket.AF_INET6) or sock.type != socket.SOCK_STREAM or sock.gettimeout() == 0:
+                return run(sock, address)
+            with self._connecting(address):
+                return run(sock, address)
+
+        return connect
+
+    def around_asyncio(self, module: Any) -> None:
+        run = module.BaseEventLoop._connect_sock
+
+        @functools.wraps(run)
+        async def connect_sock(loop, exceptions, addr_info, *args, **kwargs):
+            with self._connecting(addr_info[4]):
+                return await run(loop, exceptions, addr_info, *args, **kwargs)
+
+        self._swap(module.BaseEventLoop, "_connect_sock", connect_sock)
+
+    def _start(self, run: Any) -> Any:
+        @functools.wraps(run)
+        def start(program, args, *more, **kwargs):
+            row = program._eternia_row = self._row(self.programs, [_now(), None, None, _program(args)])
+            try:
+                return run(program, args, *more, **kwargs)
+            finally:
+                row[1] = _now() - row[0]
+
+        return start
+
+    def _end_of_program(self, run: Any) -> Any:
+        @functools.wraps(run)
+        def seen(program, *args, **kwargs):
+            answer = run(program, *args, **kwargs)
+            if answer is not None and (row := getattr(program, "_eternia_row", None)) is not None and row[2] is None:
+                row[2] = _now() - row[0]
+            return answer
+
+        return seen
+
+    def told(self) -> dict[str, Any]:
+        """``runtime.jobs.record``'s ``waits``, in whole microseconds: the folders with the most calls and those that took
+        longest, the connections and the programs. It ends the watch."""
+        self.end()
+        folders, places = ({}, {}), _places()
+        for (kind, path), entry in list(self.paths.items()):
+            path = os.fsdecode(path)
+            place = _place(path if kind == 3 else os.path.dirname(path), places)
+            for part in (0, 1):
+                if (one := entry[part * 3:part * 3 + 3])[0]:
+                    sums = folders[part].setdefault(place, [0, 0, 0])
+                    sums[:] = [a + b for a, b in zip(sums, one, strict=True)]
+        most = []
+        for part in folders:
+            ranked = [sorted(part, key=lambda place, by=by, part=part: -part[place][by])[:FOLDERS_TOLD] for by in (0, 1)]
+            most.append([[*place, calls, ns // 1000, nothing] for place, (calls, ns, nothing) in
+                         sorted(part.items(), key=lambda item: -item[1][1]) if place in ranked[0] or place in ranked[1]])
+        return {"folder_columns": ["place", "folder", "calls", "took_us", "found_nothing"],
+                "folders_until_can_send": most[0], "folders_after": most[1],
+                "connections": [[began // 1000, took and took // 1000, port, how] for began, took, port, how in self.connections],
+                "programs": [[began // 1000, there and there // 1000, ran and ran // 1000, name]
+                             for began, there, ran, name in self.programs],
+                "left_out": self.left_out}
+
+
+def _in_us(counts: list[int]) -> list[int]:
+    return [each // 1000 if at % 2 and at < _NOTHING else each for at, each in enumerate(counts)]
+
+
+def _port_here(address: Any) -> int | None:
+    host = str(address[0])
+    return address[1] if host in ("localhost", "::1") or host.startswith(("127.", "::ffff:127.")) else None
+
+
+def _program(args: Any) -> str:
+    """Its name alone. A whole line for a shell may hold anything: only its first word counts."""
+    if not isinstance(args, (str, bytes, os.PathLike)):
+        name = os.fsdecode(next(iter(args), ""))
+    else:
+        name = os.fsdecode(args).lstrip()
+        name = name[1:].partition('"')[0] if name.startswith('"') else name.partition(" ")[0]
+    return os.path.basename(name.replace("\\", "/"))[:60]
+
+
+def _places() -> list[tuple[str, str]]:
+    from hermes_constants import get_default_hermes_root, get_hermes_home
+
+    runtime = os.environ.get("HERMES_AGENT_RUNTIME_ROOT")
+    found = {"hermes_home": (get_default_hermes_root(), get_hermes_home()), "hermes_runtime": (runtime,) if runtime else (),
+             "python": (sys.prefix, sys.base_prefix, *((sys.pycache_prefix,) if sys.pycache_prefix else ())),
+             "hermes_code": (os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))),)}
+    places = {(_plain(place), name) for name, each in found.items() for place in each}
+    return sorted(places, key=lambda place: -len(place[0]))
+
+
+def _plain(path: Any) -> str:
+    return os.path.normcase(os.path.abspath(path)).removeprefix("\\\\?\\")
+
+
+def _place(folder: str, places: list[tuple[str, str]]) -> tuple[str, str | None]:
+    folder = _plain(folder or ".")
+    for root, name in places:
+        if folder == root or folder.startswith(root.rstrip(os.sep) + os.sep):
+            return name, folder[len(root):].strip(os.sep).replace(os.sep, "/")
+    # A path that is resolved has each folder above it looked at.
+    if any(root.startswith(folder.rstrip(os.sep) + os.sep) for root, _name in places):
+        return "above_these", None
+    # MUTATION: name it as well and test_what_a_start_waited_for_is_told_without_what_is_private finds it.
+    return "elsewhere", None

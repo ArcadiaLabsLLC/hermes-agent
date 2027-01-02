@@ -35,7 +35,7 @@ import time
 from collections.abc import Mapping
 from typing import Any
 
-from agent_runtime.observability import command_began, start_reached, start_was
+from agent_runtime.observability import command_began, looked_at, start_reached, start_was
 
 __layer__ = "stores"
 
@@ -72,6 +72,7 @@ class BootTimeline:
 
     def __init__(self, *, process_start_monotonic: float | None = None) -> None:
         self._started = time.monotonic()
+        looked_at(self._started)
         self._last = self._started
         self._phases: list[tuple[str, int]] = []
         self._annotations: dict[str, Any] = {}

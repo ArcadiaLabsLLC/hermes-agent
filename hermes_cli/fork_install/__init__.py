@@ -25,6 +25,8 @@ Modules:
 - ``starts_itself``: the bundled edition starts itself, never a ``hermes`` found on PATH.
 - ``start_without_sweeps``: a chat owner and the Eternia service start without Python's memory sweeps.
 - ``start_watch``: times what a chat owner's start does inside upstream's own functions, for Insights.
+- ``wait_watch``: what such a recorded start waits for: files, folders, connections, programs, pauses.
+- ``spent``: what the process and the calling thread computed so far, for the steps of a start.
 - ``load_watch``: what each module costs when it loads, where Eternia records a start; else it is not imported.
 - ``plugins_manifest_cli_commands``: the parser of a plugin manifest's ``cli_commands`` entries.
 - ``plugins_declared_cli_cache``: the fingerprint cache for the declared-command scan.
