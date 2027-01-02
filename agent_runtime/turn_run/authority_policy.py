@@ -364,7 +364,7 @@ def _policy(turn_runner, run, record, lent, seen, held):
     agents: list = []
     # MUTATION: leave it out and test_an_ordinary_message_opens_no_chat_for_its_level counts the openings.
     held.enter_context(story_in_hand(chat, (root, ctx.session_id)))
-    left_out = () if guest else talk_only.memory_left_out(store, root)
+    left_out = () if guest else talk_only.memory_left_out(store, root, chat)
     given, folder_is_chosen = TurnGiven(), (
         bool(run.get("workdir")) or chosen_folder(store, chat, active_policy()) is not None)
     # MUTATION: pass no instance and test_what_looks_the_running_turn_up's row tool finds no calling agent.
@@ -375,7 +375,8 @@ def _policy(turn_runner, run, record, lent, seen, held):
             functools.partial(_given, given, by_a_person=by_a_person, root=root,
                               turn_id=str(ctx.inbound_message_id or ctx.run_generation or ""), history=_history(ctx),
                               folder_is_chosen=folder_is_chosen, run_workdir=run.get("workdir"),
-                              kept_agent=_kept_agent(turn_runner), message=ctx.message))
+                              kept_agent=_kept_agent(turn_runner), message=ctx.message,
+                              record=chat.root if chat is not None else None))
     if guest:
         request = as_a_guest(request, agents[0], ctx.message)
     else:

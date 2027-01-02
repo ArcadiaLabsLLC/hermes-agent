@@ -22,18 +22,14 @@ __all__ = ["as_talk", "given_to_talk", "guidance_off", "look_back_refuses", "loo
 logger = logging.getLogger(__name__)
 
 
-def memory_left_out(store: Any, root: str) -> tuple[str, ...]:
-    """The memory tools this chat's switch takes away, on any level: both or none. A switch that does not read, or says
-    what nobody here knows, takes them."""
+def memory_left_out(store: Any, root: str, chat: Any) -> tuple[str, ...]:
+    """The memory tools this chat's switch takes away, on any level: both or none. ``chat``: its ``ChatRecord``, None for
+    one nobody saved yet."""
     from agent_runtime.chat_settings import chat_setup
     from agent_runtime.chat_tools import MEMORY_TOOLS
 
-    try:
-        sent = chat_setup(store, root)["memory"] in ("tools", "both")
-    except ValueError:
-        # MUTATION: answer () and test_a_switch_that_does_not_read_sends_no_memory_tool has both.
-        logger.warning("how chat %s remembers does not read, so it has no memory tools", root, exc_info=True)
-        sent = False
+    # MUTATION: answer () and test_the_switch_says_which_memory_tools_are_sent has both on every setting.
+    sent = chat_setup(store, root, record=None if chat is None else chat.root)["memory"] in ("tools", "both")
     return () if sent else MEMORY_TOOLS
 
 
@@ -96,8 +92,8 @@ def look_back_refuses(name: str, *, persona_id: str, root: str, mode: str) -> bo
     try:
         if name == "memory" and not AgentStore().get(persona_id).include_profile_memory:
             return True
-        with open_chat(root, likely_home=get_hermes_home()) as (_chat, store):
-            return name in memory_left_out(store, root)
+        with open_chat(root, likely_home=get_hermes_home()) as (chat, store):
+            return name in memory_left_out(store, root, chat)
     except (ChatNotFound, OSError, ValueError, LookupError):  # the chat or its agent is gone, or does not read
         logger.warning("whether chat %s still keeps notes does not read, so it keeps none", root, exc_info=True)
         return True

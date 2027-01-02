@@ -11,7 +11,7 @@ builder without a runtime root. The chat lane's visibility is resolved once per 
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any, Iterable
+from typing import Any, Iterable, Mapping
 
 from agent_runtime.turn_context.mission_chat_turn_resolvers import MissionChatTurnResolvers
 from agent_runtime.turn_context.mission_chat_workspace_context import _turn_workspace, workspace_content
@@ -106,12 +106,13 @@ def build_mission_chat_turn_context(
     resolvers: MissionChatTurnResolvers,
     run_workdir: str | None = None,
     talk: TurnTalk = TurnTalk(),
+    record: Mapping[str, Any] | None = None,
 ) -> MissionChatTurnContext:
     """Resolve one chat turn's whole context. The order is load-bearing: the wall budget and the capability account
     before the HUD that carries them. What the note is made of, piece by piece: ``turn_pieces.PIECES``."""
 
     facts = TurnFacts(
-        persona=persona, instance=instance, session_id=session_id, resolvers=resolvers, talk=talk,
+        persona=persona, instance=instance, session_id=session_id, resolvers=resolvers, talk=talk, record=record,
         # Materialised once: every block's delivery scans the lineage, and a one-shot iterable would leave the second
         # scan an empty history, which re-snapshots every turn.
         history=list(native_history or ()))

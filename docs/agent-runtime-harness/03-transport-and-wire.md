@@ -577,6 +577,14 @@ have.
 `service_tier`. A write names the provider and model it was decided for and is refused `model_changed` when
 they moved; other refusals are `setting_managed` and `setting_unavailable`.
 
+`.controls` also answers the facts kept on the chat (`chat_settings/`): `standing_rule`; `scene`, a list of
+`{by, text, revision}` whose `text` is null once cleared; `setup`, `{memory, narrators, revision}`; and `story`, true,
+false, or null when it cannot be told. `runtime.persona.chat.scene.set` and `.setup.set` change them. `by` is a writer's
+stable id and no name to show: `you`, or a kind and an id in small letters, digits and `-` (`world:mission-control`);
+`narrator:` is Hermes' own, refused `scene_writer_refused`. At most 16 beside `you` have a part with text, and at
+most 64 ever had one (`scene_writers_full`), and a scene has at most 2,000 characters over all parts (`scene_too_long`). A chat that goes on from another (upstream's
+branch, `/new`, a helper's) starts with its `setup` and not its `scene`; a branch made in Eternia keeps both.
+
 How much an agent of a shared realm may do in a chat is the realm's to set, whoever's the chat is: `.level.set` and an
 `approval_mode` of `.control.set` answer `role_insufficient` to an account that may not publish the realm
 (`chat_history/agent_reach.py::level_change_refusal`). This computer's own account is refused the same way where it is
@@ -771,7 +779,7 @@ The read calls behind each screen ask the owning feature (`rpc_methods/agent_rea
 | `workspaces` | `workspace_id`, `realm_id`, `change` | a workspace, its folders or its last use moved |
 | `realms` | `realm_id`, `change` | a realm moved |
 | `agents` | `persona_instance_id` and `workspace_ids`, or `persona_id`; `change: retired` when the agent was removed | a placement or a profile moved |
-| `chats` | `persona_instance_id`, `session_id`, `change` | created, deleted, archived, unarchived, renamed, titled, moved, `standing_rule_changed`, `turn_started`, `turn_ended`, `asked`, `answered`, `approvals_changed`, `permission_changed`, `tools_changed` |
+| `chats` | `persona_instance_id`, `session_id`, `change` | created, deleted, archived, unarchived, renamed, titled, moved, `standing_rule_changed`, `scene_changed`, `setup_changed`, `turn_started`, `turn_ended`, `asked`, `answered`, `approvals_changed`, `permission_changed`, `tools_changed` |
 | `calls` | | [a call](#the-call-one-connection-between-two-devices) came or went; operator only |
 | `build` | | this install's own build moved |
 | `boards` | `workspace_id`, `change` | a task board's sync brought `rows`, its commit `times` are known, or what of it is `unsent` moved. Hermes fetches only when a board is read: nothing here runs on a timer |
