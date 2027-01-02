@@ -91,7 +91,7 @@ def test_a_turn_is_told_the_workspaces_documents_with_and_without_a_slot(tmp_pat
         return given_to_turn(
             TurnGiven(), AgentPersona(id="dev", display_name="Dev", role="dev"), PersonaInstanceStore().get("personainst_a"),
             root="chat-1", turn_id="turn-1", history=[], max_seconds=None, folder_is_chosen=False, run_workdir=None,
-            kept_agent=None)
+            kept_agent=None, message="hello")
 
     _told_agent(tmp_path)
     assert told()["workspace_agents_content"] == TOLD

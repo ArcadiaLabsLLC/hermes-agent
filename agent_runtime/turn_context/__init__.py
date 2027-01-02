@@ -11,8 +11,6 @@ block. Its modules:
 - ``mission_chat_skill_preload``: The turn's skill preload: consume the queued skills, load the required and queued
   ones, wrap them in their envelope.
 - ``mission_chat_slots``: The composer of a turn's context resolvers the CLI binds, one per process.
-- ``mission_chat_tail_roster``: The volatile tail's roster: the facts that must be true THIS turn, each with its own
-  byte budget.
 - ``mission_chat_turn_context``: Everything one mission-chat turn must KNOW, assembled in one testable place.
 - ``mission_chat_turn_resolvers``: The impure seams one mission-chat turn's context is assembled through, each bound
   to its ONE authority.
@@ -22,6 +20,8 @@ block. Its modules:
 - ``repo_context``: Repo labels and the repo workdir alias a turn's repo context uses.
 - ``surface_prompt_note``: A changed surface prompt reaches the model on its own turn (RT-SURFACE-INSTRUCTIONS-FROZEN-
   AT-A-CHATS-FIRST-TURN).
+- ``turn_pieces``: The pieces a turn's note is made of, in order: the one place to add another; and what stood in a
+  stored one.
 - ``tool_guidance``: The harness's two system-prompt sections: a line for each tool a session has, and the Windows hint.
 """
 
@@ -43,7 +43,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "drop_turn_note": "agent_runtime.turn_context.authority_given",
     "given_to_turn": "agent_runtime.turn_context.authority_given",
     "HUD_FIELDS": "agent_runtime.turn_context.hud.fields",
-    "installs_block": "agent_runtime.turn_context.hud.ambient",
     "lane_workspace_for_instance": "agent_runtime.turn_context.hud.ambient",
     "LEAN_OPERATIVE_RULES": "agent_runtime.turn_context.mission_chat_prompts",
     "mission_chat_identity_prompt": "agent_runtime.turn_context.mission_chat_prompts",
@@ -54,6 +53,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "mission_chat_soul_overlay": "agent_runtime.turn_context.mission_chat_prompts",
     "MISSION_CHAT_WORKSPACE_AGENTS_PREAMBLE": "agent_runtime.turn_context.mission_chat_prompts",
     "MissionChatTurnResolvers": "agent_runtime.turn_context.mission_chat_turn_resolvers",
+    "note_in": "agent_runtime.turn_context.turn_pieces",
     "notices_of_this_turn": "agent_runtime.turn_context.authority_given",
     "own_character": "agent_runtime.turn_context.authority_given",
     "prompt_guidance": "agent_runtime.turn_context.prompt_guidance",

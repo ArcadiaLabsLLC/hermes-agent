@@ -4,6 +4,9 @@ thread stands back for a moment at a few places it passes often (:func:`give_way
 
 Waited for is a list or an Allow, a Deny, a Stop from the moment it came in (:func:`somebody_waits`). A thread stands back
 :data:`AT_ONCE_S` at most, and over time no more than :data:`SHARE` of its time: a turn always goes on, whatever is asked.
+
+The other way round, what a page only shows (:func:`only_shown`) waits until the message a person just sent is with its model:
+asked in the same moment, a list of models held the answer back by a second and more.
 """
 
 from __future__ import annotations
@@ -16,13 +19,17 @@ from contextlib import contextmanager
 from contextvars import ContextVar
 
 __layer__ = "models"
-__all__ = ["AT_ONCE_S", "SHARE", "give_way", "somebody_waits", "waits_from_now", "works_for_who_waits"]
+__all__ = ["AT_ONCE_S", "MESSAGE_FIRST_S", "SHARE", "give_way", "message_first", "message_reached_its_model", "message_sent",
+           "only_shown", "somebody_waits", "waits_from_now", "works_for_who_waits"]
 
 AT_ONCE_S = 0.03
+#: How long what is only shown waits for a message at most.
+MESSAGE_FIRST_S = 3.0
 SHARE = 0.25
 #: What a thread that was busy elsewhere, or is new, may stand back before its share counts.
 _SAVED_AT_MOST_S = 0.25
 
+_only_shown: ContextVar[bool] = ContextVar("only_shown", default=False)
 _works_for_them: ContextVar[bool] = ContextVar("works_for_who_waits", default=False)
 _mine = threading.local()
 
@@ -91,3 +98,53 @@ def give_way() -> None:
         ended = time.monotonic()
         saved, now = saved - (ended - now), ended
     _mine.saved = saved, now
+
+
+class _Messages:
+    """The chats whose message is not with its model yet, each with the time it is waited for no longer: a message that is
+    refused late, stopped or put behind a running answer may never get there."""
+
+    def __init__(self) -> None:
+        self.until: dict[str, float] = {}
+        self.moved = threading.Condition()
+
+
+_messages = _Messages()
+
+
+def message_sent(chat: str) -> None:
+    with _messages.moved:
+        _messages.until[chat] = time.monotonic() + MESSAGE_FIRST_S
+
+
+def message_reached_its_model(chat: str) -> None:
+    """Also for one that was refused. Called at each request to a model."""
+    if chat in _messages.until:
+        with _messages.moved:
+            _messages.until.pop(chat, None)
+            _messages.moved.notify_all()
+
+
+@contextmanager
+def only_shown() -> Iterator[None]:
+    """What runs inside is long to compute and only shown: it begins after a message that is on its way, and lets one
+    that is sent meanwhile go first at each :func:`message_first` it passes."""
+    token = _only_shown.set(True)
+    try:
+        message_first()
+        yield
+    finally:
+        _only_shown.reset(token)
+
+
+def message_first() -> None:
+    """Called where no lock is held, by whatever computes; only what is only shown waits here."""
+    if not _messages.until or not _only_shown.get():
+        return
+    with _messages.moved:
+        while _messages.until:
+            # MUTATION: wait without the end and test_a_message_goes_before_what_is_only_shown does.
+            if (left := max(_messages.until.values()) - time.monotonic()) <= 0:
+                _messages.until.clear()
+                break
+            _messages.moved.wait(left)

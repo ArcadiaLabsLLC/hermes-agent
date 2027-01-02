@@ -16,6 +16,8 @@ from contextlib import contextmanager
 from contextvars import ContextVar
 from typing import Any, Callable, Iterator
 
+from agent_runtime.vocabulary import message_first
+
 __layer__ = "policy"
 
 #: ``None`` outside a scope; the open scope's memo inside one (nested scopes share the outer dict).
@@ -44,6 +46,9 @@ def credential_pool_snapshot() -> Iterator[None]:
 
 def snapshot_get(provider: str) -> Any | None:
     """The pool memoised for ``provider`` in the open scope, or ``None``."""
+    # A list of models comes by here for each provider, with no lock held.
+    # MUTATION: leave it out and test_a_message_sent_during_a_list_of_models_goes_first lets the list go on.
+    message_first()
     memo = _snapshot.get()
     return None if memo is None else memo.get(_key(provider))
 

@@ -8,12 +8,12 @@ import logging
 from typing import Any
 
 from agent_runtime.vocabulary import (
-    PERMISSION_MODE_READ_ONLY,
-    PERMISSION_MODE_UNBOUNDED,
+    ModeTools,
     FALLBACK_DEFAULT_PERMISSION_MODE,
     SUPPORTED_PERMISSION_MODES,
     effective_permission_mode,
     normalize_permission_mode,
+    tools_allowed,
 )
 
 __layer__ = "stores"
@@ -59,13 +59,13 @@ def default_permission_mode(cfg: Any | None = None) -> str:
 
 
 def cost_cut_applies(mode: str | None, *, source: str = "") -> bool:
-    """Whether a chat on ``mode`` goes without the heavy tools of the bounded tier. Read only takes away what may change
-    something and nothing else, so it is cut only where this install's chats are. ``source``: who set the mode; the chat
+    """Whether a chat on ``mode`` goes without the heavy tools of the bounded tier. A mode that names its
+    tools is held by those names, so it is cut only where this install's chats are. ``source``: who set the mode; the chat
     of an unattended Lens turn, which reads text from outside, is always cut."""
 
     if source == PERMISSION_SOURCE_LENS:
         return True
-    effective = effective_permission_mode(mode)
-    if effective == PERMISSION_MODE_READ_ONLY:
-        effective = default_permission_mode()
-    return effective not in (PERMISSION_MODE_UNBOUNDED, PERMISSION_MODE_READ_ONLY)
+    allowed = tools_allowed(mode)
+    if allowed.names_its_tools:
+        allowed = tools_allowed(default_permission_mode())
+    return allowed is ModeTools.BOUNDED

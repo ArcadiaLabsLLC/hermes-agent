@@ -11,11 +11,13 @@ from __future__ import annotations
 import hashlib
 import re
 from dataclasses import dataclass
-from typing import Any, Iterable
+from typing import Any, Callable, Iterable
 
 __layer__ = "policy"
 
 
+#: Stands in a history given to the two delivery choices where the chat was shortened.
+CHAT_SHORTENED = {"role": "shortened"}
 RUNTIME_CONTEXT_DELIVERY_SNAPSHOT = "snapshot"
 RUNTIME_CONTEXT_DELIVERY_UNCHANGED = "unchanged"
 RUNTIME_CONTEXT_DELIVERY_UNAVAILABLE = "unavailable"
@@ -73,29 +75,51 @@ def extract_runtime_context_envelope(
     }
 
 
+def _agent_holds(
+    native_history: Iterable[dict[str, Any]] | None, revision: str, block: Callable[[Any], dict[str, Any] | None],
+) -> bool:
+    """Whether the newest block of a kind (*block* reads a row's) says *revision* and its full text is still in the chat.
+
+    An earlier full text of the same revision is not enough: the agent read another one since. A chat shortened in
+    between can have lost that other text while a later "unchanged" still names its revision, so those count too; with
+    no block of this kind after it (``CHAT_SHORTENED``), what it lost may have been newer than what is left. One that
+    said only that nothing could be read changed nothing.
+    """
+
+    seen = False
+    for row in reversed(list(native_history or ())):
+        # MUTATION: pass it by and test_going_back_to_an_earlier_state_is_told's shortened chats say "unchanged".
+        if row == CHAT_SHORTENED and not seen:
+            return False
+        if not isinstance(row, dict) or str(row.get("role") or "").lower() != "user":
+            continue
+        metadata = block(row.get("content"))
+        if metadata is None or metadata.get("delivery") == RUNTIME_CONTEXT_DELIVERY_UNAVAILABLE:
+            continue
+        # MUTATION: go on to the row before and test_going_back_to_an_earlier_state_is_told's third turn says "unchanged".
+        if metadata.get("revision") != revision:
+            return False
+        seen = True
+        if metadata.get("delivery") == RUNTIME_CONTEXT_DELIVERY_SNAPSHOT:
+            return True
+    return False
+
+
 def runtime_context_delivery(
     native_history: Iterable[dict[str, Any]] | None,
     revision: str,
 ) -> str:
     """Choose snapshot vs delta without relying on resident-process memory.
 
-    A full snapshot is resent when no matching snapshot remains in the effective
-    native lineage. That makes cold resume and post-compression recovery safe.
+    A full snapshot is resent unless the newest situation in the effective
+    native lineage is this one, whole. That makes a return to an earlier
+    situation, a cold resume and post-compression recovery safe.
     """
 
     if revision == "hud_unavailable":
         return RUNTIME_CONTEXT_DELIVERY_UNAVAILABLE
-    for row in reversed(list(native_history or ())):
-        if not isinstance(row, dict) or str(row.get("role") or "").lower() != "user":
-            continue
-        _, metadata = extract_runtime_context_envelope(row.get("content"))
-        if (
-            metadata is not None
-            and metadata.get("revision") == revision
-            and metadata.get("delivery") == RUNTIME_CONTEXT_DELIVERY_SNAPSHOT
-        ):
-            return RUNTIME_CONTEXT_DELIVERY_UNCHANGED
-    return RUNTIME_CONTEXT_DELIVERY_SNAPSHOT
+    held = _agent_holds(native_history, revision, lambda text: extract_runtime_context_envelope(text)[1])
+    return RUNTIME_CONTEXT_DELIVERY_UNCHANGED if held else RUNTIME_CONTEXT_DELIVERY_SNAPSHOT
 
 
 def render_runtime_context_envelope(
@@ -159,27 +183,16 @@ def skill_preload_delivery(
 ) -> str:
     """Choose snapshot vs unchanged without relying on resident-process memory.
 
-    Mirror of :func:`runtime_context_delivery`: the full preload body is resent
-    when no matching snapshot remains in the effective native lineage, so cold
-    resume and post-compression recovery stay safe. History rows carry the skill
+    Mirror of :func:`runtime_context_delivery`. History rows carry the skill
     envelope BEFORE the trailing runtime-context envelope, so the scan strips
     the HUD envelope first.
     """
 
     if revision == "skills_unavailable":
         return SKILL_PRELOAD_DELIVERY_SNAPSHOT
-    for row in reversed(list(native_history or ())):
-        if not isinstance(row, dict) or str(row.get("role") or "").lower() != "user":
-            continue
-        remainder, _ = extract_runtime_context_envelope(row.get("content"))
-        _, metadata = extract_skill_preload_envelope(remainder)
-        if (
-            metadata is not None
-            and metadata.get("revision") == revision
-            and metadata.get("delivery") == SKILL_PRELOAD_DELIVERY_SNAPSHOT
-        ):
-            return SKILL_PRELOAD_DELIVERY_UNCHANGED
-    return SKILL_PRELOAD_DELIVERY_SNAPSHOT
+    held = _agent_holds(native_history, revision,
+                        lambda text: extract_skill_preload_envelope(extract_runtime_context_envelope(text)[0])[1])
+    return SKILL_PRELOAD_DELIVERY_UNCHANGED if held else SKILL_PRELOAD_DELIVERY_SNAPSHOT
 
 
 def render_skill_preload_envelope(

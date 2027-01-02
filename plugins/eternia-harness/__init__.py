@@ -211,9 +211,11 @@ def default_background_notify(tool_name=None, args=None, **_context):
     return {"args": current, "source": "eternia-harness", "reason": "; ".join(reasons)}
 
 
-def log_request_effort(request=None, next_call=None, *, api_call_count=None, provider=None, model=None, **_context):
-    """``llm_execution`` middleware: one log line with the effort the request carries."""
-    from agent_runtime.plugin_doors.harness import log_call_effort, request_effort as effort_of, work_step
+def log_request_effort(request=None, next_call=None, *, api_call_count=None, provider=None, model=None, session_id="", **_context):
+    """``llm_execution`` middleware: one log line with the effort the request carries. The message is with its model now."""
+    from agent_runtime.plugin_doors.harness import log_call_effort, message_reached_its_model, request_effort as effort_of, work_step
+
+    message_reached_its_model(session_id)
 
     log_call_effort(api_call_count=api_call_count, provider=provider, model=model, effort=effort_of(request))
     with work_step("model request"):
@@ -441,9 +443,9 @@ def stamp_chat_owner_rpc(params, *, session_id=None, **_context):
     account of a chat just made here, stamped once."""
     from hermes_constants import get_hermes_home
 
-    from agent_runtime.plugin_doors.harness import profile_agent, stamp_chat_owner
+    from agent_runtime.plugin_doors.harness import profile_agent, stamp_chat_owner, take_limits_along
 
-    return stamp_chat_owner(params, session_id=session_id,
+    return stamp_chat_owner(params, session_id=session_id, take_limits=take_limits_along,
                             agent=profile_agent(get_hermes_home(), params.get("persona_instance_id")))
 
 

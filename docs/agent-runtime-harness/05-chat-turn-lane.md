@@ -443,7 +443,7 @@ turn. An agent's `max_api_calls` and `max_total_tokens` are checked after the ru
 `agent_runtime/turn_run/run_budget.py` only records what bounded the turn; it decides nothing.
 
 The agent hears its limits, its capabilities and the MCP line in the part of the turn note that is written fresh every turn
-(`turn_context/mission_chat_tail_roster.py`), never in the part that may be sent as "unchanged".
+(`turn_context/turn_pieces.py`), never in the part that may be sent as "unchanged".
 
 ## 8. Session scope and continuity
 

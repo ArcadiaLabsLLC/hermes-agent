@@ -31,7 +31,7 @@ from typing import Any
 from utils import atomic_json_write
 
 from agent_runtime.install_roots import roots
-from agent_runtime.vocabulary import AgentPersona, hold_file_lock
+from agent_runtime.vocabulary import AgentPersona, HarnessLockUnavailable, hold_file_lock
 from agent_runtime.vocabulary import (
     FALLBACK_DEFAULT_PERMISSION_MODE,
     PERMISSION_MODE_BOUNDED,
@@ -48,9 +48,10 @@ from agent_runtime.vocabulary import (
     profile_subject_name,
     is_profile_subject,
     PROFILE_SUBJECT_PREFIX,
+    tools_allowed,
 )
 from agent_runtime.chat_tools.permission_default import default_permission_mode
-from agent_runtime.chat_tools.tool_names import mutating_tools
+from agent_runtime.chat_tools.tool_names import tools_kept_off
 from agent_runtime.tool_guards import turn_grant
 from agent_runtime.chat_tools.tool_visibility import ToolVisibilityOptions, permission_state_for_persona
 
@@ -59,11 +60,19 @@ __layer__ = "stores"
 logger = logging.getLogger(__name__)
 
 _WRITE_WAITS_S = 10.0
+#: How long a read that failed waits for the writer it may have met.
+_READ_WAITS_S = 1.0
 
 #: ``permission_source`` for an answer that came from the runtime default rather
 #: than from any stored record. Replaces the old ``persona_role_policy``
 #: spelling, which named an authority S61/S64 retired.
 PERMISSION_SOURCE_RUNTIME_DEFAULT = "runtime_default"
+#: ``permission_source`` of a chat whose record, or the file it stands in, does not read: Look only until it does.
+PERMISSION_SOURCE_UNREADABLE = "unreadable"
+
+
+class PermissionsUnreadable(OSError):
+    """The file of chat permissions is there and does not read. It is not written over: it holds every chat's limit."""
 
 
 @dataclass(slots=True)
@@ -82,42 +91,58 @@ class ChatToolPermission:
 
 
 def _readable_mode(value: Any, chat: str) -> str:
-    """A stored mode. A token the runtime cannot read is corruption, not consent: it reads as the explicit BOUNDED
-    restriction, never as the no-opinion sentinel, which would let a damaged record silently widen a chat."""
-    mode = normalize_permission_mode(value) or PERMISSION_MODE_PROFILE_DEFAULT
+    """A stored mode. A token the runtime cannot read is corruption, not consent: it reads as Look only, never as the
+    no-opinion sentinel, which would let a damaged record silently widen a chat."""
+    mode = normalize_permission_mode(value)
     if mode not in SUPPORTED_PERMISSION_MODES:
         logger.warning("Unrecognized stored permission mode %r for %s; restricting to '%s'", value, chat,
-                       PERMISSION_MODE_BOUNDED)
-        return PERMISSION_MODE_BOUNDED
+                       PERMISSION_MODE_READ_ONLY)
+        return PERMISSION_MODE_READ_ONLY
     return mode
 
 
-def _standing_mode(item: Any, chat: str) -> str:
+def _standing_mode(item: dict[str, Any], chat: str) -> str:
     """The mode a stored record leaves the chat on for good: its own, or behind one that ends the one before it."""
-    if not isinstance(item, dict):
-        return PERMISSION_MODE_PROFILE_DEFAULT
     ends = item.get("turns_remaining") is not None or item.get("expires_at")
-    return _readable_mode(item.get("standing_mode") if ends else item.get("mode"), chat)
+    return _readable_mode(item.get("standing_mode", PERMISSION_MODE_PROFILE_DEFAULT) if ends else item.get("mode"), chat)
+
+
+def _unreadable(persona_id: str, session_id: str) -> ChatToolPermission:
+    return ChatToolPermission(persona_id=persona_id, session_id=session_id, mode=PERMISSION_MODE_READ_ONLY,
+                              standing_mode=PERMISSION_MODE_READ_ONLY, source=PERMISSION_SOURCE_UNREADABLE,
+                              reason="the chat's permission does not read")
 
 
 class ChatToolPermissionStore:
     def __init__(self, path=None):
         self.path = path or roots.store_root() / "tool_permissions.json"
 
-    def _writing(self):
+    def _writing(self, waits: float = _WRITE_WAITS_S):
         """One writer at a time: a choice made while a turn spends its own never brings the spent one back."""
         locks = self.path.parent / "locks"
         locks.mkdir(parents=True, exist_ok=True)
-        return hold_file_lock(locks / f"{self.path.name}.lock", timeout_seconds=_WRITE_WAITS_S)
+        return hold_file_lock(locks / f"{self.path.name}.lock", timeout_seconds=waits)
 
     def get(self, *, persona_id: str, session_id: str | None) -> ChatToolPermission | None:
+        """The chat's record; None when nobody chose anything for it. What does not read is Look only."""
         if not session_id:
             return None
-        raw = self._read()
-        item = raw.get(_key(persona_id, session_id))
-        if not isinstance(item, dict):
-            return None
+        try:
+            raw = self._read_whole()
+        except (OSError, HarnessLockUnavailable):
+            # MUTATION: answer None and test_a_damaged_file_keeps_every_chat_limited has all tools back.
+            logger.warning("the chat permissions do not read, so %s is on Look only", session_id, exc_info=True)
+            return _unreadable(persona_id, session_id)
+        return self._record(raw, persona_id, session_id)
+
+    @staticmethod
+    def _record(raw: dict[str, Any], persona_id: str, session_id: str) -> ChatToolPermission | None:
         chat = _key(persona_id, session_id)
+        item = raw.get(chat)
+        if item is None and chat not in raw:
+            return None
+        if not isinstance(item, dict) or not _countable(item.get("turns_remaining")):
+            return _unreadable(persona_id, session_id)
         mode = _readable_mode(item.get("mode"), chat)
         record = ChatToolPermission(
             persona_id=str(item.get("persona_id") or persona_id),
@@ -163,11 +188,9 @@ class ChatToolPermissionStore:
         expires_at: str | None = None,
         turns_remaining: int | None = None,
     ) -> ChatToolPermission:
-        # Same fail-safe as ``get``: an unwritable mode clamps to the explicit
-        # restriction, never to the no-opinion sentinel (which now means "give
-        # this session the runtime default").
-        requested = normalize_permission_mode(mode)
-        resolved_mode = requested if requested in SUPPORTED_PERMISSION_MODES else PERMISSION_MODE_BOUNDED
+        resolved_mode = normalize_permission_mode(mode)
+        if resolved_mode not in SUPPORTED_PERMISSION_MODES:
+            raise ValueError(f"unknown permission mode: {mode!r}")
         record = ChatToolPermission(
             persona_id=persona_id,
             session_id=session_id,
@@ -193,14 +216,39 @@ class ChatToolPermissionStore:
         with self._writing():
             raw = self._read()
             key = _key(persona_id, session_id)
-            record.standing_mode = record.mode
+            before, record.standing_mode = self._record(raw, persona_id, session_id), record.mode
             if record.expires_at or record.turns_remaining is not None:
                 # MUTATION: drop this and test_a_chat_on_look_only_goes_back_to_it_after_one_reply keeps every tool.
-                payload["standing_mode"] = record.standing_mode = _standing_mode(raw.get(key), key)
+                payload["standing_mode"] = record.standing_mode = (
+                    before.standing_mode if before else PERMISSION_MODE_PROFILE_DEFAULT)
             raw[key] = payload
             atomic_json_write(self.path, raw, indent=2, sort_keys=True)
         _tell(persona_id, session_id)
         return record
+
+    def chosen(self, *, persona_id: str, session_id: str) -> bool:
+        """Whether anything was chosen for the chat; raises where the file does not read."""
+        return _key(persona_id, session_id) in self._read_whole()
+
+    def copy(self, *, persona_id: str, session_id: str, to: str) -> bool:
+        """Give chat ``to`` what this one is held to: the mode it has for good, or a limit put on it for a while, with
+        its end. A wider right for some replies stays with the chat it was given in. False: this one has no record."""
+        with self._writing():
+            raw = self._read()
+            record = self._record(raw, persona_id, session_id)
+            if record is None:
+                return False
+            item = raw[_key(persona_id, session_id)]
+            item = dict(item) if isinstance(item, dict) else {"source": record.source, "reason": record.reason}
+            # MUTATION: keep the item as it is and test_a_branch_is_limited_as_its_chat_is's lifted chat has a wide branch.
+            if (record.expired or not permission_mode_is_restriction(record.mode)
+                    or tools_allowed(record.standing_mode).names_its_tools):
+                item["mode"] = record.standing_mode
+                for ended in ("turns_remaining", "expires_at", "standing_mode"):
+                    item.pop(ended, None)
+            raw[_key(persona_id, to)] = {**item, "persona_id": persona_id, "session_id": to}
+            atomic_json_write(self.path, raw, indent=2, sort_keys=True)
+        return True
 
     def consume_turn(self, *, persona_id: str, session_id: str | None) -> ChatToolPermission | None:
         if not session_id or self.get(persona_id=persona_id, session_id=session_id) is None:
@@ -216,7 +264,7 @@ class ChatToolPermissionStore:
         item = raw.get(key)
         if not isinstance(item, dict):
             return None
-        record = self.get(persona_id=persona_id, session_id=session_id)
+        record = self._record(raw, persona_id, session_id)
         if record is None:
             return None
         # Decrement for ANY mode that expresses an opinion, not just
@@ -247,14 +295,29 @@ class ChatToolPermissionStore:
         item["updated_at"] = datetime.now(UTC).isoformat().replace("+00:00", "Z")
         raw[key] = item
         atomic_json_write(self.path, raw, indent=2, sort_keys=True)
-        return self.get(persona_id=persona_id, session_id=session_id)
+        return self._record(raw, persona_id, session_id)
 
     def _read(self) -> dict[str, Any]:
+        """Every chat's record; empty when there is no file, and refused when there is one that does not read."""
         try:
             data = json.loads(self.path.read_text(encoding="utf-8"))
-        except (FileNotFoundError, json.JSONDecodeError, OSError):
+        except FileNotFoundError:
             return {}
-        return data if isinstance(data, dict) else {}
+        except (OSError, ValueError, RecursionError) as exc:
+            raise PermissionsUnreadable(f"the chat permissions do not read: {self.path}") from exc
+        if not isinstance(data, dict):
+            raise PermissionsUnreadable(f"the chat permissions are no table: {self.path}")
+        return data
+
+    def _read_whole(self) -> dict[str, Any]:
+        """As :meth:`_read`. Where a save cannot replace the file (one another program holds open on Windows, a bind
+        mount) it is written in place, so one that does not read is read again when its writer is done."""
+        try:
+            return self._read()
+        except PermissionsUnreadable:
+            # MUTATION: raise and test_a_save_is_read_whole finds a limited chat's own choice gone.
+            with self._writing(_READ_WAITS_S):
+                return self._read()
 
 
 def _tell(persona_id: str, session_id: str) -> None:
@@ -374,13 +437,10 @@ def permission_state_for_chat(persona: AgentPersona, *, session_id: str | None) 
 
 
 def extra_blocked_tools_for_permission_mode(mode: str) -> list[str]:
-    """The names ``read_only`` blocks: every tool known here that may change something
-    (``tool_names.mutating_tools``), to list them. A run's own block refuses the ones not known yet too
-    (``operator_turn_runtime._blocked_tool_names_for_run``)."""
+    """The names ``mode`` blocks beyond the bounded tier's (``tool_names.tools_kept_off``), to list them. A run's own
+    block refuses the ones not known yet too (``tool_names.mode_block``)."""
 
-    if effective_permission_mode(mode) == PERMISSION_MODE_READ_ONLY:
-        return sorted(mutating_tools())
-    return []
+    return sorted(tools_kept_off(mode))
 
 
 def _key(persona_id: str, session_id: str) -> str:
@@ -398,6 +458,11 @@ def _optional_int(value: Any) -> int | None:
         return int(str(value))
     except (TypeError, ValueError):
         return None
+
+
+def _countable(value: Any) -> bool:
+    """Whether a stored count of turns reads; one that does not says nothing about when a right ends."""
+    return value is None or _optional_int(value) is not None
 
 
 def _permission_expired(record: ChatToolPermission) -> bool:
@@ -431,6 +496,8 @@ __all__ = [
     "PERMISSION_MODE_READ_ONLY",
     "PERMISSION_MODE_UNBOUNDED",
     "PERMISSION_SOURCE_RUNTIME_DEFAULT",
+    "PERMISSION_SOURCE_UNREADABLE",
+    "PermissionsUnreadable",
     "RESTRICTION_PERMISSION_MODES",
     "SHIPPED_DEFAULT_PERMISSION_MODE",
     "SUPPORTED_PERMISSION_MODES",

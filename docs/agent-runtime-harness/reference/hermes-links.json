@@ -230,6 +230,7 @@
    "module": "agent_runtime.chats",
    "door": "agent_runtime/chats/__init__.py",
    "calls": [
+    "runtime.persona.chat.begin",
     "runtime.persona.chat.get",
     "runtime.persona.chat.rule.set"
    ],

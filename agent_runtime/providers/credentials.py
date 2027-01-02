@@ -14,6 +14,7 @@ from agent_runtime.providers.homes import (
     bound_home as bound_provider_home, connections_home, ended_in, own_serve_home, secret_homes, shared_definitions, shared_homes, stands_in)
 from agent_runtime.providers.homes import _provider_name as provider_name
 from agent_runtime.providers.key_addresses import provider_kept, variable_kept
+from agent_runtime.vocabulary import read_once
 
 __layer__ = "stores"
 
@@ -24,6 +25,12 @@ def provider_secret(key: str) -> str | None:
     home = bound_provider_home()
     if home is None:
         return None
+    from hermes_constants import get_hermes_home
+
+    return read_once(("provider secret", home, get_hermes_home(), key), lambda: _secret_in(home, key))
+
+
+def _secret_in(home: Path, key: str) -> str:
     from agent.secret_scope import build_profile_secret_scope
     from hermes_cli.env_loader import hydrate_profile_secret_sources
     from hermes_constants import get_hermes_home
