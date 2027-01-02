@@ -8,12 +8,11 @@ from contextlib import contextmanager, suppress
 from typing import Any
 
 from agent_runtime.chat_tools.chat_lane_bundle import chat_lane_bundle
-from agent_runtime.chat_tools.tool_blocks import AllToolsBut
-from agent_runtime.chat_tools.tool_names import reading_tools, tool_names_for_toolsets
+from agent_runtime.chat_tools.tool_names import mode_block, tool_names_for_toolsets
 from agent_runtime.chat_tools.tool_permissions import ChatToolPermissionStore
 from agent_runtime.tool_guards import TurnGrant, hold_turn_grant
 from agent_runtime.vocabulary import (
-    HarnessLockUnavailable, PERMISSION_MODE_PROFILE_DEFAULT, PERMISSION_MODE_READ_ONLY, permission_mode_is_restriction)
+    HarnessLockUnavailable, PERMISSION_MODE_PROFILE_DEFAULT, permission_mode_is_restriction)
 
 __layer__ = "stores"
 __all__ = ["turn_permission_scope"]
@@ -63,8 +62,7 @@ def _spent(store: ChatToolPermissionStore, persona: Any, record: Any, standing: 
     except (OSError, HarnessLockUnavailable):
         logger.warning("the turn's permission could not be spent, so it is not used", exc_info=True)
         return TurnGrant(*chat, standing)
-    block = frozenset({*after.blocked_tool_names, *every} - kept)
-    if after.permission_mode == PERMISSION_MODE_READ_ONLY:  # as its own turns are held: a tool made later too
-        # MUTATION: leave the names and test_a_helper_loses_the_wider_right_when_its_turn_ends uses the later tool.
-        block = AllToolsBut(reading_tools() - block)
+    # As its own turns are held: on a mode that names its tools, one made later too.
+    # MUTATION: leave the names and test_a_helper_loses_the_wider_right_when_its_turn_ends uses the later tool.
+    block = mode_block(after.permission_mode, frozenset({*after.blocked_tool_names, *every} - kept))
     return TurnGrant(*chat, record, after.permission_mode, block)

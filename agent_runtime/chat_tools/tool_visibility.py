@@ -17,7 +17,7 @@ from agent_runtime.chat_tools.permission_default import cost_cut_applies
 from agent_runtime.chat_tools.personas import PERSONA_BLOCKED_TOOLS, REGISTRY_HYGIENE_BLOCKED_TOOLS, ToolsetDeclaration, blocked_tool_names
 from agent_runtime.chat_tools.persona_profiles import declared_lane_toolsets, effective_toolsets
 from agent_runtime.mcp import declared_mcp_server_names
-from agent_runtime.vocabulary import PERMISSION_MODE_READ_ONLY, effective_permission_mode, unique_texts
+from agent_runtime.vocabulary import tools_allowed, unique_texts
 from agent_runtime.chat_tools.tool_surface import DispositionReason, blocked_reason
 
 from agent_runtime.chat_tools.registry_population import get_toolset_for_tool
@@ -429,7 +429,7 @@ def _shown_as_blocked(
     chat would have without it."""
 
     shown, level = final_blocked, frozenset()
-    if effective_permission_mode(opts.permission_mode) == PERMISSION_MODE_READ_ONLY:
+    if tools_allowed(opts.permission_mode).names_its_tools:
         # MUTATION: show ``final_blocked`` and test_two_chats_of_one_agent_each_show_their_own_tools lists tools it never had.
         shown = frozenset(name for name in final_blocked
                           if name in candidates or name in without_level or name not in mutating)

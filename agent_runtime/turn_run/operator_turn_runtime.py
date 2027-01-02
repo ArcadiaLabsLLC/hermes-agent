@@ -40,18 +40,14 @@ __all__ = [
 # ── which tools and toolsets a run may use ──────────────────────────────────
 
 def _blocked_tool_names_for_run(request: AgentRunRequest) -> Collection[str]:
-    """Registry hygiene plus this run's admission-scoped MCP tool block. A read-only run refuses every tool that does not
-    say it only reads, one that is registered while it runs too."""
+    """Registry hygiene plus this run's admission-scoped MCP tool block. On a mode that names its
+    tools every other is refused, one that is registered while it runs too."""
 
-    from agent_runtime.chat_tools import AllToolsBut, reading_tools
-    from agent_runtime.vocabulary import PERMISSION_MODE_READ_ONLY
+    from agent_runtime.chat_tools import mode_block
 
     names = _named_blocks(request)
     scope = request.terminal_envelope_scope  # it carries the mode this turn's tools were resolved under
-    # MUTATION: answer ``names`` and test_look_only_reads_everything_and_changes_nothing's late tool runs.
-    if scope is not None and scope.permission_mode == PERMISSION_MODE_READ_ONLY:
-        return AllToolsBut(reading_tools().difference(names))
-    return names
+    return names if scope is None else mode_block(scope.permission_mode, names)
 
 
 def _named_blocks(request: AgentRunRequest) -> list[str]:

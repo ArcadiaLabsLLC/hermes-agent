@@ -688,8 +688,8 @@ features:
   - id: chat-settings
     name: What a person set on one chat
     does: >-
-      Keeps what a person set on one chat: its model choices, speed and approvals, its standing rule and the skills
-      queued for its next turn.
+      Keeps what a person set on one chat: its model choices, speed and approvals, its standing rule, what it begins
+      with, the skills queued for its next turn, and that a branch keeps its level and approvals.
     layer: L2
     home: agent_runtime/chat_settings/
     door: agent_runtime/chat_settings/__init__.py

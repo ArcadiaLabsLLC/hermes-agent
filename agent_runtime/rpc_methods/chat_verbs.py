@@ -1,10 +1,10 @@
-"""A chat's standing rule and its turns' audit.
+"""A chat's standing rule, what a chat begins with, and its turns' audit.
 
 **Refusals.** The row's ``error`` is the message; ``data.reason`` is its ``error_kind`` (else its ``reason``,
 else its ``status``, else ``<verb>_refused``); every other key on the row rides ``data`` unchanged. The code is
 ``chat_refusal_codes.chat_refusal_code(reason)``.
 
-**Tiers.** Both are ``console``: one writes, the other hands back commands and paths.
+**Tiers.** Each is ``console``.
 """
 
 from __future__ import annotations
@@ -20,6 +20,7 @@ from agent_runtime.serve_methods import CHAT_VERB_METHOD_PARAMS
 __layer__ = "lanes"
 
 __all__ = [
+    "begin_chat_method",
     "set_chat_standing_rule_method",
     "row_reply",
 ]
@@ -67,3 +68,27 @@ def set_chat_standing_rule_method(rid: Any, params: dict, context: RpcContext | 
     scope = request_client_scope(params)
     return defer_or_inline(rid, "runtime.persona.chat.rule.set", context, lambda: ok(rid, set_chat_standing_rule(
         session_id=session_id, text=params["text"], expected_revision=expected, client_scope=scope)))
+
+
+_BEGIN_KEYS = frozenset(CHAT_VERB_METHOD_PARAMS["runtime.persona.chat.begin"])
+
+
+@method("runtime.persona.chat.begin", tier=TIER_CONSOLE)
+def begin_chat_method(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
+    """Say what a chat begins with, before a person writes in it (``agent_runtime.chat_settings.begin_chat``). Params,
+    exactly: ``session_id`` (the chat root), ``story`` (optional bool), ``opening`` (optional text), ``lore`` (optional
+    list of file ids), ``client_scope`` (as the standing rule's). Answers ``{"ok", "session_id", "begins": {"story",
+    "opening", "lore"}}``; other facts than it has, or a chat somebody wrote in: ``chat_has_begun``."""
+    from agent_runtime.chats import request_client_scope
+    from agent_runtime.chat_settings import begin_chat
+
+    params = _params(params)
+    session_id, unknown = params.get("session_id"), sorted(set(params) - _BEGIN_KEYS)
+    if unknown or not isinstance(session_id, str) or not session_id.strip():
+        return row_reply(rid, {"ok": False, "error_kind": "invalid_params", "unknown_keys": unknown,
+                               "error": "session_id is required; story, opening and lore may follow, no other keys."},
+                         "begin")
+    scope = request_client_scope(params)
+    return defer_or_inline(rid, "runtime.persona.chat.begin", context, lambda: ok(rid, begin_chat(
+        session_id=session_id, story=params.get("story"), opening=params.get("opening"), lore=params.get("lore"),
+        client_scope=scope)))
