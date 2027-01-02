@@ -16,6 +16,7 @@ and whose it is recorded as are ``chats``', below; agents are ``agents``', below
   from whichever process made it.
 - ``current_chat``: makes the chat a person opens or writes in its agent's current one, moving it onto that copy of
   the agent first when another one, or the agent's bare name, has it.
+- ``first_message``: whether what every first message needs is loaded, told to each connection of Eternia.
 - ``held_before``: which agents held a chat before it moved, for the names on its older answers.
 - ``opened_outside``: whose a chat is that somebody opened by writing to an agent's bot, and whether it is a guest's.
 - ``owner_chat_moves``: tells a chat renamed, archived or deleted on the session owner, as the serve's verbs do.
@@ -32,6 +33,9 @@ __layer__ = "lanes"
 
 # name -> module owning it: the single source of truth for __all__ and __getattr__.
 _LAZY_EXPORTS: dict[str, str] = {
+    "FIRST_MESSAGE": "agent_runtime.chat_binding.first_message",
+    "loading_begins": "agent_runtime.chat_binding.first_message",
+    "loading_is_over": "agent_runtime.chat_binding.first_message",
     "account_reaches_helper": "agent_runtime.chat_binding.authority_chat_owner",
     "archived_chats_rpc": "agent_runtime.chat_binding.authority_chat_owner",
     "CHAT_MOVED_EVENT": "agent_runtime.chat_binding.persona_chat_move",

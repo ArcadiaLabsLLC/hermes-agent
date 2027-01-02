@@ -21,6 +21,7 @@ from pathlib import Path
 from typing import Any
 
 from agent_runtime.chat_binding.authority_chat_owner import named_account
+from agent_runtime.chat_binding.first_message import first_message_for
 from agent_runtime.chat_binding.opened_outside import with_a_guest
 from agent_runtime.chat_binding.whose_chat import require_its_own
 from agent_runtime.chats import ChatNotFound, open_chat
@@ -35,7 +36,7 @@ __all__ = ["hold_connections_to_their_account"]
 logger = logging.getLogger(__name__)
 
 _PLUGIN = "plugin.eternia-harness."
-#: ``{client_scope}`` -> the same: the account's digest, or null when nobody is signed in.
+#: ``{client_scope}`` -> the same: the account's digest, or null when nobody is signed in. With ``first_message`` where it is told.
 ACTS = _PLUGIN + "chat_owner.acting"
 _READABLE = _PLUGIN + "chat_owner.readable"
 _ADOPT = _PLUGIN + "chat_owner.adopt"
@@ -224,7 +225,7 @@ def _name_account(connection: Any, params: Any) -> dict[str, Any]:
     if getattr(connection, _ACCOUNT, account) != account:
         raise ConversationOwnerError("account_already_named")
     setattr(connection, _ACCOUNT, account)
-    return {"client_scope": account}
+    return {"client_scope": account, **first_message_for(connection.transport)}
 
 
 async def _allowed(connection: Any, account: str, verb: Any, params: Any) -> None:
