@@ -16,7 +16,7 @@ from agent_runtime.chats import chat_session_db
 from agent_runtime.chat_undo import history_controls
 from agent_runtime.chats import resume_tip
 from agent_runtime.chats import require_session_owner
-from agent_runtime.chat_settings import STANDING_RULE_CONFIG_KEY
+from agent_runtime.chat_settings import BRANCH_LEAVES_BEHIND, take_limits_along
 from agent_runtime.vocabulary import HarnessLockUnavailable
 from agent_runtime.store import chat_history_admission_lock, chat_history_mutation_lock
 from agent_runtime.chat_history import OperatorConversationRefused, inspection_identity, operator_session_read
@@ -344,22 +344,6 @@ def _own_config(params, session):
     return unsettled_config(config, picked if model["chat_model"] or model["chat_reasoning_effort"] else None)
 
 
-def _take_limits_along(params, child):
-    """A branch is held as its chat is: its level and how it asks, which are kept by chat id beside the chats. Before the
-    chat is there, so it is never there without them; of a branch that then fails they name no chat."""
-    from agent_runtime.chat_settings import SessionControlStore
-    from agent_runtime.chat_tools import ChatToolPermissionStore
-
-    controls = SessionControlStore()
-    try:
-        # MUTATION: leave either out and test_a_branch_is_limited_as_its_chat_is reddens.
-        ChatToolPermissionStore().copy(persona_id=params["persona_id"], session_id=params["session_id"], to=child)
-        if (asks := controls.read(params["session_id"]).get("approval_mode")) is not None:
-            controls.update(child, "approval_mode", asks)
-    except (OSError, ValueError, HarnessLockUnavailable) as exc:
-        raise OperatorConversationRefused("permissions_unreadable") from exc
-
-
 def _apply_native(db, params, plan, config, title, key, request_digest):
     result = {**inspection_identity(params, params.get("client_scope")), "action": plan["action"],
               "operation_id": params["operation_id"], "draft": plan["draft"], "replayed": False,
@@ -369,17 +353,20 @@ def _apply_native(db, params, plan, config, title, key, request_digest):
         result["result_session_id"] = child
         # Explicit branch root: do not inherit compression/default-root/cache identity, nor the standing rule
         # (a branch starts without it; a move and a rewind keep it).
-        # MUTATION: drop STANDING_RULE_CONFIG_KEY here and the branch-strips row reddens.
+        # MUTATION: drop BRANCH_LEAVES_BEHIND here and the branch-strips row reddens.
         # Of a chat from an app it is a normal chat: nothing in it goes there.
         for name in ("mission_chat_root_id", "_reset_from", "_delegate_from", "cache_scope_id",
-                     STANDING_RULE_CONFIG_KEY, "channel_source", "channel_sender", "channel_key"):
+                     *BRANCH_LEAVES_BEHIND, "channel_source", "channel_sender", "channel_key"):
             config.pop(name, None)
         config.update(_branched_from=params["session_id"], persona_id=params["persona_id"],
                       persona_instance_id=params["persona_instance_id"],
                       mission_chat_root_id=child, history_source_session=params["session_id"])
     receipt = (key, json.dumps({"request_digest": request_digest, "result": result}))
     if plan["action"] == HistoryAction.BRANCH:
-        _take_limits_along(params, child)
+        try:  # before the chat is there, so it is never there without them
+            take_limits_along(params["persona_id"], child, origins=[params["session_id"]])
+        except (OSError, HarnessLockUnavailable) as exc:
+            raise OperatorConversationRefused("permissions_unreadable") from exc
         history_controls.branch_before_message(db, params["session_id"], plan.get("boundary_row_id", plan["row_id"]),
             child_session_id=child,
             after_reply=plan["boundary"] == "after_reply",

@@ -441,9 +441,9 @@ def stamp_chat_owner_rpc(params, *, session_id=None, **_context):
     account of a chat just made here, stamped once."""
     from hermes_constants import get_hermes_home
 
-    from agent_runtime.plugin_doors.harness import profile_agent, stamp_chat_owner
+    from agent_runtime.plugin_doors.harness import profile_agent, stamp_chat_owner, take_limits_along
 
-    return stamp_chat_owner(params, session_id=session_id,
+    return stamp_chat_owner(params, session_id=session_id, take_limits=take_limits_along,
                             agent=profile_agent(get_hermes_home(), params.get("persona_instance_id")))
 
 

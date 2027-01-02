@@ -1120,6 +1120,7 @@ sorts:
       - agent_runtime/chat_settings/standing_rule.py
       - agent_runtime/chat_settings/chat_facts.py
       - agent_runtime/chat_settings/chat_beginning.py
+      - agent_runtime/chat_settings/chat_limits.py
       - agent_runtime/chat_settings/session_model_catalog.py
     kind: good
     why: Reached, one job each behind its door, no copy and no design fault found (chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs).

@@ -226,14 +226,18 @@ class ChatToolPermissionStore:
         _tell(persona_id, session_id)
         return record
 
-    def copy(self, *, persona_id: str, session_id: str, to: str) -> None:
+    def chosen(self, *, persona_id: str, session_id: str) -> bool:
+        """Whether anything was chosen for the chat; raises where the file does not read."""
+        return _key(persona_id, session_id) in self._read_whole()
+
+    def copy(self, *, persona_id: str, session_id: str, to: str) -> bool:
         """Give chat ``to`` what this one is held to: the mode it has for good, or a limit put on it for a while, with
-        its end. A wider right for some replies stays with the chat it was given in."""
+        its end. A wider right for some replies stays with the chat it was given in. False: this one has no record."""
         with self._writing():
             raw = self._read()
             record = self._record(raw, persona_id, session_id)
             if record is None:
-                return
+                return False
             item = raw[_key(persona_id, session_id)]
             item = dict(item) if isinstance(item, dict) else {"source": record.source, "reason": record.reason}
             # MUTATION: keep the item as it is and test_a_branch_is_limited_as_its_chat_is's lifted chat has a wide branch.
@@ -244,6 +248,7 @@ class ChatToolPermissionStore:
                     item.pop(ended, None)
             raw[_key(persona_id, to)] = {**item, "persona_id": persona_id, "session_id": to}
             atomic_json_write(self.path, raw, indent=2, sort_keys=True)
+        return True
 
     def consume_turn(self, *, persona_id: str, session_id: str | None) -> ChatToolPermission | None:
         if not session_id or self.get(persona_id=persona_id, session_id=session_id) is None:

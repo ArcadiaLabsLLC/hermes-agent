@@ -7,11 +7,13 @@ for a paired device's with the account the pairing bound, never one the device s
 agent's chat has always carried in ``model_config`` (:data:`STAMP_KEYS`). A chat nobody stamped is no account's
 and runs no turn (``ChatRecord.unstamped``); a branch, a reset or a compressed continuation is its origin's
 (``continuation_owner``). A branch outlives its origin, so its client stamps it too, with the facts it already reads as
-its own, and the stamp writes what every continuation keeps (``KEPT_BY_CONTINUATIONS``).
+its own, and the stamp writes what every continuation keeps (``KEPT_BY_CONTINUATIONS``)
+and holds it to its origin's limits.
 """
 
 from __future__ import annotations
 
+import logging
 from collections.abc import Callable, Mapping
 from pathlib import Path
 from typing import Any
@@ -28,15 +30,20 @@ __layer__ = "lanes"
 __all__ = ["STAMP_KEYS", "archived_chats_rpc", "readable_chats_rpc", "stamp_chat_owner",
            "account_reaches_helper"]
 
+logger = logging.getLogger(__name__)
+
 STAMP_KEYS = ("client_scope", "mission_chat_root_id", "persona_id", "persona_instance_id")
 
 
 def stamp_chat_owner(params: dict[str, Any], *, session_id: str | None,
-                     agent: tuple[str, str] | None) -> dict[str, Any]:
+                     agent: tuple[str, str] | None,
+                     take_limits: Callable[..., None] | None = None) -> dict[str, Any]:
     """RPC ``chat_owner.stamp {session_id, persona_instance_id, client_scope, title?, lens_monitor_id?, peer_install_id?,
     channel_source?, channel_key?, channel_sender?, asked_by?}`` -> the stamp. Only a chat with no
     message and no owner takes one, or a branch its origin's own; the same stamp again answers it; any other is refused.
-    ``agent``: the ``(persona id, instance id)`` the asked instance is in this profile (``agents.profile_agent``)."""
+    ``agent``: the ``(persona id, instance id)`` the asked instance is in this profile (``agents.profile_agent``).
+    ``take_limits``: ``chat_settings.take_limits_along``, which comes after this feature; a caller that stamps no branch
+    gives none."""
 
     from persistence_assembly import open_persistence, profile_scope
 
@@ -78,6 +85,12 @@ def stamp_chat_owner(params: dict[str, Any], *, session_id: str | None,
         if not branch and (any(held.values()) or row.get("message_count") or (
                 not config.get("_reset_from") and row.get(UNSTAMPED) is not True and session_client_scope(row))):
             raise ConversationOwnerError("conversation_owner_changed")
+        if branch and take_limits is not None:
+            # MUTATION: leave it out and test_a_branch_of_upstreams_is_limited_once's branch has every tool.
+            try:
+                take_limits(persona_id, session_id, origins=_origins(db, config))
+            except OSError:  # every chat is on Look only while they do not read
+                logger.warning("the limits of branch %s could not be taken along", session_id, exc_info=True)
         # MUTATION: leave these out and test_chat_begin's stamped branch of a story is none.
         kept = {key: settled.get(key) for key in KEPT_BY_CONTINUATIONS}  # once stamped it no longer asks its origin
         db.sessions.patch_model_config(
@@ -89,6 +102,22 @@ def stamp_chat_owner(params: dict[str, Any], *, session_id: str | None,
         announce_chat_list_move(session_id=str(session_id), persona_instance_id=instance_id, persona_id=persona_id,
                                 change_kind="created", client_scope=chat[2])
     return {"session_id": session_id, **stamp}
+
+
+def _origins(db: Any, config: Mapping[str, Any]) -> list[str]:
+    """The chats a branch came from, nearest first, up to the first that answers for itself. Limits are kept by a
+    chat's first row, and upstream branches from its last."""
+
+    found: list[str] = []
+    while (origin := config.get("_branched_from")) and not config.get("persona_instance_id"):
+        chat = chat_in(db, origin)
+        root = str(chat.root["id"]) if chat is not None else origin
+        if root in found:
+            break
+        found.append(root)
+        stored = db.sessions.get(root)
+        config = (stored.model_config or {}) if stored is not None else {}
+    return found
 
 
 def _title_chat(db: Any, row: Mapping[str, Any], title: Any) -> None:

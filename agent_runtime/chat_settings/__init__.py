@@ -9,6 +9,7 @@ import only the names in ``__all__``; the modules here import one another, never
 - ``chat_beginning``: keeps what a chat begins with (story, opening, lore), said once before anybody writes in it.
 - ``chat_facts``: reads, compares, saves and announces any small value kept on a chat with a revision.
 - ``chat_goal``: the goal door: upstream's ``GoalManager`` on a persona chat root.
+- ``chat_limits``: gives a branch the level and the approvals of the chat it came from.
 - ``chat_model_override``: which characters a provider or model name may hold.
 - ``persona_chat_session``: chooses a persona chat's model from its row: its override, the effective model, the native
   history tip.
@@ -58,6 +59,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "set_chat_standing_rule": "agent_runtime.chat_settings.standing_rule",
     "skills_refusal": "agent_runtime.chat_settings.queue_skill",
     "speed_options": "agent_runtime.chat_settings.session_controls",
+    "take_limits_along": "agent_runtime.chat_settings.chat_limits",
     "STANDING_RULE_CONFIG_KEY": "agent_runtime.chat_settings.standing_rule",
     "turn_approval_policy": "agent_runtime.chat_settings.session_controls",
     "apply_chat_model_override": "agent_runtime.chat_settings.persona_chat_session",

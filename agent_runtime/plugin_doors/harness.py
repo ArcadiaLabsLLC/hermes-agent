@@ -71,6 +71,7 @@ DOOR: dict[str, str] = {
     "move_chat_rpc": "agent_runtime.chat_binding",
     "former_holders": "agent_runtime.chat_binding",
     "stamp_chat_owner": "agent_runtime.chat_binding",
+    "take_limits_along": "agent_runtime.chat_settings",
     "lent_local_model": "agent_runtime.serve",
     "lent_turn_token": "agent_runtime.serve",
     "classify_terminal_block": "agent_runtime.tool_guards",
