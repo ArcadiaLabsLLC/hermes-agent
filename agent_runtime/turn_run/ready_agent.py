@@ -16,6 +16,7 @@ import logging
 from datetime import datetime
 from typing import Any
 
+from agent_runtime.chat_binding import part_of_loading
 from agent_runtime.vocabulary import RpcCaller
 
 __layer__ = "lanes"
@@ -42,7 +43,8 @@ async def make_agent_ready(authority: Any, session_id: str, sender: RpcCaller) -
         return
     _UNDER_WAY.add(key)
     try:
-        await _build(authority, session_id, sender)
+        with part_of_loading():
+            await _build(authority, session_id, sender)
     except _Ready:
         logger.debug("the agent of new chat %s is ready", session_id)
     except Exception:

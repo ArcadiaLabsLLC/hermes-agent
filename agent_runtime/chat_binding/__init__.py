@@ -36,6 +36,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "FIRST_MESSAGE": "agent_runtime.chat_binding.first_message",
     "loading_begins": "agent_runtime.chat_binding.first_message",
     "loading_is_over": "agent_runtime.chat_binding.first_message",
+    "part_of_loading": "agent_runtime.chat_binding.first_message",
     "account_reaches_helper": "agent_runtime.chat_binding.authority_chat_owner",
     "archived_chats_rpc": "agent_runtime.chat_binding.authority_chat_owner",
     "CHAT_MOVED_EVENT": "agent_runtime.chat_binding.persona_chat_move",

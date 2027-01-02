@@ -3,6 +3,7 @@
 
 from types import SimpleNamespace
 
+from agent_runtime.chat_binding import part_of_loading
 from agent_runtime.serve.lifecycle import owner_start
 from tests.agent_runtime.one_owner import persona_turns, shared_owner  # noqa: F401  (fixtures)
 from tests.agent_runtime.test_device_chat_link import MINE, _Link
@@ -30,14 +31,19 @@ def test_a_connection_hears_when_the_first_message_is_loaded(persona_turns, monk
     def fails():
         raise RuntimeError("a library this install has not")
 
+    opened = part_of_loading()
+
     bootstrap = SimpleNamespace(warm_openai_sdk=fails)
     owner_start._load_what_a_first_turn_needs(bootstrap)
     first, again, transport = authority.run(connects())
     assert first == again == {"client_scope": None, "first_message": "loading"} and heard(transport) == []
+    opened.__enter__()  # the agent of the chat that is opened meanwhile
     try:
         bootstrap.warm_openai_sdk()
     except RuntimeError:
         pass
+    assert heard(transport) == []
+    opened.__exit__(None, None, None)
     assert heard(transport) == [TOLD]
     late, _again, other = authority.run(connects())
     assert late["first_message"] == "loaded" and heard(other) == []

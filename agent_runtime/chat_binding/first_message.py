@@ -9,12 +9,14 @@ from __future__ import annotations
 
 import logging
 import threading
+from collections.abc import Iterator
+from contextlib import contextmanager
 from typing import Any
 
 from agent_runtime.vocabulary import register_process_state
 
 __layer__ = "lanes"
-__all__ = ["FIRST_MESSAGE", "first_message_for", "loading_begins", "loading_is_over"]
+__all__ = ["FIRST_MESSAGE", "first_message_for", "loading_begins", "loading_is_over", "part_of_loading"]
 
 logger = logging.getLogger(__name__)
 
@@ -29,12 +31,13 @@ class _Loading:
     state: str | None = None  # None: this program loads nothing ahead, and nobody is told anything
     waiting: list[Any] = []
     limit: threading.Timer | None = None
+    parts = 0  # what is still at work
 
 
 def _forget() -> None:
     if _Loading.limit is not None:
         _Loading.limit.cancel()
-    _Loading.state, _Loading.waiting, _Loading.limit = None, [], None
+    _Loading.state, _Loading.waiting, _Loading.limit, _Loading.parts = None, [], None, 0
 
 
 register_process_state(__name__, _forget)
@@ -43,7 +46,7 @@ register_process_state(__name__, _forget)
 def loading_begins() -> None:
     with _Loading.lock:
         if _Loading.state is None:
-            _Loading.state = "loading"
+            _Loading.state, _Loading.parts = "loading", 1
             _Loading.limit = threading.Timer(_AT_MOST_S, _over_all_the_same)
             _Loading.limit.daemon = True
             _Loading.limit.start()
@@ -51,14 +54,37 @@ def loading_begins() -> None:
 
 def _over_all_the_same() -> None:
     logger.warning("what a first message needs is not loaded after %.0f s; nobody waits for it any longer", _AT_MOST_S)
-    loading_is_over()
+    _ends(all_of_it=True)
 
 
 def loading_is_over() -> None:
     """Loaded, or as much of it as this install has. Called from any thread."""
 
+    _ends(all_of_it=False)
+
+
+@contextmanager
+def part_of_loading() -> Iterator[None]:
+    """What runs inside belongs to it when it begins before the rest is loaded: the agent of the chat Eternia opens first,
+    whose message would wait for it. Later it is no part of anything."""
+
+    with _Loading.lock:
+        if mine := _Loading.state == "loading":
+            _Loading.parts += 1
+    try:
+        yield
+    finally:
+        if mine:
+            _ends(all_of_it=False)
+
+
+def _ends(*, all_of_it: bool) -> None:
     with _Loading.lock:
         if _Loading.state != "loading":
+            return
+        _Loading.parts = 0 if all_of_it else _Loading.parts - 1
+        # MUTATION: leave the count out and test_a_connection_hears_when_the_first_message_is_loaded hears it too early.
+        if _Loading.parts:
             return
         _Loading.state, told, _Loading.waiting = "loaded", _Loading.waiting, []
     if _Loading.limit is not None:
