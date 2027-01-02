@@ -23,13 +23,16 @@ logger = logging.getLogger(__name__)
 
 #: How a chat remembers: with its memory tools, by what Hermes looks up for it, by both, or not at all.
 _MEMORY_WAYS = ("tools", "automatic", "both", "off")
-_NEVER_SET = {"memory": "tools", "narrators": []}
 
 
 class SetupRefused(ChatFactRefused):
     """A refused setup; a refused save is ``chat_facts``' own."""
 
     wire_codes = {"invalid_params": ERR_INVALID_PARAMS}
+
+
+def _never_set() -> dict[str, Any]:
+    return {"memory": "tools", "narrators": []}
 
 
 def _setup(stored: Mapping[str, Any]) -> dict[str, Any]:
@@ -42,26 +45,27 @@ def _setup(stored: Mapping[str, Any]) -> dict[str, Any]:
 _SETUP = ChatFact("setup", "setup", "setup_changed", _setup)
 
 
-def chat_setup(session_db: Any, root_session_id: str) -> dict[str, Any]:
+def chat_setup(session_db: Any, root_session_id: str, *, record: Mapping[str, Any] | None = None) -> dict[str, Any]:
     """``{"memory", "narrators", "revision"}`` of chat root *root_session_id*, its own or the one it goes on with, stamped
     or not. Never set, and for a chat nobody has: the memory tools, no narrators, revision 0. One that does not read is
-    ``off``, never the tools."""
+    ``off``, never the tools. ``record``: the root's row where it is in hand, settled as ``ChatRecord.root`` is; nothing is
+    opened then."""
 
     from agent_runtime.chats import owner_row
 
-    row = owner_row(session_db, root_session_id)
+    row = owner_row(session_db, root_session_id) if record is None else record
     try:
         kept = None if row is None else fact_in(_SETUP, stored_config(row.get("model_config")))
     except ValueError:
-        # MUTATION: answer _NEVER_SET and test_a_setup_goes_along_and_a_scene_does_not's unreadable one has the tools.
+        # MUTATION: answer None and test_a_setup_goes_along_and_a_scene_does_not's unreadable one has the tools.
         logger.warning("the setup of chat %s does not read, so it remembers nothing", root_session_id, exc_info=True)
         kept = {"memory": "off", "narrators": [], "revision": 0}
-    return kept or {**_NEVER_SET, "revision": 0}
+    return kept or {**_never_set(), "revision": 0}
 
 
 def _checked(setup: Any) -> dict[str, Any]:
     if setup is None:
-        return _NEVER_SET
+        return _never_set()
     if not isinstance(setup, dict) or set(setup) != {"memory", "narrators"}:
         raise SetupRefused("invalid_params", "A setup is memory and narrators, both, or null.", field="setup")
     if setup["memory"] not in _MEMORY_WAYS:

@@ -4,8 +4,8 @@ authority that nobody stamped is nobody's.
 Upstream makes three kinds of continuation without the owner facts: a ``/compress`` that starts a new row, a branch
 and a reset each write only ``_compressed_from`` / ``_branched_from`` / ``_reset_from``. Read alone such a row is
 untagged, open to every account. :func:`settle_owner_facts` gives it, as read, the facts of the nearest chat before
-it that has any; one whose origin is gone or does not read is nobody's, never untagged, and keeps ``_LOST``. No row is rewritten. A chat
-``session.create`` made and no client stamped (``authority_chat_owner``) is flagged
+it that has any; one whose origin is gone or does not read is nobody's, never untagged, and keeps what :func:`_lost`
+says. No row is rewritten. A chat ``session.create`` made and no client stamped (``authority_chat_owner``) is flagged
 :data:`~agent_runtime.chats.sessions.conversation_owner.UNSTAMPED`, which the owner rule reads as
 operator-only. So is a run upstream starts beside a chat (``/bg``, ``gateway/session_tui_side.py``), whose row names
 no chat it came from, and a helper of either. A chat the person's own terminal opened is no agent's and stays as it is.
@@ -29,8 +29,6 @@ __all__ = ["KEPT_BY_CONTINUATIONS", "ORIGIN_KEYS", "SIDE_RUNS", "TERMINAL_SOURCE
 #: and a compressed one. Each reads them here with whose it is, and the stamp writes them on its own row. To mark a
 #: fact so, name its key; it says no owner, and a continuation never loses it.
 KEPT_BY_CONTINUATIONS = ("story", "setup")
-#: What such a chat keeps where the one before it is gone or does not read: it remembers nothing until somebody says so.
-_LOST = {"setup": {"memory": "off", "narrators": [], "revision": 1}}
 _FACTS = ("client_scope", "lens_monitor_id", "mission_chat_root_id", "peer_install_id", "persona_id",
           "persona_instance_id")
 #: ``mission_chat_root_id`` alone says no owner; any other fact settles the row.
@@ -43,6 +41,12 @@ _AUTHORITY_CHAT = "local-"
 SIDE_RUNS = ("bg_", "btw_", "preview_")
 #: The labels of a chat the person's own terminal opened.
 TERMINAL_SOURCES = frozenset({"cli", "tui"})
+
+
+def _lost() -> dict[str, Any]:
+    """What a chat keeps where the one before it is gone or does not read: it remembers nothing until somebody says so."""
+
+    return {"setup": {"memory": "off", "narrators": [], "revision": 1}}
 
 
 def settle_owner_facts(db: Any, rows: Iterable[dict]) -> None:
@@ -82,19 +86,19 @@ def chat_is_held(db: Any, session_id: str) -> bool:
 
 def _origin_facts(db: Any, row: Mapping[str, Any], config: Mapping[str, Any]) -> dict[str, Any] | None:
     """The owner facts of the nearest chat ``row`` continues and what it keeps of it: empty when none has any,
-    ``_LOST`` when a link is missing, None when the first of them is nobody's."""
+    what :func:`_lost` says when a link is missing, None when the first of them is nobody's."""
 
     seen, branch = {row.get("id")}, None
     while (origin := next((config[key] for key in ORIGIN_KEYS if config.get(key)), row.get("parent_session_id"))):
         if origin in seen:
-            return _LOST
+            return _lost()
         seen.add(origin)
         if branch is None and config.get("_branched_from"):
             branch = row.get("id")
         row = session_record_row(db, origin)
         if row is None or (config := _row_metadata(row)) is None:
             # MUTATION: answer {} and test_a_continuation_stays_its_accounts reads the orphan as anyone's.
-            return _LOST
+            return _lost()
         if _OWNING & config.keys():
             # MUTATION: leave the kept ones out and test_chat_begin's branch, helper and /new of a story are none.
             facts = {key: config[key] for key in (*_FACTS, *KEPT_BY_CONTINUATIONS) if config.get(key) is not None}
@@ -112,7 +116,7 @@ def _kept_by_the_root(db: Any, session_id: str) -> Mapping[str, Any]:
     if root == session_id:
         return {}
     config = _row_metadata(session_record_row(db, root))
-    return _LOST if config is None else {
+    return _lost() if config is None else {
         key: config[key] for key in KEPT_BY_CONTINUATIONS if config.get(key) is not None}
 
 

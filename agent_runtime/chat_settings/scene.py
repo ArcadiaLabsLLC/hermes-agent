@@ -25,8 +25,9 @@ __all__ = ["chat_scene", "set_chat_scene"]
 _KEY, _YOU, _HERMES_OWN = "scene:", "you", "narrator:"
 #: The longest scene, all parts together, in characters of the stripped texts: each one sent stays in the chat.
 _MAX_CHARS = 2000
-#: A part is never deleted (its revision must not repeat), so the writers beside you are counted, cleared ones too.
-_MAX_OTHERS, _ID_MAX_CHARS = 16, 60
+#: How many beside you have a part with text, and how many ever had one: a part is never deleted, as its revision must
+#: not repeat.
+_MAX_OTHERS, _MAX_EVER, _ID_MAX_CHARS = 16, 64, 60
 _ID = re.compile(r"[a-z0-9][a-z0-9-]*:[a-z0-9][a-z0-9-]*")
 
 
@@ -53,12 +54,13 @@ def _parts(config: Mapping[str, Any]) -> list[dict[str, Any]]:
     return [{"by": by, **part} for by in writers if (part := fact_in(_part(by), config)) is not None]
 
 
-def chat_scene(session_db: Any, root_session_id: str) -> list[dict[str, Any]]:
+def chat_scene(session_db: Any, root_session_id: str, *,
+               record: Mapping[str, Any] | None = None) -> list[dict[str, Any]]:
     """``[{"by", "text", "revision"}]`` of chat root *root_session_id*, yours first and then by id; ``[]`` when nobody
     ever wrote one. A cleared part stays with ``text`` ``None``: its writer needs the revision. Raises ``ValueError`` on
-    an unreadable record."""
+    an unreadable record. ``record``: the root's row where it is in hand (``ChatRecord.root``); nothing is opened then."""
 
-    row = session_record_row(session_db, root_session_id)
+    row = session_record_row(session_db, root_session_id) if record is None else record
     return [] if row is None else _parts(stored_config(row.get("model_config")))
 
 
@@ -97,7 +99,8 @@ def set_chat_scene(*, session_id: str, by: Any, text: Any, expected_revision: in
             scene[:] = _parts(config)
         except ValueError as exc:
             raise ChatFactRefused("scene_unreadable", "This chat's scene is unreadable.") from exc
-        if sum(part["by"] != _YOU for part in scene) > _MAX_OTHERS:
+        others = [part["text"] for part in scene if part["by"] != _YOU]
+        if len(others) > _MAX_EVER or sum(said is not None for said in others) > _MAX_OTHERS:
             raise SceneRefused("scene_writers_full", f"At most {_MAX_OTHERS} others can write in one chat's scene beside you.",
                                max_writers=_MAX_OTHERS)
         if text is not None and sum(len(part["text"] or "") for part in scene) > _MAX_CHARS:
