@@ -20,6 +20,12 @@ def test_a_connection_hears_when_the_first_message_is_loaded(persona_turns, monk
 
     authority, phone = persona_turns[0], _Link(persona_turns[0], MINE)
 
+    async def loads():
+        """The owner's own warm-up loads the tools beside a test as short as this one, whose clean-up must find them whole."""
+        runner = authority.held["runner"]
+        await runner._startup_warmup_task
+        await runner._sdk_warmup_task
+
     async def connects():
         rpc, transport = await authority.client()
         return await rpc(ACTING, client_scope=None), await rpc(ACTING, client_scope=None), transport
@@ -27,6 +33,7 @@ def test_a_connection_hears_when_the_first_message_is_loaded(persona_turns, monk
     def heard(transport):
         return [frame["params"] for frame in transport.events]
 
+    authority.run(loads())
     reset_all_process_state()
     first, _again, _transport = authority.run(connects())
     assert first == {"client_scope": None}  # a program that loads nothing ahead
