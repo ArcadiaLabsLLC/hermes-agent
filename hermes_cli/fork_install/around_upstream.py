@@ -166,8 +166,25 @@ def _knows_eternias_own(command):
     return runs
 
 
+def _on_windows_too(compile_checkout):
+    """An update throws away all that was compiled and compiles again, but upstream leaves Windows out: the next start
+    took 11 s longer there, where nobody is told why. An update is waited for anyway, and says what it does."""
+
+    def compiling(root):
+        if sys.platform != "win32":
+            return compile_checkout(root)
+        from hermes_cli.fork_install.own_code_compiled import compile_ahead
+
+        # MUTATION: leave it and test_an_update_ends_with_everything_compiled finds nothing on Windows.
+        compile_ahead(root)
+        return False  # True prints upstream's own line, and ours is said
+
+    return compiling
+
+
 #: Module, function, and what goes around it.
 HELD = (
+    ("hermes_cli.update_cmd_maint", "_compile_checkout_bytecode", _on_windows_too),
     ("hermes_cli.main_install_repair", "_recover_update_debts_on_startup", _without_a_warning_nobody_reads),
     ("hermes_cli.resource_limits", "server_process_argv", _knows_eternias_service),
     ("persistence.sqlite._holder", "apply_database_pragmas", _with_a_small_page_memory),

@@ -6,13 +6,14 @@ names below; topic modules import one another, never this facade.
 Modules:
 
 - ``boot_clock``: monotonic anchors that split the CLI's import tax into named boot segments.
-- ``bytecode_sweep``: the code-tree skip and boot-clock timing around upstream's launch-time bytecode sweep.
+- ``bytecode_sweep``: a start after another commit removes only what was compiled from changed files; its time.
 - ``profile_bootstrap``: who may run the CLI's pre-argparse profile bootstrap.
 - ``registry_write_fence``: a fenced (sandboxed) process never writes the real Windows registry.
 - ``launch_relaunch``: The launch's relaunch step: finishes a pending source update and re-enters the managed
   interpreter before dependencies activate.
 - ``interpreter_abi``: Refuses to activate a dependency generation built for another Python version and names the
   interpreter to re-enter.
+- ``own_code_compiled``: an install and an update end by compiling Hermes' own code, on Windows too.
 - ``child_interpreter``: the one builder of a child interpreter's leading argv.
 - ``around_upstream``: what Eternia adds around upstream's own functions, most of it for key files in the computer's store.
 - ``manifests_parsed_once``: a plugin's manifest is parsed once a process, not once more for each agent.
@@ -71,6 +72,7 @@ _EXPORTS: dict[str, str] = {
     "borrowed_dependency_root": "dependency_borrow",
     "child_python_argv": "child_interpreter",
     "cli_command_key": "plugins_declared_cli",
+    "compile_ahead": "own_code_compiled",
     "declared_cli_command_argv": "main_plugin_cli",
     "declared_cli_manifest_fingerprint": "plugins_declared_cli_cache",
     "declared_command_parser": "main_declared_parser",
