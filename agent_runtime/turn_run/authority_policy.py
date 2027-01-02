@@ -30,6 +30,8 @@ _NO_MODEL = ("No model is chosen for this chat, so nothing was sent. Choose a mo
 _LIMIT = "This reply went past a limit set for its agent, so it was ended. What it already did stays done."
 #: What a lent local model's route puts in place of the chat's own: where to ask, with which key, spoken how.
 LENT_ROUTE_KEYS = ("provider", "base_url", "api_key", "api_mode")
+#: In a chat's own settings while the system prompt it keeps was made with its agent's memory off.
+_MEMORY_OFF = "_eternia_memory_off"
 _MODEL_UNSET = {"code": "model_unset", "title": _NO_MODEL, "text": _NO_MODEL}
 
 
@@ -260,7 +262,7 @@ def _offer_its_tools(turn, turn_runner, guest):
     ctx.enabled_toolsets = turn.toolsets
     # Union: what the authority already took away (a room's clarify) stays away.
     # Upstream reads the saved notes for whoever is offered the memory toolset, left out or not.
-    # MUTATION: leave it on and test_an_agent_with_memory_off's first request holds both notes.
+    # MUTATION: leave it on and test_an_agent_is_built_with_its_notes_or_without's agent holds both notes.
     no_memory = ("memory",) if request.skip_memory else ()
     ctx.disabled_toolsets = sorted({*(ctx.disabled_toolsets or ()), *(request.disabled_toolsets or ()), *no_memory}) or None
     return blocked
@@ -442,21 +444,25 @@ def _leave_an_agent_built_with_other_tools(turn_runner, blocked, skip_memory):
     agent = _kept_agent(turn_runner)
     kept = getattr(agent, "_eternia_blocked", None)
     # MUTATION: drop this and test_a_narrower_choice_holds_every_turn's chat stays without its tools.
-    # MUTATION: leave the memory out and test_memory_switched_on's chat stays without its tool.
+    # MUTATION: leave the memory out and test_a_chat_follows_its_agents_memory keeps notes and tool.
     if (kept is not None and (kept != frozenset(blocked) or agent._eternia_skip_memory != skip_memory)
             or settings_changed(agent, turn_runner.built_from)):
         turn_runner._runner._evict_cached_agent(turn_runner._ctx.session_key)
 
 
-def _leave_out_notes_sent_before(agent):
-    """A chat keeps the system prompt of its first turn. One that holds saved notes is made again, once: memory is off."""
-    from agent_runtime.turn_context import prompt_in_force
+def _renew_a_prompt_of_the_other_memory(agent, skip_memory):
+    """A chat keeps the system prompt it was begun with. One made with the agent's memory on is made again, once, when it
+    is off, and the other way round. A chat marks that it was made with it off; one without the mark had it on."""
     from agent_runtime.upstream_doors import agent_session_store
-    from tools.memory_tool_store import MEMORY_BLOCK_HEADERS
 
-    stored = prompt_in_force(agent)
-    if any(header in stored for header in MEMORY_BLOCK_HEADERS.values()) and (store := agent_session_store(agent)) is not None:
+    if getattr(agent, "_cached_system_prompt", None) or (store := agent_session_store(agent)) is None:
+        return  # a kept agent's prompt is of its own setting: one of the other was not kept
+    if (chat := store.sessions.get(agent.session_id)) is None or bool((chat.model_config or {}).get(_MEMORY_OFF)) == skip_memory:
+        return
+    if chat.system_prompt:
         store.sessions.request_prompt_refresh(agent.session_id)
+    # MUTATION: leave the mark out and test_a_chat_follows_its_agents_memory's second turn has no notes, or a new prompt.
+    store.sessions.patch_model_config(agent.session_id, {_MEMORY_OFF: skip_memory or None})
 
 
 def _kept_agent(turn_runner):
@@ -811,9 +817,8 @@ def _door(turn, agent, ctx):
                 prepare_persona_skill_prompt(agent, system_message=request.system_message,
                                              conversation_history=kwargs.get("conversation_history"))
             refresh_changed_instructions(agent, request.system_message)
-            # MUTATION: leave it out and test_a_chat_that_had_its_notes still sends them.
-            if request.skip_memory:
-                _leave_out_notes_sent_before(agent)
+            # MUTATION: leave it out and test_a_chat_follows_its_agents_memory still sends its notes with memory off.
+            _renew_a_prompt_of_the_other_memory(agent, request.skip_memory)
             # MUTATION: run them without it and test_a_notice_ends_with_its_turn's "hello" is two paid turns and more.
             with notices_of_this_turn(agent):
                 _steer_mcp_admission_notice(agent, request, turn.admission_outcome)
