@@ -112,8 +112,10 @@ def test_what_is_only_shown_waits_for_a_start(happened):
 
 
 def test_what_is_only_shown_holds_up_no_other_work(happened):
-    """Three agents' details wait for a start that itself needs the workers of the shared lane."""
+    """Details, a list of models and limits wait for a start that itself needs the workers of the shared lane."""
     from agent_runtime.rpc_methods.console_operations import _operation
+    from agent_runtime.rpc_methods.operator_inspection import _inspect_off_reader
+    from agent_runtime.rpc_methods.provider import _only_shown
     from agent_runtime.serve_methods import RpcContext
     from agent_runtime.serve_process.lanes import ArgvLanes
 
@@ -123,11 +125,13 @@ def test_what_is_only_shown_holds_up_no_other_work(happened):
     try:
         for each in ("one", "two", "three"):
             _operation(each, {}, context, "runtime.persona.instance.detail", lambda _params: {}, shown=True)
+        _inspect_off_reader("models", {}, context, "runtime.operator.conversation.models", lambda _params: {}, shown=True)
+        _only_shown("limits", "runtime.provider.usage", context, dict)
         pool.submit(happened.append, "the line").result(5)
         stand_back.start_ends_in(0)
     finally:
         pool.shutdown()
-    assert happened == ["the line", "one", "two", "three"]
+    assert happened == ["the line", *happened[1:]] and {*happened[1:]} == {"one", "two", "three", "models", "limits"}
 
 
 def test_a_stop_waits_for_no_start(happened):

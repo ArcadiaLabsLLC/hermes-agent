@@ -2,7 +2,7 @@
 
 A bounded read a person waits on runs on its own lane (:meth:`RequestPool.submit_read`), so work parked on the
 shared one cannot starve it; a person's Allow, Deny or Stop runs on a third (:meth:`RequestPool.submit_answer`),
-which neither work nor reads take; what a page only shows, one after another, on a fourth
+which neither work nor reads take; what a page only shows on a fourth
 (:meth:`RequestPool.submit_shown`), as it waits there for a message on its way.
 :class:`RequestPool` keeps one ``submit`` / ``shutdown`` face; the drain joins them all.
 
@@ -37,6 +37,9 @@ READ_LANE_WORKERS = 8
 #: Workers of the answer lane (:meth:`RequestPool.submit_answer`). Each press may wait seconds on a busy chat process,
 #: and presses come one or two at a time.
 ANSWER_LANE_WORKERS = 4
+#: Workers of the lane for what is only shown (:meth:`RequestPool.submit_shown`). What is computed here comes one after
+#: another (``rpc_methods.console_operations``); a list of models or a limit may ask its provider for long.
+SHOWN_LANE_WORKERS = 4
 #: A shared-lane wait or run at least this long is logged (:data:`SHARED_LANE_SLOW_RECEIPT`).
 SHARED_LANE_SLOW_MS = 1000
 SHARED_LANE_SLOW_RECEIPT = (
@@ -150,7 +153,7 @@ class _Lane(ThreadPoolExecutor):
 
 class RequestPool:
     """The shared request lane (``size`` workers), the read lane (:data:`READ_LANE_WORKERS`), the answer lane
-    (:data:`ANSWER_LANE_WORKERS`) and the one worker of what is only shown."""
+    (:data:`ANSWER_LANE_WORKERS`) and the lane of what is only shown (:data:`SHOWN_LANE_WORKERS`)."""
 
     def __init__(self, size: int, *, scope: ServeScope | None = None) -> None:
         workers = max(1, int(size))
@@ -160,7 +163,7 @@ class RequestPool:
         self.shared = _Lane(workers, "harness-serve")
         self.reads = _Lane(READ_LANE_WORKERS, "harness-serve-read")
         self.answers = _Lane(ANSWER_LANE_WORKERS, "harness-serve-answer")
-        self.shown = _Lane(1, "harness-serve-shown")
+        self.shown = _Lane(SHOWN_LANE_WORKERS, "harness-serve-shown")
         self._shared_lock = threading.Lock()
         self._running = {"shared": 0, "read": 0, "answer": 0, "shown": 0}
         #: Every job counted, one line per lane per minute (``lane_rollup``).

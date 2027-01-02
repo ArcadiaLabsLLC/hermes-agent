@@ -409,8 +409,7 @@ SHOWN_LANE = "shown"
 
 def defer_shown(rid: Any, method_name: str, context: RpcContext | None, build: Callable[[], dict]) -> dict:
     """:func:`defer_or_inline` for what is long to compute and only shown (``vocabulary.only_shown``): it waits for a start
-    and for a message on its way, so it has a lane of its own, where it holds up no other work, and comes one after
-    another. Nothing that may write, and nothing that asks another computer, which may take a quarter of a minute."""
+    and for a message on its way, and a start needs workers itself, so it has a lane of its own. Nothing that may write."""
 
     reply = deferred_reply(rid, method_name, build)
     # MUTATION: drop this mark and test_what_is_only_shown_holds_up_no_other_work waits for it.

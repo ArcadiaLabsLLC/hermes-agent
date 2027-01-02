@@ -1,6 +1,7 @@
 """Native twins of the Agent Console's local operations, behind existing owners."""
 from contextlib import nullcontext
 from functools import partial
+import threading
 
 from agent_runtime.rpc_methods.artifact_readers import artifact_reader
 
@@ -21,11 +22,15 @@ def _value_error(key: str, sentence: str) -> ValueError:
 _console_text = partial(read_text, refuse=_value_error)
 
 
+#: Three agents' details asked together come one after another: at once they hold each other up, and every chat.
+_ONE_BY_ONE = threading.Lock()
+
+
 def _operation(rid, params, context, name, run, *, shown=False):
     """``shown``: it is only shown, so a message just sent goes first."""
     def execute():
         try:
-            with only_shown(name) if shown else nullcontext():
+            with _ONE_BY_ONE if shown else nullcontext(), only_shown(name) if shown else nullcontext():
                 result = run(params)
             if result.get("ok") is False:
                 return err(rid, ERR_CONFLICT, "The operation was refused.", result)
