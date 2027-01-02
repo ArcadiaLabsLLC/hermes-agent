@@ -17,4 +17,4 @@ def test_the_greeting_names_the_permission_modes_a_person_may_pick_in_hermes_ord
     with running_serve() as handle, client(handle) as (_connection, hello_ok):
         modes = hello_ok["rpc"]["permission_modes"]
 
-    assert modes == ["profile_default", "bounded", "read_only", "unbounded"]
+    assert modes == ["talk_only", "profile_default", "bounded", "read_only", "unbounded"]

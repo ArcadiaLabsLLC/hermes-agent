@@ -47,16 +47,27 @@ __layer__ = "models"
 PERMISSION_MODE_PROFILE_DEFAULT = "profile_default"
 #: Explicit operator restriction to the bounded tier (§3.5 option (a)).
 PERMISSION_MODE_BOUNDED = "bounded"
+#: The chat's memory tools and no other: no files, terminal, browser, app functions, MCP, skills or tool search.
+PERMISSION_MODE_TALK_ONLY = "talk_only"
 #: What the chat has without it, less every tool that may change something (``chat_tools.may_change``), and the
 #: reviewer-shaped MCP narrowing.
 PERMISSION_MODE_READ_ONLY = "read_only"
 #: Full tool access. The shipped runtime default per the 2026-08-09 ruling.
 PERMISSION_MODE_UNBOUNDED = "unbounded"
 
+#: Modes nobody picks. What a chat has when its permission does not read, and when a mode is not in any list here.
+PERMISSION_MODE_NO_TOOLS = "no_tools"
+#: What two picked ones both allow, where neither lies inside the other (:func:`both_allow`).
+PERMISSION_MODE_TALK_AND_READ = "talk_and_read"
+PERMISSION_MODE_READ_ONLY_BOUNDED = "read_only_bounded"
+
 
 class ModeTools(StrEnum):
     """Which tools a mode allows, as :func:`tools_allowed` answers it."""
 
+    NONE = "none"
+    RECALLING = "recalling"  # the search of past chats: of the two memory tools the one that changes nothing
+    TALKING = "talking"  # the two memory tools; the chat's own switch says whether those are sent
     BOUNDED = "bounded"  # all but the heavy ones, which are blocked by name
     READING = "reading"  # those that say they change nothing, and no other
     EVERY = "every"
@@ -69,6 +80,7 @@ class ModeTools(StrEnum):
 
 #: What each mode allows, in the order a chooser lists them: the one place a mode says so.
 _MODE_TOOLS = {
+    PERMISSION_MODE_TALK_ONLY: ModeTools.TALKING,
     PERMISSION_MODE_PROFILE_DEFAULT: ModeTools.BOUNDED,
     PERMISSION_MODE_BOUNDED: ModeTools.BOUNDED,
     PERMISSION_MODE_READ_ONLY: ModeTools.READING,
@@ -77,12 +89,31 @@ _MODE_TOOLS = {
 PERMISSION_MODES = tuple(_MODE_TOOLS)
 SUPPORTED_PERMISSION_MODES = frozenset(PERMISSION_MODES)
 
+#: What the modes nobody picks allow. They are refused where a mode is picked and are in no chooser's list.
+_UNPICKED_MODE_TOOLS = {
+    PERMISSION_MODE_NO_TOOLS: ModeTools.NONE,
+    PERMISSION_MODE_TALK_AND_READ: ModeTools.RECALLING,
+    PERMISSION_MODE_READ_ONLY_BOUNDED: ModeTools.READING,
+}
+
+#: The limits each mode puts on a chat; a mode that is not here has no tools. Two modes together have the limits of both.
+_TALK, _READ, _CUT = "talk", "read", "cut for cost"
+_LIMITS = {
+    PERMISSION_MODE_UNBOUNDED: frozenset(),
+    PERMISSION_MODE_BOUNDED: frozenset({_CUT}),
+    PERMISSION_MODE_PROFILE_DEFAULT: frozenset({_CUT}),
+    PERMISSION_MODE_READ_ONLY: frozenset({_READ}),
+    PERMISSION_MODE_READ_ONLY_BOUNDED: frozenset({_READ, _CUT}),
+    PERMISSION_MODE_TALK_ONLY: frozenset({_TALK}),
+    PERMISSION_MODE_TALK_AND_READ: frozenset({_TALK, _READ}),
+}
+
 #: Modes that express an operator RESTRICTION when stored on a session record.
 #: ``profile_default`` is deliberately absent — it is the no-opinion sentinel.
 RESTRICTION_PERMISSION_MODES = frozenset(
     mode for mode, allowed in _MODE_TOOLS.items()
     if allowed is not ModeTools.EVERY and mode != PERMISSION_MODE_PROFILE_DEFAULT
-)
+) | frozenset(_UNPICKED_MODE_TOOLS)
 
 #: What ``agent_runtime.tool_permissions.default_mode`` ships as. Operator
 #: ruling 2026-08-09: full tool access is the standing posture.
@@ -120,10 +151,36 @@ def effective_permission_mode(mode: str | None) -> str:
 
 def tools_allowed(mode: str | None) -> ModeTools:
     """Which tools ``mode`` allows. Whoever decides by a chat's mode asks here. None said is the bounded tier. A mode that
-    is not in the list is refused where it is set; where it is met all the same it allows what Look only does."""
+    is not in the list is refused where it is set; where it is met all the same it allows no tool."""
 
-    # MUTATION: answer EVERY for one not in the list and test_a_mode_nobody_listed_is_look_only reddens.
-    return _MODE_TOOLS.get(normalize_permission_mode(mode) or PERMISSION_MODE_PROFILE_DEFAULT, ModeTools.READING)
+    # MUTATION: answer READING for one not in the list and test_a_mode_nobody_listed_has_no_tools reddens.
+    return (_MODE_TOOLS | _UNPICKED_MODE_TOOLS).get(
+        normalize_permission_mode(mode) or PERMISSION_MODE_PROFILE_DEFAULT, ModeTools.NONE)
+
+
+def both_allow(one: str | None, other: str | None) -> str:
+    """The mode that allows what both do. Talk only and Look only are not one inside the other, so it may be neither."""
+
+    limits = [_LIMITS.get(normalize_permission_mode(mode) or PERMISSION_MODE_PROFILE_DEFAULT) for mode in (one, other)]
+    if None in limits:
+        return PERMISSION_MODE_NO_TOOLS
+    together = limits[0] | limits[1]
+    if _TALK in together and _CUT in together:
+        # MUTATION: drop the cut and test_a_branch_held_within_a_second_limit_has_what_both_allow[talk_only-bounded] saves.
+        together = {_TALK, _READ}  # the cut takes the saving of notes too: what is left is the search of past chats
+    return next(mode for mode, held in _LIMITS.items() if held == together)
+
+
+def cut_for_cost(mode: str | None) -> bool:
+    """Whether ``mode`` itself leaves out the heavy tools."""
+
+    return _CUT in _LIMITS.get(normalize_permission_mode(mode) or PERMISSION_MODE_PROFILE_DEFAULT, ())
+
+
+def only_talks(mode: str | None) -> bool:
+    """Whether a chat on ``mode`` has its memory tools at most: nothing that describes a tool belongs in its requests."""
+
+    return tools_allowed(mode) in (ModeTools.NONE, ModeTools.RECALLING, ModeTools.TALKING)
 
 
 def permission_mode_is_unbounded(mode: str | None) -> bool:
@@ -143,18 +200,20 @@ def permission_mode_is_restriction(mode: str | None) -> bool:
 
 
 #: How much a chat's agent may do, as the one choice a person makes: a permission mode and an approval policy.
-LEVEL_LOOK, LEVEL_CUSTOM = "look", "custom"
-#: Each level's approval policy; ``look`` leaves the chat's as it is.
-LEVEL_APPROVALS = {LEVEL_LOOK: None, "every": "manual", "unsure": "smart", "never": "off"}
+LEVEL_TALK, LEVEL_LOOK, LEVEL_CUSTOM = "talk", "look", "custom"
+#: Each level's approval policy, in the order a chooser lists them; ``talk`` and ``look`` leave the chat's as it is.
+LEVEL_APPROVALS = {LEVEL_TALK: None, LEVEL_LOOK: None, "every": "manual", "unsure": "smart", "never": "off"}
 #: Each level's permission mode; None is the agent's default. A level without one here is not saved.
-LEVEL_MODES = {None: PERMISSION_MODE_PROFILE_DEFAULT, LEVEL_LOOK: PERMISSION_MODE_READ_ONLY,
+LEVEL_MODES = {None: PERMISSION_MODE_PROFILE_DEFAULT, LEVEL_TALK: PERMISSION_MODE_TALK_ONLY,
+               LEVEL_LOOK: PERMISSION_MODE_READ_ONLY,
                "every": PERMISSION_MODE_UNBOUNDED, "unsure": PERMISSION_MODE_UNBOUNDED,
                "never": PERMISSION_MODE_UNBOUNDED}
 
 
 def level_name(mode: str | None, approvals: str) -> str:
-    if tools_allowed(mode) is ModeTools.READING:
-        return LEVEL_LOOK
+    if (picked := {PERMISSION_MODE_TALK_ONLY: LEVEL_TALK, PERMISSION_MODE_READ_ONLY: LEVEL_LOOK}.get(
+            normalize_permission_mode(mode))) is not None:
+        return picked
     named = {asks: level for level, asks in LEVEL_APPROVALS.items() if asks}
     return named.get(approvals, LEVEL_CUSTOM) if permission_mode_is_unbounded(mode) else LEVEL_CUSTOM
 
@@ -177,19 +236,25 @@ __all__ = [
     "LEVEL_CUSTOM",
     "LEVEL_LOOK",
     "LEVEL_MODES",
+    "LEVEL_TALK",
     "ModeTools",
     "PERMISSION_MODE_BOUNDED",
+    "PERMISSION_MODE_NO_TOOLS",
     "PERMISSION_MODE_PROFILE_DEFAULT",
     "PERMISSION_MODE_READ_ONLY",
+    "PERMISSION_MODE_TALK_ONLY",
     "PERMISSION_MODE_UNBOUNDED",
     "PROFILE_SUBJECT_PREFIX",
     "RESTRICTION_PERMISSION_MODES",
     "SHIPPED_DEFAULT_PERMISSION_MODE",
     "SUPPORTED_PERMISSION_MODES",
+    "both_allow",
+    "cut_for_cost",
     "effective_permission_mode",
     "is_profile_subject",
     "level_name",
     "normalize_permission_mode",
+    "only_talks",
     "permission_mode_is_restriction",
     "permission_mode_is_unbounded",
     "profile_subject_name",

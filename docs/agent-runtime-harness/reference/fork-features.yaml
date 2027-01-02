@@ -812,7 +812,8 @@ features:
   - id: turn-run
     name: One agent turn on upstream's engine
     does: >-
-      Runs one agent turn on upstream's engine under Eternia's rules: tools, budgets, stop and facts.
+      Runs one agent turn on upstream's engine under Eternia's rules: tools, how the chat remembers, budgets, stop and
+      facts.
     layer: L2
     home: agent_runtime/turn_run/
     door: agent_runtime/turn_run/__init__.py
@@ -839,7 +840,7 @@ features:
   - id: chat-tools
     name: Which tools a chat may run
     does: >-
-      Decides which tools a chat lane sees and may run: toolsets, permissions, approvals.
+      Decides which tools a chat lane sees and may run, down to none but its memory: toolsets, permissions, approvals.
     layer: L2
     home: agent_runtime/chat_tools/
     door: agent_runtime/chat_tools/__init__.py

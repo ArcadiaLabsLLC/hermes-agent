@@ -231,9 +231,19 @@ Two questions, answered together by `agent_runtime/chat_tools/tool_permissions.p
 
 - **The standing mode** is `agent_runtime.tool_permissions.default_mode` in the ROOT config, shipped `unbounded`. A config
   that does not load gives the bounded mode.
-- **What was set for this chat** is its record in `ChatToolPermissionStore`: `bounded`, `read_only` or `unbounded`, with an
-  optional number of replies or expiry. A stored `profile_default` is no opinion. An unknown stored mode reads as
-  `bounded`.
+- **What was set for this chat** is its record in `ChatToolPermissionStore`: `talk_only`, `bounded`, `read_only` or `unbounded`, with an
+  optional number of replies or expiry. A stored `profile_default` is no opinion. An unknown stored mode, and a
+  record that does not read, allows no tool.
+- **A chat nobody set one for** is on the standing mode. A story has what `talk_only` allows of it, and so has a chat that
+  cannot be read (`chats.is_story`).
+- **Two limits at once** (one for some replies over a standing one, a branch held within another mode) allow what both allow:
+  `vocabulary/permission_modes.py::both_allow`. `talk_only` and `read_only` together leave the search of past chats.
+- **How the chat remembers** is its setup's `memory`: on `automatic` and `off` the `memory` and `session_search` tools are
+  left out on every level (`turn_run/talk_only.py::memory_left_out`). An agent whose profile memory is off has no `memory`
+  tool whatever it says.
+- **`talk_only`** has those two tools at most, sent themselves and never behind tool search. Skills, workspace guidance, the
+  folder's files and the tool servers leave the turn with the tools, and a stored system prompt is made again once. The look
+  back after a turn may keep notes and no more, asks again at each save, and is off where it would run on another model.
 
 What the lane then ships (`agent_runtime/chat_tools/chat_lane_scope.py`):
 

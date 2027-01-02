@@ -32,6 +32,8 @@ _LIMIT = "This reply went past a limit set for its agent, so it was ended. What 
 LENT_ROUTE_KEYS = ("provider", "base_url", "api_key", "api_mode")
 #: In a chat's own settings while the system prompt it keeps was made with its agent's memory off.
 _MEMORY_OFF = "_eternia_memory_off"
+#: The same, for a prompt made without some tools' guidance (``talk_only.guidance_off``).
+_GUIDANCE_OFF = "_eternia_guidance_off"
 _MODEL_UNSET = {"code": "model_unset", "title": _NO_MODEL, "text": _NO_MODEL}
 
 
@@ -270,9 +272,10 @@ def _prepare(turn, seen):
         raise
 
 
-def _offer_its_tools(turn, turn_runner, guest):
-    """Sets the toolsets the turn is offered, and answers the tools it is refused."""
-    from agent_runtime.chat_tools import AllToolsBut
+def _offer_its_tools(turn, turn_runner, guest, left_out=()):
+    """Sets the toolsets the turn is offered, and answers the tools it is refused. ``left_out``: the memory tools the
+    chat's own switch takes away."""
+    from agent_runtime.chat_tools import AllToolsBut, as_block
     from agent_runtime.turn_run.guest_turn import TOOLS
     from agent_runtime.turn_run.operator_turn_runtime import _blocked_tool_names_for_run, _enabled_toolsets_for_run
     from agent_runtime.turn_run.ready_agent import built_from
@@ -280,6 +283,8 @@ def _offer_its_tools(turn, turn_runner, guest):
     ctx, request = turn_runner._ctx, turn.request
     # MUTATION: block by name and test_a_guest_only_talks's guest gets no turn at all.
     blocked = AllToolsBut(TOOLS) if guest else _blocked_tool_names_for_run(request)
+    if left_out:
+        blocked = as_block(blocked) | frozenset(left_out)
     turn_runner.built_from = built_from(ctx, request)
     _leave_an_agent_built_with_other_tools(turn_runner, blocked, request.skip_memory)
     turn.toolsets = _enabled_toolsets_for_run(request, turn.admitted_servers)
@@ -289,7 +294,7 @@ def _offer_its_tools(turn, turn_runner, guest):
     # Union: what the authority already took away (a room's clarify) stays away.
     # Upstream reads the saved notes for whoever is offered the memory toolset, left out or not.
     # MUTATION: leave it on and test_an_agent_is_built_with_its_notes_or_without's agent holds both notes.
-    no_memory = ("memory",) if request.skip_memory else ()
+    no_memory = (*left_out, *(("memory",) if request.skip_memory else ()))
     ctx.disabled_toolsets = sorted({*(ctx.disabled_toolsets or ()), *(request.disabled_toolsets or ()), *no_memory}) or None
     return blocked
 
@@ -315,13 +320,13 @@ def _policy(turn_runner, run, record, lent, seen, held):
     from agent_runtime.chat_settings import unstored_chat_config
     from agent_runtime.chats import wear_faces
     from agent_runtime.chat_turn import live_turns
-    from agent_runtime.turn_run import operator_turn_scopes
-    from agent_runtime.turn_context import TurnGiven, given_to_turn, own_character
+    from agent_runtime.turn_run import operator_turn_scopes, talk_only
+    from agent_runtime.turn_context import TurnGiven, own_character
     from agent_runtime.turn_run.authority_turn_facts import own_message, skipped_question_note
     from agent_runtime.chat_turn import chat_folder_path_for, chosen_folder
     from agent_runtime.turn_run.owner_suggestions import suggestion_after
     from agent_runtime.turn_run.ready_agent import begin_ready_agent
-    from agent_runtime.chat_tools import bound_tool_block
+    from agent_runtime.chat_tools import AllToolsBut, bound_tool_block, look_back_asks, story_in_hand
     from agent_runtime.turn_run.guest_turn import as_a_guest, keep_reply
     from agent_runtime.turn_run.operator_turn_policy import OperatorTurn
     from agent_runtime.chat_turn import ProfileRunnerError
@@ -345,7 +350,8 @@ def _policy(turn_runner, run, record, lent, seen, held):
     # Before the model is asked: an owner that dies mid-reply has it already. Before the turn is composed: a chat on its
     # agent's bare name is put on a copy here, whose folder this message works in.
     # MUTATION: drop either test and test_only_the_persons_turn's schedule, agent, room or goal round moves the chat.
-    if own_message(ctx) is not None and sent_by_a_person() and chat_binding.make_current(
+    by_a_person = own_message(ctx) is not None  # it opens the admissions' file
+    if by_a_person and sent_by_a_person() and chat_binding.make_current(
             chat, place=agent_lifecycle.reuse_or_place):
         chat = chats.chat_in(store, ctx.session_id)
     thinking = None
@@ -358,6 +364,9 @@ def _policy(turn_runner, run, record, lent, seen, held):
             held.enter_context(frozen_runtime_config(ctx.user_config))
     root = str(chat.root["id"]) if chat is not None else ctx.session_id
     agents: list = []
+    # MUTATION: leave it out and test_an_ordinary_message_opens_no_chat_for_its_level counts the openings.
+    held.enter_context(story_in_hand(chat, (root, ctx.session_id)))
+    left_out = () if guest else talk_only.memory_left_out(store, root, chat)
     given, folder_is_chosen = TurnGiven(), (
         bool(run.get("workdir")) or chosen_folder(store, chat, active_policy()) is not None)
     # MUTATION: pass no instance and test_what_looks_the_running_turn_up's row tool finds no calling agent.
@@ -365,12 +374,15 @@ def _policy(turn_runner, run, record, lent, seen, held):
         runner, request, invocation = _policy_from_persona(
             ctx, run, root, chat.instance_id if chat is not None else None, _turn_account(store, ctx.session_id, run),
             (lambda persona, _copy, **_: agents.append(persona) or {}) if guest else
-            functools.partial(given_to_turn, given, root=root, turn_id=str(ctx.inbound_message_id or ctx.run_generation or ""),
-                              history=_history(ctx), folder_is_chosen=folder_is_chosen, run_workdir=run.get("workdir"),
+            functools.partial(_given, given, by_a_person=by_a_person, root=root,
+                              turn_id=str(ctx.inbound_message_id or ctx.run_generation or ""), history=_history(ctx),
+                              folder_is_chosen=folder_is_chosen, run_workdir=run.get("workdir"),
                               kept_agent=_kept_agent(turn_runner), message=ctx.message,
                               record=chat.root if chat is not None else None))
     if guest:
         request = as_a_guest(request, agents[0], ctx.message)
+    else:
+        request = talk_only.as_talk(request, ctx.message)
     held.enter_context(invocation)
     held.enter_context(own_character())
     _validate_workdir(request.workdir)
@@ -378,6 +390,7 @@ def _policy(turn_runner, run, record, lent, seen, held):
     if binding.readiness != "ready":
         raise ProfileRunnerError(binding.summary)
     turn = seen["turn"] = OperatorTurn(runner, binding, request)
+    turn.guidance_off = talk_only.guidance_off(request, left_out)
     turn.note = "" if guest else "\n\n".join(filter(None, (given.note, skipped_question_note(root))))
     typed, composed = ctx.message, request.user_message
     turn.tail = composed[len(typed):] if isinstance(typed, str) and typed and composed.startswith(typed) else ""
@@ -389,7 +402,10 @@ def _policy(turn_runner, run, record, lent, seen, held):
         turn.waits_for_servers = functools.partial(_say_what_it_waits_for, turn_runner)
         scope.enter_context(_local_model(turn_runner, request, seen))
         _prepare(turn, seen)
-        blocked = _offer_its_tools(turn, turn_runner, guest)
+        blocked = _offer_its_tools(turn, turn_runner, guest, left_out)
+        scope.enter_context(look_back_asks(functools.partial(
+            talk_only.look_back_refuses, persona_id=request.terminal_envelope_scope.persona_id, root=root,
+            mode=request.terminal_envelope_scope.permission_mode)))
         scope.enter_context(bound_tool_block(blocked, session_ids=(ctx.session_id, request.session_id)))
         scope.enter_context(_lens_limits(run, record, request, ProfileRunnerError))
         turn.live = scope.enter_context(live_turns.live_turn(
@@ -406,6 +422,9 @@ def _policy(turn_runner, run, record, lent, seen, held):
             agent.reasoning_config = thinking or agent.reasoning_config
             begin_ready_agent(agent)
             wear_faces(agent, () if guest else face_names(get_hermes_home()), turn_runner)
+            if isinstance(blocked, AllToolsBut) and "memory" not in blocked:  # asked each turn: either model may have changed
+                # MUTATION: leave it out and test_no_look_back_on_another_model reddens.
+                agent.skip_background_review = talk_only.looks_back_elsewhere(agent)
             with (_keeping_unread_steers(agent, seen), _door(turn, agent, ctx), _run_folder(
                     agent, ctx.session_key, request.workdir, chat_folder_path_for(request.persona_instance_id, root),
                     lent=bool(run.get("workdir"))),
@@ -480,19 +499,36 @@ def _leave_an_agent_built_with_other_tools(turn_runner, blocked, skip_memory):
         turn_runner._runner._evict_cached_agent(turn_runner._ctx.session_key)
 
 
-def _renew_a_prompt_of_the_other_memory(agent, skip_memory):
+def _given(given, persona, instance, *, by_a_person, **turn):
+    """What the turn's agent is told beside the message, in a chat on Talk only without what describes tools."""
+    from agent_runtime.turn_context import given_to_turn
+    from agent_runtime.turn_run import talk_only
+
+    give = functools.partial(given_to_turn, given)
+    if talk_only.only_talks_now(persona, turn["root"], by_a_person=by_a_person):
+        return talk_only.given_to_talk(give, persona, instance, **turn)
+    return give(persona, instance, **turn)
+
+
+def _renew_a_prompt_made_otherwise(agent, skip_memory, guidance_off):
     """A chat keeps the system prompt it was begun with. One made with the agent's memory on is made again, once, when it
-    is off, and the other way round. A chat marks that it was made with it off; one without the mark had it on."""
+    is off, and the other way round; so is one that tells of tools the chat no longer has, or misses those it has again.
+    A chat marks what its prompt was made without; one without a mark had it all."""
     from agent_runtime.upstream_doors import agent_session_store
 
     if getattr(agent, "_cached_system_prompt", None) or (store := agent_session_store(agent)) is None:
         return  # a kept agent's prompt is of its own setting: one of the other was not kept
-    if (chat := store.sessions.get(agent.session_id)) is None or bool((chat.model_config or {}).get(_MEMORY_OFF)) == skip_memory:
+    now = {_MEMORY_OFF: skip_memory or None, _GUIDANCE_OFF: guidance_off}
+    if (chat := store.sessions.get(agent.session_id)) is None or all(
+            ((chat.model_config or {}).get(mark) or None) == value for mark, value in now.items()):
         return
     if chat.system_prompt:
         store.sessions.request_prompt_refresh(agent.session_id)
+        # Upstream puts the tools of the chat's turn before back on the agent first, and would tell of those.
+        # MUTATION: keep them and test_a_running_chat_switched_to_talk's prompt lists the skills.
+        store.sessions.update_tool_pin(agent.session_id, None)
     # MUTATION: leave the mark out and test_a_chat_follows_its_agents_memory's second turn has no notes, or a new prompt.
-    store.sessions.patch_model_config(agent.session_id, {_MEMORY_OFF: skip_memory or None})
+    store.sessions.patch_model_config(agent.session_id, now)
 
 
 def _kept_agent(turn_runner):
@@ -753,7 +789,8 @@ def _policy_agent(turn, blocked, seen, guest=False, **kwargs):
                   load_soul_identity=False, blocked_tool_names=blocked, max_iterations=request.max_iterations,
                   cache_scope_id=request.cache_scope_id)
     if isinstance(blocked, AllToolsBut):  # a guest's or a read-only turn: the look back after it writes memory and skills
-        kwargs["skip_background_review"] = True
+        # One that may keep notes looks back for them alone: the turn's block holds the look back too.
+        kwargs["skip_background_review"] = "memory" in blocked
     if turn.toolsets is not None:  # nothing between the seam and here may widen the scope
         kwargs["enabled_toolsets"] = [t for t in kwargs.get("enabled_toolsets") or () if t in turn.toolsets]
     if request.chat_lane_defer_tools:
@@ -848,7 +885,8 @@ def _door(turn, agent, ctx):
                                              conversation_history=kwargs.get("conversation_history"))
             refresh_changed_instructions(agent, request.system_message)
             # MUTATION: leave it out and test_a_chat_follows_its_agents_memory still sends its notes with memory off.
-            _renew_a_prompt_of_the_other_memory(agent, request.skip_memory)
+            # MUTATION: hand over None and test_a_running_chat_switched_to_talk's prompt still tells of skills.
+            _renew_a_prompt_made_otherwise(agent, request.skip_memory, turn.guidance_off)
             # MUTATION: run them without it and test_a_notice_ends_with_its_turn's "hello" is two paid turns and more.
             with notices_of_this_turn(agent):
                 _steer_mcp_admission_notice(agent, request, turn.admission_outcome)

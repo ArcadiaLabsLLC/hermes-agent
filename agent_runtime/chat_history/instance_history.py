@@ -8,7 +8,7 @@ from typing import Any
 
 from agent_runtime.chat_binding import chat_heads
 from agent_runtime.upstream_doors import session_chain_search_where, session_db_read_all, session_last_message_sql
-from agent_runtime.chats import mark_lens_episodes
+from agent_runtime.chats import ChatRecord, mark_lens_episodes
 from agent_runtime.chats import ConversationOwnerError, request_client_scope, require_session_owner
 from agent_runtime.agents import verify_instance_install, InstanceSelectionError
 from agent_runtime.chats import instance_session_clause
@@ -262,6 +262,14 @@ def _openable(raw, asker):
     return True
 
 
+def _story(raw) -> bool:
+    """Whether a listed chat, a root, is a story, off the row in hand: a list opens no chat again. One that cannot be told is."""
+    try:
+        return ChatRecord(raw["id"], None, raw, raw, None).story
+    except ValueError:
+        return True
+
+
 def _project_instance_history(db, raw, instances, install_id, *, asker, facts, retired=None, live, permissions):
     config = _model_config(raw["model_config"])
     instance_id = config.get("persona_instance_id") or chat_session_owner_instance_id(raw["id"])
@@ -297,7 +305,7 @@ def _project_instance_history(db, raw, instances, install_id, *, asker, facts, r
                # The chat's effective permission mode, the one resolution ``runtime.persona.permission.*`` reads.
                # MUTATION: stamp None here and test_a_chats_permission_change_tells_its_owner_and_moves_its_row reddens.
                permission_mode=permission_options_for_subject(
-                   persona_id, session_id=raw["id"], store=permissions).permission_mode)
+                   persona_id, session_id=raw["id"], store=permissions, story=_story(raw)).permission_mode)
     live.mark_running(row)
     return row
 

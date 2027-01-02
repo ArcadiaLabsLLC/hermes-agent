@@ -127,7 +127,7 @@ def test_a_branch_of_upstreams_is_limited_once(qa_persona, chat, db):  # noqa: F
 
 
 @pytest.mark.parametrize("damaged", ["levels", "approvals"])
-def test_a_branch_whose_chats_limits_do_not_read_is_look_only(qa_persona, chat, db, damaged):  # noqa: F811
+def test_a_branch_whose_chats_limits_do_not_read_is_limited(qa_persona, chat, db, damaged):  # noqa: F811
     controls = SessionControlStore()
     controls.update(chat["session_id"], "approval_mode", "off")
     path = controls._path(chat["session_id"]) if damaged == "approvals" else ChatToolPermissionStore().path
@@ -188,3 +188,15 @@ def test_a_branch_is_stamped_as_what_it_is(chat, db, monkeypatch):
     held = own(db, guests)
     assert (held["channel_source"], held["channel_sender"], held["channel_key"]) == ("telegram", "ana", "7")
     assert (held["persona_instance_id"], held["peer_install_id"]) == (chat["persona_instance_id"], "their-install")
+
+
+def test_a_branch_whose_chats_approvals_do_not_read_keeps_its_level(qa_persona, chat, db):  # noqa: F811
+    """Talk only and Look only are not one inside the other: such a branch reads no file, and keeps no note."""
+    controls = SessionControlStore()
+    controls.update(chat["session_id"], "approval_mode", "off")
+    ChatToolPermissionStore().set(persona_id=PERSONA, session_id=chat["session_id"], mode="talk_only", reason="test")
+    controls._path(chat["session_id"]).write_text("{", encoding="utf-8")
+    branch = made_by_upstream(db, chat["session_id"])
+    stamp(chat, branch)
+    blocked = resolve_chat_lane_bundle(qa_persona, session_id=branch).blocked_tool_names
+    assert {"read_file", "memory", WRITES} <= set(blocked) and "session_search" not in blocked

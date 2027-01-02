@@ -60,7 +60,7 @@ def _add_persona_read_verbs(persona_subs) -> None:
         "--permission-mode",
         default=None,
         help=(
-            "Preview under this permission mode (profile_default | bounded | "
+            "Preview under this permission mode (talk_only | profile_default | bounded | "
             "read_only | unbounded). Default: the runtime default from the ROOT config."
         ),
     )
@@ -113,6 +113,7 @@ def _add_persona_read_verbs(persona_subs) -> None:
         choices=list(PERMISSION_MODES),
         required=True,
         help=(
+            "talk_only = its memory tools at most, and no other; "
             "bounded = the historical bounded tier (persona-safety blocks + chat-lane "
             "cost cuts + envelope grants table only); read_only = bounded plus the "
             "mutating-tool block and the reviewer-shaped MCP subset; profile_default = "

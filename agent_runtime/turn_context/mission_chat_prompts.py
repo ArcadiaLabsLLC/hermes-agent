@@ -249,6 +249,27 @@ def _faces_prompt(persona: AgentPersona) -> str:
     )
 
 
+#: How each rule begins, of either version, that is about tools, what they may do or the agents reached with one.
+_TOOL_RULES = (
+    "HARD RULE, FIRST IN EVERY TURN THAT USES TOOLS", "A clear, non-destructive instruction", "Whenever you DO pause",
+    "You have real tools", "By default you have FULL tool access", "Your standing permission mode",
+    "When the operator asks you to send, brief", "To send, brief or coordinate", "If an order is ambiguous",
+    "On this channel `clarify`", "When an agent you briefed", "Teammates on your level", "When a persona runs more than one",
+    "Character and sprite-sheet authoring", "Character and 8-way sprite-sheet authoring",
+)
+
+
+def without_tool_rules(system_message: str) -> str:
+    """The composed surface message of a chat on Talk only: as it is, less the rules about tools and, in the identity
+    block it begins with, the two sentences about ``agent_chat_send``. A rule nobody names in :data:`_TOOL_RULES` stays."""
+
+    rules = mission_chat_operative_rules()
+    kept = "\n- ".join(rule for rule in rules.split("\n- ") if not rule.startswith(_TOOL_RULES))
+    identity, blank, rest = system_message.partition("\n\n")
+    until, voice, _about_sending = identity.partition("in your own voice.")
+    return until + voice + blank + rest.replace(rules, kept, 1)
+
+
 #: Fixed preamble prepended to the operator-selected workspace ``AGENTS.md``
 #: body inside the surface message. Kept as one constant so the per-file
 #: in-prompt attribution in ``prompt_observability`` can measure the workspace

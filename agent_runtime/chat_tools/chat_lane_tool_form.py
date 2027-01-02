@@ -36,7 +36,7 @@ from dataclasses import dataclass
 from typing import Any, Iterable
 
 from agent_runtime.chat_tools.chat_lane_defer import AGENT_DEFER_ATTR
-from agent_runtime.chat_tools.tool_surface import AGENT_SURFACE_ATTR
+from agent_runtime.chat_tools.tool_surface import AGENT_SURFACE_ATTR, search_settings, sends_its_memory_itself
 from agent_runtime.chat_tools.tool_blocks import as_block, tool_definition_name as _def_name
 from agent_runtime.vocabulary import register_process_state
 
@@ -223,9 +223,7 @@ def _derive(agent: Any, key: tuple, names: frozenset[str], base: Any) -> tuple[A
 
 
 def _settle(agent: Any, names: frozenset[str], *, blocked: Iterable[str] | None, pin: bool) -> ToolFormReceipt:
-    from tools.deferral import load_config
-
-    base = load_config()
+    base = search_settings(blocked)
     key = _form_key(agent, names, base)
     current = _dump(agent.tools)
     if getattr(agent, _SETTLED_ATTR, None) == (key, current):
@@ -376,7 +374,7 @@ def apply_chat_lane_defer(
 
     names = frozenset(str(n).strip() for n in (defer_tools or ()) if str(n).strip())
     setattr(agent, AGENT_DEFER_ATTR, names)
-    if names:
+    if names or sends_its_memory_itself(blocked):
         receipt = settle_turn_tool_form(agent, blocked=blocked, pin=False)
         return bool(receipt and receipt.published)
     if not getattr(agent, "tools", None):

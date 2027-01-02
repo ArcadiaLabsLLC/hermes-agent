@@ -46,6 +46,7 @@ holds what upstream's gateway asks of a turn and ``profile_runner/`` the parts o
 - ``side_runs``: Refuses a run upstream starts beside an agent's chat, which none of the agent's rules would hold.
 - ``submission_lends``: What Eternia lends one message's turn on the session authority, in memory only: the
   composer's skills, an app surface's added text and the course grant.
+- ``talk_only``: a turn of a chat on Talk only, without what describes tools, and a chat's memory switch on every level.
 - ``title_upgrade_defer``: h-title-defer: a turn's title upgrade starts at its ``request_sent``, never before
   (2026-10-06).
 - ``turn_secrets``: Turn-scoped secrets held in the serve process, never in argv (RT-COURSE-TURN-SECRETS).
