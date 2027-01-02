@@ -9,7 +9,7 @@ Carries Eternia's calls to the long-running Hermes process: its socket and pushe
 - **socket** (The socket): One durable socket per runtime root: its hello and connections, the CLI relay, request control, and its pushes and subscriptions.
 - **registry** (Which serves run): Which serves run on this root, who started them, their secret and boot timeline.
 - **lifecycle** (Local serve recovery and gateway listener): Reconciles the desktop gateway in place and reports its live address, recovers an authenticated serve on request, and says when the serve is busy or idle.
-Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 41 / 7,617; not sorted yet 26 / 2,624.
+Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 41 / 7,617; not sorted yet 26 / 2,645.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.engines.in_use`: hermes-connection.providers, hermes-connection.serve-session
@@ -31,7 +31,7 @@ Extraction: done (`RT-PKG-THE-SERVE-LIVES-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 
 
 - Waits on: agent-readiness, agent-views, agents, build-identity, chat-binding, chat-turn, chats, devices, discussions, install-roots, launcher-supervision, local-llm, mcp, messaging, observability, providers, reply-stream, running-work, store, turn-run, upstream-doors, vocabulary, workspace-access.
 - Waited on by: command-start, harness-cli, peer-calls, public-access, rpc-methods, serve-process.
-- Uses (links): vocabulary (53), devices (23), install-roots (19), observability (15), store (15), chats (10), agents (8), providers (7), upstream-doors (4), build-identity (3), chat-binding (3), running-work (3), workspace-access (3), agent-views (2), launcher-supervision (2), messaging (2), turn-run (2), agent-readiness (1), chat-turn (1), discussions (1), local-llm (1), mcp (1), reply-stream (1).
+- Uses (links): vocabulary (53), devices (23), install-roots (19), store (17), observability (15), chats (10), agents (8), providers (7), upstream-doors (4), build-identity (3), chat-binding (3), running-work (3), workspace-access (3), agent-views (2), launcher-supervision (2), messaging (2), turn-run (2), agent-readiness (1), chat-turn (1), discussions (1), local-llm (1), mcp (1), reply-stream (1).
 - Used by (links): serve-process (44), peer-calls (36), rpc-methods (33), harness-cli (31), public-access (2), command-start (1).
 
 ### Upward edges it owns
@@ -67,7 +67,7 @@ Each file's job is its line in its package's docstring (`scripts/fork_feature_jo
 | `agent_runtime/serve/lifecycle/owner_pipe.py` | on Windows, that owner's control pipe waits until somebody comes, and its stop comes as somebody too. | lifecycle | 70 | not sorted yet |  |  |  |  |
 | `agent_runtime/serve/lifecycle/owner_rest.py` | an owner that was asked to leave leaves also when its chats are never all quiet at once. | lifecycle | 128 | not sorted yet |  |  |  |  |
 | `agent_runtime/serve/lifecycle/owner_sleep.py` | that owner's housekeeping and the terminal's tidying sleep until they are told or due. | lifecycle | 85 | not sorted yet |  |  |  |  |
-| `agent_runtime/serve/lifecycle/owner_start.py` | takes out of that owner's start what it does twice or for nothing. | lifecycle | 288 | not sorted yet |  |  |  |  |
+| `agent_runtime/serve/lifecycle/owner_start.py` | takes out of that owner's start what it does twice or for nothing. | lifecycle | 303 | not sorted yet |  |  |  |  |
 | `agent_runtime/serve/lifecycle/owner_token_memo.py` | that owner remembers the count of a message's tokens by what it says, and keeps no text for it. | lifecycle | 40 | not sorted yet |  |  |  |  |
 | `agent_runtime/serve/lifecycle/owner_tool_servers.py` | has a chat owner take chats before it has reached its agents' tool servers, and end that search before it closes them. | lifecycle | 66 | not sorted yet |  |  |  |  |
 | `agent_runtime/serve/lifecycle/owner_whole.py` | puts Eternia's part on the gateway once that is whole, and has an owner without it leave. | lifecycle | 83 | not sorted yet |  |  |  |  |
@@ -76,7 +76,7 @@ Each file's job is its line in its package's docstring (`scripts/fork_feature_jo
 | `agent_runtime/serve/lifecycle/serve_lifecycle/__init__.py` |  | lifecycle | 17 | good | move whole | The local command calls the one recovery facade and returns its result. |  |  |
 | `agent_runtime/serve/lifecycle/serve_lifecycle/recovery.py` | reconciles one runtime root and, on request, drains and restarts or stops its authenticated serve, confirming the old one exited. | lifecycle | 221 | good | move whole | The local command calls the one recovery facade and returns its result. |  |  |
 | `agent_runtime/serve/lifecycle/stop_words.py` | what a person reads when Hermes stopped in the middle of an answer. | lifecycle | 34 | not sorted yet |  |  |  |  |
-| `agent_runtime/serve/lifecycle/turn_steps.py` | names what a turn computes as it begins and ends in a recording, and has its settings asked once. | lifecycle | 78 | not sorted yet |  |  |  |  |
+| `agent_runtime/serve/lifecycle/turn_steps.py` | names what a turn computes as it begins and ends in a recording, and has its settings asked once. | lifecycle | 84 | not sorted yet |  |  |  |  |
 | `agent_runtime/serve/lifecycle/turns_stand_back.py` | an agent's turn lets go of the processor for a moment while a person waits for an answer. | lifecycle | 46 | not sorted yet |  |  |  |  |
 | `agent_runtime/serve/registry/__init__.py` |  | registry | 21 | good | move whole | Part folder docstrings and the two per-call pushes (lane w1127m-hmdoors-serve). |  |  |
 | `agent_runtime/serve/registry/boot_timeline.py` | the self-attributing boot timeline for the ``hermes harness serve`` child. | registry | 201 | good | move whole | One method family or one socket-lane piece each, behind the registry or the lane's own door, all reached by the running serve, no copy found, no per-account global (the two registry dicts are the method table itself). |  |  |
