@@ -32,7 +32,7 @@ Extraction: done (`RT-PKG-THE-SERVE-LIVES-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 
 - Waits on: agent-readiness, agent-views, agents, build-identity, chat-binding, chat-turn, chats, devices, discussions, install-roots, launcher-supervision, local-llm, mcp, messaging, observability, providers, reply-stream, running-work, store, turn-run, upstream-doors, vocabulary, workspace-access.
 - Waited on by: command-start, harness-cli, peer-calls, public-access, rpc-methods, serve-process.
 - Uses (links): vocabulary (57), devices (23), install-roots (19), store (17), observability (15), chats (10), agents (8), providers (7), chat-binding (5), upstream-doors (4), build-identity (3), running-work (3), workspace-access (3), agent-views (2), launcher-supervision (2), messaging (2), turn-run (2), agent-readiness (1), chat-turn (1), discussions (1), local-llm (1), mcp (1), reply-stream (1).
-- Used by (links): serve-process (44), peer-calls (36), rpc-methods (33), harness-cli (31), public-access (2), work-schedules (2, up), command-start (1).
+- Used by (links): serve-process (46), peer-calls (36), rpc-methods (33), harness-cli (31), public-access (2), command-start (1).
 
 ### Upward edges it owns
 
@@ -44,7 +44,7 @@ Each file's job is its line in its package's docstring (`scripts/fork_feature_jo
 
 | file | job | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---|---:|---|---|---|---|---|
-| `agent_runtime/serve/__init__.py` |  |  | 173 | good | move whole | w1219am-hmowners: a behaviour-free door, a docstring over a lazy name table (or a docstring-only inner folder note); the agents, console and serve doors still list private names for the CLI and tests, and the agents/identity and workspaces docstrings miss modules, trimmed when each feature next moves | command-start, harness-cli, peer-calls, plugin-doors, public-access, rpc-methods, serve-process, work-schedules |  |
+| `agent_runtime/serve/__init__.py` |  |  | 173 | good | move whole | w1219am-hmowners: a behaviour-free door, a docstring over a lazy name table (or a docstring-only inner folder note); the agents, console and serve doors still list private names for the CLI and tests, and the agents/identity and workspaces docstrings miss modules, trimmed when each feature next moves | command-start, harness-cli, peer-calls, plugin-doors, public-access, rpc-methods, serve-process |  |
 | `agent_runtime/serve/lifecycle/__init__.py` |  | lifecycle | 42 | good | move whole | Part folder docstrings and the two per-call pushes (lane w1127m-hmdoors-serve). |  |  |
 | `agent_runtime/serve/lifecycle/account_left.py` | asked before each turn and tool call: may this process still work in its account's folder. | lifecycle | 60 | not sorted yet |  |  |  |  |
 | `agent_runtime/serve/lifecycle/chats_first.py` | that owner's line to its chats is made before the engine and the tool servers take their turns. | lifecycle | 60 | not sorted yet |  |  |  |  |
