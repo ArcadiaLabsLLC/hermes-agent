@@ -135,7 +135,7 @@ def test_a_message_goes_before_what_is_only_shown(monkeypatch):
     done = []
 
     def page():
-        with stand_back.only_shown():
+        with stand_back.only_shown("a page"):
             done.append(True)
 
     def begun():
@@ -159,13 +159,33 @@ def test_a_message_goes_before_what_is_only_shown(monkeypatch):
     assert len(done) == 3
 
 
+def test_what_is_only_shown_comes_at_last_however_many_are_sent(monkeypatch):
+    monkeypatch.setattr(stand_back, "MESSAGES_FIRST_S", .1)
+    monkeypatch.setattr(stand_back._messages, "until", {})
+    came = threading.Event()
+
+    def page():
+        with stand_back.only_shown("a page"):
+            for _ in range(20):  # a list's providers: its time is for all of them
+                stand_back.message_first()
+            came.set()
+
+    stand_back.message_sent("0")
+    threading.Thread(target=page, daemon=True).start()
+    for chat in range(1, 100):
+        stand_back.message_sent(str(chat))
+        if came.wait(.01):
+            break
+    assert came.is_set()
+
+
 def test_a_message_sent_during_a_list_of_models_goes_first():
     from agent_runtime.providers.pool_snapshot import credential_pool_snapshot, snapshot_get
 
     asked, sent, went_on = threading.Event(), threading.Event(), threading.Event()
 
     def models():
-        with stand_back.only_shown(), credential_pool_snapshot():
+        with stand_back.only_shown("a page"), credential_pool_snapshot():
             snapshot_get("one")
             asked.set()
             sent.wait(5)

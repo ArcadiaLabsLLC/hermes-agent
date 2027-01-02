@@ -184,7 +184,7 @@ def _runtime_provider_models(rid: Any, params: dict, context: RpcContext | None 
     from agent_runtime.providers import models_dev_entries
 
     def work() -> dict:
-        with only_shown():
+        with only_shown("runtime.provider.models"):
             return {"catalog": models_dev_entries(catalog_ids)}
 
     return _off_reader(rid, "runtime.provider.models", context, work)

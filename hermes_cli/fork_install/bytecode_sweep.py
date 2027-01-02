@@ -1,16 +1,20 @@
-"""The fork's guard around upstream's launch-time bytecode sweep: the code-tree skip and the boot clock.
+"""The fork's guard around upstream's launch-time bytecode sweep: only what changed goes, and the boot clock.
 
-Upstream's ``main_web_build._sweep_stale_bytecode_if_checkout_changed`` clears ``__pycache__`` when
-the checkout fingerprint moved. :func:`single_winner_sweep` wraps it so that a commit that moved no
-runtime file (``agent_runtime.build_identity.build_identity.code_tree_unchanged``) is restamped and
-keeps its bytecode, and the sweep's duration goes to the boot clock on every path. Two processes
-sweeping one checkout at once each purge and recompile; that costs time, never correctness.
+Upstream's ``main_web_build._sweep_stale_bytecode_if_checkout_changed`` clears every ``__pycache__`` when the checkout's
+commit moved, because Python takes a source of the same size and the same second for unchanged. Git knows which sources
+the two commits differ in, so :func:`single_winner_sweep` removes what was compiled from those and keeps the rest: a
+start after a ``git pull`` by hand then compiles a handful of files, not all. Where git cannot name them, upstream's
+sweep runs. The time goes to the boot clock on every path. Two processes that do this at once compile twice; that costs
+time, never correctness.
 """
 
 from __future__ import annotations
 
 import functools
+import glob
 import logging
+import os
+import shutil
 import time
 from collections.abc import Callable
 from pathlib import Path
@@ -25,7 +29,7 @@ def single_winner_sweep(
     recorded_fingerprint: Callable[[Path], str],
     restamp: Callable[[], None],
 ) -> Callable[[], None]:
-    """Upstream's ``sweep`` behind the code-tree skip and the boot clock.
+    """Upstream's ``sweep``, where git cannot name what changed, behind the boot clock.
 
     ``recorded_fingerprint(root)`` reads the stamp the last sweep wrote and ``restamp()`` writes the
     current one: upstream's own two helpers, passed in by its one fork line. Never raises.
@@ -58,31 +62,44 @@ def _sweep_once(
     recorded = recorded_fingerprint(PROJECT_ROOT)
     if recorded == current:
         return
-    if _code_tree_unchanged(PROJECT_ROOT, recorded, current):
-        restamp()
-        logger.info(
-            "Checkout changed since last launch (%s -> %s): code tree unchanged, bytecode kept",
-            recorded,
-            current,
-        )
+    changed = _changed_files(PROJECT_ROOT, recorded, current)
+    if changed is None:
+        sweep()
         return
-    sweep()
+    from hermes_cli.main_web_build import _prune_dropped_directories
+
+    removed = _forget_compiled(PROJECT_ROOT, changed)
+    _prune_dropped_directories(PROJECT_ROOT, recorded)
+    restamp()
+    logger.info("Checkout changed since last launch (%s -> %s): %d compiled files removed, the others kept",
+                recorded, current, removed)
 
 
-def _code_tree_unchanged(root: Path, recorded: str, current: str) -> bool:
-    """Whether the two ``git:<ref>:<sha>`` fingerprints name commits with one code tree.
+def _changed_files(root: Path, recorded: str, current: str) -> list[str] | None:
+    """The files that differ between two ``git:<ref>:<sha>`` fingerprints; None where git cannot tell."""
+    from agent_runtime.vocabulary import run_git
+    from hermes_cli._early_recovery import is_object_id
 
-    ``agent_runtime.build_identity.build_identity`` is imported here, on the changed-checkout path only: the
-    runtime package costs ~50 ms that an unchanged boot never pays. Any unanswerable side is False.
-    """
+    commits = [fingerprint.rpartition(":")[2] for fingerprint in (recorded, current)]
+    if not all(map(is_object_id, commits)):
+        return None
+    # --no-renames: a moved file is one that went and one that came.
+    listed = run_git(["diff-tree", "-r", "--name-only", "--no-renames", "-z", *commits], repo=root, timeout=60, text=False)
+    return [name for name in os.fsdecode(listed.stdout).split("\0") if name] if listed.returncode == 0 else None
 
-    from agent_runtime.build_identity import code_tree_unchanged
 
-    def sha(fingerprint: str) -> str:
-        return fingerprint.rsplit(":", 1)[-1] if fingerprint.startswith("git:") else ""
-
-    try:
-        return code_tree_unchanged(root, sha(recorded), sha(current))
-    except Exception as exc:
-        logger.debug("code-tree comparison skipped: %s", exc)
-        return False
+def _forget_compiled(root: Path, changed: list[str]) -> int:
+    """Remove what was compiled from *changed*, for every Python and optimization level."""
+    removed = 0
+    real_root = root.resolve()
+    for source in (root / name for name in changed if name.endswith(".py")):
+        cache = source.parent / "__pycache__"
+        if cache.resolve() != real_root / cache.relative_to(root):
+            continue  # a link leads out of the checkout
+        # MUTATION: keep these and test_a_pull_by_hand_keeps_what_did_not_change runs the old code.
+        for compiled in cache.glob(f"{glob.escape(source.stem)}.*.pyc"):
+            compiled.unlink(missing_ok=True)
+            removed += 1
+        if not any(source.parent.glob("*.py")):
+            shutil.rmtree(cache, ignore_errors=True)  # git left the folder for it: an empty package at the old place
+    return removed

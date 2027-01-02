@@ -371,14 +371,14 @@ def never_open_a_browser_here() -> None:
     """Make :class:`_SignInBrowser` this process's preferred browser; idempotent.
 
     Called at the serve's entry and the sign-in child's: a process that signs in for a client never opens a
-    browser on its own machine. ``register(preferred=True)`` puts it ahead of every standard entry, a
-    ``$BROWSER`` one included (the standard list is built first, inside ``register``).
+    browser on its own machine. ``register(preferred=True)`` puts it ahead of every other entry, and it ends every
+    open. So the standard browsers, which ``register`` would list first, are never asked here, and looking for them
+    in every folder of PATH costs a start on Windows about 7,000 looks: the list begins empty.
     """
-    try:
-        if isinstance(webbrowser.get(SIGN_IN_BROWSER), _SignInBrowser):
-            return
-    except webbrowser.Error:
-        pass
+    if getattr(webbrowser, "_tryorder", ()) is None:
+        webbrowser._tryorder = []
+    if SIGN_IN_BROWSER in getattr(webbrowser, "_browsers", ()):
+        return
     # MUTATION: skip this register and test_a_browser_open_during_a_sign_in_launches_nothing reddens.
     webbrowser.register(SIGN_IN_BROWSER, None, _SignInBrowser(), preferred=True)
 

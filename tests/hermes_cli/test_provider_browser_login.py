@@ -261,6 +261,25 @@ def test_a_browser_open_during_a_sign_in_launches_nothing(tmp_path, monkeypatch,
     assert linked and linked[0].startswith("https://claude.ai/oauth/authorize?")
 
 
+def test_a_start_looks_for_no_browser(monkeypatch):
+    """The standard browsers are never asked in this process, so it does not search every folder of PATH for them."""
+    import importlib.util
+    import shutil
+
+    spec = importlib.util.find_spec("webbrowser")
+    stdlib = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(stdlib)
+    looked = []
+    monkeypatch.setattr(shutil, "which", lambda name, *_args, **_kwargs: looked.append(name))
+    monkeypatch.setenv("DISPLAY", ":99")
+    monkeypatch.setattr(wire, "webbrowser", stdlib)
+    for _again in range(2):
+        # MUTATION: leave ``_tryorder`` as it is and register looks for each.
+        wire.never_open_a_browser_here()
+    assert (looked, stdlib._tryorder) == ([], [wire.SIGN_IN_BROWSER])
+    assert stdlib.get() is stdlib.get(wire.SIGN_IN_BROWSER)
+
+
 def test_anthropic_pkce_driver_refuses_a_foreign_state_and_reads_the_next_paste(tmp_path, monkeypatch, capsys):
     """A foreign ``#state`` is refused (``code_rejected``) and the next line read; nothing is exchanged.
 

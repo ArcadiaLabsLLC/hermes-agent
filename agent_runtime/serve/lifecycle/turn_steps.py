@@ -12,6 +12,7 @@ import logging
 from typing import Any
 
 from agent_runtime.observability import work_step
+from agent_runtime.store import its_turn_is_over
 from agent_runtime.vocabulary import function_in, one_reading, read_once, when_whole
 
 __layer__ = "lanes"
@@ -29,6 +30,8 @@ _STEPS = (
 )
 #: Settings that are resolved for one question, several times over: who asks within it shares the folders and sign-ins read.
 _ASKED_ONCE = frozenset({"GatewayTurnMixin._run_agent_display_settings"})
+#: The last of them: what the first turn of a process loaded is known then (``first_turn_loads``).
+_A_TURNS_END = "commit_and_publish"
 _HERE = "_a_named_step"
 
 
@@ -57,7 +60,10 @@ def _step(name: str, step: str, function: Any) -> Any:
     def in_its_step(*args: Any, **kwargs: Any) -> Any:
         with work_step(step):
             if name not in _ASKED_ONCE:
-                return function(*args, **kwargs)
+                answer = function(*args, **kwargs)
+                if name == _A_TURNS_END:
+                    its_turn_is_over()
+                return answer
             with one_reading():
                 return function(*args, **kwargs)
 

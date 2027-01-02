@@ -33,6 +33,7 @@ Stores:
 
 - ``locks``: the runtime's named cross-process lock files under the install's lock folder, each held with the
   configured deadline.
+- ``first_turn_loads``: which of Hermes' own modules a first turn loaded, kept for the next start of the same version.
 - ``event_record``: one event-log line's record shape, decoded and read back; replay callers see gaps.
 - ``chat_facts``: plain reads of what the chat stores record (the turn journal, the busy-root send queue, the accept receipts, the running rooms' seats) for code below the chat features.
 - ``session_owner``: what the session owner of this runtime root is running now, asked of the owner.
@@ -72,6 +73,9 @@ __layer__ = "stores"
 # name -> module owning it (the single source of truth for __all__ and __getattr__). A name equal to its module's
 # last segment exports the module itself.
 _LAZY_EXPORTS: dict[str, str] = {
+    "a_message_begins": "agent_runtime.store.first_turn_loads",
+    "its_turn_is_over": "agent_runtime.store.first_turn_loads",
+    "modules_first_turns_loaded": "agent_runtime.store.first_turn_loads",
     "_file_lock": "agent_runtime.store.locks",
     "_list_models": "agent_runtime.store.base",
     "_read_model": "agent_runtime.store.base",

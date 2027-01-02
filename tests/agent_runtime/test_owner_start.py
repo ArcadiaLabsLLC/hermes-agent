@@ -70,7 +70,8 @@ def test_what_a_first_turn_needs_is_loaded_before_a_person_waits_for_it(monkeypa
     (tmp_path / "a_first_turn_needs_this.py").write_text("")
     monkeypatch.syspath_prepend(tmp_path)
     for name in owner_start._A_FIRST_TURN_LOADS:  # a module that was moved would be left to the first turn unsaid
-        if name.startswith(("agent.", "agent_runtime.", "gateway.", "tui_gateway.")):
+        if name.startswith(("agent.", "agent_runtime.", "approval.", "bots.", "gateway.", "hermes_cli.", "speech.", "terminal_backends.",
+                            "tools.", "tui_gateway.")):
             assert importlib.util.find_spec(name), name
     monkeypatch.setattr(owner_start, "_A_FIRST_TURN_LOADS", ("not_in_this_install", "a_first_turn_needs_this"))
     warmed, bootstrap = [], SimpleNamespace(warm_openai_sdk=lambda: warmed.append(1))
@@ -81,6 +82,63 @@ def test_what_a_first_turn_needs_is_loaded_before_a_person_waits_for_it(monkeypa
         assert warmed == [1] and "a_first_turn_needs_this" in sys.modules
     finally:
         sys.modules.pop("a_first_turn_needs_this", None)
+
+
+def test_what_a_first_turn_loads_is_loaded_ahead_by_the_next_start(monkeypatch, tmp_path, isolate_agent_runtime_root):
+    from agent_runtime.serve.lifecycle import turn_steps
+    from agent_runtime.store import a_message_begins, first_turn_loads
+    from agent_runtime.store.locations import derived_cache_dir
+    from agent_runtime.vocabulary import reset_all_process_state
+
+    program, elsewhere, kept = tmp_path / "program", tmp_path / "elsewhere", derived_cache_dir() / "first_turn_modules.json"
+    for folder, name in ((program, "part_of_a_turn"), (elsewhere, "not_hermes_own")):
+        folder.mkdir()
+        (folder / f"{name}.py").write_text("")
+        monkeypatch.syspath_prepend(folder)
+    monkeypatch.setattr(first_turn_loads, "_PROGRAM", program)
+    monkeypatch.setattr(owner_start, "_A_FIRST_TURN_LOADS", ())
+    bootstrap = SimpleNamespace(warm_openai_sdk=lambda: None)
+    owner_start._load_what_a_first_turn_needs(bootstrap)
+    loaded = []
+
+    def turn():
+        loaded.append("part_of_a_turn" in sys.modules)
+        importlib.import_module("part_of_a_turn"), importlib.import_module("not_hermes_own")
+
+    def a_start():
+        reset_all_process_state()
+        for name in ("part_of_a_turn", "not_hermes_own"):
+            sys.modules.pop(name, None)
+        bootstrap.warm_openai_sdk()
+        assert "not_hermes_own" not in sys.modules
+        a_message_begins()
+        turn_steps._step("commit_and_publish", "answer saved", turn)()
+
+    try:
+        a_start(), a_start()
+        assert loaded == [False, True]
+        wrote = json.loads(kept.read_text())
+        assert wrote["modules"] == ["part_of_a_turn"]
+        kept.write_text(json.dumps({**wrote, "modules": ["gone", "not_hermes_own", "../part_of_a_turn", 7, "part_of_a_turn"]}))
+        a_start()
+        kept.write_text(json.dumps({**wrote, "hermes": "another"}))
+        a_start()
+        assert loaded == [False, True, True, False]
+    finally:
+        for name in ("part_of_a_turn", "not_hermes_own"):
+            sys.modules.pop(name, None)
+
+
+def test_a_first_turn_finds_hermes_words_read(monkeypatch):
+    from agent import i18n
+
+    monkeypatch.setattr(owner_start, "_A_FIRST_TURN_LOADS", ())
+    read, real = [], i18n._load_catalog
+    monkeypatch.setattr(i18n, "_load_catalog", lambda *about: read.append(about) or real(*about))
+    bootstrap = SimpleNamespace(warm_openai_sdk=lambda: None)
+    owner_start._load_what_a_first_turn_needs(bootstrap)
+    bootstrap.warm_openai_sdk()
+    assert read
 
 
 @pytest.mark.parametrize("provider, loaded", [("openrouter", False), ("anthropic", True)])

@@ -93,8 +93,8 @@ class LauncherSupervision:
         itself (``serve.lifecycle.last_answers``), and not at all when Eternia is opened again before. An agent's bot is
         set to keep answering: it stays, until Eternia was opened again and quits without one."""
 
+        from agent_runtime.install_roots import runs_here
         from agent_runtime.launcher_supervision import eternia_is_gone
-        from agent_runtime.messaging import one_keeps_answering
         from agent_runtime.serve import end_the_last_answers
         from agent_runtime.store import owner_work
 
@@ -102,10 +102,13 @@ class LauncherSupervision:
         if self.parent_pid is None or not self.service or self.drain_state is not None or not eternia_is_gone():
             return False
         # MUTATION: leave this out and test_eternia_closes_while_agents_answer's bot is gone with Eternia.
-        if one_keeps_answering():
-            if self.end_reason is not None:
-                self.end_reason.forget()  # the Quit ends nothing here
-            return True
+        if runs_here("agent_runtime.messaging.platforms"):  # no phone connects a bot
+            from agent_runtime.messaging import one_keeps_answering
+
+            if one_keeps_answering():
+                if self.end_reason is not None:
+                    self.end_reason.forget()  # the Quit ends nothing here
+                return True
         authority = getattr(self, "authority", None)
         with _WATCHDOG_LOCK:
             if self._answers_end:

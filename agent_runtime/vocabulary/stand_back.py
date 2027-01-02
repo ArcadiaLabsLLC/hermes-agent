@@ -12,24 +12,29 @@ asked in the same moment, a list of models held the answer back by a second and 
 from __future__ import annotations
 
 import asyncio
+import logging
 import threading
 import time
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from contextvars import ContextVar
+from typing import Any
 
 __layer__ = "models"
 __all__ = ["AT_ONCE_S", "MESSAGE_FIRST_S", "SHARE", "give_way", "message_first", "message_reached_its_model", "message_sent",
            "only_shown", "somebody_waits", "waits_from_now", "works_for_who_waits"]
 
+logger = logging.getLogger(__name__)
 AT_ONCE_S = 0.03
-#: How long what is only shown waits for a message at most.
+#: How long what is only shown waits for one message, and for all that come while it is made.
 MESSAGE_FIRST_S = 3.0
+MESSAGES_FIRST_S = 5.0
 SHARE = 0.25
 #: What a thread that was busy elsewhere, or is new, may stand back before its share counts.
 _SAVED_AT_MOST_S = 0.25
 
-_only_shown: ContextVar[bool] = ContextVar("only_shown", default=False)
+#: What is only shown may still wait this long, in a list of one: what it waited counts in every thread it asks.
+_only_shown: ContextVar[list[Any] | None] = ContextVar("only_shown", default=None)
 _works_for_them: ContextVar[bool] = ContextVar("works_for_who_waits", default=False)
 _mine = threading.local()
 
@@ -126,10 +131,10 @@ def message_reached_its_model(chat: str) -> None:
 
 
 @contextmanager
-def only_shown() -> Iterator[None]:
+def only_shown(name: str) -> Iterator[None]:
     """What runs inside is long to compute and only shown: it begins after a message that is on its way, and lets one
-    that is sent meanwhile go first at each :func:`message_first` it passes."""
-    token = _only_shown.set(True)
+    that is sent meanwhile go first at each :func:`message_first` it passes. The log says of *name* when it went on and how long it stood."""
+    token = _only_shown.set([MESSAGES_FIRST_S, name])
     try:
         message_first()
         yield
@@ -139,12 +144,21 @@ def only_shown() -> Iterator[None]:
 
 def message_first() -> None:
     """Called where no lock is held, by whatever computes; only what is only shown waits here."""
-    if not _messages.until or not _only_shown.get():
+    may_wait = _only_shown.get()
+    if not _messages.until or may_wait is None:
         return
+    began = now = time.monotonic()
     with _messages.moved:
-        while _messages.until:
-            # MUTATION: wait without the end and test_a_message_goes_before_what_is_only_shown does.
-            if (left := max(_messages.until.values()) - time.monotonic()) <= 0:
-                _messages.until.clear()
+        while True:
+            _messages.until = {chat: end for chat, end in _messages.until.items() if end > now}
+            # MUTATION: wait without the end and test_a_message_goes_before_what_is_only_shown does. Count each message alone
+            # and test_what_is_only_shown_comes_at_last_however_many_are_sent never does.
+            left = min(max(_messages.until.values(), default=now), began + may_wait[0]) - now
+            if left <= 0:
                 break
             _messages.moved.wait(left)
+            now = time.monotonic()
+        on_its_way = len(_messages.until)
+    if now > began:
+        may_wait[0] -= now - began
+        logger.info("%s goes on, it stood back %d ms; messages still on their way: %d", may_wait[1], (now - began) * 1e3, on_its_way)
