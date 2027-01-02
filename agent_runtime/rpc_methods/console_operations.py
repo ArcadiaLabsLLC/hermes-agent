@@ -25,7 +25,7 @@ def _operation(rid, params, context, name, run, *, shown=False):
     """``shown``: it is only shown, so a message just sent goes first."""
     def execute():
         try:
-            with only_shown() if shown else nullcontext():
+            with only_shown(name) if shown else nullcontext():
                 result = run(params)
             if result.get("ok") is False:
                 return err(rid, ERR_CONFLICT, "The operation was refused.", result)
