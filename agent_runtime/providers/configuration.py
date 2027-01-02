@@ -6,7 +6,7 @@ from typing import Any
 
 from agent_runtime.providers.homes import (
     _DEFINITIONS, _provider_name, _Shared, bound_home, listed_name, shared_definitions, shared_homes, standing_in)
-from agent_runtime.providers.key_addresses import provider_kept
+from agent_runtime.providers.key_addresses import configuration_of, provider_kept
 
 __layer__ = "stores"
 
@@ -35,12 +35,11 @@ def filled_from_the_install(install: Path, shared: _Shared | None, live: dict) -
     models where it names none: the ONE rule of the turn's checks (``provider_configuration``) and of the chat's own config
     (``agent_profile_config``), so what is checked is what is asked. A profile may hold an entry of the same name, as a copied agent's does, without its key. A read
     view: nothing is written to the profile."""
-    from agent_runtime.runtime_config import configuration_at
     from hermes_cli.fallback_config import get_fallback_chain
 
     # MUTATION: keep the profile's entries and test_the_installs_provider_is_asked_with_the_installs_key reddens.
     filled = {key: value for key, value in live.items() if key not in _DEFINITIONS}
-    configs = {path: configuration_at(path) for path in ([home.path for home in shared.homes] if shared else [install])}
+    configs = {path: configuration_of(path) for path in ([home.path for home in shared.homes] if shared else [install])}
     filled.update(shared_definitions(shared, configs) if shared else {k: v for k, v in configs[install].items() if k in _DEFINITIONS})
     own = shared.own if shared else None
     if isinstance(filled.get("providers"), dict):
