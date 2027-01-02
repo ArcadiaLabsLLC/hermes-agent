@@ -311,7 +311,9 @@ def _policy(turn_runner, run, record, lent, seen, held):
     offers their toolset only while the registry holds them)."""
 
     from agent_runtime import agent_lifecycle, chat_binding, chats
+    from agent_runtime.characters import face_names
     from agent_runtime.chat_settings import unstored_chat_config
+    from agent_runtime.chats import wear_faces
     from agent_runtime.chat_turn import live_turns
     from agent_runtime.turn_run import operator_turn_scopes
     from agent_runtime.turn_context import TurnGiven, given_to_turn, own_character
@@ -402,6 +404,7 @@ def _policy(turn_runner, run, record, lent, seen, held):
             # MUTATION: leave it out and test_an_agents_own_model_answers_in_a_messaging_app thinks as its profile.
             agent.reasoning_config = thinking or agent.reasoning_config
             begin_ready_agent(agent)
+            wear_faces(agent, () if guest else face_names(get_hermes_home()), turn_runner)
             with (_keeping_unread_steers(agent, seen), _door(turn, agent, ctx), _run_folder(
                     agent, ctx.session_key, request.workdir, chat_folder_path_for(request.persona_instance_id, root),
                     lent=bool(run.get("workdir"))),
