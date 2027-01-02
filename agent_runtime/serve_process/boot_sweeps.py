@@ -54,6 +54,12 @@ def _note_short_names() -> None:
     note_short_names()
 
 
+def _finish_cut_retires() -> None:
+    from agent_runtime.agents import PersonaInstanceStore, finish_cut_retires
+
+    finish_cut_retires(PersonaInstanceStore())
+
+
 def _run_owed_rekeys() -> None:
     """A realm whose server the member left owes a re-key (RT-REKEY-RUNS-WHEN-IDLE-AND-AT-START):
     nothing runs yet, so it runs now. Fail-open: the idle tick tries again."""
@@ -74,6 +80,8 @@ def run_boot_sweeps(mark: Callable[[str], None]) -> dict[str, Any]:
     start_or_warn(_note_short_names, "when the chats' short folder names began was not written; the next start tries again")
     scope_created = best_effort(_default_scope_created, fallback=False)
     mark("default_scope_ms")
+    start_or_warn(_finish_cut_retires, "an agent's removal that was cut short was not finished; the next start tries again")
+    mark("cut_retires_ms")
     # This serve answers the re-key's ``serve`` fact for every trigger it runs from here on.
     # Unguarded on purpose: a bundle's import walk skips a guarded import, and the phone must ship
     # the registry it asks.

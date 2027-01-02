@@ -13,7 +13,10 @@ import os
 import socket
 import threading
 import time
+from collections.abc import Iterator
+from contextlib import contextmanager
 
+from agent_runtime.chat_binding import loading_begins, loading_is_over
 from agent_runtime.install_roots import runs_here
 from agent_runtime.providers import ask_vertex_only_where_it_is_named, hand_out_openais_names_when_asked
 from agent_runtime.reply_stream import one_writer_for_every_word
@@ -212,7 +215,7 @@ def _load_what_a_first_turn_needs(bootstrap) -> None:
     def and_the_rest() -> None:
         from agent_runtime.observability import start_step
 
-        with start_step("first turn preparation"):
+        with start_step("first turn preparation"), _told_when_over():
             warm()
             begun = time.monotonic()
             # MUTATION: load it always and test_anthropics_library_waits_for_an_agent_that_uses_it finds it unasked.
@@ -225,7 +228,16 @@ def _load_what_a_first_turn_needs(bootstrap) -> None:
                     _load(name)
             logger.info("first turn's modules loaded in %.1fs", time.monotonic() - begun)
 
+    loading_begins()
     bootstrap.warm_openai_sdk = and_the_rest
+
+
+@contextmanager
+def _told_when_over() -> Iterator[None]:
+    try:
+        yield
+    finally:  # whatever could not be loaded, the turn itself names
+        loading_is_over()
 
 
 #: A look takes about 30 ms alone. One that hangs holds the others up no longer than this; they look as before then.
