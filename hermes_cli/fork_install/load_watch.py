@@ -28,6 +28,8 @@ from typing import Any
 ASKED = "HERMES_RECORD_LOADS"
 #: Time and the process's memory; what ran as well; Python's own memory, exact, which slows the start down.
 KINDS = ("loads", "used", "memory")
+#: No table of loads, only what every recorded start has besides: what it waits for (``wait_watch``).
+WAITS = "waits"
 #: The Pythons it was tried with. Another one starts unrecorded.
 TRIED_WITH = ((3, 14),)
 KEPT = 20_000
@@ -41,22 +43,31 @@ COLUMNS = ("package", "module", "began_us", "took_us", "own_us", "own_bytes", "b
 
 _recorder: _Recorder | None = None
 _refused: str | None = None
+#: What this start waits for (``wait_watch.WaitWatch``).
+waits: Any = None
 #: The kind a program to come is to record: the serve that a restart starts, or this one with another Python.
 _passed_on: str | None = None
+_first_word: int | None = None
 
 
 def record_if_asked(environ: Any, argv: list[str]) -> None:
     """Called at the door's import, when the value is there."""
-    global _recorder, _refused, _passed_on
+    global _recorder, _refused, _passed_on, waits
     kind = environ.pop(ASKED, None)
     command = " ".join(argv[1:]) + " "
     # MUTATION: leave the launcher's mark out and test_only_a_start_that_eternia_records_is_recorded records a terminal's.
-    if kind not in KINDS or environ.get("HERMES_LAUNCHER_SPAWNED") != "1" or _passed_on is not None:
+    if kind not in (*KINDS, WAITS) or environ.get("HERMES_LAUNCHER_SPAWNED") != "1" or _passed_on is not None:
         return
     if "harness serve recover " in command:
         _passed_on = kind if "--restart" in argv else None
     elif "harness serve " in command:
         _passed_on = kind
+        from hermes_cli.fork_install.wait_watch import WaitWatch
+
+        waits = WaitWatch()
+        waits.begin()
+        if kind == WAITS:
+            return
         if not _as_it_was_tried():
             _refused = "python_not_known"
             logging.getLogger(__name__).warning("loads are not recorded: this Python loads modules in another way")
@@ -77,10 +88,13 @@ def recording_loads() -> bool:
 
 def note_first_word() -> None:
     """A word of an answer goes out (``start_watch``)."""
-    if (recorder := _recorder) is not None and recorder.first_word is None:
+    global _first_word
+    if _first_word is None:
         from agent_runtime.observability import first_reached
 
-        recorder.first_word = first_reached("first word")
+        _first_word = first_reached("first word")
+    if _recorder is not None:
+        _recorder.first_word = _first_word
 
 
 def what_loading_cost() -> dict[str, Any] | None:

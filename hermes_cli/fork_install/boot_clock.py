@@ -60,11 +60,16 @@ from __future__ import annotations
 import time
 from types import MappingProxyType
 
+from hermes_cli.fork_install import spent
+
 #: ``time.monotonic()`` at ``hermes_cli/main.py``'s first statement.
 MAIN_IMPORT_STARTED: float | None = None
 
 #: ``time.monotonic()`` at the end of ``hermes_cli/main.py``'s module scope.
 MAIN_IMPORT_COMPLETED: float | None = None
+
+#: What the process had spent at each of these marks and at ``MAIN_ENTERED`` (``spent.look``).
+LOOKS: dict[str, spent.Look] = {}
 
 
 class _Boot:
@@ -100,6 +105,7 @@ def mark_main_import_started() -> None:
     global MAIN_IMPORT_STARTED
     if MAIN_IMPORT_STARTED is None:
         MAIN_IMPORT_STARTED = time.monotonic()
+        LOOKS["MAIN_IMPORT_STARTED"] = spent.look()
 
 
 def mark_main_import_completed() -> None:
@@ -108,6 +114,7 @@ def mark_main_import_completed() -> None:
     global MAIN_IMPORT_COMPLETED
     if MAIN_IMPORT_COMPLETED is None:
         MAIN_IMPORT_COMPLETED = time.monotonic()
+        LOOKS["MAIN_IMPORT_COMPLETED"] = spent.look()
 
 
 def mark_main_entered() -> None:
@@ -117,6 +124,7 @@ def mark_main_entered() -> None:
     # MUTATION: keep the previous boot when one is open and the double-main tests redden (their second main()
     # writes the first boot's marks again).
     _BOOT = _Boot(time.monotonic())
+    LOOKS["MAIN_ENTERED"] = spent.look()
 
 
 def record_bytecode_sweep_ms(elapsed_ms: int) -> None:
@@ -199,6 +207,7 @@ def reset_for_tests() -> None:
     MAIN_IMPORT_STARTED = None
     MAIN_IMPORT_COMPLETED = None
     _BOOT = None
+    LOOKS.clear()
 
 
 def _ms(seconds: float) -> int:
