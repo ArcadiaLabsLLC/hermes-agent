@@ -183,17 +183,20 @@ def test_an_agent_is_told_of_the_chats_on_screen_it_may_read(chats):  # noqa: F8
     mine, other, story = chat("1", MINE, "hello"), chat("2", OTHER, SECRET), chat("3", MINE, SECRET, story=True)
     hook = importlib.import_module("plugins.eternia-harness").chats_on_screen_result
 
-    def told(tool, **data):
+    def told(tool, by=mine, **data):
         raw = json.dumps({"ok": True, "data": data})
-        return json.loads(hook(tool_name=f"launcher_agent_chat_{tool}", result=raw, session_id=mine) or raw)
+        return json.loads(hook(tool_name=f"launcher_agent_chat_{tool}", result=raw, session_id=by) or raw)
 
-    for hidden in (other, story, None):
+    for hidden in (other, story):
         answer = told("read", session_id=hidden, messages=[{"text": SECRET}])
         assert SECRET not in str(answer) and "error" in answer, hidden
     assert told("read", session_id=mine, messages=[{"text": "hello"}])["data"]["messages"] == [{"text": "hello"}]
-    rows = [{"session_id": each, "title": each} for each in (mine, other, story)]
+    # A chat of a paired computer is in no store here; who reads itself alone hears of none.
+    paired = {"session_id": "local-on-the-laptop", "messages": [{"text": SECRET}]}
+    assert told("read", **paired)["data"] == paired and "error" in told("read", by=story, **paired)
+    rows = [{"session_id": each, "title": each} for each in (mine, "local-on-the-laptop", other, story)]
     listed = told("list", open_session_id=story, chats=rows, images=["secret.png"], has_more=False)["data"]
-    assert listed == {"chats": rows[:1], "has_more": False}
+    assert listed == {"chats": rows[:2], "has_more": False}
     found = told("list", open_session_id=mine, images=[], matches=[{"id": story, "name": SECRET}], unique_id=story)["data"]
     assert found == {"open_session_id": mine, "images": [], "matches": []}
     assert SECRET not in str(told("read", messages=SECRET)) and hook(tool_name="terminal", result="x", session_id=mine) is None

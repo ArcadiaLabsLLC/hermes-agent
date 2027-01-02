@@ -91,6 +91,18 @@ class RecallReader:
             return frozenset(item for item in {*session_ids} if item and self.reads(
                 chat_in(db, item) for _, db in stores if db is not None))
 
+    def may_be_told(self, session_ids: Iterable[str | None]) -> frozenset[str | None]:
+        """Those of *session_ids* this reader may hear of from Eternia: what it may read, and what no store here knows, as a
+        chat of a paired computer, which cannot be judged. One that reads itself alone, or only what no account owns, hears
+        of none of those; nor does any while a store that may know it does not open."""
+
+        ids = set(session_ids)
+        with open_chat_stores() as stores:
+            whole = not (self.alone or self.unowned_only) and all(db is not None for _, db in stores)
+            held = {item: [chat for _, db in stores if item and db is not None and (chat := chat_in(db, item)) is not None]
+                    for item in ids}
+        return frozenset(item for item, chats in held.items() if (self.reads(chats) if chats else whole))
+
 
 def recall_reader(session_id: str | None) -> RecallReader:
     """The reader a turn in chat *session_id* is, before any argument of the tool call is looked at."""
