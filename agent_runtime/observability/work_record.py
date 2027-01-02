@@ -90,7 +90,7 @@ class _Recording:
         self.threads: dict[int, int] = {}
         self.works: deque[Work] = deque(maxlen=KEPT)
         self.calls: dict[Hashable, Work] = {}  # tool calls nobody said the outcome of yet
-        self.sums: dict[str, list[int]] = {}  # name -> since when (microseconds), nanoseconds computed since
+        self.sums: dict[str, list[int]] = {}  # name -> its first and last moment (microseconds), nanoseconds computed
         self.noted, self.heard, self.lock = 0, time.monotonic(), threading.Lock()
         self.looks = Looks(lambda: _kept_for() is self)
 
@@ -106,22 +106,30 @@ class _Recording:
             self.works.append(work)
             return work
 
-    def sum_up(self, name: str, cpu_ns: int, *, every_us: int = SUMMED_US) -> None:
+    def sum_up(self, name: str, began_us: int, cpu_ns: int) -> None:
         now_us = time.monotonic_ns() // 1000
         with self.lock:
-            kept = self.sums.setdefault(name, [now_us, 0])
-            kept[1] += cpu_ns
+            kept = self.sums.get(name)
             # MUTATION: a line for each and test_what_runs_many_times_a_second_is_one_line_a_second counts hundreds.
-            if now_us - kept[0] < every_us:
+            if kept is not None and now_us - kept[0] < SUMMED_US:
+                kept[1], kept[2] = now_us, kept[2] + cpu_ns
                 return
-            del self.sums[name]
-        line = self.note(name, BEHIND, FEATURE, kept[0], None).line
-        line[3], line[4], line[6], line[7] = 0, now_us - kept[0], kept[1] // 1000, FINISHED
+            self.sums[name] = [began_us, now_us, cpu_ns]
+        if kept is not None:
+            self._summed(name, kept)
+
+    def _summed(self, name: str, kept: list[int]) -> None:
+        began_us, last_us, cpu_ns = kept
+        line = self.note(name, BEHIND, FEATURE, began_us, None).line
+        # MUTATION: end it now and test_a_quiet_time_is_no_part_of_what_runs_for_moments finds a bar over the quiet.
+        line[3], line[4], line[6], line[7] = 0, last_us - began_us, cpu_ns // 1000, FINISHED
 
     def handed_over(self) -> dict[str, Any]:
         self.looks.end()
-        for name in list(self.sums):
-            self.sum_up(name, 0, every_us=0)
+        with self.lock:
+            sums, self.sums = self.sums, {}
+        for name, kept in sums.items():
+            self._summed(name, kept)
         looked = self.looks.lines()
         with self.lock:
             works, lost = list(self.works), self.noted - len(self.works)
@@ -216,16 +224,16 @@ def work_step(name: str, rank: int | None = None, kind: int | None = None, *, ca
 @contextmanager
 def work_summed(name: str) -> Iterator[None]:
     """For what runs for a moment, many times a second, on any thread, as a word on its way to the readers: one line a
-    second for all of it, that spans the second and says what it computed in it."""
+    second for all of it, from the first moment to the last, that says what it computed."""
 
     if _recording is None or (recording := _kept_for()) is None:
         yield
         return
-    before = computed_here()
+    began_us, before = time.monotonic_ns() // 1000, computed_here()
     try:
         yield
     finally:
-        recording.sum_up(name, computed_here() - before)
+        recording.sum_up(name, began_us, computed_here() - before)
 
 
 def call_ended(call: Hashable, status: str | None) -> None:

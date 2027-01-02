@@ -264,3 +264,16 @@ def test_what_runs_many_times_a_second_is_one_line_a_second():
     (line,) = _lines(_recorded(*(threading.Thread(target=words) for _ in range(2))), "words")
     asked, waited, ran, cpu = line[2], line[3], line[4], line[6]
     assert asked > 0 and waited == 0 and 30_000 <= cpu <= 2 * ran
+
+
+def test_a_quiet_time_is_no_part_of_what_runs_for_moments(monkeypatch):
+    monkeypatch.setattr(work_record, "SUMMED_US", 100_000)
+
+    def moments():
+        for quiet in (0.3, 0):
+            with work_record.work_summed("folders"):
+                _compute(0.005)
+            time.sleep(quiet)
+
+    lines = _lines(_recorded(threading.Thread(target=moments)), "folders")
+    assert len(lines) == 2 and all(5_000 <= ran < 200_000 for _name, _rank, _asked, _waited, ran, *_rest in lines), lines
