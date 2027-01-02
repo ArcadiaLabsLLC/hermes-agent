@@ -22,8 +22,12 @@ from agent_runtime.chats.sessions.persona_chat_identity import PERSONA_CHAT_SESS
 from agent_runtime.upstream_doors import session_record_row
 
 __layer__ = "stores"
-__all__ = ["TERMINAL_SOURCES", "chat_is_held", "nobodys_id", "settle_owner_facts"]
+__all__ = ["KEPT_BY_CONTINUATIONS", "TERMINAL_SOURCES", "chat_is_held", "nobodys_id", "settle_owner_facts"]
 
+#: The facts kept on a chat (``chat_settings``) that every chat going on from it keeps: a branch, a helper's, ``/new``
+#: and a compressed one. Each reads them here with whose it is, and the stamp writes them on its own row. To mark a
+#: fact so, name its key; it says no owner, and a continuation never loses it.
+KEPT_BY_CONTINUATIONS = ("story",)
 _FACTS = ("client_scope", "lens_monitor_id", "mission_chat_root_id", "peer_install_id", "persona_id",
           "persona_instance_id")
 #: ``mission_chat_root_id`` alone says no owner; any other fact settles the row.
@@ -88,7 +92,8 @@ def _origin_facts(db: Any, row: Mapping[str, Any], config: Mapping[str, Any]) ->
             # MUTATION: answer {} and test_a_continuation_stays_its_accounts reads the orphan as anyone's.
             return None
         if _OWNING & config.keys():
-            facts = {key: config[key] for key in _FACTS if config.get(key) is not None}
+            # MUTATION: leave the kept ones out and test_chat_begin's branch, helper and /new of a story are none.
+            facts = {key: config[key] for key in (*_FACTS, *KEPT_BY_CONTINUATIONS) if config.get(key) is not None}
             return {**facts, "mission_chat_root_id": branch} if branch else facts
     # MUTATION: answer {} and test_a_run_beside_a_chat_is_nobodys reads the helper of one as anyone's.
     return None if _is_nobodys(row) else {}
