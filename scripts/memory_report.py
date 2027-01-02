@@ -61,7 +61,10 @@ class Hermes:
         self.model = subprocess.Popen([sys.executable, str(ROOT / "scripts" / "desktop_rig" / "fake_provider.py"), str(port), str(box / "asked.jsonl")])
         self.config = {"model": {"provider": "custom", "base_url": f"http://127.0.0.1:{port}/v1", "default": "fake-model", "api_key": "made-up",
                                  "context_length": 128000}}
-        self.env = {**{name: os.environ[name] for name in ("PATH", "LANG", "SYSTEMROOT") if name in os.environ},
+        self.env = {**{name: os.environ[name] for name in ("PATH", "LANG", "SYSTEMROOT", "WINDIR", "SYSTEMDRIVE", "COMSPEC", "PATHEXT") if name in os.environ},
+                    # Windows knows a person's folders by these; without the first it knows no home at all.
+                    "USERPROFILE": str(self.home), "HOMEDRIVE": self.home.drive, "HOMEPATH": str(self.home)[len(self.home.drive):],
+                    "TEMP": str(box / "tmp"), "TMP": str(box / "tmp"),
                     "HOME": str(self.home), "XDG_DATA_HOME": str(self.home), "LOCALAPPDATA": str(box / "local"), "APPDATA": str(box / "local"),
                     "TMPDIR": str(box / "tmp"), "HERMES_HOME": str(self.base), "HERMES_HEAD_HOME": str(self.base),
                     "ETERNIA_HERMES_ROOT": str(self.home), "HERMES_AGENT_RUNTIME_ROOT": str(box / "runtime"), "HERMES_LAUNCHER_SPAWNED": "1",
