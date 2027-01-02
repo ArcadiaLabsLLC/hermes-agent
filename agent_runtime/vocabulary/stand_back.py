@@ -23,13 +23,15 @@ __all__ = ["AT_ONCE_S", "MESSAGE_FIRST_S", "SHARE", "give_way", "message_first",
            "only_shown", "somebody_waits", "waits_from_now", "works_for_who_waits"]
 
 AT_ONCE_S = 0.03
-#: How long what is only shown waits for a message at most.
+#: How long what is only shown waits for one message, and for all that come while it is made.
 MESSAGE_FIRST_S = 3.0
+MESSAGES_FIRST_S = 5.0
 SHARE = 0.25
 #: What a thread that was busy elsewhere, or is new, may stand back before its share counts.
 _SAVED_AT_MOST_S = 0.25
 
-_only_shown: ContextVar[bool] = ContextVar("only_shown", default=False)
+#: What is only shown may still wait this long, in a list of one: what it waited counts in every thread it asks.
+_only_shown: ContextVar[list[float] | None] = ContextVar("only_shown", default=None)
 _works_for_them: ContextVar[bool] = ContextVar("works_for_who_waits", default=False)
 _mine = threading.local()
 
@@ -129,7 +131,7 @@ def message_reached_its_model(chat: str) -> None:
 def only_shown() -> Iterator[None]:
     """What runs inside is long to compute and only shown: it begins after a message that is on its way, and lets one
     that is sent meanwhile go first at each :func:`message_first` it passes."""
-    token = _only_shown.set(True)
+    token = _only_shown.set([MESSAGES_FIRST_S])
     try:
         message_first()
         yield
@@ -139,12 +141,17 @@ def only_shown() -> Iterator[None]:
 
 def message_first() -> None:
     """Called where no lock is held, by whatever computes; only what is only shown waits here."""
-    if not _messages.until or not _only_shown.get():
+    may_wait = _only_shown.get()
+    if not _messages.until or may_wait is None:
         return
+    began = time.monotonic()
     with _messages.moved:
         while _messages.until:
-            # MUTATION: wait without the end and test_a_message_goes_before_what_is_only_shown does.
-            if (left := max(_messages.until.values()) - time.monotonic()) <= 0:
-                _messages.until.clear()
+            # MUTATION: wait without the end and test_a_message_goes_before_what_is_only_shown does. Count each message alone
+            # and test_what_is_only_shown_comes_at_last_however_many_are_sent never does.
+            now = time.monotonic()
+            left = min(max(_messages.until.values()) - now, began + may_wait[0] - now)
+            if left <= 0:
                 break
             _messages.moved.wait(left)
+    may_wait[0] -= time.monotonic() - began
