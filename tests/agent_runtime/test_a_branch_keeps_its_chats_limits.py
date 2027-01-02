@@ -5,11 +5,14 @@ from __future__ import annotations
 
 import importlib.util
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
 from agent_runtime.chat_settings import SessionControlStore, turn_approval_policy
 from agent_runtime.chat_tools import ChatToolPermissionStore, resolve_chat_lane_bundle
+from agent_runtime.chat_turn import ProfileRunnerError
+from agent_runtime.turn_run.authority_policy import _claimed
 from agent_runtime.upstream_doors import transcript_rows
 from persistence.conversation.messages import NewMessage
 from persistence.conversation.sessions import NewSession
@@ -34,6 +37,7 @@ def db():
 def chat(placed_agent, db, monkeypatch):  # noqa: F811
     # The stamp runs in the agent's own profile, which this agent has none of.
     monkeypatch.setattr("agent_runtime.plugin_doors.harness.profile_agent", lambda _home, seat: (PERSONA, seat), raising=False)
+    monkeypatch.setattr("agent_runtime.agents.profile_agent", lambda _home, seat: (PERSONA, seat), raising=False)
     chat = {**target(placed_agent["persona_instance_id"]), "client_scope": OWNER}
     for role, text in (("user", "the lighthouse"), ("assistant", "done")):
         db.messages.append(chat["session_id"], NewMessage(role=role, content=text))
@@ -53,10 +57,10 @@ def eternias(db, chat):
     return reply["result"]["result_session_id"] if "result" in reply else reply["error"]["data"]["reason"]
 
 
-def made_by_upstream(db, origin):
+def made_by_upstream(db, origin, **row):
     """The row ``/branch`` and ``session.mutate`` write: they name the origin's last row and nothing of whose it is."""
     branch = f"local-{len(origin)}-{origin[-6:]}"
-    db.sessions.create(NewSession(session_id=branch, source="gui", model_config={"_branched_from": origin}))
+    db.sessions.create(NewSession(session_id=branch, **{"source": "gui", **row}, model_config={"_branched_from": origin}))
     db.messages.append(branch, NewMessage(role="user", content="the lighthouse"))
     return branch
 
@@ -76,7 +80,22 @@ def upstreams(db, chat):
     return branch
 
 
-@pytest.mark.parametrize("branched", [eternias, upstreams])
+def begins(db, branch, source=None):
+    """What a turn does with its chat before anything else: the chat, or the code it is refused with."""
+    seen = {}
+    try:
+        return _claimed(seen, SimpleNamespace(session_id=branch, source=source), db)
+    except ProfileRunnerError:
+        return seen["notice"]["code"]
+
+
+def unstamped(db, chat):
+    branch = made_by_upstream(db, made_by_upstream(db, chat["session_id"]))  # a branch of a branch, neither opened
+    assert begins(db, branch).instance_id == chat["persona_instance_id"]
+    return branch
+
+
+@pytest.mark.parametrize("branched", [eternias, upstreams, unstamped])
 def test_a_branch_is_limited_as_its_chat_is(placed_agent, qa_persona, chat, db, branched):  # noqa: F811
     store, here = ChatToolPermissionStore(), {"persona_id": PERSONA, "session_id": chat["session_id"]}
     SessionControlStore().update(here["session_id"], "approval_mode", "off")
@@ -87,7 +106,7 @@ def test_a_branch_is_limited_as_its_chat_is(placed_agent, qa_persona, chat, db, 
     assert store.get(**here).mode == "unbounded", "the chat itself was changed"
 
 
-@pytest.mark.parametrize("branched", [eternias, upstreams])
+@pytest.mark.parametrize("branched", [eternias, upstreams, unstamped])
 def test_a_branch_of_a_chat_nobody_limited_has_no_limit(placed_agent, qa_persona, chat, db, branched):  # noqa: F811
     branch = branched(db, chat)
     assert first_turn(qa_persona, branch)[0]
@@ -117,3 +136,55 @@ def test_a_branch_whose_chats_limits_do_not_read_is_look_only(qa_persona, chat, 
     stamp(chat, branch)
     assert not first_turn(qa_persona, branch)[0]
     assert path.read_text(encoding="utf-8") == "{"
+
+
+def own(db, chat):
+    return db.sessions.get(chat).model_config
+
+
+def test_no_turn_of_a_branch_runs_before_its_limits_stand(qa_persona, chat, db, monkeypatch):  # noqa: F811
+    store = ChatToolPermissionStore()
+    store.set(persona_id=PERSONA, session_id=chat["session_id"], mode="read_only", reason="test")
+    branch, whole = made_by_upstream(db, chat["session_id"]), store.path.read_bytes()
+    store.path.write_text("{", encoding="utf-8")
+    assert begins(db, branch) == "permissions_unreadable" and not first_turn(qa_persona, branch)[0]
+    store.path.write_bytes(whole)
+    with monkeypatch.context() as gone:
+        gone.setattr("agent_runtime.agents.profile_agent", lambda *_about: None)
+        assert begins(db, branch) == "retired_persona_instance"
+    assert "persona_instance_id" not in own(db, branch)
+    begins(db, branch)
+    assert own(db, branch)["client_scope"] == OWNER and not first_turn(qa_persona, branch)[0]
+    # Once: what the person chooses after it stays, and the next turn writes nothing.
+    store.set(persona_id=PERSONA, session_id=branch, mode="unbounded", reason="the person's own")
+    monkeypatch.setattr("agent_runtime.chat_binding.stamp_chat_owner", lambda *_a, **_k: pytest.fail("stamped again"))
+    for ordinary in (branch, chat["session_id"]):
+        begins(db, ordinary)
+    assert first_turn(qa_persona, branch)[0]
+
+
+def test_a_branch_stamped_while_the_limits_do_not_read_gets_them_after(qa_persona, chat, db):  # noqa: F811
+    store = ChatToolPermissionStore()
+    store.set(persona_id=PERSONA, session_id=chat["session_id"], mode="read_only", reason="test")
+    branch, whole = made_by_upstream(db, chat["session_id"]), store.path.read_bytes()
+    store.path.write_text("{", encoding="utf-8")
+    stamp(chat, branch)
+    store.path.write_bytes(whole)
+    begins(db, branch)
+    assert not first_turn(qa_persona, branch)[0]
+
+
+def test_a_branch_is_stamped_as_what_it_is(chat, db, monkeypatch):
+    db.sessions.patch_model_config(chat["session_id"], {"client_scope": None, "peer_install_id": "their-install"})
+    branch = made_by_upstream(db, chat["session_id"])
+    begins(db, branch)
+    assert (own(db, branch)["peer_install_id"], own(db, branch).get("client_scope")) == ("their-install", None)
+    # In an app: that app's, by who wrote there, also when its next turn is sent from elsewhere.
+    monkeypatch.setattr("agent_runtime.chat_binding.whose_outside", lambda _home, source: None if source is None else {
+        "persona_instance_id": "another", "client_scope": "b" * 64, "title": "Telegram",
+        "channel_source": source.platform.value, "channel_sender": source.user_id, "channel_key": str(source.chat_id)})
+    guests = made_by_upstream(db, branch, source="telegram", user_id="ana", chat_id="7")
+    begins(db, guests)
+    held = own(db, guests)
+    assert (held["channel_source"], held["channel_sender"], held["channel_key"]) == ("telegram", "ana", "7")
+    assert (held["persona_instance_id"], held["peer_install_id"]) == (chat["persona_instance_id"], "their-install")

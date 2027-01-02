@@ -89,8 +89,11 @@ def stamp_chat_owner(params: dict[str, Any], *, session_id: str | None,
             # MUTATION: leave it out and test_a_branch_of_upstreams_is_limited_once's branch has every tool.
             try:
                 take_limits(persona_id, session_id, origins=_origins(db, config))
-            except OSError:  # every chat is on Look only while they do not read
+            except OSError:
+                # Every chat is on Look only while they do not read. Not written, so its first turn asks for them again.
+                # MUTATION: go on and test_a_branch_stamped_while_the_limits_do_not_read_gets_them_after is wide then.
                 logger.warning("the limits of branch %s could not be taken along", session_id, exc_info=True)
+                return {"session_id": session_id, **stamp}
         # MUTATION: leave these out and test_chat_begin's stamped branch of a story is none.
         kept = {key: settled.get(key) for key in KEPT_BY_CONTINUATIONS}  # once stamped it no longer asks its origin
         db.sessions.patch_model_config(

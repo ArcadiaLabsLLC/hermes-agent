@@ -164,10 +164,14 @@ def _refuse_a_chat_that_says_too_little(seen, store, chat):
 
 def _claimed(seen, ctx, store):
     """The turn's chat. One somebody opened by writing to the agent's bot is made the agent's and its account's before
-    its first turn."""
+    its first turn, and so is a branch upstream made, which takes its chat's limits along."""
+    from types import SimpleNamespace
+
     from agent_runtime import chats
     from agent_runtime.agents import profile_agent
     from agent_runtime.chat_binding import stamp_chat_owner, whose_outside
+    from agent_runtime.chat_settings import take_limits_along
+    from agent_runtime.vocabulary import NotFound
     from hermes_constants import get_hermes_home
 
     chat, home = chats.chat_in(store, ctx.session_id), get_hermes_home()
@@ -176,6 +180,28 @@ def _claimed(seen, ctx, store):
         own = store.sessions.get(ctx.session_id).model_config or {}
         # MUTATION: leave it out and test_a_chat_begun_with_new's chat stays the old copy's, in no list.
         held = not own.get("_reset_from") or bool(own.get("persona_instance_id") or chat.root.get("message_count"))
+        # The row as it reads says whether it is a branch, so no other chat is read once more.
+        facts, root = chats.row_metadata(chat.root), str(chat.root["id"])
+        if facts.get("_branched_from") and not (store.sessions.get(root).model_config or {}).get("persona_instance_id"):
+            with _a_copy_that_is_here(seen, chat):
+                if profile_agent(home, facts["persona_instance_id"]) is None:
+                    raise NotFound(chat.instance_id)
+            # As what it reads as: a paired install's and a monitor's stay theirs, one in an app stays that app's.
+            # MUTATION: leave either out and test_a_branch_is_stamped_as_what_it_is's branch is the operator's own.
+            stamp = {key: facts.get(key) for key in ("persona_instance_id", "client_scope", "lens_monitor_id", "peer_install_id")}
+            if chat.from_an_app:
+                row = chat.root
+                seat = whose_outside(home, ctx.source) or whose_outside(home, SimpleNamespace(
+                    platform=SimpleNamespace(value=row["source"]), chat_id=row.get("chat_id"), user_id=row.get("user_id"),
+                    user_name=None))
+                stamp.update({key: value for key, value in (seat or {}).items() if key.startswith("channel_")})
+            # MUTATION: leave it out and test_no_turn_of_a_branch_runs_before_its_limits_stand's branch has every tool.
+            stamp_chat_owner(stamp, session_id=root, agent=(facts.get("persona_id"), facts["persona_instance_id"]),
+                             take_limits=take_limits_along)
+            chat = chats.chat_in(store, ctx.session_id)
+            # MUTATION: run it and the same test's damaged file lets one turn of the branch through.
+            if not (store.sessions.get(root).model_config or {}).get("persona_instance_id"):
+                _refuse(seen, "permissions_unreadable", "What this chat's agent may do can't be read, so nothing was sent.")
     if held or (stamp := whose_outside(home, ctx.source)) is None:
         return chat
     if (agent := profile_agent(home, stamp["persona_instance_id"])) is None:
