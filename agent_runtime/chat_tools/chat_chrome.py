@@ -24,7 +24,7 @@ import platform
 import threading
 from typing import Any
 
-from agent_runtime.chat_tools.browser_to_open import BROWSER_TOOL, ask_for_a_browser_to_open
+from agent_runtime.chat_tools.browser_to_open import BROWSER_TOOL, a_browser_is_installed, ask_for_a_browser_to_open
 from agent_runtime.chat_tools.tool_needs import has_the_browser_program
 from agent_runtime.vocabulary import current_turn_origin, register_process_state
 
@@ -192,7 +192,6 @@ def refused_chrome(code: str) -> dict[str, Any]:
 
 def _why_no_chrome() -> str | None:
     from browser.session_cloud import chromium_args
-    from hermes_cli.browser_connect import get_chrome_debug_candidates
 
     if not has_the_browser_program():
         return "browser_tools_missing"
@@ -201,7 +200,7 @@ def _why_no_chrome() -> str | None:
     # MUTATION: start it all the same and it listens where, or runs on the folder, that the flag names.
     if any(arg.lstrip("-/").lower().startswith(("remote-", "user-data-dir")) for arg in chromium_args()):
         return "chrome_flags_set_by_hand"
-    return None if get_chrome_debug_candidates(platform.system()) else "chrome_not_installed"
+    return None if a_browser_is_installed() else "chrome_not_installed"
 
 
 def chrome_facts(chat: str) -> dict[str, Any]:
