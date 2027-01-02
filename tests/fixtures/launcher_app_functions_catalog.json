@@ -1,6 +1,6 @@
 {
-  "source_commit": "024c1205508171c4624b8ce7b686c3002e4a2141",
-  "exported_at": "2026-12-26",
+  "source_commit": "83a758bd4e9dcb98177575d82eb1bb6a1f0d8bc2",
+  "exported_at": "2027-01-02",
   "entries": [
     {
       "id": "launcher.account.open_section",
@@ -24,6 +24,14 @@
       "read_only": true,
       "always_loaded": false,
       "reach": "pairedDevice",
+      "guidance_sha256": null
+    },
+    {
+      "id": "launcher.agent.model.pin",
+      "name": "launcher_agent_model_pin",
+      "read_only": false,
+      "always_loaded": false,
+      "reach": "localOnly",
       "guidance_sha256": null
     },
     {
@@ -1491,6 +1499,14 @@
       "guidance_sha256": null
     },
     {
+      "id": "launcher.studio.canvas.picture",
+      "name": "launcher_studio_canvas_picture",
+      "read_only": true,
+      "always_loaded": false,
+      "reach": "localOnly",
+      "guidance_sha256": null
+    },
+    {
       "id": "launcher.studio.character.open",
       "name": "launcher_studio_character_open",
       "read_only": false,
@@ -1515,8 +1531,8 @@
       "guidance_sha256": null
     },
     {
-      "id": "launcher.studio.layer.list",
-      "name": "launcher_studio_layer_list",
+      "id": "launcher.studio.layer.read",
+      "name": "launcher_studio_layer_read",
       "read_only": true,
       "always_loaded": false,
       "reach": "localOnly",
@@ -1573,6 +1589,30 @@
     {
       "id": "launcher.studio.project.save",
       "name": "launcher_studio_project_save",
+      "read_only": false,
+      "always_loaded": false,
+      "reach": "localOnly",
+      "guidance_sha256": null
+    },
+    {
+      "id": "launcher.studio.proposal.offer",
+      "name": "launcher_studio_proposal_offer",
+      "read_only": false,
+      "always_loaded": false,
+      "reach": "localOnly",
+      "guidance_sha256": null
+    },
+    {
+      "id": "launcher.studio.proposal.state",
+      "name": "launcher_studio_proposal_state",
+      "read_only": true,
+      "always_loaded": false,
+      "reach": "localOnly",
+      "guidance_sha256": null
+    },
+    {
+      "id": "launcher.studio.proposal.withdraw",
+      "name": "launcher_studio_proposal_withdraw",
       "read_only": false,
       "always_loaded": false,
       "reach": "localOnly",
@@ -1803,8 +1843,40 @@
       "guidance_sha256": null
     },
     {
-      "id": "launcher.work.board.make_own",
-      "name": "launcher_work_board_make_own",
+      "id": "launcher.work.board.layout.customize",
+      "name": "launcher_work_board_layout_customize",
+      "read_only": false,
+      "always_loaded": false,
+      "reach": "localOnly",
+      "guidance_sha256": null
+    },
+    {
+      "id": "launcher.work.board.layout.edit",
+      "name": "launcher_work_board_layout_edit",
+      "read_only": false,
+      "always_loaded": false,
+      "reach": "localOnly",
+      "guidance_sha256": null
+    },
+    {
+      "id": "launcher.work.board.layout.inspect",
+      "name": "launcher_work_board_layout_inspect",
+      "read_only": true,
+      "always_loaded": false,
+      "reach": "localOnly",
+      "guidance_sha256": null
+    },
+    {
+      "id": "launcher.work.board.layout.propose",
+      "name": "launcher_work_board_layout_propose",
+      "read_only": false,
+      "always_loaded": false,
+      "reach": "localOnly",
+      "guidance_sha256": null
+    },
+    {
+      "id": "launcher.work.board.layout.reset",
+      "name": "launcher_work_board_layout_reset",
       "read_only": false,
       "always_loaded": false,
       "reach": "localOnly",
