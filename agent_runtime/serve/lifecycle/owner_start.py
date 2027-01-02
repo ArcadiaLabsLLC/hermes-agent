@@ -17,6 +17,7 @@ import time
 from agent_runtime.install_roots import runs_here
 from agent_runtime.providers import ask_vertex_only_where_it_is_named, hand_out_openais_names_when_asked
 from agent_runtime.reply_stream import one_writer_for_every_word
+from agent_runtime.serve.lifecycle.chats_first import open_the_chats_before_the_engine
 from agent_runtime.serve.lifecycle.files_replaced import hold_new_turns
 from agent_runtime.serve.lifecycle.owner_folders import look_for_folders_once
 from agent_runtime.serve.lifecycle.owner_held_once import hold_hermes_words_once, write_logs_with_small_buffers
@@ -88,12 +89,13 @@ def _ask_for_the_account_once(nous_account) -> None:
 
 def shorten_the_gateways_start() -> None:
     """What of it lies in the gateway; put on with the rest of Eternia's part (``owner_whole``)."""
-    from gateway import run, run_platform_reconcile, run_startup
+    from gateway import run, run_platform_reconcile, run_runtime, run_startup
 
     _leave_messaging_platforms_unread(run_platform_reconcile.GatewayPlatformReconcileMixin)
     hold_what_eternia_has_not(run)
     sleep_until_told()
     take_chats_before_tool_servers(run)
+    open_the_chats_before_the_engine(run_runtime, run_startup.GatewayStartupMixin)
     _take_chats_before_the_engine_is_warm(run_startup.GatewayStartupMixin)
     let_the_owner_rest()
     hold_new_turns()

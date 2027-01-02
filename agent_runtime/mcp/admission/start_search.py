@@ -48,10 +48,17 @@ class StartSearches:
         self._searches: dict[str, _Search] = {}
         self._threads: list[threading.Thread] = []
 
-    def begin(self, looks: Mapping[str, Callable[[], object]]) -> None:
+    def begin(self, looks: Mapping[str, Callable[[], object]],
+              when: Callable[[Callable[[], object]], object] = lambda go: go()) -> None:
+        """*when* is handed what begins the searches and calls it once. A turn that comes earlier has its own begin."""
         self._searches = {home: _Search(look) for home, look in looks.items()}
-        for _ in range(min(_AT_ONCE, len(looks))):
-            self._run_beside(self._one_after_another)
+
+        def go() -> None:
+            # MUTATION: leave the stop out and test_a_stop_before_the_chats_open_begins_no_search finds a thread.
+            for _ in range(0 if self._stopped else min(_AT_ONCE, len(looks))):
+                self._run_beside(self._one_after_another)
+
+        when(go)
 
     def still_connecting(self, servers: Iterable[str], *, watched: bool, stopped: Callable[[], object] | None = None,
                          tell: Callable[[frozenset[str]], object] | None = None) -> frozenset[str]:
