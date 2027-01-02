@@ -99,6 +99,14 @@ def test_a_recording_says_what_grew(agents, monkeypatch):
     assert len(grown["private"]) == len(grown["looked_ms"]) == 2 and "somebody" not in json.dumps(grown)
 
 
+def test_a_stop_does_not_weigh_for_ever(agents, monkeypatch):
+    growth = Growth()
+    _module(monkeypatch, "a_late_one", "/somewhere/late.py", TEXT="t" * MB)
+    monkeypatch.setattr(kept_memory, "WEIGHED_WITHIN_S", -1.0)
+    modules = growth.said()["kinds"]["modules"]
+    assert modules[1] > modules[0] and modules[2] is None
+
+
 def test_what_did_not_grow_weighs_nothing(agents):
     kinds = Growth().said()["kinds"]
     assert kinds["messages"] == [7, 7, 0] and kinds["built"] == [3, 3, 0] and kinds["modules"][2] == 0

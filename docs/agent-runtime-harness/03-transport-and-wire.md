@@ -452,7 +452,7 @@ step; `unnamed.<module:function>`, what a thread computed outside any step; the 
 in `left_out`. `parts: [[module:function, microseconds]]` is where in our code the threads were found computing, `unseen` what
 was over before the look. `look_cpu_us` is what looking cost. `grown`
 is what came into memory: `{private: [then, now], memory: {part: [then, now]}, kinds: {modules | built | messages | threads | store_files: [then, now,
-estimated bytes more]}, lists: [[name, then, now, estimated bytes more]], looked_ms: [at the start, at the stop]}`; both looks lie
+estimated bytes more]}, lists: [[name, then, now, estimated bytes more]], looked_ms: [at the start, at the stop]}`, null for what was not weighed within two seconds; both looks lie
 outside what is recorded. Also
 at the stop: `start: {created, steps: [[name, began, ran]]}`, the process's own start, kept whether or not
 anybody records (`observability/start_record.py`); and `{program, life, gone: true}` for one that joined and does not

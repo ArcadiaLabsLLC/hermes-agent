@@ -20,6 +20,8 @@ import sys
 import threading
 import time
 import types
+from collections.abc import Callable, Iterable
+from functools import partial
 from pathlib import Path
 from typing import Any
 
@@ -377,6 +379,10 @@ def what_is_kept() -> dict[str, Any]:
             "agents": _by_agent(built, weighing), "looked_ms": round((time.monotonic() - began) * 1000)}
 
 
+#: A recording's stop is waited for, and what it says is said once: what is not weighed by then has no weight.
+WEIGHED_WITHIN_S = 2.0
+
+
 class Growth:
     """What there is at a recording's start, and at its stop what came. Only that is weighed, and neither look falls into
     what is recorded."""
@@ -393,12 +399,22 @@ class Growth:
         """``{private: [then, now], memory: {part: [then, now]}, kinds: {kind: [then, now, estimated]}, lists: [[name, then, now, estimated]], looked_ms}``."""
 
         began, built, private, memory = time.monotonic(), _built(), _private(), _memory()
-        weighing = _Weighing(built, 2.0)
+        weighing = _Weighing(built, 1.0)
+
+        def weighed(each: Iterable[Callable[[], int]]) -> int | None:
+            weight = 0
+            for one in each:
+                # MUTATION: weigh on and test_a_stop_does_not_weigh_for_ever finds a weight.
+                if time.monotonic() - began > WEIGHED_WITHIN_S:
+                    return None
+                weight += one()
+            return weight
+
         now = _counts(built)
         kinds: dict[str, list[int | None]] = {kind: [self._counts[kind], now[kind], None] for kind in now}
         came = [module for module in list(sys.modules.values())
                 if _is(module, types.ModuleType) and id(module) not in self._modules]
-        kinds["modules"] = [len(self._modules), len(self._modules) + len(came), sum(weighing.module(module) for module in came)]
+        kinds["modules"] = [len(self._modules), len(self._modules) + len(came), weighed(partial(weighing.module, module) for module in came)]
         # A chat's messages come at its end.
         # MUTATION: weigh all of them and test_a_recording_says_what_grew finds more than what came.
         kinds["messages"][2] = sum(weighing.weigh(*list(getattr(agent, "_session_messages", None) or ())[self._messages.get(id(agent), 0):])
@@ -406,7 +422,7 @@ class Growth:
         lists = []
         for key, thing in _lists().items():
             then, entries = self._lists.get(key, 0), len(thing)
-            if entries > then and (weight := weighing.weigh(thing)):
+            if entries > then and (weight := weighed([partial(weighing.weigh, thing)])):
                 lists.append([_named_list(*key), then, entries, weight * (entries - then) // entries])
         kinds["built"][2] = sum(weighing.weigh(*list(vars(agent).values())) for _, agent in built if id(agent) not in self._messages)
         return {"private": [self._private, private],
