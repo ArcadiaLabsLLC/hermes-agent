@@ -235,7 +235,8 @@ do not disable that guard. A test process is refused a production database.
 A new chat is stamped once with whose it is (`chat_binding/authority_chat_owner.py::stamp_chat_owner`). The facts go
 in the row's `model_config`: the placed agent, the root chat, and `client_scope`, a digest of the account and never a
 credential. Only a new, empty chat without an owner takes a stamp. A branch, a reset and a compressed continuation
-read as their origin's (`chats/sessions/continuation_owner.py`). A thread an agent opens and the first chat of an
+read as their origin's (`chats/sessions/continuation_owner.py`), and so does a fact named in its
+`KEPT_BY_CONTINUATIONS`. A thread an agent opens and the first chat of an
 agent it adds are whose the asking chat is, or nobody's when that is nobody's
 (`chat_history/agent_recall.py::recall_reader`).
 
@@ -282,7 +283,7 @@ folder.
 
 `session_search` always searches the agent's own store. It reads the workspace's shared store, read-only, only when
 the agent's `recall_shared_workspaces` and the workspace's `chats` share are both on
-(`shared_chats/workspace_chat_recall.py`). The agent's switch is off until `runtime.persona.instance.recall.set` turns
+(`shared_chats/workspace_chat_recall.py`). A chat that may read only itself never reads it. The agent's switch is off until `runtime.persona.instance.recall.set` turns
 it on. A hit from the shared store names its workspace in `shared_from`. Any new way to run that tool must go through
 this module.
 

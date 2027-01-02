@@ -4,6 +4,7 @@ sees anything of it (``agent_runtime.turn_run.ready_agent``, over a real session
 from __future__ import annotations
 
 import asyncio
+import dataclasses
 import threading
 import types
 import uuid
@@ -144,8 +145,10 @@ def test_a_message_sent_meanwhile_waits_for_that_agent(eternia):
 
 
 def test_what_is_changed_before_the_message_holds_for_it(eternia):
+    from agent_runtime.agents import AgentStore
     from agent_runtime.chat_tools import ChatToolPermissionStore
 
+    AgentStore().save(dataclasses.replace(AgentStore().get("neko"), include_profile_memory=True))
     home = eternia.authority.home
     (home / "memories").mkdir(exist_ok=True)
 

@@ -14,7 +14,7 @@ from typing import Any
 
 from agent_runtime.vocabulary import (
     LEVEL_LOOK, PERMISSION_MODE_READ_ONLY, REFUSED_CANNOT_RUN, REFUSED_HELD_BACK, REFUSED_LEVEL, REFUSED_OTHER,
-    REFUSED_SWITCHED_OFF, RefusedCall, current_persona_turn_agent, effective_permission_mode, when_whole)
+    REFUSED_SWITCHED_OFF, RefusedCall, current_persona_turn_agent, when_whole)
 
 __layer__ = "stores"
 __all__ = ["blocked_call_message", "say_why_a_call_is_refused", "show_refused_call", "why_refused"]
@@ -26,7 +26,7 @@ def why_refused(name: str) -> RefusedCall:
     """Why the running agent may not call *name* now. A switch before the level: it holds at every one."""
     from hermes_constants import get_hermes_home
 
-    from agent_runtime.chat_tools.tool_names import reading_tools
+    from agent_runtime.chat_tools.tool_names import only_tools
     from agent_runtime.chat_tools.tool_needs import cannot_run, tool_needs
     from agent_runtime.chat_tools.tool_surface import registered_toolset, requested_tool_names
     from agent_runtime.install_roots import read_switched_off, withheld_by_the_install
@@ -48,7 +48,8 @@ def why_refused(name: str) -> RefusedCall:
     if cannot_run(name):
         return RefusedCall(REFUSED_CANNOT_RUN, f"{name} cannot run now. {tool_needs(name)['text']}", group=group)
     # MUTATION: leave this out and test_a_write_under_look_only_says_the_level_stopped_it has no level.
-    if _mode_now() == PERMISSION_MODE_READ_ONLY and name not in reading_tools() and not _off_at_every_level(name):
+    only = only_tools(_mode_now())
+    if only is not None and name not in only and not _off_at_every_level(name):
         return RefusedCall(REFUSED_LEVEL, f"{name} did not run: this chat is on Look only, which reads and changes "
                            "nothing. Only the person can choose another level.", LEVEL_LOOK, group)
     return not_here
@@ -62,11 +63,11 @@ def blocked_call_message(tool_name: Any, *, session_id: Any = None) -> str | Non
     return why_refused(name).text if name and name in blocked_tools_for(session_id) else None
 
 
-def _mode_now() -> str:
+def _mode_now() -> str | None:
     from agent_runtime.tool_guards import current_terminal_envelope_scope, ended_grant
 
     ended, scope = ended_grant(), current_terminal_envelope_scope()
-    return effective_permission_mode(ended.mode_after if ended else scope.permission_mode if scope else None)
+    return ended.mode_after if ended else scope.permission_mode if scope else None
 
 
 def _off_at_every_level(name: str) -> bool:

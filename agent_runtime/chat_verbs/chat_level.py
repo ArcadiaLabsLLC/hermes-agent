@@ -14,15 +14,15 @@ from typing import Any
 from agent_runtime.agent_readiness import persona_profile_context
 from agent_runtime.chat_history import OperatorConversationRefused, inspection_identity, operator_session_read
 from agent_runtime.chat_settings import SessionControlStore, resolved_session_controls
-from agent_runtime.chat_tools import ChatToolPermissionStore, approval_policy_mode, default_permission_mode
+from agent_runtime.chat_tools import (
+    ChatToolPermissionStore, PermissionsUnreadable, approval_policy_mode, default_permission_mode)
 from agent_runtime.chat_verbs.operator_session_controls import require_idle
 from agent_runtime.chat_verbs.operator_session_inspection import inspection_persona
 from agent_runtime.chats import PersonaChatBusyError, persona_chat_root_lease
 from agent_runtime.install_roots import resolve_persona_profile, roots
 from agent_runtime.runtime_config import load_agent_runtime_config
 from agent_runtime.vocabulary import (
-    LEVEL_APPROVALS, LEVEL_LOOK, PERMISSION_MODE_PROFILE_DEFAULT, PERMISSION_MODE_READ_ONLY, PERMISSION_MODE_UNBOUNDED,
-    level_name)
+    LEVEL_APPROVALS, LEVEL_LOOK, LEVEL_MODES, PERMISSION_MODE_PROFILE_DEFAULT, PERMISSION_MODE_UNBOUNDED, level_name)
 
 __layer__ = "lanes"
 __all__ = ["chat_level_facts", "persona_and_binding", "set_chat_level"]
@@ -81,31 +81,39 @@ def set_chat_level(params: dict, *, in_a_discussion: Callable[[str], bool]) -> d
         raise OperatorConversationRefused("setting_unavailable")
     with operator_session_read(params) as (instance, _session):
         persona, _binding = persona_and_binding(instance)
-    chat = {"persona_id": persona.id, "session_id": params["session_id"]}
+    try:
+        _choose({"persona_id": persona.id, "session_id": params["session_id"]}, level, lift)
+    except PermissionsUnreadable as exc:
+        raise OperatorConversationRefused("permissions_unreadable") from exc
+    return chat_level_facts(params)
+
+
+def _choose(chat: dict, level: str | None, lift: bool) -> None:
     if lift:
         ChatToolPermissionStore().set(**chat, mode=PERMISSION_MODE_UNBOUNDED, reason="the next reply", turns_remaining=1)
     elif level == LEVEL_LOOK:
         _save_level(chat, level)
     else:
         try:  # a running turn asks by the chat's approvals as they were when it began
-            with persona_chat_root_lease(params["session_id"], observer_kind="session_settings"):
-                require_idle(params["session_id"])
+            with persona_chat_root_lease(chat["session_id"], observer_kind="session_settings"):
+                require_idle(chat["session_id"])
                 _save_level(chat, level)
         except PersonaChatBusyError as exc:
             raise OperatorConversationRefused("conversation_busy") from exc
-    return chat_level_facts(params)
 
 
 def _save_level(chat: dict, level: str | None) -> None:
     """The approvals first: until the mode stands beside them the chat is on its old level, or, between two levels that
     have all tools, on the new one. The mode's write tells every screen of the chat."""
+    # MUTATION: save an unknown one as full access and test_a_level_is_refused_while_the_file_is_damaged_or_the_level_unknown reddens.
+    if level not in LEVEL_MODES:
+        raise OperatorConversationRefused("invalid_level")
     controls, session_id = SessionControlStore(), chat["session_id"]
     before = controls.read(session_id).get("approval_mode")
     if level != LEVEL_LOOK:
         controls.update(session_id, "approval_mode", LEVEL_APPROVALS.get(level))
-    mode = {None: PERMISSION_MODE_PROFILE_DEFAULT, LEVEL_LOOK: PERMISSION_MODE_READ_ONLY}.get(level, PERMISSION_MODE_UNBOUNDED)
     try:
-        ChatToolPermissionStore().set(**chat, mode=mode, reason="the chat's level")
+        ChatToolPermissionStore().set(**chat, mode=LEVEL_MODES[level], reason="the chat's level")
     except BaseException:
         # MUTATION: drop this and test_a_level_is_saved_whole_or_not_at_all's chat asks less than its level says.
         if level != LEVEL_LOOK:

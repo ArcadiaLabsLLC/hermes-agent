@@ -138,6 +138,7 @@ def send_request(dispatch_id: str, target: Any, *, session_id: str | None, clari
     from agent_runtime.turn_requests import AuthorityClient
     from agent_runtime.turn_requests import submit_lent_run
     from agent_runtime.chat_binding import bind_chat
+    from agent_runtime.chats import ChatNotFound
     from agent_runtime.chat_history import chat_in_lane, recall_reader
     from agent_runtime.agent_requests.dispatch_session_policy import (
         derive_dispatch_title, resolve_dispatch_session_decision)
@@ -146,10 +147,16 @@ def send_request(dispatch_id: str, target: Any, *, session_id: str | None, clari
     root = (_thread_that_asked(clarify_token, sender_root) if clarify_token else "") or session_id or ""
     # MUTATION: skip this and test_a_request_never_loops_reaches_only_its_accounts_chats_and_waits_its_turn's
     # request lands in the other account's chat.
-    if root and not chat_in_lane(root, **lane):
-        raise SendRefused(f"{root!r} is no thread of yours with {target.handle}; nothing was sent.", "foreign_session")
-    if not root and target.default_session and not resolve_dispatch_session_decision(new_session=new_session).mint:
-        root = target.default_session if chat_in_lane(target.default_session, **lane) else ""
+    try:
+        if root and not chat_in_lane(root, **lane):
+            raise SendRefused(f"{root!r} is no thread of yours with {target.handle}; nothing was sent.", "foreign_session")
+        if not root and target.default_session and not resolve_dispatch_session_decision(new_session=new_session).mint:
+            root = target.default_session if chat_in_lane(target.default_session, **lane) else ""
+    except ChatNotFound:
+        # MUTATION: go on without a root and test_a_teammates_chat_that_does_not_open_is_said_so opens a second thread.
+        raise SendRefused(f"Your thread with {target.handle}, or your own chat, could not be read just now, so nothing was "
+                          "sent and no new thread was opened. Try again in a moment; if it keeps happening, tell the "
+                          "person you work for.", "dispatch_queue_failed") from None
     if not target.instance_id:
         raise SendRefused(f"{target.persona} has no agent here to take the request; nothing was sent.", "no_instance_in_scope")
     asking = recall_reader(sender_root)

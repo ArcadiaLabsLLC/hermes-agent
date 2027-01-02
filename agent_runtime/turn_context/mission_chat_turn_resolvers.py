@@ -34,7 +34,13 @@ def _default_required_preload_skills(skills: Sequence[Any]) -> list[str]:
 def _default_build_preloaded_skills_prompt(
     names: Sequence[str], *, task_id: str, required_skill_names: set[str] | None
 ) -> tuple[str, list[str], list[str]]:
+    """The loader's answer, with only the skills that failed as missing: it also counts those a person switched off, and
+    every one where skills are off as a whole."""
+
     from agent.skill_commands import build_preloaded_skills_prompt
+    from agent.skill_utils import get_disabled_skill_names
+    from agent.safe_worker_policy import safe_worker_enabled
+    from tools.context import host_feature_enabled
 
     prompt, loaded, missing = build_preloaded_skills_prompt(list(names), task_id=task_id)
     prompt = str(prompt or "")
@@ -49,7 +55,12 @@ def _default_build_preloaded_skills_prompt(
         prompt = (f"[IMPORTANT: Runtime policy requires the {quoted} skill"
                   f"{'s' if len(required) > 1 else ''} on this surface. Their instructions "
                   "are active for this turn.]\n\n" + prompt)
-    return prompt, loaded, list(missing or [])
+    # MUTATION: name every one and test_a_skill_switched_off_is_not_missing is told of it.
+    off = set(names) if safe_worker_enabled() or not host_feature_enabled("skills") else get_disabled_skill_names()
+    # A name that stands for two skills comes back as a sentence about it.
+    failed = [name for name in names if name not in off and any(
+        said == name or f" {name}: " in said for said in missing or ())]
+    return prompt, loaded, failed
 
 
 def _default_mission_chat_workdir(

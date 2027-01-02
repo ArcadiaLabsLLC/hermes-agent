@@ -128,3 +128,71 @@ def test_each_place_still_does_its_work():
     from hermes_cli.plugins import PluginManager
 
     assert PluginManager()._invoke_hook_callback(lambda said, **_: said, {"said": "here"}) == "here"
+
+
+def test_a_message_goes_before_what_is_only_shown(monkeypatch):
+    """The other way round: a page's list of models begins once the message's model is asked, or after its time."""
+    done = []
+
+    def page():
+        with stand_back.only_shown():
+            done.append(True)
+
+    def begun():
+        (thread := threading.Thread(target=page, daemon=True)).start()
+        return thread
+
+    page()  # at once: no message
+    stand_back.message_sent("chat")
+    stand_back.message_first()  # what is not only shown never waits
+    thread = begun()
+    stand_back.message_reached_its_model("another")
+    thread.join(.05)
+    assert len(done) == 1
+    stand_back.message_reached_its_model("chat")
+    thread.join(5)
+    assert len(done) == 2
+    # One that never gets there is not waited for for ever.
+    monkeypatch.setattr(stand_back, "MESSAGE_FIRST_S", .05)
+    stand_back.message_sent("stopped")
+    begun().join(5)
+    assert len(done) == 3
+
+
+def test_a_message_sent_during_a_list_of_models_goes_first():
+    from agent_runtime.providers.pool_snapshot import credential_pool_snapshot, snapshot_get
+
+    asked, sent, went_on = threading.Event(), threading.Event(), threading.Event()
+
+    def models():
+        with stand_back.only_shown(), credential_pool_snapshot():
+            snapshot_get("one")
+            asked.set()
+            sent.wait(5)
+            snapshot_get("the next")
+            went_on.set()
+
+    threading.Thread(target=models, daemon=True).start()
+    assert asked.wait(5)
+    stand_back.message_sent("chat")
+    sent.set()
+    assert not went_on.wait(.05)
+    stand_back.message_reached_its_model("chat")
+    assert went_on.wait(5)
+
+
+@pytest.mark.parametrize("answer, left", [({"result": {}}, True), ({"error": {}}, False)])
+def test_a_sent_message_is_known_until_it_is_refused(monkeypatch, answer, left):
+    from agent_runtime.chat_binding import acting_account
+    from gateway.session_controls import AuthorityConnection
+
+    async def dispatch(self, request):
+        assert "chat" in stand_back._messages.until
+        return answer
+
+    monkeypatch.setattr(stand_back._messages, "until", {})
+    monkeypatch.setattr(AuthorityConnection, "dispatch", dispatch)
+    monkeypatch.setattr(acting_account, "_leave_the_banner_out_for_eternia", lambda: None)
+    acting_account.hold_connections_to_their_account(lambda *_: None)
+    asyncio.run(AuthorityConnection.dispatch(types.SimpleNamespace(), {"method": "prompt.submit", "params": {"session_id": "chat"}}))
+    assert ("chat" in stand_back._messages.until) is left

@@ -9,7 +9,7 @@ fill the skills-catalog fallback by hash. Per-call reads, read-only, never the f
 from __future__ import annotations
 
 from contextlib import contextmanager
-from dataclasses import dataclass, field, replace
+from dataclasses import dataclass, replace
 from typing import Any, Iterable
 
 from agent_runtime.vocabulary import safe_assignment_token
@@ -50,32 +50,67 @@ def _chat_reader(session_id):
         yield db
 
 
-def _section(*, roster, only_instance_ids=None, session_id=None, catalog_sink=None) -> dict:
-    """The section over *roster*: the runtime personas, the active realm and workspace names and the chat
-    *session_id*'s store, under one runtime resolution (owner ruling 2026-11-22)."""
+def _section(*, roster, session_id=None, catalog_sink=None, skill_text=False) -> dict:
+    """The section over *roster*: the runtime personas and the chat *session_id*'s store, under one runtime resolution
+    (owner ruling 2026-11-22)."""
 
     from agent_runtime.agents import AgentStore, is_runtime_persona
     from agent_runtime.install_roots import runtime_resolution_scope
-    from agent_runtime.store import RealmStore, WorkspaceStore
 
     agents = [agent for agent in AgentStore().list_all() if is_runtime_persona(agent)]
-    workspace_store, realm_store = WorkspaceStore(), RealmStore()
-    active_workspace_id, active_realm_id = workspace_store.active_id(), realm_store.active_id()
-    workspace = next((getattr(w, "name", None) for w in workspace_store.list_all(include_archived=True)
-                      if getattr(w, "id", None) == active_workspace_id), None)
-    realm = next((getattr(r, "name", None) for r in realm_store.list_all(include_archived=True)
-                  if getattr(r, "id", None) == active_realm_id), None)
     with runtime_resolution_scope(), _chat_reader(session_id) as session_db:
         return prompt_observability_section(
             personas=agents,
             persona_instances=roster,
             session_db=session_db,
-            realm=realm,
-            workspace=workspace,
-            active_workspace_id=active_workspace_id,
             catalog_sink=catalog_sink,
-            only_instance_ids=only_instance_ids,
+            skill_text=skill_text,
         )
+
+
+#: How many stored messages are read at a time while looking back for what a turn was told.
+_PAGE = 100
+
+
+def _sent_situation(session_db: Any, session_id: str | None, *, skill_text: bool) -> dict[str, Any]:
+    """What stood beside the newest message of the chat that has a stored note, read from the message itself and never
+    put together again; ``{}`` when none has. Lines, so that the panel's plain view is readable: joined, they are the
+    request's own text.
+
+    ``newest_message`` is false when something was sent after it that keeps no note, such as a message with a picture,
+    whose note goes with its request alone. When the note only says that the situation is unchanged,
+    ``unchanged_since`` is the earlier message that holds it in full. A shortened chat is read through all its parts,
+    from the one in use. ``skill_text``: see ``note_in``."""
+
+    from agent_runtime.turn_context import note_in
+    from agent_runtime.upstream_doors import session_store, transcript_rows
+    from persistence.conversation.messages import TranscriptRead, TranscriptView
+    from session_rules.turns import is_compaction_summary_message
+
+    shown: dict[str, Any] = {}
+    if session_db is None or not session_id:
+        return shown
+    # MUTATION: read the id given and test_a_shortened_chat_shows_its_newest_situation says day.
+    tip = session_store(session_db).lineage.resolve_resume_target(session_id)
+    newest, offset = True, 0
+    while True:
+        rows = transcript_rows(session_db, tip, TranscriptRead(
+            view=TranscriptView.DISPLAY, include_lineage=True, limit=_PAGE, offset=offset, latest=True, tool_preview_chars=1))
+        for row in reversed(rows):
+            if (note := note_in(row, skill_text=skill_text)) is None:
+                newest = newest and (row.get("role") != "user" or is_compaction_summary_message(row))
+                continue
+            stood = {"sent_at": row.get("timestamp"), "text": note["text"].split("\n")}
+            if shown:
+                if note["whole"]:
+                    return {**shown, "unchanged_since": stood}
+                continue
+            shown = {**stood, "newest_message": newest, "could_not_be_read": note["unread"]}
+            if note["whole"]:
+                return shown
+        if len(rows) < _PAGE:
+            return shown
+        offset += _PAGE
 
 
 def _offered_roster() -> list:
@@ -106,8 +141,9 @@ def prompt_observability_for_instance(instance_id: str, *, reader, session_id: s
         # MUTATION: skip either check and test_artifact_authority's device reads another account's or another agent's chat.
         if (chat or not reader.unbounded) and not (reader.admits(chat) and chat_agent(chat) == token):
             return None
-        roster = [replace(item, default_chat_session_id=chat) if item.id == token else item for item in roster]
-        section = _section(roster=roster, only_instance_ids={token}, session_id=chat)
+        roster = [replace(item, default_chat_session_id=chat) for item in roster if item.id == token]
+        # A device or another computer gets the skills as its lists show them, by name; here they are read whole.
+        section = _section(roster=roster, session_id=chat, skill_text=reader.operator)
     except ChatNotFound:
         return None
     if not reader.unbounded:
@@ -123,10 +159,10 @@ def own_chats_skills_catalog(content_hash: str, *, reader, readable) -> list[dic
     roster = _offered_roster()
     own = chats_with(reader)
     # MUTATION: build every agent here and test_artifact_authority's device reads another account's skill list.
-    mine = {item.id for item in roster if item.id in own and reader.admits(own[item.id]) and readable(item)}
+    mine = [item for item in roster if item.id in own and reader.admits(own[item.id]) and readable(item)]
     catalogs: dict[str, Any] = {}
     if mine:
-        _section(roster=roster, only_instance_ids=mine, catalog_sink=catalogs)
+        _section(roster=mine, catalog_sink=catalogs)
     return catalogs.get(content_hash)
 
 
@@ -146,113 +182,37 @@ def prompt_observability_section(
     personas: Iterable[Any],
     persona_instances: Iterable[Any],
     session_db: Any | None = None,
-    realm: str | None = None,
-    workspace: str | None = None,
-    active_workspace_id: str | None = None,
     catalog_sink: dict[str, list[dict[str, Any]]] | None = None,
     skill_resolver: _SkillObservabilityResolver | None = None,
-    only_instance_ids: Iterable[str] | None = None,
+    skill_text: bool = False,
 ) -> dict[str, Any]:
-    """The section over *persona_instances*: every instance's rows, or ``only_instance_ids``'s."""
+    """The section over *persona_instances*, a row each. *session_db*: the store that holds their chats."""
 
     return SectionBuild(
         personas=personas,
         persona_instances=persona_instances,
         session_db=session_db,
-        realm=realm,
-        workspace=workspace,
-        active_workspace_id=active_workspace_id,
         catalog_sink=catalog_sink,
         skill_resolver=skill_resolver,
-        only_instance_ids=only_instance_ids,
+        skill_text=skill_text,
     ).build()
 
 
 @dataclass
 class SectionBuild:
-    """One build of the section: roster -> HUD -> rows -> hoist."""
+    """One build of the section: rows -> hoist."""
 
     personas: Iterable[Any]
     persona_instances: Iterable[Any]
     session_db: Any | None = None
-    realm: str | None = None
-    workspace: str | None = None
-    active_workspace_id: str | None = None
     catalog_sink: dict[str, list[dict[str, Any]]] | None = None
     skill_resolver: _SkillObservabilityResolver | None = None
-    #: Build only these instances' rows. The whole roster is still read, because every lane's situational HUD
-    #: scopes its On-level list and resolves identity against it. ``None`` builds every instance.
-    only_instance_ids: Iterable[str] | None = None
-    roster: list[Any] = field(init=False)
-    #: The instances whose rows this build produces: the roster, or the one asked for.
-    targets: list[Any] = field(init=False)
-    installs: Any = field(init=False)
+    #: Whether a sent note is shown with the text of its skills.
+    skill_text: bool = False
 
     def build(self) -> dict[str, Any]:
-        self.roster_and_installs()
         contexts = self.built_contexts()
         return self.section(contexts, self.hoist(contexts))
-
-    def roster_and_installs(self) -> None:
-        # Deferred import: runtime_hud pulls a sizeable dependency graph, and this
-        # module is imported very early. A function-local import keeps module load
-        # order robust while still resolving through the single HUD authority.
-        from agent_runtime.turn_context import installs_block
-
-        # S47: the ``tasks`` parameter and the ``tasks_by_id`` index built from it
-        # are gone. Its only production caller seeded ``tasks = []``, so every lane
-        # resolved ``task=None, goal_task=None`` — a constant dressed as a lookup.
-        # S47 recorded that ``resolve_situational_hud`` KEPT ``task``/``goal_task``
-        # because the live mission-chat wrapper resolved them from the store per
-        # turn. That stopped being true at ``3c3615beb``, which removed both
-        # parameters with the retired task HUD — there is no longer anything to
-        # pass. Corrected at S66 rather than left asserting a signature this tree
-        # does not have.
-        # Materialize once: the roster is reused for every lane's situational HUD
-        # (thread count + on-level list) and the input may be a one-shot iterable.
-        self.roster = list(self.persona_instances)
-        self.targets = self.roster if self.only_instance_ids is None else [
-            item for item in self.roster if str(_persona_instance_id(item) or "") in self.only_instance_ids]
-        self.installs = installs_block()
-
-    def situational_for(self, instance: Any) -> dict[str, Any]:
-        from agent_runtime.agents import workspace_scope
-        from agent_runtime.turn_context import resolve_situational_hud
-
-        try:
-            # Scope the ADDRESSABLE roster to this lane's own workspace so the
-            # recorded snapshot advertises the exact same "On level" set the
-            # live mission-chat turn feeds — a placement in another workspace
-            # must not appear here, runtime-global canonical plumbing rows are
-            # excluded (instance = in-level placement), and a surviving
-            # canonical row shadowed by an in-scope placement is dropped too
-            # (parity envelope). Identity (steering) resolves against the full,
-            # unscoped roster, matching the HUD wrapper.
-            scope_workspace_id = workspace_scope.effective_workspace_id(
-                instance, active_workspace_id=self.active_workspace_id
-            )
-            scoped_roster = workspace_scope.addressable_roster(
-                self.roster,
-                scope_workspace_id=scope_workspace_id,
-                self_id=getattr(instance, "id", None),
-            )
-            return resolve_situational_hud(
-                instance,
-                realm=self.realm,
-                workspace=self.workspace,
-                roster=scoped_roster,
-                identity_roster=self.roster,
-                # Resolved ONCE per snapshot, outside the per-lane method, for
-                # the reason ``roster`` is materialised once above: the block is
-                # identical for every lane on this install and re-reading two
-                # files per persona would be a cost proportional to a fact that
-                # does not vary.
-                installs=self.installs,
-            )
-        except Exception:
-            # Same guarantee as the preview: a situational-HUD failure degrades
-            # to {} rather than breaking the snapshot.
-            return {}
 
     def built_contexts(self) -> list[dict[str, Any]]:
         from agent_runtime.vocabulary import apply_instance_model_overrides
@@ -269,7 +229,7 @@ class SectionBuild:
             for persona in self.personas
             if safe_assignment_token(getattr(persona, "id", None))
         }
-        for instance in self.targets:
+        for instance in self.persona_instances:
             persona_id = safe_assignment_token(getattr(instance, "persona_id", None))
             persona = by_persona.get(persona_id)
             if persona is None:
@@ -282,7 +242,9 @@ class SectionBuild:
                     session_id=getattr(instance, "default_chat_session_id", None),
                     goal_id=getattr(instance, "goal_id", None),
                     session_db=self.session_db,
-                    situational_hud=self.situational_for(instance),
+                    situational_hud=_sent_situation(
+                        self.session_db, getattr(instance, "default_chat_session_id", None),
+                        skill_text=self.skill_text),
                     workspace=workspace_files(instance),
                     instance_skill_overrides=(
                         list(getattr(instance, "skill_overrides", None) or [])

@@ -277,3 +277,25 @@ def test_claudes_file_is_renewed_once_by_the_serve_and_the_chat_owner(tmp_path, 
                              env={**env, "HERMES_HOME": str(home)}) for who, home in (("owner", root), ("serve", base))]
     assert [one.communicate(timeout=60)[0].split()[-1] for one in both] == ["renewed", "renewed"]
     assert (tmp_path / "spent").read_text(encoding="utf-8").split() == ["once"]
+
+
+def test_one_question_looks_each_key_up_once_and_the_next_one_again(homes, monkeypatch):
+    """A list of models asks for every provider's keys some three hundred times. MUTATION: ask ``_secret_in`` or
+    ``_variables_providers`` directly and it counts more."""
+    from agent_runtime.providers import credentials, homes as where
+    from agent_runtime.vocabulary import one_reading
+
+    asked = []
+    for module, name in ((credentials, "_secret_in"), (where, "_variables_providers")):
+        real = getattr(module, name)
+        monkeypatch.setattr(module, name, lambda *about, real=real, name=name: asked.append(name) or real(*about))
+
+    def question():
+        with one_reading():
+            return [credentials.provider_secret(KEY) for _ in range(3)]
+
+    homes.save("account", **{KEY: "first"})
+    assert homes.in_a_turn(question) == ["first"] * 3
+    assert sorted(asked) == ["_secret_in", "_variables_providers"]
+    homes.save("account", **{KEY: "the second"})
+    assert homes.in_a_turn(question) == ["the second"] * 3

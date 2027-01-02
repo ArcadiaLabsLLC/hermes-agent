@@ -1118,6 +1118,9 @@ sorts:
       - agent_runtime/chat_settings/persona_chat_session.py
       - agent_runtime/chat_settings/chat_model_override.py
       - agent_runtime/chat_settings/standing_rule.py
+      - agent_runtime/chat_settings/chat_facts.py
+      - agent_runtime/chat_settings/chat_beginning.py
+      - agent_runtime/chat_settings/chat_limits.py
       - agent_runtime/chat_settings/session_model_catalog.py
     kind: good
     why: Reached, one job each behind its door, no copy and no design fault found (chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs).
@@ -1126,7 +1129,7 @@ sorts:
   - paths:
       - agent_runtime/turn_context/mission_chat_turn_context.py
       - agent_runtime/turn_context/mission_chat_skill_preload.py
-      - agent_runtime/turn_context/mission_chat_tail_roster.py
+      - agent_runtime/turn_context/turn_pieces.py
       - agent_runtime/turn_context/mission_chat_workspace_context.py
       - agent_runtime/chat_turn/engine/mission_chat_outcome.py
       - agent_runtime/turn_run/operator_agent_build.py
@@ -1163,6 +1166,11 @@ sorts:
     kind: good
     why: "process state declared by w1127m-hmdoors-chat-turn: the runtime-resolve memo is one _RuntimeResolveMemo owner keyed by the profile's runtime key, with one registered reset"
     by: lane w1127m-hmdoors-chat-turn
+  - paths:
+      - agent_runtime/turn_run/turn_starter.py
+    kind: good
+    why: "w0102s-p2-memory-off: who started a turn, moved unchanged out of authority_policy.py (RT-SAVED-NOTES-STAY-OUT-WHERE-MEMORY-IS-OFF)"
+    by: lane w0102s-p2-memory-off
   - paths:
       - agent_runtime/turn_run/profile_runner/workdir.py
     kind: good

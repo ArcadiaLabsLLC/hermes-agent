@@ -26,7 +26,7 @@ from agent_runtime.chat_binding.whose_chat import require_its_own
 from agent_runtime.chats import ChatNotFound, open_chat
 from agent_runtime.chats import ConversationOwnerError
 from agent_runtime.observability import first_reached
-from agent_runtime.vocabulary import somebody_waits
+from agent_runtime.vocabulary import message_reached_its_model, message_sent, somebody_waits
 
 __layer__ = "lanes"
 __all__ = ["hold_connections_to_their_account"]
@@ -101,6 +101,8 @@ def hold_connections_to_their_account(make_agent_ready: Callable[[Any, str, Any]
 
     @functools.wraps(dispatch)
     async def held(self, request):
+        if request.get("method") == "prompt.submit":
+            return await _ahead_of_what_is_shown(held_to_it, self, request)
         # MUTATION: leave it out and test_a_press_is_waited_for finds nobody waiting.
         if request.get("method") not in _PRESSES:
             return await held_to_it(self, request)
@@ -134,6 +136,19 @@ def hold_connections_to_their_account(make_agent_ready: Callable[[Any, str, Any]
 
     AuthorityConnection.dispatch = held
     _leave_the_banner_out_for_eternia()
+
+
+async def _ahead_of_what_is_shown(held_to_it: Any, connection: Any, request: dict[str, Any]) -> Any:
+    """The message goes before what a page only shows, until its model is asked (the plugin's ``llm_execution``)."""
+    chat = str((request.get("params") or {}).get("session_id"))
+    message_sent(chat)
+    answer: Any = None
+    try:
+        answer = await held_to_it(connection, request)
+        return answer
+    finally:
+        if not isinstance(answer, dict) or "result" not in answer:
+            message_reached_its_model(chat)
 
 
 async def _dispatched(dispatch: Any, connection: Any, request: dict[str, Any]) -> Any:

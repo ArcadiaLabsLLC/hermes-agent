@@ -49,6 +49,8 @@ holds what upstream's gateway asks of a turn and ``profile_runner/`` the parts o
 - ``title_upgrade_defer``: h-title-defer: a turn's title upgrade starts at its ``request_sent``, never before
   (2026-10-06).
 - ``turn_secrets``: Turn-scoped secrets held in the serve process, never in argv (RT-COURSE-TURN-SECRETS).
+- ``turn_starter``: Who started a turn, a person, one of their devices or the gateway itself, off the session owner's
+  records.
 - ``turn_stop``: Stop on a running reply, ONE function for every door and every starter (``RT-STOP-REACHES-EVERY-
   RUNNING-REPLY-THROUGH-ONE-SEAM``).
 """
