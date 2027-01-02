@@ -5,7 +5,7 @@ records an account reads as that account, under the one owner rule (``conversati
 none is this computer's operator's and reads everything, unless somebody else started the turn: then it reads what no
 account owns. A paired install's chat, one nobody stamped, a run beside a chat (``/bg``) and one a store that does not
 open may hold read themselves alone, and are asked about themselves alone. Every reader passes the one rule,
-:meth:`RecallReader.admits`. A chat that may not be read is answered as one that does not exist, and is left out before
+:meth:`RecallReader.admits`; of a chat that does not say whose it is, :meth:`RecallReader.reads` answers. A chat that may not be read is answered as one that does not exist, and is left out before
 any limit is counted.
 """
 
@@ -47,8 +47,12 @@ class RecallReader:
     #: Whose a thread this chat opens is, as ``create_chat`` stamps it: ``{}`` this computer's operator's, ``None``
     #: nobody says whose this chat is.
     thread_owner: dict[str, str] | None = field(default_factory=dict, compare=False)
+    #: The part of the chat the turn runs in: a compressed branch's later parts are found from it, not from the root.
+    part: str | None = field(default=None, compare=False)
 
-    def admits(self, chat: ChatRecord) -> bool:
+    def admits(self, chat: ChatRecord, *, unreadable: bool = False) -> bool:
+        """The one rule. *unreadable*: the answer for a chat whose owner record does not read."""
+
         if self.root is not None and chat.root["id"] == self.root:
             return True
         if self.alone:
@@ -56,7 +60,7 @@ class RecallReader:
         try:
             owners = {session_client_scope(row) for row in (chat.root, chat.row)}
         except ConversationOwnerError:
-            return False
+            return unreadable
         # MUTATION: answer True here and every row of test_an_agent_reads_its_accounts_chats_alone reddens.
         return owners == {None} if self.unowned_only else all(owner_admits(owner, self.account) for owner in owners)
 
@@ -67,12 +71,22 @@ class RecallReader:
         install = (self.thread_owner or {}).get("peer_install_id")
         return self.admits(chat) or install is not None and row_metadata(chat.root).get("peer_install_id") == install
 
+    def reads(self, chats: Iterable[ChatRecord | None]) -> bool:
+        """Whether this reader may read the chat that *chats* are, as each store asked holds it. This computer's
+        operator reads one that does not say whose it is too: its owner record does not read, another profile took it
+        over, or no store holds it yet."""
+
+        # MUTATION: answer False here and test_the_operator_finds_a_chat_that_does_not_say_whose_it_is reddens.
+        operator = self.account is None and not (self.unowned_only or self.alone)
+        held = [chat for chat in chats if chat is not None]
+        return any(self.admits(chat, unreadable=operator) for chat in held) if held else operator
+
     def readable(self, session_ids: Iterable[str | None]) -> frozenset[str]:
-        """Those of *session_ids* this reader may read; one no store holds is not among them."""
+        """Those of *session_ids* this reader may read (:meth:`reads`)."""
 
         with open_chat_stores() as stores:
-            return frozenset(item for item in {*session_ids} if item and any(
-                self.admits(chat) for _, db in stores if db is not None and (chat := chat_in(db, item)) is not None))
+            return frozenset(item for item in {*session_ids} if item and self.reads(
+                chat_in(db, item) for _, db in stores if db is not None))
 
 
 def recall_reader(session_id: str | None) -> RecallReader:
@@ -97,10 +111,10 @@ def recall_reader(session_id: str | None) -> RecallReader:
     try:
         account = recorded_client_scope(chat.root) or getattr(current_chat_principal(), "client_scope", None)
     except ConversationOwnerError:
-        return RecallReader(root, alone=True, unread=True)
+        return RecallReader(root, alone=True, unread=True, part=session_id)
     alone = "peer_install_id" in row_metadata(chat.root) or chat.root.get(UNSTAMPED) is True
     return RecallReader(root, account, unowned_only=outsider and account is None, alone=alone,
-                        thread_owner=_thread_owner(chat.root, account))
+                        thread_owner=_thread_owner(chat.root, account), part=session_id)
 
 
 def _thread_owner(root: Mapping[str, Any], account: str | None) -> dict[str, str] | None:
@@ -118,16 +132,25 @@ def _thread_owner(root: Mapping[str, Any], account: str | None) -> dict[str, str
 
 def chat_in_lane(session_id: str, *, handle: str, default_session: str | None, asker: str | None, peer: bool) -> bool:
     """Whether *session_id* is a chat of the agent instance *handle*, its default chat or one whose row names it, that
-    chat *asker*'s turn may read. ``peer``: another install asks, which its own rule judges (``require_peer_owner``)."""
+    chat *asker*'s turn may read. ``peer``: another install asks, which its own rule judges (``require_peer_owner``).
+    Raises :class:`ChatNotFound` (``session_db_unavailable``) when it or the asker's own could not be read: nobody knows
+    then whose it is."""
 
     try:
         with open_chat(session_id) as (chat, _):
             theirs = session_id == default_session or bool(handle) and chat.is_root and chat.instance_id == handle
+            if peer or not theirs:
+                return theirs
+            reader = recall_reader(asker)
             # MUTATION: skip the reader and test_an_agent_reads_its_accounts_chats_alone opens the other's thread.
-            return theirs and (peer or recall_reader(asker).admits(chat))
+            if not (admitted := reader.admits(chat)) and reader.unread:
+                raise ChatNotFound("session_db_unavailable")
+            return admitted
     except ChatNotFound as exc:
-        # MUTATION: leave the reason out and test_a_store_that_does_not_open_narrows_a_reader reddens.
-        return session_id == default_session and exc.reason == "session_not_found"  # never used yet: nobody's words
+        # MUTATION: answer here too and test_a_teammates_chat_that_does_not_open_is_said_so reddens.
+        if exc.reason != "session_not_found":
+            raise
+        return session_id == default_session  # never used yet
 
 
 _reader: ContextVar[RecallReader | None] = ContextVar("agent_recall_reader", default=None)
@@ -209,16 +232,18 @@ class _View:
         if not session_id:
             return False
         if session_id not in self.seen:
-            chat = chat_in(self.store, session_id)
-            self.seen[session_id] = chat is not None and self.reader.admits(chat)
+            self.seen[session_id] = self.reader.reads([chat_in(self.store, session_id)])
         return self.seen[session_id]
 
     def itself(self) -> list[str] | None:
-        """The chat's own parts, oldest first, for a reader that reads no other chat; ``None`` for any other reader."""
+        """The chat's own parts for a reader that reads no other chat; ``None`` for any other reader."""
 
         if not self.reader.alone:
             return None
-        return list(self.store.lineage.lineage(self.reader.root)) if self.reader.root else []
+        root, lineage = self.reader.root, self.store.lineage
+        # A branch's first part names itself alone as its lineage; the chain names what came after it.
+        # MUTATION: ask the root's lineage alone and test_a_branch_compressed_twice_finds_its_middle_part reddens.
+        return list({*lineage.lineage(self.reader.part or root), *lineage.chain(root)}) if root else []
 
 
 @dataclass(slots=True)

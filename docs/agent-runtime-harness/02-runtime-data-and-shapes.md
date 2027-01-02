@@ -282,7 +282,7 @@ folder.
 
 `session_search` always searches the agent's own store. It reads the workspace's shared store, read-only, only when
 the agent's `recall_shared_workspaces` and the workspace's `chats` share are both on
-(`shared_chats/workspace_chat_recall.py`). The agent's switch is off until `runtime.persona.instance.recall.set` turns
+(`shared_chats/workspace_chat_recall.py`). A chat that may read only itself never reads it. The agent's switch is off until `runtime.persona.instance.recall.set` turns
 it on. A hit from the shared store names its workspace in `shared_from`. Any new way to run that tool must go through
 this module.
 

@@ -4,10 +4,12 @@ through everybody else's first. A chat whose store does not open is such a chat.
 from __future__ import annotations
 
 import json
+import sqlite3
 from types import SimpleNamespace
 
 from agent_runtime.shared_chats import recall_session_search
 from persistence.conversation.messages import NewMessage
+from tests.agent_runtime.asking_agent import asker, recorded_owner, teammates  # noqa: F401  (fixtures)
 from tests.agent_runtime.test_agent_recall_by_account import MINE, OTHER, _tool, chats  # noqa: F401  (fixture)
 from tests.agent_runtime.test_workspace_chat_recall import _recall, _search, world  # noqa: F401  (fixture)
 from tests.fixtures.storage_seed import seed_session
@@ -60,27 +62,91 @@ def test_a_chat_that_reads_only_itself_asks_inside_itself(chats):  # noqa: F811
     assert others | {now} <= found(operator)
 
 
-def test_a_store_that_does_not_open_narrows_a_reader(chats):  # noqa: F811
-    from agent_runtime.chat_history import chat_in_lane
+def test_a_branch_compressed_twice_finds_its_middle_part(chats):  # noqa: F811
+    _agent, store, chat = chats
+    before = chat("1", None, "harbour", peer_install_id="far")
+    parts = [f"persona_chat_part_{n}" for n in range(3)]
+    for part, parent, link, word in zip(parts, (before, *parts), ("_branched_from", "_compressed_from", "_compressed_from"),
+                                        ("walnut", "pelican", "heron")):
+        seed_session(store, part, "agent_runtime_persona_chat", parent_session_id=parent, model_config={link: parent})
+        store.messages.append(part, NewMessage(role="user", content=f"the {word} plan"))
+        if part != parts[-1]:
+            store.sessions.end(part, "compression")
+
+    def found(word, **args):
+        page = json.loads(recall_session_search(query=word, current_session_id=parts[-1], persistence=store, **args))
+        return {row["session_id"] for row in page["results"]}
+
+    for word, part in zip(("walnut", "pelican"), parts):
+        assert found(word) == found(word, session_id=parts[-1]) == {part}, word
+    assert found("harbour") == set()  # the chat it branched from is another
+
+
+def _breaks(profile):
+    """A store of *profile* that is there and does not open."""
     from hermes_cli.profiles import get_profile_dir
+
+    home = get_profile_dir(profile)
+    home.mkdir(parents=True, exist_ok=True)
+    (home / "state.db").write_bytes(b"no database" * 1000)
+
+
+def test_a_store_that_does_not_open_narrows_a_reader(chats):  # noqa: F811
+    from agent_runtime.agents import PersonaInstanceStore
 
     agent, store, chat = chats
     untagged, mine = chat("3", None, "lighthouse"), chat("1", MINE, "hello")
-    asker, default = f"persona_chat_{agent}_elsewhere", f"persona_chat_{agent}_default"
+    unsaved, default = f"persona_chat_{agent}_elsewhere", f"persona_chat_{agent}_default"
+    instance = PersonaInstanceStore().get(agent)
+    instance.default_chat_session_id = default
+    PersonaInstanceStore().write(instance)
 
     def reads():
-        page = _tool("session_search", {"query": "lighthouse"}, asker, db=store, persistence=store)
+        page = _tool("session_search", {"query": "lighthouse"}, unsaved, db=store, persistence=store)
         return {row["session_id"] for row in page["results"]}
 
-    def opens():
-        return chat_in_lane(default, handle=agent, default_session=default, asker=mine, peer=False)
+    assert reads() == {untagged}  # a chat no store holds yet is its operator's
+    _breaks("broken")
+    assert reads() == set()  # it may be in there, and a paired install's
+    # The teammate's chat may be in there too, or the asking one: told as not read, never as empty or somebody else's.
+    for who, args in ((mine, {}), (mine, {"session_id": default}), (unsaved, {"session_id": untagged})):
+        told = _tool("agent_chat_open", {"persona_id": agent, **args}, who)
+        assert (told["ok"], told["error_kind"]) == (False, "session_db_unavailable"), told
+        assert "NOT an empty thread" in told["error"] and "has_thread" not in told
 
-    assert reads() == {untagged} and opens()  # a chat no store holds yet is its operator's, or not used yet
-    home = get_profile_dir("broken")
-    home.mkdir(parents=True)
-    (home / "state.db").write_bytes(b"no database" * 1000)
-    # Either chat may be in there, and another's: a paired install's, another account's.
-    assert reads() == set() and not opens()
+
+def test_a_teammates_chat_that_does_not_open_is_said_so(asker, teammates):  # noqa: F811
+    """A request goes into no chat that could not be checked, and opens no second thread beside it."""
+    from agent_runtime.agents import PersonaInstanceStore
+
+    target = PersonaInstanceStore().get("personainst_dev_agent_2")
+    target.default_chat_session_id = thread = f"persona_chat_{target.id}_bbbbbbbbbbbb"
+    PersonaInstanceStore().write(target)
+    _breaks("broken")
+    for args in ({"new_session": False}, {"session_id": thread}):
+        told = asker.send(target.id, **args)
+        assert told["ok"] is False and "could not be read just now" in told["error"], told
+    assert asker.sent_nothing()
+
+
+def test_the_operator_finds_a_chat_that_does_not_say_whose_it_is(chats):  # noqa: F811
+    from agent_runtime.chat_history import recall_reader
+
+    _agent, store, chat = chats
+    operator, mine, peer = chat("1", None, "hello"), chat("2", MINE, "hello"), chat("3", None, "hi", peer_install_id="far")
+    unreadable, adopted = chat("4", None, "harbour"), chat("5", OTHER, "harbour")
+    store.sessions.end(adopted, "adopted_by_profile")
+    with sqlite3.connect(store.scope.profile_dir / "state.db", timeout=20) as db:
+        db.execute("UPDATE sessions SET model_config='{not json' WHERE id=?", (unreadable,))
+    asked = {unreadable, adopted, "not_saved_yet"}
+
+    def finds(asker):
+        page = json.loads(recall_session_search(query="harbour", current_session_id=asker, persistence=store))
+        return {row["session_id"] for row in page["results"]}, recall_reader(asker).readable(asked)
+
+    assert finds(operator) == ({unreadable, adopted}, asked)
+    for other in (mine, peer):
+        assert finds(other) == (set(), frozenset()), other
 
 
 def test_a_chat_that_reads_only_itself_never_asks_a_shared_store(world):  # noqa: F811
