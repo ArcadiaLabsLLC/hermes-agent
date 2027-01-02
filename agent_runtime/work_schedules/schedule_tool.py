@@ -139,6 +139,26 @@ def _settle_chat(params: dict[str, Any], args: dict[str, Any], agent: str, who: 
                        "agent with a chat of its own. Ask the person if you do not know which they want."}
 
 
+def _leaves_its_story(params: dict[str, Any], args: dict[str, Any], agent: str | None, session_id: Any) -> bool:
+    """Whether a schedule armed in a story would run outside it: for another agent, in a new chat, or under the key of one
+    that runs elsewhere. One that runs in the story itself stays there, as each of its turns reads the story's own facts."""
+    from agent_runtime.chat_settings import in_a_story
+    from agent_runtime.chats import open_chat
+    from agent_runtime.work_schedules import schedule_store
+
+    if not in_a_story(session_id):
+        return False
+    action, key = params["action"], str(params["key"] or "").strip()
+    if action["type"] != "persona_prompt" or action["persona_instance_id"] != agent or args.get("where") == _NEW:
+        return True
+    known = schedule_store.load_one(key) if key else None
+    if known is None or args.get("chat_id"):  # a chat named is the story itself: it may read no other
+        return False
+    with open_chat(str(session_id)) as (chat, _):
+        # MUTATION: answer False and test_a_story_sets_a_schedule_for_itself_alone's prompt runs in the older chat.
+        return known.chat_id != chat.root["id"]
+
+
 def _new_chat(instance_id: str, session_id: Any) -> str:
     """The chat of another copy of the agent, in its workspace: an idle one without schedules, else one placed now, as
     the ``agent_add_instance`` tool does and within its limits."""
@@ -172,6 +192,7 @@ def _calling_agent() -> str | None:
 
 def handle_schedule_manage(args: dict[str, Any], **kwargs: Any) -> str:
     from agent_runtime.chat_turn import turn_requester
+    from agent_runtime.turn_run import STORY_STAYS_HERE
     from agent_runtime.devices import device_note, peer_store_root, turn_is_on_own_account
     from agent_runtime.work import Reason, WorkRefused, accounts_own_refusal
     from agent_runtime.work_schedules.schedule_ops import execute
@@ -198,6 +219,8 @@ def handle_schedule_manage(args: dict[str, Any], **kwargs: Any) -> str:
         who = f"tool:schedule_manage:{agent or '-'}"
         if op == "move":
             params["chat_id"] = args.get("chat_id")
+        if op == "arm" and _leaves_its_story(params, args, agent, kwargs.get("session_id")):
+            raise WorkRefused(Reason.DENIED, STORY_STAYS_HERE)
         if op == "arm" and (question := _settle_chat(params, args, agent, who, kwargs.get("session_id"))) is not None:
             return json.dumps(question)
         device = device_note(peer_store_root(), asker.device_id) if asker is not None and asker.device_id else None

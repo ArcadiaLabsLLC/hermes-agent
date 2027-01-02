@@ -6,7 +6,8 @@ import only the names in ``__all__``; the modules here import one another, never
 
 - ``agents_own_model``: puts the model and thinking level of a chat's agent copy above its profile's.
 - ``approval_summary``: tells in one plain sentence what a step that waits for a person does, by rule.
-- ``chat_beginning``: keeps what a chat begins with (story, opening, lore), said once before anybody writes in it.
+- ``chat_beginning``: keeps what a chat begins with (story, opening, lore), said once before anybody writes in it, puts
+  the opening in the chat and says whether a chat is a story.
 - ``chat_facts``: reads, compares, saves and announces any small value kept on a chat with a revision.
 - ``chat_goal``: the goal door: upstream's ``GoalManager`` on a persona chat root.
 - ``chat_limits``: gives a branch the level and the approvals of the chat it came from.
@@ -69,6 +70,9 @@ _LAZY_EXPORTS: dict[str, str] = {
     "chat_session_model_config": "agent_runtime.chat_settings.persona_chat_session",
     "execute": "agent_runtime.chat_settings.chat_goal",
     "GoalOp": "agent_runtime.chat_settings.chat_goal",
+    "in_a_story": "agent_runtime.chat_settings.chat_beginning",
+    "ONLY_AN_OPENING": "agent_runtime.chat_settings.chat_beginning",
+    "sends_saved_notes": "agent_runtime.chat_settings.chat_beginning",
     "log_model_selection": "agent_runtime.chat_settings.persona_chat_session",
     "MAX_PASSES": "agent_runtime.chat_settings.chat_goal",
     "next_turn_model_selection": "agent_runtime.chat_settings.persona_chat_session",
