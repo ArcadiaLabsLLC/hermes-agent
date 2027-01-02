@@ -97,6 +97,27 @@ def test_pythons_own_memory_is_exact_for_each_module(tmp_path):
     _adds_up(told)
 
 
+def test_what_another_thread_took_meanwhile_is_said(tmp_path):
+    """Its 20 MB stand on the module that was loading, and beside them that they may be another's."""
+    (tmp_path / "lw_waits.py").write_text("import threading\nthreading.began.set()\nthreading.ended.wait(20)\n")
+    told = _run(tmp_path, """
+        import threading
+        import lw_plain
+        threading.began, threading.ended = threading.Event(), threading.Event()
+        def other():
+            threading.began.wait(20)
+            threading.kept = [bytes([n % 250]) * 1000 for n in range(20_000)]
+            threading.ended.set()
+        threading.Thread(target=other).start()
+        import lw_waits, lw_heavy
+        print(json.dumps(fork_install.what_loading_cost()))""", word="memory")
+    rows = _rows(told)
+    assert 20e6 < rows["lw_waits"]["own_bytes"] < 21.5e6 and rows["lw_waits"]["unsure_bytes"] > 20e6
+    assert rows["lw_plain"]["unsure_bytes"] == 0
+    assert rows["lw_heavy"]["own_bytes"] > 20e6 and rows["lw_heavy"]["unsure_bytes"] < 1e6
+    _adds_up(told)
+
+
 def test_several_threads_count_nothing_twice(tmp_path):
     for n in range(4):
         (tmp_path / f"lw_t{n}.py").write_text("import time\nkept = [bytes([n % 250]) * 1000 for n in range(5_000)]\ntime.sleep(0.02)\n")

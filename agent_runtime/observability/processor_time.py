@@ -1,5 +1,5 @@
-"""What a thread computed, in nanoseconds: the calling one's (``computed_here``) and any other's of this process
-(``computed_by``). Differences mean something, a single value does not.
+"""What a thread computed, in nanoseconds: the calling one's (``computed_here``), any other's of this process
+(``computed_by``) and all of them together (``computed_by_all``). Differences mean something, a single value does not.
 
 Windows counts a thread's time by its clock tick, so a short step has 0 or 15.6 ms there; its cycles it counts exactly.
 Those are taken, at a rate measured once as this is loaded. The calls keep the interpreter's lock: each that let it go
@@ -15,7 +15,7 @@ import time
 from typing import Any
 
 __layer__ = "models"
-__all__ = ["computed_by", "computed_here"]
+__all__ = ["computed_by", "computed_by_all", "computed_here"]
 
 _THIS_THREAD = ctypes.c_void_p(-2)
 
@@ -74,9 +74,16 @@ def _ns_a_cycle() -> float:
 _NS_A_CYCLE = _ns_a_cycle() if sys.platform == "win32" else 0.0
 
 
+def _cycles_of_all() -> int:
+    cycles = ctypes.c_uint64()
+    asked = _windows().QueryProcessCycleTime(ctypes.c_void_p(-1), ctypes.byref(cycles))
+    return int(cycles.value * _NS_A_CYCLE) if asked else 0
+
+
 def _cycles_here() -> int:
     return _in_cycles(_THIS_THREAD) or 0
 
 
 # MUTATION: the clock of ticks on Windows too, and test_a_short_step_has_its_own_computing_time finds none there.
 computed_here = _cycles_here if sys.platform == "win32" else time.thread_time_ns
+computed_by_all = _cycles_of_all if sys.platform == "win32" else time.process_time_ns

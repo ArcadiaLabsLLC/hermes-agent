@@ -53,6 +53,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "StreamGapReceipt": "agent_runtime.observability.stream_gap_receipt",
     "stream_observer_armed": "agent_runtime.observability.stream_observer",
     "trace_turn_context": "agent_runtime.observability.turn_context_timing",
+    "computed_by_all": "agent_runtime.observability.processor_time",
     "computed_here": "agent_runtime.observability.processor_time",
     "what_is_kept": "agent_runtime.observability.kept_memory",
     "what_is_loaded": "agent_runtime.observability.loaded_code",

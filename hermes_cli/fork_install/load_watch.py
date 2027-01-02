@@ -5,7 +5,8 @@ Only for a start that Eternia records (:data:`ASKED`); otherwise this module is 
 the program's own packages are. Names and numbers, no path. The answer is :func:`what_loading_cost`.
 
 Time is the loading thread's processor time. Memory is looked at where a load begins or ends: what came since the last
-look goes to the module at work on that thread, so nothing counts twice and the parts add up to the whole. Something ran
+look goes to the module at work on that thread, so nothing counts twice and the parts add up to the whole. What another
+thread took at the same time cannot be told from it: how much came while another computed too stands beside it. Something ran
 when a function of it was called outside of every load: what a module or whoever imports it calls while loading, to
 register itself or to make its classes, is part of the loading.
 """
@@ -32,8 +33,11 @@ TRIED_WITH = ((3, 14),)
 KEPT = 20_000
 #: Nobody came for it: it stops listening then and keeps its rows.
 LISTENS_S, AFTER_THE_FIRST_WORD_S = 600.0, 60.0
+#: Others computed for longer than this between two looks: what came then may be theirs. Reading the clocks one after the
+#: other, and a thread that only wakes to wait on, is less.
+OTHERS_NS = 50_000
 COLUMNS = ("package", "module", "began_us", "took_us", "own_us", "own_bytes", "by_package", "by_module", "used", "id", "parent",
-           "thread", "outcome")
+           "thread", "outcome", "unsure_bytes")
 
 _recorder: _Recorder | None = None
 _refused: str | None = None
@@ -103,18 +107,18 @@ class _Recorder:
         self.kind, self.began, self.before = kind, time.monotonic_ns(), len(sys.modules)
         self.first_word: int | None = None
         self.ended: str | None = None
-        self.rows: list[tuple] = []  # name, began, took, own computing, own bytes, its importer, file, id, parent, thread, outcome
+        self.rows: list[tuple] = []  # name, began, took, own computing, own bytes, its importer, file, id, parent, thread, outcome, unsure bytes
         self.left_out = self.cost = self.unassigned = 0
         self.ran: dict[str | None, int] = {}  # module -> when something of it ran first
         self.sees_what_runs, self._tool = False, None
         self._here, self._ids = threading.local(), itertools.count(1)
         self._lock = threading.RLock()  # what Python tidies up while it is held may be the first call that ends this
         self._at_work: list[list[list[Any]]] = []  # of each thread that ever loaded: its loads under way
-        self._computed = time.thread_time_ns
+        self._computed, self._all_computed = time.thread_time_ns, time.process_time_ns
         if sys.platform == "win32":  # its clock of threads steps by 15.6 ms
-            from agent_runtime.observability import computed_here
+            from agent_runtime.observability import computed_by_all, computed_here
 
-            self._computed = computed_here
+            self._computed, self._all_computed = computed_here, computed_by_all
         self._process, self.step = _own_memory()
         self._look = self._process
         if kind == "memory":
@@ -123,6 +127,7 @@ class _Recorder:
             tracemalloc.start(1)
             self._look = lambda: tracemalloc.get_traced_memory()[0]
         self._last = self.unassigned = self._look()
+        self._clocks = threading.get_ident(), self._computed(), self._all_computed()  # at the last look, and whose it was
 
     def begin(self) -> None:
         self._load, self._exec = bootstrap._load_unlocked, files._LoaderBasics.exec_module
@@ -187,7 +192,7 @@ class _Recorder:
         entered = self._computed()
         loads, brought_by, outcome = self._loads(), _importer(), "failed"
         parent = loads[-1] if loads else None
-        mine = [spec.name, 0, 0, next(self._ids)]  # its name, computing that is not its own, its own bytes, its id
+        mine = [spec.name, 0, 0, next(self._ids), 0]  # its name, computing that is not its own, its own bytes, its id, unsure bytes
         self._looked(loads)
         loads.append(mine)
         starts = self._computed()
@@ -200,7 +205,7 @@ class _Recorder:
             self._looked(loads)
             loads.pop()
             row = (spec.name, began, time.monotonic_ns() - began, ends - starts - mine[1], mine[2], brought_by, spec.origin,
-                   mine[3], parent and parent[3], self._here.thread, outcome)
+                   mine[3], parent and parent[3], self._here.thread, outcome, mine[4])
             left = self._computed()
             if parent is not None:
                 # MUTATION: leave the recorder's own looks in and a package of many modules pays for them.
@@ -220,9 +225,15 @@ class _Recorder:
                 return
             now = self._look()
             came, self._last = now - self._last, now
+            who, mine, everyone = self._clocks
+            self._clocks = me, here, all_of_us = threading.get_ident(), self._computed(), self._all_computed()
+            # MUTATION: count only the other loads and test_what_another_thread_took_meanwhile_is_said finds 20 MB for sure.
+            alone = me == who and all_of_us - everyone - (here - mine) < OTHERS_NS
             at_work = [loads] if loads else [each for each in self._at_work if each]
             if len(at_work) == 1:
                 at_work[0][-1][2] += came
+                if not alone:
+                    at_work[0][-1][4] += abs(came)
             else:  # no load, or several threads at once
                 self.unassigned += came
 
