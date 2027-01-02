@@ -1120,6 +1120,8 @@ sorts:
       - agent_runtime/chat_settings/standing_rule.py
       - agent_runtime/chat_settings/chat_facts.py
       - agent_runtime/chat_settings/chat_beginning.py
+      - agent_runtime/chat_settings/scene.py
+      - agent_runtime/chat_settings/setup.py
       - agent_runtime/chat_settings/chat_limits.py
       - agent_runtime/chat_settings/session_model_catalog.py
     kind: good
@@ -1130,6 +1132,7 @@ sorts:
       - agent_runtime/turn_context/mission_chat_turn_context.py
       - agent_runtime/turn_context/mission_chat_skill_preload.py
       - agent_runtime/turn_context/turn_pieces.py
+      - agent_runtime/turn_context/scene.py
       - agent_runtime/turn_context/mission_chat_workspace_context.py
       - agent_runtime/chat_turn/engine/mission_chat_outcome.py
       - agent_runtime/turn_run/operator_agent_build.py

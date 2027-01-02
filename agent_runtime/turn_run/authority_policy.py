@@ -367,7 +367,8 @@ def _policy(turn_runner, run, record, lent, seen, held):
             (lambda persona, _copy, **_: agents.append(persona) or {}) if guest else
             functools.partial(given_to_turn, given, root=root, turn_id=str(ctx.inbound_message_id or ctx.run_generation or ""),
                               history=_history(ctx), folder_is_chosen=folder_is_chosen, run_workdir=run.get("workdir"),
-                              kept_agent=_kept_agent(turn_runner), message=ctx.message))
+                              kept_agent=_kept_agent(turn_runner), message=ctx.message,
+                              record=chat.root if chat is not None else None))
     if guest:
         request = as_a_guest(request, agents[0], ctx.message)
     held.enter_context(invocation)
