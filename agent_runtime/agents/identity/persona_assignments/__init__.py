@@ -34,7 +34,7 @@ Stores:
 - ``retire_receipt``: writes a retire's outcome beside its tombstone and reads it back for a replay.
 - ``retire_office``: the office half of a retire: archives every office actor placed for the retiring instance.
 - ``retire``: the retire verb: refuses a working agent, archives its row, takes its actors off the canvas and keeps
-  the receipt.
+  the receipt; and finishes at the next start one that was cut short.
 - ``steering``: sets, adds, removes and clears an instance's parent agents, committing only a graph that stays
   acyclic.
 - ``chat_binding``: refuses an unbindable instance, clears a chat binding and rolls back a chat-root bind (the

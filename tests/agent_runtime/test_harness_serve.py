@@ -601,6 +601,7 @@ def test_ready_frame_attributes_every_boot_phase():
         "head_publish_ms",
         "store_root_ms",
         "default_scope_ms",
+        "cut_retires_ms",
         "realm_rekey_ms",
     ):
         assert phase in stamps, phase

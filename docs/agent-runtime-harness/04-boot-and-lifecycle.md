@@ -284,6 +284,7 @@ There is no `dup2`: every child would inherit it. The files' shapes are in
 - `default_scope_ms`: a namespace that holds no agent gets the shipped ones, and one without the Default realm and
   workspace gets them (`ensure_default_scope`). Only empty active pointers are set; a chosen workspace never moves.
   `default_scope_created: true` rides `ready` when this start made them.
+- `cut_retires_ms`: an agent's removal that a stopped process left half done is finished, so its place leaves the map.
 - `realm_rekey_ms`: a realm that owes a re-key gets it now, while nothing runs.
 
 No sweep repairs a broken turn: the session owner settles what its last process left when it starts

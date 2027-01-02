@@ -12,9 +12,10 @@ from typing import TYPE_CHECKING, Any
 
 from agent_runtime.agents.identity.persona_assignments.errors import PersonaInstanceRetireError
 from agent_runtime.agents.identity.persona_assignments.retire_archive import (
-    RETIRED, _archive_instance_row, new_retire_batch_dir)
+    RETIRED, _archive_instance_row, _retire_archive_batches, new_retire_batch_dir, REPLICA_RETIRE_BATCH_SUFFIX)
 from agent_runtime.agents.identity.persona_assignments.retire_office import _archive_office_placements
-from agent_runtime.agents.identity.persona_assignments.retire_receipt import _write_retire_receipt
+from agent_runtime.agents.identity.persona_assignments.retire_receipt import _write_retire_receipt, retire_receipt_path
+from agent_runtime.agents.identity.persona_assignments.retired_ids import retired_instance_row
 from agent_runtime.agents.identity.actor_words import named_actor, removal_activity
 from agent_runtime.store import RING_SCHEDULES, ring
 from agent_runtime.vocabulary import PersonaInstance, safe_assignment_text, safe_assignment_token
@@ -24,7 +25,7 @@ if TYPE_CHECKING:
 
 __layer__ = "stores"
 
-__all__ = ["retire"]
+__all__ = ["finish_cut_retires", "retire"]
 
 
 def retire(
@@ -156,3 +157,35 @@ def _record_and_tell(
     store.listing_changed(instance.id, instance.workspace_id, change=RETIRED)
     ring(RING_SCHEDULES)  # those of its chats pause
     return receipt
+
+
+def finish_cut_retires(store: PersonaInstanceStore) -> list[str]:
+    """Finish each retire a stopped process left between its row and its receipt: the agent was gone, and its actor
+    stayed on the map for good. Returns the instance ids whose retire it finished. Each start runs this, so only the
+    batches newer than the last whole one can hold one, and the archive's other batches are not read.
+
+    Who asked is not written: the receipt never was, and ``removal_actor`` says nobody was recorded."""
+
+    finished: list[str] = []
+    for batch in _retire_archive_batches():
+        if batch.name.endswith(REPLICA_RETIRE_BATCH_SUFFIX):
+            continue  # a realm's removal writes no receipt
+        cut = [row.stem for row in batch.glob("*.json") if not retire_receipt_path(batch, row.stem).exists()]
+        if not cut:
+            break
+        for instance_id in cut:
+            instance = retired_instance_row(store, instance_id)
+            if instance is None:
+                continue
+            # MUTATION: write the receipt alone and test_a_retire_cut_short_is_finished_at_the_next_start keeps the actor.
+            office = _archive_office_placements(store, instance)
+            _write_retire_receipt(store, batch, {
+                "persona_instance_id": instance.id,
+                "persona_id": instance.persona_id,
+                "display_name": instance.display_name,
+                "mode": instance.mode,
+                "archived_actor_keys": list(office.get("archived_actor_keys") or []),
+                "office_archive_failures": list(office.get("failures") or []),
+            })
+            finished.append(instance.id)
+    return finished
