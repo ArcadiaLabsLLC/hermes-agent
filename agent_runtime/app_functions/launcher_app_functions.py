@@ -81,6 +81,7 @@ __all__ = [
     "offered_to_bound_link",
     "reading_app_function_tools",
     "reset_launcher_link",
+    "why_not_offered",
 ]
 
 #: The toolset every app-function tool registers under.
@@ -164,6 +165,9 @@ class AppFunctionEntry:
     #: The Launcher's per-entry ``read_only`` mark (sent since lane mc-a, 2026-10-02):
     #: ``True`` reads, ``False`` mutates, ``None`` says nothing and counts as one that mutates.
     read_only: bool | None = None
+    #: The Launcher's own words for an agent while a setting of the person's keeps the entry out of its list; they
+    #: name the setting. Empty where no setting does.
+    when_closed: str = ""
 
     @property
     def mutating(self) -> bool:
@@ -195,7 +199,8 @@ class AppFunctionEntry:
                    always_loaded=raw.get("always_loaded") is True,
                    guidance=" ".join(str(raw.get("guidance")).split())
                    if isinstance(raw.get("guidance"), str) else "",
-                   read_only=read_only if isinstance(read_only, bool) else None)
+                   read_only=read_only if isinstance(read_only, bool) else None,
+                   when_closed=closed if isinstance(closed := raw.get("when_closed"), str) else "")
 
     def schema(self) -> dict[str, Any]:
         """The tool schema: the Launcher's name, description and parameters, with
@@ -433,6 +438,17 @@ def offered_to_bound_link(name: str) -> bool:
 
     entries = _bound_catalog_entries()
     return entries is not None and name in entries
+
+
+def why_not_offered(name: str) -> str:
+    """Why the Eternia that has this chat open leaves *name* out, which another chat's list still holds; empty when no
+    Eternia has it open."""
+
+    if _bound_catalog_entries() is None:
+        return ""
+    with _state.lock:
+        entry = _state.registered.get(name)
+    return entry.when_closed if entry is not None and entry.when_closed else "Eternia does not offer this in this chat now."
 
 
 def _bound_schema(name: str) -> dict[str, Any] | None:

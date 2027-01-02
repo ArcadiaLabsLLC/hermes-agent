@@ -101,13 +101,18 @@ def test_a_list_read_beside_an_open_chat_counts_what_its_eternia_offers(persona_
     page = {"name": "eternia_turn_page", "method": "launcher.page.turn", "description": "Turn a page in Eternia.",
             "parameters": {"type": "object", "properties": {}}, "reach": "localOnly", "always_loaded": True}
     later = {**page, "name": "eternia_find_page", "method": "launcher.page.find", "always_loaded": False}
+    studio = {**page, "name": "eternia_read_drawing", "method": "launcher.drawing.read",
+              "when_closed": "The person can turn on \"Agents may work in Studio\" in Settings."}
 
-    async def opens(session_id):
-        rpc, _window = await authority.client()
-        await rpc("session.resume", session_id=session_id)
-        await rpc("plugin.eternia-harness.app_functions.declare", session_id=session_id, tools=[page, later])
+    def opens(*tools):
+        async def opened(session_id):
+            rpc, _window = await authority.client()
+            await rpc("session.resume", session_id=session_id)
+            await rpc("plugin.eternia-harness.app_functions.declare", session_id=session_id, tools=list(tools))
 
-    held = authority.turn(before=opens).session_id
+        return opened
+
+    held = authority.turn(before=opens(page, later, studio)).session_id
     offered = model.tools(-1)
     assert page["name"] in offered
     shown = _shown(persona, held)
@@ -121,6 +126,13 @@ def test_a_list_read_beside_an_open_chat_counts_what_its_eternia_offers(persona_
     model.script = [{"tool": "tool_call", "args": {"name": page["name"], "arguments": {}}}, {"text": "none"}]
     authority.turn(session_id=bare)
     assert "Open this chat in Eternia" in model.tool_results()[-1]
+
+    # Another chat is open too, begun while the person had the setting off: both are told of the setting.
+    model.script = [{"tool": "tool_call", "args": {"name": studio["name"], "arguments": {}}}, {"text": "none"}]
+    off = authority.turn(before=opens(page)).session_id
+    assert "Agents may work in Studio" in model.tool_results()[-1]
+    assert _shown(persona, off)["unavailable"][studio["name"]]["needs"]["text"] == studio["when_closed"]
+    assert "Open this chat" not in _shown(persona, off)["unavailable"][later["name"]]["needs"]["text"]
     authority.turn(session_id=held)
     assert model.tools(-1) == offered
     _hold(persona, held, "read_only")

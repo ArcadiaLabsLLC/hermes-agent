@@ -18,7 +18,7 @@ def cannot_run(name: str) -> bool:
 
 def tool_needs(name: str) -> dict[str, str]:
     """``code``, ``text`` and, where one setting gives it, ``restorable_via``."""
-    from agent_runtime.app_functions import APP_FUNCTIONS_TOOLSET
+    from agent_runtime.app_functions import APP_FUNCTIONS_TOOLSET, why_not_offered
     from agent_runtime.chat_tools.browser_to_open import BROWSER_TOOL
     from tools.registry import registry
 
@@ -34,7 +34,8 @@ def tool_needs(name: str) -> dict[str, str]:
     entry = registry.get_entry(name)
     if entry is not None and entry.toolset == APP_FUNCTIONS_TOOLSET:
         # MUTATION: drop it and test_an_app_function_reaches_only_the_eternia_that_declared_it is sent to hermes tools.
-        return {"code": "setup", "text": "Open this chat in Eternia: the app does this itself."}
+        # MUTATION: say only the second and a chat that is open is told to be opened.
+        return {"code": "setup", "text": why_not_offered(name) or "Open this chat in Eternia: the app does this itself."}
     keys = [str(key) for key in (entry.requires_env if entry else None) or ()]
     if len(keys) == 1:
         return {"code": "setup", "text": f"Set {keys[0]} for this agent's profile."}
