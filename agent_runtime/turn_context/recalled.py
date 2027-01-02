@@ -2,7 +2,7 @@
 
 They go in this turn's requests alone. Kept in the chat they would fill a small model message by message, and would
 still be sent after the person switched remembering off. The stored message says from which chats they came, for the chat's
-context panel and never for the model. A chat on any other setting opens nothing: the setting is read in the store the turn holds.
+context panel and never for the model. A chat on any other setting costs nothing: the setting stands in the record the turn holds.
 """
 
 from __future__ import annotations
@@ -33,10 +33,9 @@ REMEMBERED_FROM = "remembered_from"
 PAST_CHATS = "past chats"
 #: A message waits for the lines this long and no longer; the look-up ends by itself a little before.
 _SECONDS, _TO_HAND_OVER = 0.5, 0.05
-#: The last look-up of each store, by its profile's home.
-_looks: dict[Path, threading.Thread] = {}
-register_process_state(__name__, _looks.clear, holds=("_looks",))
-_beginning = threading.Lock()
+#: Held by the one look-up that runs in a store, by its profile's home.
+_looking: dict[Path, threading.Lock] = {}
+register_process_state(__name__, _looking.clear, holds=("_looking",))
 
 
 def remembered(chat: Any, store: Any, ctx: Any, history: Iterable[Any], api_mode: Any) -> str:
@@ -46,7 +45,7 @@ def remembered(chat: Any, store: Any, ctx: Any, history: Iterable[Any], api_mode
 
     try:
         # MUTATION: go on for every setting and test_only_a_chat_set_to_it_is_reminded adds the line on "tools".
-        if chat is None or chat_setup(store, chat.root["id"])["memory"] not in ("automatic", "both"):
+        if chat is None or chat_setup(store, chat.root["id"], record=chat.root)["memory"] not in ("automatic", "both"):
             return ""
         text, sources = _asked(chat, store.scope.profile_dir, turn_talk(ctx.message, history), api_mode)
     except Exception:
@@ -65,7 +64,10 @@ def _asked(chat: Any, home: Path, talk: Any, api_mode: Any) -> tuple[str, list[d
 
     if api_mode == "codex_app_server":
         raise RuntimeError("Codex's app server takes no text beside the message")
+    if not talk.new.strip():  # a turn made ready before anything was written
+        return "", []
     found: dict[str, Any] = {}
+    one = _looking.setdefault(home, threading.Lock())
     until = time.monotonic() + _SECONDS
 
     def look() -> None:
@@ -78,15 +80,19 @@ def _asked(chat: Any, home: Path, talk: Any, api_mode: Any) -> tuple[str, list[d
                     standing=[words for _role, words in talk.recent])
         except Exception as exc:
             found["failed"] = exc
+        finally:
+            one.release()
 
-    with _beginning:
-        # MUTATION: begin one always and test_a_stalled_look_up_holds_no_message has two at once.
-        if (running := _looks.get(home)) is not None and running.is_alive():
-            raise TimeoutError("the look-up of a message before is still waiting for the disk")
-        _looks[home] = thread = threading.Thread(
-            target=contextvars.copy_context().run, args=(look,), name="past-chats", daemon=True)
+    # MUTATION: begin one always and test_a_stalled_look_up_holds_no_message has three at once.
+    if not one.acquire(timeout=_SECONDS):  # another chat's may just be running
+        raise TimeoutError("the look-up of a message before is still waiting for the disk")
+    thread = threading.Thread(target=contextvars.copy_context().run, args=(look,), name="past-chats", daemon=True)
+    try:
         thread.start()
-    thread.join(until - time.monotonic())
+    except RuntimeError:  # no thread to be had
+        one.release()
+        raise
+    thread.join(max(0, until - time.monotonic()))
     if "failed" in found:
         raise found["failed"]
     if "lines" not in found:
