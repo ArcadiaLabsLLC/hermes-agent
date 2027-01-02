@@ -7,7 +7,7 @@ for a paired device's with the account the pairing bound, never one the device s
 agent's chat has always carried in ``model_config`` (:data:`STAMP_KEYS`). A chat nobody stamped is no account's
 and runs no turn (``ChatRecord.unstamped``); a branch, a reset or a compressed continuation is its origin's
 (``continuation_owner``). A branch outlives its origin, so its client stamps it too, with the facts it already reads as
-its own.
+its own, and the stamp writes what every continuation keeps (``KEPT_BY_CONTINUATIONS``).
 """
 
 from __future__ import annotations
@@ -20,7 +20,7 @@ from agent_runtime.chat_binding.chat_list_moves import announce_chat_list_move, 
 from agent_runtime.chat_binding.whose_chat import agent_read, readable_profile_chats
 from agent_runtime.chats import chat_in, row_metadata
 from agent_runtime.chats import (
-    UNSTAMPED, ConversationOwnerError, client_scope as account_digest, owner_admits, require_session_owner,
+    KEPT_BY_CONTINUATIONS, UNSTAMPED, ConversationOwnerError, client_scope as account_digest, owner_admits, require_session_owner,
     session_client_scope)
 from agent_runtime.chats import owner_row
 
@@ -78,7 +78,10 @@ def stamp_chat_owner(params: dict[str, Any], *, session_id: str | None,
         if not branch and (any(held.values()) or row.get("message_count") or (
                 not config.get("_reset_from") and row.get(UNSTAMPED) is not True and session_client_scope(row))):
             raise ConversationOwnerError("conversation_owner_changed")
-        db.sessions.patch_model_config(session_id, {key: value for key, value in {**stamp, **origin}.items() if value})
+        # MUTATION: leave these out and test_chat_begin's stamped branch of a story is none.
+        kept = {key: settled.get(key) for key in KEPT_BY_CONTINUATIONS}  # once stamped it no longer asks its origin
+        db.sessions.patch_model_config(
+            session_id, {key: value for key, value in {**stamp, **origin, **kept}.items() if value})
         _title_chat(db, row, params.get("title"))
         chat = recorded_chat(chat_in(db, session_id))
     if chat is not None:

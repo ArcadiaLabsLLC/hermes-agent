@@ -46,7 +46,7 @@ RULE_SET = "runtime.persona.chat.rule.set"
 def test_every_twin_is_published_sorted():
     published = serve_rpc.manifest()["params"]
     rows = {**HEALTH_METHOD_PARAMS, **CHAT_VERB_METHOD_PARAMS, **REALM_METHOD_PARAMS}
-    assert set(rows) == {"runtime.health", RULE_SET, *REALM_METHODS}
+    assert set(rows) == {"runtime.health", "runtime.persona.chat.begin", RULE_SET, *REALM_METHODS}
     assert set(REALM_METHOD_PARAMS) == set(REALM_METHODS) and len(REALM_METHODS) == 9
     for name, keys in rows.items():
         assert name in serve_rpc.registry._METHODS
