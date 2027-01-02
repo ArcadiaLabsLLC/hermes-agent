@@ -407,17 +407,13 @@ def installs_hud_block(store_root: Any) -> list[dict[str, Any]]:
     line an agent reads is always an address a send would resolve — never a
     display name the resolver would refuse as ambiguous.
 
-    Best effort: an unreadable store answers ``[]``, which renders as no block
-    at all, which is the same thing an unpaired install shows.
+    A store that does not read raises: the turn's note then names the paired
+    computers as missing (``hud/ambient.py``), where ``[]`` would say there are none.
     """
 
     from .gateway_peers import REACHABILITY_UNREACHABLE, usable_peers
 
-    try:
-        peers = usable_peers(Path(store_root))
-    except Exception:
-        return []
-
+    peers = usable_peers(Path(store_root))
     rows: list[dict[str, Any]] = []
     for peer in peers[:HUD_INSTALL_CAP]:
         cache = peer.cache

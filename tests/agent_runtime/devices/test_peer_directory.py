@@ -444,7 +444,7 @@ def test_the_block_is_empty_when_no_peer_is_usable(tmp_path):
     assert installs_hud_block(tmp_path) == []
 
 
-def test_an_unreadable_store_answers_with_no_rows_rather_than_raising(monkeypatch):
+def test_an_unreadable_store_is_not_told_as_no_paired_computers(monkeypatch):
     patch_where_bound(
         monkeypatch,
         gateway_peers,
@@ -452,4 +452,5 @@ def test_an_unreadable_store_answers_with_no_rows_rather_than_raising(monkeypatc
         lambda root: (_ for _ in ()).throw(OSError("gone")),
     )
 
-    assert installs_hud_block("/nowhere") == []
+    with pytest.raises(OSError):  # the note names what is missing (``hud/ambient.py``)
+        installs_hud_block("/nowhere")

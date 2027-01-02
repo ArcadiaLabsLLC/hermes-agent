@@ -32,7 +32,7 @@ class TurnGiven:
 
 def given_to_turn(given: TurnGiven, persona: Any, instance: Any, *, root: str, turn_id: str, history: Iterable[Any],
                   max_seconds: Any, folder_is_chosen: bool, run_workdir: str | None, kept_agent: Any,
-                  message: Any = None) -> dict[str, Any]:
+                  message: Any) -> dict[str, Any]:
     """Fills ``given`` and returns the request's own part of it (``MissionChatTurn`` fields). ``folder_is_chosen``: the
     chat's folder is the person's or a project's, so the agent's own is not looked for. ``kept_agent``: the chat's
     agent of the turn before, whose settled tools the note names. ``message``: the new message, which the pieces of the
