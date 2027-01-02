@@ -3,7 +3,7 @@ from functools import partial
 
 from agent_runtime.rpc_methods.artifact_readers import artifact_reader
 
-from agent_runtime.vocabulary import TIER_CONSOLE, TIER_READ, Refusal
+from agent_runtime.vocabulary import TIER_CONSOLE, TIER_READ, Refusal, one_reading
 from agent_runtime.serve_methods import err, ok, defer_or_inline, ERR_INVALID_PARAMS, ERR_CONFLICT
 from agent_runtime.rpc_methods.identity import edit_reply
 from agent_runtime.serve_methods import method
@@ -104,10 +104,12 @@ def instance_detail(rid, params, context=None):
         if (refused := _agent_refused(p, context)) is not None:
             return refused
         try:
-            result = persona_instance_detail_for_id(
-                p["instance_id"], session_id=p.get("session_id"), reader=artifact_reader(p, context),
-                client_scope=p.get("client_scope"), authority=getattr(context, "authority", None),
-                skill_resolver=_SkillObservabilityResolver(root_registries=None))
+            reader = artifact_reader(p, context)
+            with one_reading():
+                result = persona_instance_detail_for_id(
+                    p["instance_id"], session_id=p.get("session_id"), reader=reader,
+                    client_scope=p.get("client_scope"), authority=getattr(context, "authority", None),
+                    skill_resolver=_SkillObservabilityResolver(root_registries=None))
         except ChatUnavailable:
             return {"ok": False, "reason": "chat_unavailable", "instance_id": p["instance_id"]}
         if result is None:

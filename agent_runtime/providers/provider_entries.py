@@ -4,6 +4,8 @@ from __future__ import annotations
 from collections.abc import Iterator
 from typing import Any
 
+from agent_runtime.vocabulary import read_once
+
 __layer__ = "stores"
 __all__ = ["ADDRESS", "VARIABLES", "listed_name", "provider_entries", "provider_name"]
 
@@ -12,6 +14,12 @@ VARIABLES = {"OPENROUTER_API_KEY": "openrouter"}  # upstream's registry leaves t
 
 
 def provider_name(provider: Any) -> str:
+    from hermes_constants import hermes_home_key
+
+    return read_once(("provider's name", hermes_home_key(), str(provider or "")), lambda: _name_of(provider))
+
+
+def _name_of(provider: Any) -> str:
     from hermes_cli.auth import PROVIDER_REGISTRY
     from hermes_cli.models import normalize_provider
     from providers import list_providers

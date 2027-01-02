@@ -13,6 +13,7 @@ from agent_runtime.agent_readiness import persona_profile_context
 from agent_runtime.install_roots import resolve_persona_profile
 from agent_runtime.chat_settings import choices, session_model_facts, inventory_provider, model_key, provider_id
 from agent_runtime.chats import reserve_chat_read_revision
+from agent_runtime.vocabulary import one_reading
 
 __layer__ = "lanes"
 
@@ -105,7 +106,8 @@ def _bare_custom_endpoint(inventory: dict, provider: str) -> str | None:
 def operator_model_facts(params: dict) -> dict:
     revision = reserve_chat_read_revision()
     settings = inspect_operator_settings(params)
-    with operator_session_read(params) as (instance, _):
+    # One question: each provider's key and home is looked up once for the list, the model and the lane it bills.
+    with operator_session_read(params) as (instance, _), one_reading():
         facts = _model_facts(instance, params["session_id"], settings["model"], operator_model_inventory(instance))
     return {**settings, "read_revision": revision, "facts": facts}
 
