@@ -81,6 +81,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "UPSTREAM_SAFETY_SENTENCE": "agent_runtime.turn_context.prompt_guidance",
     "WINDOWS_NATIVE_TOOLING_HINT": "agent_runtime.turn_context.prompt_guidance",
     "WORK_SUBMIT_TOOLS": "agent_runtime.turn_context.prompt_guidance",
+    "without_tool_rules": "agent_runtime.turn_context.mission_chat_prompts",
     "workspace_content": "agent_runtime.turn_context.mission_chat_workspace_context",
 }
 
