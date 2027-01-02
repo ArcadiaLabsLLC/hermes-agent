@@ -8,7 +8,7 @@ from collections.abc import Callable
 from typing import Any
 
 from agent_runtime.agents import PersonaInstanceStore
-from agent_runtime.chat_binding.chat_bind import bind_chat
+from agent_runtime.chat_binding.chat_bind import bind_chat, never_an_agents_own
 from agent_runtime.chats import ConversationOwnerError
 from agent_runtime.store import owner_work
 
@@ -94,7 +94,7 @@ def move_chat_rpc(params: dict[str, Any], *, session_id: str | None = None, **_c
             copy = store.get(str(params.get("persona_instance_id") or ""))
         except (OSError, ValueError):
             raise ConversationOwnerError("persona_instance_not_found") from None
-        if chat.instance_id != copy.id or (copy.default_chat_session_id != root and not chat.from_an_app):
+        if chat.instance_id != copy.id or (copy.default_chat_session_id != root and not never_an_agents_own(root)):
             # MUTATION: drop it and test_a_running_reply_keeps_its_chat_and_its_copy's copy loses the chat it replies in.
             if store.turn_in_flight(copy, but_in=root) and not (chat.instance_id == copy.id and _replying_in(root)):
                 raise ConversationOwnerError("persona_instance_busy")

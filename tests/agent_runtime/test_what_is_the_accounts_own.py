@@ -206,7 +206,8 @@ def test_an_agent_uses_the_schedules_for_its_own_account_alone(persona_turns, se
         return json.loads(model.tool_results()[-1])
 
     authority.identity = _PEER
-    assert lists(authority.turn)["schedules"]  # another agent asked, and every device here is this account's
+    # Every device here is this account's, so the chat may ask; nobody says whose it is, so it reads only itself.
+    assert lists(authority.turn)["schedules"] == []
     monkeypatch.setattr(link, "_pair", pair)
     named = link._Link(authority, MEMBER)  # it names the account; nothing proves it
     named.ask("session.resume", session_id=chat)

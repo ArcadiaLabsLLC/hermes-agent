@@ -49,7 +49,7 @@ def _cmd_postinstall(args):
 
 def brief_tool_descriptions(request=None, **_context):
     """``llm_request`` middleware: the run's blocked tools off the wire, the fork's short tool
-    descriptions on it, what Eternia lent the turn after the person's message
+    descriptions on it, a user line before an agent's opening, what Eternia lent the turn after the person's message
     (``agent_runtime.turn_run.add_turn_text``), the fork's execution-guidance Safety sentence in the system text
     (``agent_runtime.turn_context.prompt_guidance.rewrite_request_safety_sentence``), then the persona
     prompt-cache routing (``agent_runtime.provider_connections.cache_routing.route_persona_cache``).
@@ -60,7 +60,7 @@ def brief_tool_descriptions(request=None, **_context):
     and Anthropic payload shapes. Parameters are never touched.
     """
     from agent_runtime.plugin_doors.harness import (
-        add_turn_text, brief_request_tools, drop_blocked_request_tools, reprune_turn_agent, rewrite_request_safety_sentence,
+        add_turn_text, brief_request_tools, drop_blocked_request_tools, put_a_person_first, reprune_turn_agent, rewrite_request_safety_sentence,
         route_persona_cache,
     )
 
@@ -76,6 +76,8 @@ def brief_tool_descriptions(request=None, **_context):
     current = briefed if briefed is not None else current
     safety = rewrite_request_safety_sentence(current)
     current = safety if safety is not None else current
+    first = put_a_person_first(current, **_context)
+    current = first if first is not None else current
     added = add_turn_text(current, **_context)
     current = added if added is not None else current
     routed = route_persona_cache(current, **_context)
@@ -84,7 +86,7 @@ def brief_tool_descriptions(request=None, **_context):
     capture_final_request_tools(current)
     steps = (
         ("blocked tools dropped", unblocked), ("tool wire briefs", briefed),
-        ("execution-guidance Safety sentence", safety), ("the message's added text", added), ("persona cache routing", routed),
+        ("execution-guidance Safety sentence", safety), ("a person before the opening", first), ("the message's added text", added), ("persona cache routing", routed),
     )
     reasons = [reason for reason, done in steps if done is not None]
     if not reasons:
@@ -137,7 +139,7 @@ def _generated_tree_write(tool_name, args):
 
 
 def refuse_tool_call(tool_name=None, args=None, task_id="", session_id="", tool_call_id="", **_context):
-    """``pre_tool_call`` hook: a run whose account left, a run beside an agent's chat, a blocked tool, a bundled install's write to the namespace root's or another
+    """``pre_tool_call`` hook: a run whose account left, a run beside an agent's chat, a call that carries a story out of its chat, a blocked tool, a bundled install's write to the namespace root's or another
     profile's config (``agent_runtime.namespace_admin.namespace_config_guard``), a Lens ``act`` turn's mutating call its monitor's rules
     did not allow (``agent_runtime.lens.act``), an agent's write to a skill set to manual
     (``agent_runtime.skill_review.skill_modes``), a host write to a generated-document
@@ -145,15 +147,16 @@ def refuse_tool_call(tool_name=None, args=None, task_id="", session_id="", tool_
     (``agent_runtime.tool_guards.long_folder``) and a ``flutter build`` that collides with the live
     Launcher (``agent_runtime.tool_guards.flutter_build_guard``); last, a remote requester's turn that
     manages agents or reads the serve's secrets is held for your approval (``agent_runtime.public_access.remote_turn_approval``).
-    One callback for all ten.
+    One callback for all eleven.
     """
     from agent_runtime.plugin_doors.harness import (
         account_left_refusal, agent_skill_write_refusal, flutter_build_refusal, gate_tool_call, long_folder_refusal, profile_personas,
-        side_run_refusal,
+        side_run_refusal, story_call_refusal,
     )
 
     # Again here: a ``pre_llm_call`` that fails or runs out of time lets the run go on, this hook does not.
-    side_run = account_left_refusal() or side_run_refusal(session_id, profile_personas)
+    side_run = (account_left_refusal() or side_run_refusal(session_id, profile_personas)
+                or story_call_refusal(tool_name, session_id))
     if side_run is not None:
         return {"action": "block", "message": side_run}
     blocked = refuse_blocked_tool(tool_name=tool_name, session_id=session_id)
@@ -256,6 +259,13 @@ def generated_tree_result(**kwargs):
     from agent_runtime.plugin_doors.harness import generated_tree_read_result, offered_to_bound_link
 
     return generated_tree_read_result(**kwargs, offered=offered_to_bound_link)
+
+
+def chats_on_screen_result(**kwargs):
+    """``transform_tool_result`` hook: an agent hears of the chats on screen that its own chat may read."""
+    from agent_runtime.plugin_doors.harness import chats_on_screen_told
+
+    return chats_on_screen_told(**kwargs)
 
 
 def guests_words_result(**kwargs):
@@ -727,7 +737,7 @@ def register(ctx) -> None:
     from agent_runtime.plugin_doors.harness import install_stream_observer
 
     install_stream_observer(ctx.register_hook, hear_stream_delta)
-    for transform in (skill_view_result, terminal_block_result, terminal_timeout_result, generated_tree_result, guests_words_result,
+    for transform in (skill_view_result, terminal_block_result, terminal_timeout_result, generated_tree_result, guests_words_result, chats_on_screen_result,
                       chrome_address_result):
         ctx.register_hook("transform_tool_result", transform)
     # Joins the built-in `skills` toolset by registry membership: a platform bundle reaches it through

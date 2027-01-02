@@ -24,11 +24,17 @@ from agent_runtime.tool_guards import TerminalEnvelopeScope, terminal_envelope_s
 from agent_runtime.turn_run.profile_runner.models import AgentRunRequest
 from agent_runtime.turn_run.profile_runner.runner import ProfileAgentRunner
 from agent_runtime.turn_run.mission_chat_turn_inputs import MissionChatLane, MissionChatPrompt, MissionChatTurn
+from agent_runtime.chat_settings import sends_saved_notes
+from agent_runtime.turn_run.story_turn import turn_in_a_story
 from agent_runtime.chat_tools import turn_permission_scope
 
 __layer__ = "lanes"
 
 logger = logging.getLogger(__name__)
+
+#: What a story's turn is not offered, at any level: both write what every other chat of the agent reads. Without them no
+#: look back follows the turn.
+_NOT_IN_A_STORY = ("memory", "skill_manage")
 
 
 def _instance_workspace_id(persona_instance_id: str | None) -> str | None:
@@ -191,12 +197,14 @@ def _assemble_prompt(turn: MissionChatTurn) -> MissionChatPrompt:
 def _lane_fields(turn: MissionChatTurn, lane: MissionChatLane) -> dict:
     """The request's tool scope, context opt-ins, skills and workdir."""
 
-    persona, bundle, workdir = turn.persona, lane.bundle, lane.workdir
+    persona, bundle, workdir, home = turn.persona, lane.bundle, lane.workdir, lane.binding.profile_home
+    story = turn_in_a_story(turn.chat_root, likely_home=home)
     return {
         "terminal_envelope_scope": lane.envelope_scope,
         "mcp_admission": bundle.admission,
         "enabled_toolsets": list(bundle.enabled_toolsets),
-        "blocked_tool_names": list(bundle.blocked_tool_names),
+        # MUTATION: leave them out and test_a_storys_turn_is_sent_no_notes_and_writes_none can write both.
+        "blocked_tool_names": list(dict.fromkeys((*bundle.blocked_tool_names, *(_NOT_IN_A_STORY if story else ())))),
         "chat_lane_defer_tools": list(bundle.defer_tools),
         "disabled_toolsets": list(bundle.disabled_toolsets) or None,  # the bundled edition's
         # Respect the persona's workspace-context opt-in. Isolated
@@ -204,7 +212,7 @@ def _lane_fields(turn: MissionChatTurn, lane: MissionChatLane) -> dict:
         "skip_context_files": not bool(getattr(persona, "include_core_context_files", False)),
         # Profile memory carries identity; borrowing a profile's
         # capabilities must not implicitly borrow its worldview.
-        "skip_memory": not bool(getattr(persona, "include_profile_memory", False)),
+        "skip_memory": not sends_saved_notes(persona, story=story),
         "skill_surface": "mission_chat",
         "skill_root_node_mode": False,
         # The agent's skill pointers, bound for the run (``operator_turn_policy``): its list, then its

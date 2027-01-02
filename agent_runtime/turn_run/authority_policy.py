@@ -329,6 +329,7 @@ def _policy(turn_runner, run, record, lent, seen, held):
     from agent_runtime.chat_tools import AllToolsBut, bound_tool_block, look_back_asks, story_in_hand
     from agent_runtime.turn_run.guest_turn import as_a_guest, keep_reply
     from agent_runtime.turn_run.operator_turn_policy import OperatorTurn
+    from agent_runtime.turn_run.story_turn import know_the_turns_chat
     from agent_runtime.chat_turn import ProfileRunnerError
     from agent_runtime.turn_run.profile_runner.status import _binding_for_profile
     from agent_runtime.turn_run.profile_runner.workdir import _validate_workdir
@@ -354,6 +355,7 @@ def _policy(turn_runner, run, record, lent, seen, held):
     if by_a_person and sent_by_a_person() and chat_binding.make_current(
             chat, place=agent_lifecycle.reuse_or_place):
         chat = chats.chat_in(store, ctx.session_id)
+    know_the_turns_chat(ctx.session_id, chat)
     thinking = None
     if active_policy() is None:  # once the chat is its agent's; what a stored policy resolves to has it already
         profiles = ctx.user_config or {}

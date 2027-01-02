@@ -17,7 +17,7 @@ from typing import Any
 
 from agent_runtime.chats.sessions import chat_session_db
 from agent_runtime.chats.sessions.chat_scope_model import ChatHeadSource, ChatSessionScope, same_path, without_path
-from agent_runtime.chats.sessions.continuation_owner import ORIGIN_KEYS, SIDE_RUNS, TERMINAL_SOURCES
+from agent_runtime.chats.sessions.continuation_owner import TERMINAL_SOURCES, kept_facts
 from agent_runtime.chats.sessions.conversation_owner import (
     UNSTAMPED, ConversationOwnerError, current_chat_principal, recorded_client_scope, require_session_owner)
 from agent_runtime.chats.sessions.episode_marks import owner_row
@@ -40,6 +40,7 @@ __all__ = [
     "chat_in",
     "chat_store_home",
     "is_story",
+    "keep_what_it_goes_on_from",
     "open_chat",
     "open_chat_stores",
     "open_chat_writer",
@@ -96,9 +97,9 @@ class ChatRecord:
 
     @property
     def story(self) -> bool:
-        """Whether the chat is a story, said of itself or by the chat it goes on from. Raises ``ValueError`` when that
-        cannot be told: its record does not read, the chat it goes on from is gone or does not read, or it runs beside a
-        chat (``/bg``) and names none."""
+        """Whether the chat is a story. Its own record says so, each continuation's too (``KEPT_BY_CONTINUATIONS``), so one
+        whose record says nothing is none, also when the chat it went on from is gone. Raises ``ValueError`` when its record
+        does not read."""
 
         said = [_says_story(row) for row in (self.root, self.row)]
         return any(said)
@@ -120,10 +121,6 @@ def _says_story(row: Mapping[str, Any]) -> bool:
     story = config.get("story", False) if isinstance(config, Mapping) else None
     if not isinstance(story, bool):
         raise ValueError("whether this chat is a story does not read")
-    # MUTATION: leave it out and test_a_chat_that_cannot_say_it_is_a_story_is_never_answered_no reddens.
-    if row.get(UNSTAMPED) and not story and (row.get("parent_session_id") or any(map(config.get, ORIGIN_KEYS))
-                                             or str(row["id"]).startswith(SIDE_RUNS)):
-        raise ValueError("the chat this one goes on from does not say whether it is a story")
     return story
 
 
@@ -242,6 +239,14 @@ def is_story(session_db: Any, session_id: str) -> bool:
 
     chat = chat_in(session_db, session_id)
     return chat is not None and chat.story
+
+
+def keep_what_it_goes_on_from(db: Any, session_id: str) -> None:
+    """Write on a new branch's own row what it keeps of the chat it was made from, while that one is there to say it."""
+
+    row = owner_row(db, session_id)
+    if row is not None and (kept := kept_facts(row_metadata(row))):
+        db.sessions.patch_model_config(session_id, kept)
 
 
 @contextmanager

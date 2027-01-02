@@ -22,13 +22,15 @@ from agent_runtime.chats.sessions.persona_chat_identity import PERSONA_CHAT_SESS
 from agent_runtime.upstream_doors import session_record_row
 
 __layer__ = "stores"
-__all__ = ["KEPT_BY_CONTINUATIONS", "ORIGIN_KEYS", "SIDE_RUNS", "TERMINAL_SOURCES", "chat_is_held", "nobodys_id",
-           "settle_owner_facts"]
+__all__ = ["KEPT_BY_CONTINUATIONS", "TERMINAL_SOURCES", "chat_is_held", "kept_facts",
+           "nobodys_id", "origin_is_gone", "settle_owner_facts"]
 
 #: The facts kept on a chat (``chat_settings``) that every chat going on from it keeps: a branch, a helper's, ``/new``
 #: and a compressed one. Each reads them here with whose it is, and the stamp writes them on its own row. To mark a
 #: fact so, name its key; it says no owner, and a continuation never loses it.
 KEPT_BY_CONTINUATIONS = ("story", "setup")
+#: What a branch alone keeps as well: it holds the same first messages.
+_KEPT_BY_A_BRANCH = ("begins",)
 _FACTS = ("client_scope", "lens_monitor_id", "mission_chat_root_id", "peer_install_id", "persona_id",
           "persona_instance_id")
 #: ``mission_chat_root_id`` alone says no owner; any other fact settles the row.
@@ -67,6 +69,13 @@ def settle_owner_facts(db: Any, rows: Iterable[dict]) -> None:
             row[UNSTAMPED] = True
 
 
+def kept_facts(settled: Mapping[str, Any]) -> dict[str, Any]:
+    """What a chat keeps of the one it goes on from, of its metadata as it reads, to be written on its own row: that one may be
+    deleted."""
+
+    return {key: settled[key] for key in (*KEPT_BY_CONTINUATIONS, *_KEPT_BY_A_BRANCH) if settled.get(key) is not None}
+
+
 def chat_is_held(db: Any, session_id: str) -> bool:
     """Whether an agent, an account, a paired install or a monitor holds the chat, by its own row or one it continues:
     its owner facts, or the label of a chat the fork minted, which may carry no fact. A row that is gone or does not
@@ -88,7 +97,7 @@ def _origin_facts(db: Any, row: Mapping[str, Any], config: Mapping[str, Any]) ->
     """The owner facts of the nearest chat ``row`` continues and what it keeps of it: empty when none has any,
     what :func:`_lost` says when a link is missing, None when the first of them is nobody's."""
 
-    seen, branch = {row.get("id")}, None
+    seen, branch, is_a_branch = {row.get("id")}, None, bool(config.get("_branched_from"))
     while (origin := next((config[key] for key in ORIGIN_KEYS if config.get(key)), row.get("parent_session_id"))):
         if origin in seen:
             return _lost()
@@ -101,14 +110,29 @@ def _origin_facts(db: Any, row: Mapping[str, Any], config: Mapping[str, Any]) ->
             return _lost()
         if _OWNING & config.keys():
             # MUTATION: leave the kept ones out and test_chat_begin's branch, helper and /new of a story are none.
-            facts = {key: config[key] for key in (*_FACTS, *KEPT_BY_CONTINUATIONS) if config.get(key) is not None}
-            facts |= _kept_by_the_root(db, origin)
+            kept = (*KEPT_BY_CONTINUATIONS, *(_KEPT_BY_A_BRANCH if is_a_branch else ()))
+            facts = {key: config[key] for key in (*_FACTS, *kept) if config.get(key) is not None}
+            facts |= _kept_by_the_root(db, origin, kept)
             return {**facts, "mission_chat_root_id": branch} if branch else facts
     # MUTATION: answer {} and test_a_run_beside_a_chat_is_nobodys reads the helper of one as anyone's.
     return None if _is_nobodys(row) else {}
 
 
-def _kept_by_the_root(db: Any, session_id: str) -> Mapping[str, Any]:
+def origin_is_gone(db: Any, row: Mapping[str, Any]) -> bool:
+    """Whether a chat that *row* goes on from is gone or does not read, so that nobody can tell what it was. Once it, or one
+    between, records its own agent or account, it says so for itself."""
+
+    config, seen = _row_metadata(row), {row.get("id")}
+    while config is not None and not _OWNING & config.keys():
+        if not (origin := next((config[key] for key in ORIGIN_KEYS if config.get(key)), None)):
+            return False
+        before = None if origin in seen else session_record_row(db, origin)
+        seen.add(origin)
+        config = None if before is None else _row_metadata(before)
+    return config is None
+
+
+def _kept_by_the_root(db: Any, session_id: str, kept: Iterable[str]) -> Mapping[str, Any]:
     """What the chat that *session_id* is a compressed part of says of the kept facts: they change on its root alone."""
 
     # MUTATION: answer {} and test_a_setup_goes_along_and_a_scene_does_not's /new of a compressed chat is on tools.
@@ -117,7 +141,7 @@ def _kept_by_the_root(db: Any, session_id: str) -> Mapping[str, Any]:
         return {}
     config = _row_metadata(session_record_row(db, root))
     return _lost() if config is None else {
-        key: config[key] for key in KEPT_BY_CONTINUATIONS if config.get(key) is not None}
+        key: config[key] for key in kept if config.get(key) is not None}
 
 
 def nobodys_id(session_id: str) -> bool:

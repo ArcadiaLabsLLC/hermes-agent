@@ -29,6 +29,7 @@ import json, os, sys
 from agent_runtime.work_schedules import handle_schedule_manage
 from agent_runtime.work_schedules import schedule_tool
 schedule_tool._calling_agent = lambda: "inst-2"
+schedule_tool._readable_schedules = lambda records, _chat: {record.key for record in records}  # no chat is saved here
 from agent_runtime.work_schedules import serve_scheduler
 from agent_runtime.work_schedules.job_chat import JobChat
 serve_scheduler.chat_to_run_in = lambda chat, **_: JobChat(chat or "chat-1", "inst-2", None)

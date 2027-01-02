@@ -5,18 +5,21 @@ from __future__ import annotations
 
 import json
 from concurrent.futures import ThreadPoolExecutor
+from types import SimpleNamespace
 from uuid import uuid4
 
 import pytest
 
+from agent.prompt_builder import steer_user_row
+from agent_runtime.chat_history import newest_chat, read_persona_chat
 from agent_runtime.chat_settings import chat_beginning
 from agent_runtime.chats import child_model_config, is_story, owner_row, row_metadata
-from agent_runtime.upstream_doors import session_db_execute_write
+from agent_runtime.upstream_doors import session_db_execute_write, transcript_rows
 from persistence.conversation.messages import NewMessage
 from persistence.conversation.sessions import NewSession
 from tests.agent_runtime.chat_seed import chat_store
 from tests.agent_runtime.placed_agent import OTHER, OWNER, PERSONA, chat_head, placed_agent, qa_persona, rpc  # noqa: F401  (fixtures)
-from tests.agent_runtime.test_instance_history import create
+from tests.agent_runtime.test_instance_history import create, read_history
 
 STORY = {"story": True, "opening": "You wake in a tent.", "lore": ["lore_1", "lore_2"]}
 
@@ -88,7 +91,8 @@ def test_a_chat_a_person_wrote_in_takes_none(placed_agent, db):  # noqa: F811
     machines = ("hidden", "internal_notification", "process_complete", "async_delegation_complete", "plugin_card",
                 "model_switch", "personality_switch", "auto_continue")
     written = (said(), undone, said(display_kind="steer"), said(display_kind="content_refused"),
-               said(display_kind="a_kind_of_tomorrow"), waits(), waits("started"), waits("unknown"), sent_to_the_first,
+               said(display_kind="a_kind_of_tomorrow"),
+               said(content=steer_user_row("hi")["content"], display_kind="hidden"), waits(), waits("started"), waits("unknown"), sent_to_the_first,
                waits(display_v1={"title_preview": "hi"}))
     for at, wrote in enumerate(written):
         chat = create(placed_agent, "wrote")
@@ -139,12 +143,29 @@ def test_a_story_stays_one_in_every_chat_that_goes_on_from_it(placed_agent, chat
             assert row_metadata(owner_row(db, name)).get("story") is story, mark
         for mark in ("_branched_from", "_reset_from"):  # once stamped, a chat answers for itself
             stamp_chat_owner({"client_scope": OWNER}, session_id=after[mark], agent=(PERSONA, placed_agent["persona_instance_id"]))
-            assert db.sessions.get(after[mark]).model_config.get("story") is story, mark
+            stored = db.sessions.get(after[mark]).model_config
+            assert stored.get("story") is story, mark
+            # A branch holds the same first messages; a chat begun with /new has none of them.
+            assert bool(stored.get("begins")) is (mark == "_branched_from"), mark
         # Compressed during a turn, its next row carries the account and is never asked where it comes from.
         agent = SimpleNamespace(_session_init_model_config={}, _persona_chat_root_session_id=origin, _session_db=db)
         assert child_model_config(agent).get("story") is story
         # /new after a story is no ordinary chat.
         assert begin(after["_reset_from"]) == ("chat_has_begun" if story else {"story": False, "opening": None, "lore": []})
+
+
+def test_a_chat_after_a_deleted_one_is_stamped_a_story(placed_agent, db):  # noqa: F811
+    from agent_runtime.chat_binding import stamp_chat_owner
+
+    agent = (PERSONA, placed_agent["persona_instance_id"])
+    begin(story := create(placed_agent, "gone"), **STORY)
+    plain = create(placed_agent, "plain")
+    for name, origin in (("local-new1", story), ("local-new2", "local-new1"), ("local-new3", plain)):
+        db.sessions.create(NewSession(session_id=name, source="gui", model_config={"_reset_from": origin}))
+    assert db.sessions.delete(story, media_root="")
+    for name, known in (("local-new2", True), ("local-new3", None)):
+        stamp_chat_owner({"client_scope": OWNER}, session_id=name, agent=agent)
+        assert db.sessions.get(name).model_config.get("story") is known, name
 
 
 def test_a_chat_that_cannot_say_it_is_a_story_is_never_answered_no(placed_agent, chat, db):  # noqa: F811
@@ -157,7 +178,84 @@ def test_a_chat_that_cannot_say_it_is_a_story_is_never_answered_no(placed_agent,
     db.sessions.create(NewSession(session_id="local-broken", source="gui"))
     session_db_execute_write(db, lambda conn: conn.execute("UPDATE sessions SET model_config='{' WHERE id='local-broken'"))
     assert [is_story(db, each) for each in (chat, "local-branch", "local-helper")] == [True] * 3
-    assert [is_story(db, each) for each in (plain, "local-plain", "local-new", "never-saved")] == [False] * 4
-    for unknown in ("local-orphan", "bg_1", "local-odd", "local-broken"):
+    assert [is_story(db, each) for each in (plain, "local-plain", "local-new", "never-saved", "local-orphan", "bg_1")] == [False] * 6
+    for unknown in ("local-odd", "local-broken"):
         with pytest.raises(ValueError):
             is_story(db, unknown)
+
+
+def test_an_opening_is_said_once_or_not_at_all(chat, db, monkeypatch):
+    def said():
+        rows = transcript_rows(db, chat)
+        assert db.sessions.get(chat).message_count == len(rows)
+        return [(row["role"], row["content"]) for row in rows]
+
+    before = db.sessions.get(chat).as_session_row()["runtime_generation"]
+    with monkeypatch.context() as patch:  # the computer stops between the two
+        patch.setattr(chat_beginning.time, "time", lambda: 1 / 0)
+        begin(chat, **STORY)
+    assert said() == [] and kept(db, chat) == {}
+    assert begin(chat, **STORY) == begin(chat, **STORY) == STORY  # an answer that was lost
+    assert said() == [("assistant", STORY["opening"])]
+    assert db.sessions.get(chat).as_session_row()["runtime_generation"] == before
+    assert db.search.search_messages(query="tent", limit=5)[0].session_id == chat
+
+
+def test_a_chat_with_an_opening_alone_is_in_no_list_until_somebody_writes(placed_agent, db):  # noqa: F811
+    def listed():
+        return {row["session_id"] for row in read_history(persona_instance_id=placed_agent["persona_instance_id"])["result"]["conversations"]}
+
+    chats = {name: create(placed_agent, name) for name in ("alone", "picked", "wrote", "waits", "muted", "sent", "empty")}
+    for name in ("alone", "picked", "wrote", "waits", "muted", "sent"):
+        begin(chats[name], opening="Welcome back.")
+    db.messages.append(chats["picked"], NewMessage(role="user", content="m", display_kind="model_switch"))
+    db.messages.append(chats["wrote"], NewMessage(role="user", content="hi"))
+    sent(db, chats["waits"])
+    db.messages.append(chats["muted"], NewMessage(role="user", content=steer_user_row("hi")["content"], display_kind="hidden"))
+    db.messages.append(chats["sent"], NewMessage(role="assistant", content="from hermes send"))
+    only = create(placed_agent, "only")  # no opening is kept for it
+    db.messages.append(only, NewMessage(role="assistant", content="from hermes send"))
+    assert {chats["alone"], chats["picked"]} == {*chats.values(), only} - listed()
+    assert read_persona_chat(chats["alone"], client_scope=OWNER)["session_id"] == chats["alone"]  # opened by its id
+
+
+def test_a_story_never_is_its_agents_own_chat(placed_agent, db):  # noqa: F811
+    from agent_runtime.agents import PersonaInstanceStore
+    from agent_runtime.chat_binding import bind_chat, make_current, move_chat_rpc
+    from agent_runtime.chats import chat_in
+
+    store, seat = PersonaInstanceStore(), placed_agent["persona_instance_id"]
+    reader = SimpleNamespace(unbounded=False, scope=OWNER)
+    plain, story = create(placed_agent, "plain"), create(placed_agent, "story")
+    db.messages.append(plain, NewMessage(role="user", content="hi"))
+    assert store.get(seat).default_chat_session_id == story
+    begin(story, story=True)
+    db.messages.append(story, NewMessage(role="user", content="hi"))
+    assert store.get(seat).default_chat_session_id == plain  # its newest ordinary one
+    another = create(placed_agent, "another")
+    for own in (another, plain):
+        if own == plain:
+            bind_chat(store, persona_id=PERSONA, persona_instance_id=seat, session_id=own)
+        make_current(chat_in(db, story), place=None)  # a person writes in it
+        assert move_chat_rpc({"persona_instance_id": seat, "client_scope": OWNER}, session_id=story)["session_id"] == story  # opens it
+        assert store.get(seat).default_chat_session_id == own
+    assert newest_chat(reader, seat) in (plain, another)
+
+
+def test_a_stop_while_a_story_begins_leaves_no_agent_in_it(placed_agent, db, monkeypatch):  # noqa: F811
+    from agent_runtime.agents import PersonaInstanceStore
+
+    store, seat = PersonaInstanceStore(), placed_agent["persona_instance_id"]
+    only, write = create(placed_agent, "only"), chat_beginning.session_db_execute_write
+
+    def stopped(at_db, save):
+        def saved_but(conn):
+            save(conn)
+            assert store.get(seat).default_chat_session_id is None  # it has no other
+            raise RuntimeError("the computer stops here")
+        return write(at_db, saved_but)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(chat_beginning, "session_db_execute_write", stopped)
+        begin(only, story=True)
+    assert kept(db, only) == {} and store.get(seat).default_chat_session_id is None

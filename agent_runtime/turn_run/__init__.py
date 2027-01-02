@@ -44,6 +44,7 @@ holds what upstream's gateway asks of a turn and ``profile_runner/`` the parts o
 - ``refused_call_records``: The calls Hermes refused in a chat, recorded as it refuses them and joined to its rows.
 - ``run_budget``: ONE per-run budget authority — "what bounded this turn?", answered once.
 - ``side_runs``: Refuses a run upstream starts beside an agent's chat, which none of the agent's rules would hold.
+- ``story_turn``: Refuses a story's agent the calls that hand words to another chat, a board or a person outside, and puts a person's line before an opening where the model is asked.
 - ``submission_lends``: What Eternia lends one message's turn on the session authority, in memory only: the
   composer's skills, an app surface's added text and the course grant.
 - ``talk_only``: a turn of a chat on Talk only, without what describes tools, and a chat's memory switch on every level.
@@ -117,6 +118,10 @@ _LAZY_EXPORTS: dict[str, str] = {
     "session_info_scope": "agent_runtime.turn_run.gateway.session_info_scope",
     "settle_lost_automation": "agent_runtime.turn_run.lost_automation",
     "side_run_refusal": "agent_runtime.turn_run.side_runs",
+    "STORY_STAYS_HERE": "agent_runtime.turn_run.story_turn",
+    "story_call_refusal": "agent_runtime.turn_run.story_turn",
+    "put_a_person_first": "agent_runtime.turn_run.story_turn",
+    "turn_in_a_story": "agent_runtime.turn_run.story_turn",
     "skip_question": "agent_runtime.turn_run.authority_turn_facts",
     "ssh_remote_cwd": "agent_runtime.turn_run.gateway.ssh_remote_cwd",
     "start_held_title_upgrade": "agent_runtime.turn_run.title_upgrade_defer",
