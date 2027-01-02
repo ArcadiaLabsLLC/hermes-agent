@@ -18,13 +18,14 @@ from functools import partial
 from pathlib import Path
 from typing import Any
 
+from agent_runtime.chat_binding import FIRST_MESSAGE
 from agent_runtime.serve_process.gateway_verbs import (
     PLUGIN, ATTACHES, DEVICE_VERBS, DROPPED, HELPERS, LISTS, MOVES, MUTATIONS, STAMPS, WRITES, DeviceVerb)
 from agent_runtime.serve_process.gateway_view import device_event, device_refusal, device_result
 from agent_runtime.vocabulary import CALLER_COMPUTER
 
 __layer__ = "lanes"
-__all__ = ["DeviceGate", "GateClosed"]
+__all__ = ["RELAYS_OWN", "DeviceGate", "GateClosed"]
 
 logger = logging.getLogger(__name__)
 #: Old chats a list settles before it answers: 500 took over a minute. The next list settles the next ones.
@@ -43,6 +44,17 @@ class _Refused(Exception):
     def __init__(self, reason: str, **data: Any) -> None:
         super().__init__(reason)
         self.data = {"reason": reason, **data}
+
+
+#: The id of what the relay asks for itself.
+RELAYS_OWN = "device"
+
+
+def _first_message(said: Any, name: str = "state") -> dict[str, Any] | None:
+    """A word about this program alone, and no more of the frame than that word."""
+    state = said.get(name) if isinstance(said, Mapping) else None
+    return {"jsonrpc": "2.0", "method": "event", "params": {"type": FIRST_MESSAGE, "payload": {"state": state}}} if (
+        state in ("loading", "loaded")) else None
 
 
 class DeviceGate:
@@ -377,6 +389,8 @@ class DeviceGate:
             return None
         if frame.get("method") == "event":
             params = frame.get("params")
+            if isinstance(params, Mapping) and params.get("type") == FIRST_MESSAGE:
+                return _first_message(params.get("payload"))
             chat = params.get("session_id") if isinstance(params, Mapping) else None
             # MUTATION: skip the open set and an event of a chat this link never opened is told.
             shown = device_event(params, partial(_files_of, chat),
@@ -387,8 +401,8 @@ class DeviceGate:
         rid = frame.get("id")
         with self._lock:
             asked = self._asked.pop(rid, None) if type(rid) in (int, str) else None
-        if asked is None:
-            return None
+        if asked is None:  # the relay's own: what this computer's Eternia reads in its answer, a device hears
+            return _first_message(frame.get("result"), "first_message") if rid == RELAYS_OWN else None
         if "error" in frame:
             return _error(rid, device_refusal(frame["error"]))
         try:
