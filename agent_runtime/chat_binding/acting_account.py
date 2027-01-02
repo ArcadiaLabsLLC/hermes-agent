@@ -146,7 +146,7 @@ async def _dispatched(dispatch: Any, connection: Any, request: dict[str, Any]) -
     mark = _FOR_ETERNIA.set(request.get("method") if hasattr(connection, _ACCOUNT) else _FOR_ETERNIA.get())
     try:
         answer = await dispatch(connection, request)
-        if request.get("method") in _OPENS and answer is not None and "result" in answer:
+        if request.get("method") in _OPENS and isinstance(answer, dict) and "result" in answer:
             first_reached("can send")
         return answer
     finally:
