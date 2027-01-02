@@ -57,8 +57,9 @@ def test_a_message_sent_as_the_other_hermes_ends_is_answered_once(mikas_is_taken
         script.on(ask, tool="agent_chat_send", args={"target": there, "message": question})
         script.on(question, text=answer)
         script.on(answer, text="thanks")
+    eternias = mika.ready["pid"]  # its own: on Windows ``Popen`` knows only the venv's starter
     first = owner()
-    assert first not in (0, mika.process.pid)
+    assert first not in (0, eternias)
     code, output = neko.python(_TELL, "neko", "ask one")
     assert code == 0, output
     wait_until(lambda: script.heard("Forty-two."), 90, what="the answer of the terminal's Hermes")
@@ -72,4 +73,4 @@ def test_a_message_sent_as_the_other_hermes_ends_is_answered_once(mikas_is_taken
     answers = script.heard("Forty-two.") + script.heard("Ten pounds.")  # each quotes its question
     asked = [body for words in ("How many?", "How much?") for body in script.heard(words) if body not in answers]
     assert (len(asked), len(answers)) == (2, 2)
-    assert owner() == mika.process.pid
+    assert owner() == eternias

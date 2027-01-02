@@ -149,6 +149,11 @@ class _Desktop:
                 self.log.read_text(encoding="utf-8")[-3000:], self.frames[-5:])
             return next(filter(wanted, self.frames))
 
+    @property
+    def pid(self):
+        """The serve's own, as it says: on Windows a venv's python.exe only starts the real one, and ``Popen`` knows that starter."""
+        return self.frame(lambda frame: frame.get("event") == "ready")["pid"]
+
     def ask(self, method, **params):
         name = f"{method}-{len(self.frames)}-{time.monotonic()}"
         self.process.stdin.write(json.dumps({"jsonrpc": "2.0", "id": name, "method": method, "params": params}) + "\n")
@@ -256,13 +261,12 @@ def test_a_terminals_gateway_commands_know_that_eternia_runs_it(desktop):
         "for word in ('status', 'stop', 'restart'):\n    with contextlib.redirect_stdout(io.StringIO()) as out:\n        try:\n"
         "            gateway.gateway_command(types.SimpleNamespace(gateway_command=word))\n        except SystemExit as no:\n"
         "            print(no)\n    said.append(out.getvalue())\nprint(json.dumps(said))")
-    assert all("Eternia" in each and str(desktop.process.pid) in each for each in said), said
+    assert all("Eternia" in each and str(desktop.pid) in each for each in said), said
     assert "is running inside Eternia" in said[0] and "Close Eternia to stop" in said[1] and desktop.process.poll() is None
 
 
 @pytest.mark.timeout(90)
 def test_a_terminal_finds_the_one_owner_in_the_root(desktop):
-    desktop.frame(lambda frame: frame.get("event") == "ready")
     attached = desktop.ask("runtime.gateway.attach")["result"]
     found = desktop.terminal(
         "import json\nfrom gateway.runtime_ownership import live_runtime_owner\n"
@@ -270,7 +274,7 @@ def test_a_terminal_finds_the_one_owner_in_the_root(desktop):
         "home = get_hermes_home(); found = ensure_gateway_runtime(home, idle_exit=True)\n"
         "print(json.dumps([found.state, found.endpoint.instance_id, found.endpoint.supervisor, live_runtime_owner(home)]))")
     # MUTATION: leave upstream's records in the process's home and the terminal starts an owner of its own.
-    assert found == ["ready", attached["endpoint"]["instance_id"], "none", desktop.process.pid]
+    assert found == ["ready", attached["endpoint"]["instance_id"], "none", desktop.pid]
     assert [path.parent.name for path in desktop.root.rglob("gateway.pid")] == [desktop.root.name]
     assert not (desktop.root / "profiles" / "base" / "gateway_state.json").exists()
 
@@ -279,11 +283,11 @@ def test_a_terminal_finds_the_one_owner_in_the_root(desktop):
 def test_two_agents_at_the_same_moment_each_give_their_programs_their_own(desktop):
     """The serve's surroundings hold the keys and the temp folder of the agent whose home it was started in, and what
     Eternia was started with. A command, code, a tool server and a helper's command; each waits for the other agent's."""
-    def look(agent, step):
-        return f"import runpy; print(runpy.run_path({str(desktop.meeting / 'met.py')!r})['look']({agent!r}, {step!r}))"
+    def look(agent, step):  # forward slashes: a shell on Windows takes a backslash for its own
+        return f"import runpy; print(runpy.run_path({(desktop.meeting / 'met.py').as_posix()!r})['look']({agent!r}, {step!r}))"
 
     def command(agent, step):
-        return {"tool": "terminal", "args": {"command": shlex.join([sys.executable, "-c", look(agent, step)])}}
+        return {"tool": "terminal", "args": {"command": shlex.join([Path(sys.executable).as_posix(), "-c", look(agent, step)])}}
 
     said = desktop.at_the_same_time(
         {agent: [command(agent, "command"), {"tool": "execute_code", "args": {"code": look(agent, "code")}},

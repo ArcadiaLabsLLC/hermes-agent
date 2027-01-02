@@ -34,10 +34,10 @@ class _AsksAHelper(list):
     def pop(self, _index=0):
         if any("look around" in json.dumps(m) for m in self.model.requests[-1]["messages"] if m["role"] == "user"):
             self.helpers += 1
-            return ({"tool": "read_file", "args": {"path": "nowhere/secret.txt"}} if self.helpers == 1
+            return ({"tool": "read_file", "args": {"path": "nowhere/plum_jam.txt"}} if self.helpers == 1
                     else {"text": "looked"})
         self.own += 1
-        return [{"tool": "read_file", "args": {"path": "nowhere/secret.txt"}},
+        return [{"tool": "read_file", "args": {"path": "nowhere/plum_jam.txt"}},
                 {"tool": "delegate_task", "args": {"goal": "look around", "context": "x"}},
                 {"text": "done"}][min(self.own, 3) - 1]
 
@@ -105,7 +105,8 @@ def test_a_turn_holds_its_calls_and_a_tool_its_helpers_turn(persona_turns):  # n
     assert sorted(steps) == sorted([
         *[("turn > conversation > model request", 0)] * script.own, ("turn > conversation > tool", 2), ("turn > conversation > tool", 0), (helper, 0),
         *[(f"{helper} > conversation > model request", 0)] * 2, (f"{helper} > conversation > tool", 2)]), told
-    assert "secret" not in json.dumps(said) and "look around" not in json.dumps(said)
+    # A word no module of ours is named after: the recording names those, ``local_secret_handoff`` too.
+    assert "plum_jam" not in json.dumps(said) and "look around" not in json.dumps(said)
 
 
 def test_a_turn_with_a_tool_runs_without_nemo_relay_and_warns_of_nothing(persona_turns, caplog):  # noqa: F811
