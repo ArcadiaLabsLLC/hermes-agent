@@ -16,6 +16,7 @@ holds what upstream's gateway asks of a turn and ``profile_runner/`` the parts o
   raw params.
 - ``gateway/``: The turn engine's native-gateway modules, out of upstream's ``tui_gateway/``.
 - ``guest_turn``: the turn of somebody who writes to an agent's bot and is not its owner: a talk, with no reach.
+- ``kept_facts``: Keeps what a person sets on a chat while upstream writes the model of the ending turn.
 - ``local_compression``: Compressing a chat on a saved local model outside its turn (the gateway's pass before a turn,
   ``/compress``), on the model borrowed from the serve.
 - ``lost_automation``: An automated message lost with its chat's owner ends without asking a person, wherever an owner
@@ -74,6 +75,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "build_agent": "agent_runtime.turn_run.operator_agent_build",
     "capture_final_request_tools": "agent_runtime.turn_run.persona_turn_binding",
     "compress_local_chats_on_a_lent_model": "agent_runtime.turn_run.local_compression",
+    "keep_facts_while_a_turn_ends": "agent_runtime.turn_run.kept_facts",
     "compute_model_selection": "agent_runtime.turn_run.gateway.compute_model_selection",
     "control": "agent_runtime.turn_run.gateway.compute_model_selection",
     "default_background_notify": "agent_runtime.turn_run.background_completion",

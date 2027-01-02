@@ -174,6 +174,7 @@ DOOR: dict[str, str] = {
     "arm_summary_usage": "agent_runtime.chat_turn",
     "hold_reviews_to_their_chat": "agent_runtime.turn_run",
     "compress_local_chats_on_a_lent_model": "agent_runtime.turn_run",
+    "keep_facts_while_a_turn_ends": "agent_runtime.turn_run",
 }
 
 __all__ = sorted(DOOR)

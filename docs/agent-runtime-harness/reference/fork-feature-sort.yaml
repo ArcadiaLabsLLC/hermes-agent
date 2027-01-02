@@ -1185,6 +1185,7 @@ sorts:
     by: lane w0102t-h3-stories
   - paths:
       - agent_runtime/turn_run/turn_starter.py
+      - agent_runtime/turn_run/kept_facts.py
     kind: good
     why: "w0102s-p2-memory-off: who started a turn, moved unchanged out of authority_policy.py (RT-SAVED-NOTES-STAY-OUT-WHERE-MEMORY-IS-OFF)"
     by: lane w0102s-p2-memory-off

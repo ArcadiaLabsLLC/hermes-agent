@@ -633,7 +633,8 @@ def _put_eternias_part_on_the_gateway() -> None:
     from agent_runtime.plugin_doors.harness import (
         compress_local_chats_on_a_lent_model, fall_back_as_the_install,
         hold_connections_to_their_account, hold_reviews_to_their_chat,
-        keep_agents_on_the_installs_model, keep_what_a_removed_device_left_waiting, learn_eternias_model_picks,
+        keep_agents_on_the_installs_model, keep_facts_while_a_turn_ends, keep_what_a_removed_device_left_waiting,
+        learn_eternias_model_picks,
         lent_local_model, make_agent_ready, mask_settled_inputs, pause_goals_of_removed_devices, reach_every_listed_helper,
         settle_lost_automation, shorten_the_gateways_start, start_programs_in_their_agents_place, tell_chat_moves,
         tell_of_commands_a_crash_hid)
@@ -653,6 +654,7 @@ def _put_eternias_part_on_the_gateway() -> None:
     tell_chat_moves()  # a chat renamed, archived or deleted here is told to every window
     compress_local_chats_on_a_lent_model(lent_local_model)
     hold_reviews_to_their_chat()  # /review and /refine start only where the chat may use all its tools
+    keep_facts_while_a_turn_ends()  # a scene or a rule set while the reply ends is not written over
     shorten_the_gateways_start()  # what one profile's start costs is paid again for each agent
 
 

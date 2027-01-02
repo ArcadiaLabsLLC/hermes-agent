@@ -4,9 +4,10 @@ from __future__ import annotations
 
 import json
 import os
+import threading
 import types
 from concurrent.futures import ThreadPoolExecutor
-from contextlib import closing
+from contextlib import closing, nullcontext
 
 import pytest
 
@@ -264,3 +265,59 @@ def test_each_request_holds_the_scene_as_it_was_sent(persona_turns, monkeypatch)
         assert authority.turn("hello", session_id=root).outcome == "completed"
         sent = json.dumps(model.requests[-1]["messages"])
         assert tuple(sent.count(each) for each in ("A QUIET OFFICE", "A STORM AT SEA", "No scene now")) == holds
+
+
+@pytest.mark.timeout(180)  # a real gateway start
+def test_what_a_person_sets_while_a_reply_ends_is_kept(persona_turns, monkeypatch):  # noqa: F811
+    """Upstream ends a turn by writing the whole config it read a moment before, with the route in it. The save is asked
+    for right between the two, and either is done before that write goes on or waits for it."""
+    from agent_runtime.store import chat_root_config_lock
+    from agent_runtime.vocabulary import file_locks
+    from gateway.run_turn_prepare import GatewayTurnPrepareMixin
+    from persistence.sqlite.conversation.sessions import SQLiteSessionRepository
+
+    authority, model, persona = persona_turns
+    monkeypatch.setenv("HERMES_HEAD_HOME", os.environ["HERMES_HOME"])
+    authority.identity = _owner()
+    root = authority.run(_made(authority, mint_instance(persona).id, OWNER))
+    write, lock, settled, people = (
+        SQLiteSessionRepository.replace_session_config, file_locks.try_lock_exclusive, threading.Event(), [])
+
+    def waits(handle):
+        try:
+            return lock(handle)
+        except file_locks.LockUnavailable:
+            if threading.current_thread() in people:
+                settled.set()
+            raise
+
+    def person():
+        answers.append(_scene(root, "A quiet office.", 0))
+        settled.set()
+
+    def held(self, session_id, command):
+        if str(session_id) == root and not people:
+            people.append(threading.Thread(target=person))
+            people[0].start()
+            assert settled.wait(20)
+        return write(self, session_id, command)
+
+    answers: list[dict] = []
+    monkeypatch.setattr(file_locks, "try_lock_exclusive", waits)
+    monkeypatch.setattr(SQLiteSessionRepository, "replace_session_config", held)
+    assert authority.turn("hello", session_id=root).outcome == "completed"
+    people[0].join(20)
+    assert answers == [{"you": ("A quiet office.", 1)}]
+    with chat_store(authority.home) as db:
+        config = db.sessions.get(root).model_config
+    assert config["scene:you"]["text"] == "A quiet office." and config["gateway_runtime"]["model"]
+    # A lock that is not to be had, here held by the very thread that asks, costs the model's record alone.
+    with chat_store(authority.home) as db:
+        runner = types.SimpleNamespace(persistence=db)
+        other = types.SimpleNamespace(model="another-model", provider="custom", base_url="http://x/v1", api_mode=None)
+        for held_by_another, recorded in ((True, False), (False, True)):
+            with chat_root_config_lock(root) if held_by_another else nullcontext():
+                GatewayTurnPrepareMixin._sync_session_model_from_agent(runner, root, other)
+            config = db.sessions.get(root).model_config
+            assert (config["gateway_runtime"]["model"] == "another-model") is recorded
+        assert config["scene:you"]["text"] == "A quiet office."
