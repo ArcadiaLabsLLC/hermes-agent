@@ -5,6 +5,7 @@ the job, which says why, until somebody chooses another chat. Every other no ref
 
 from __future__ import annotations
 
+from pathlib import Path
 from typing import NamedTuple
 
 from agent_runtime.work import Reason, WorkRefused, scheduled_runs_account
@@ -26,14 +27,15 @@ class JobChat(NamedTuple):
     account: str | None
 
 
-def chat_to_run_in(chat_id: str | None) -> JobChat:
+def chat_to_run_in(chat_id: str | None, *, was_with: str | None = None) -> JobChat:
+    """``was_with``: the copy last known to hold it, whose store is read first."""
     from agent_runtime.agents import PersonaInstanceStore
     from agent_runtime.chats import ChatNotFound, ConversationOwnerError, open_chat, recorded_client_scope
 
     if not chat_id:
         raise WorkRefused(Reason.NEEDS_CHAT, NO_CHAT)
     try:
-        with open_chat(chat_id) as (chat, _):
+        with open_chat(chat_id, likely_home=_home_of(was_with)) as (chat, _):
             root, holder, from_an_app = chat.root, chat.instance_id, chat.from_an_app
             account = recorded_client_scope(root)
     except ChatNotFound as gone:
@@ -58,6 +60,15 @@ def chat_to_run_in(chat_id: str | None) -> JobChat:
         raise WorkRefused(Reason.UNAVAILABLE, f"{holder} could not be read") from unread
     _refuse_anothers_chat(account)
     return JobChat(str(root["id"]), holder, account)
+
+
+def _home_of(instance_id: str | None) -> Path | None:
+    from agent_runtime.agents import PersonaInstanceStore, agent_home
+
+    try:
+        return agent_home(PersonaInstanceStore().get(instance_id).persona_id) if instance_id else None
+    except (OSError, ValueError):
+        return None
 
 
 def _refuse_anothers_chat(account: str | None) -> None:

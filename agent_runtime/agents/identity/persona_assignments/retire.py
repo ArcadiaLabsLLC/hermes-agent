@@ -16,6 +16,7 @@ from agent_runtime.agents.identity.persona_assignments.retire_archive import (
 from agent_runtime.agents.identity.persona_assignments.retire_office import _archive_office_placements
 from agent_runtime.agents.identity.persona_assignments.retire_receipt import _write_retire_receipt
 from agent_runtime.agents.identity.actor_words import named_actor, removal_activity
+from agent_runtime.store import RING_SCHEDULES, ring
 from agent_runtime.vocabulary import PersonaInstance, safe_assignment_text, safe_assignment_token
 
 if TYPE_CHECKING:
@@ -153,4 +154,5 @@ def _record_and_tell(
     receipt = _write_retire_receipt(store, archive_dir, result)
     # MUTATION: drop this and test_an_agent_added_renamed_placed_or_retired_pushes_one_agents_notice reddens.
     store.listing_changed(instance.id, instance.workspace_id, change=RETIRED)
+    ring(RING_SCHEDULES)  # those of its chats pause
     return receipt

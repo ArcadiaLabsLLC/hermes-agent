@@ -6,4 +6,4 @@ from __future__ import annotations
 __layer__ = "models"
 __all__ = ["SCHEDULE_VERBS"]
 
-SCHEDULE_VERBS = ("arm", "disarm", "list", "pause", "resume")
+SCHEDULE_VERBS = ("arm", "disarm", "list", "pause", "resume", "move")

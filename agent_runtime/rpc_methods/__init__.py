@@ -48,7 +48,7 @@ Modules (verb families and their shared helpers):
 - ``work_tasks``: ``runtime.work.<operation>``: the board Task operations, run off the reader lane.
 - ``batch``: ``runtime.batch.*``: plans, starts, watches, stops, approves and lands a dispatcher batch of board
   rows.
-- ``schedule``: ``runtime.schedule.*``: arms, disarms, lists, pauses and resumes the serve's clock that starts
+- ``schedule``: ``runtime.schedule.*``: arms, disarms, lists, pauses, resumes and moves the serve's clock that starts
   agent turns.
 - ``scope``: ``runtime.workspace.use`` and ``runtime.realm.use/create/set_default/archive/unarchive``: switches
   the active workspace or realm and manages realms.

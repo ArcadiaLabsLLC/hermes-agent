@@ -47,8 +47,9 @@ AGENT_ADD_INSTANCE_SCHEMA = {
 }
 
 
-def agent_add_instance(agent=None, workspace=None, count=None, *, requested_by_session=None) -> str:
-    """Staff ``workspace`` with ``count`` instances of ``agent``; the answer is the runtime's, as JSON."""
+def agent_add_instance(agent=None, workspace=None, count=None, *, requested_by_session=None, seated=None) -> str:
+    """Staff ``workspace`` with ``count`` instances of ``agent``; the answer is the runtime's, as JSON. ``seated``: which
+    instances are not idle, when another caller than the tool knows of more (``staff.idle_instances``)."""
 
     from agent_runtime.agent_lifecycle import StaffRefused, staff_agent_instances
     from agent_runtime.agents import request_actor
@@ -69,7 +70,7 @@ def agent_add_instance(agent=None, workspace=None, count=None, *, requested_by_s
         answer = staff_agent_instances(
             agent, workspace=workspace, count=wanted, requested_by=asker, asking_session=session,
             # MUTATION: leave it out and test_an_added_agents_chat_is_its_askers_accounts is in nobody's Chat history.
-            chat_account=(asking.thread_owner or {}).get("client_scope"),
+            chat_account=(asking.thread_owner or {}).get("client_scope"), seated=seated,
         )
     except StaffRefused as exc:
         return json.dumps({"ok": False, "error": str(exc), "reason": exc.reason,

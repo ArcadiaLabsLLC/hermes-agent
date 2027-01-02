@@ -22,14 +22,17 @@ __layer__ = "lanes"
 __all__ = ["SCHEDULE_MANAGE_SCHEMA", "SCHEDULE_TOOLSET", "handle_schedule_manage"]
 
 SCHEDULE_TOOLSET = "schedule"
+#: ``where``: what an agent answers when the chat it names already has a schedule.
+_HERE, _NEW = "here", "new_instance"
 
 SCHEDULE_MANAGE_SCHEMA: dict[str, Any] = {
     "name": "schedule_manage",
     "description": (
-        "Schedule a prompt to arrive later as a turn of a persona instance's chat (queued behind any turn "
+        "Schedule a prompt to arrive later as a turn of one saved chat of an agent (queued behind any turn "
         "already running there), or schedule a board task to be run by an agent (run_task: the task is read "
         "afresh at each run and stays open between runs of a repeating schedule), list armed schedules, or "
-        "pause, resume or disarm one you armed yourself; the person changes the others. Triggers: at (UTC ISO time), every "
+        "pause, resume, move to another chat or disarm one you armed yourself; the person changes the others. "
+        "Triggers: at (UTC ISO time), every "
         "(minutes), cron (5-field expression + tz), when_idle (fires once the chat root has been idle for "
         "a minute). A schedule here delivers a message to an agent's chat; a cron job (cronjob_manage, "
         "where you hold it) runs a standalone job with its own session and delivery target."
@@ -40,8 +43,11 @@ SCHEDULE_MANAGE_SCHEMA: dict[str, Any] = {
             "action": {"type": "string", "enum": list(SCHEDULE_VERBS)},
             "key": {"type": "string", "description": "Schedule key (letters, digits, _ . : -); arm joins an existing key."},
             "persona_instance_id": {"type": "string", "description": "arm: the instance whose chat receives the prompt."},
-            "chat_id": {"type": "string", "description": "arm: the saved chat every run goes to. Left out: this chat for a "
-                                                         "schedule of your own, the agent's current one for another's."},
+            "chat_id": {"type": "string", "description": "arm: the saved chat every run goes to; move: the chat it "
+                                                         "goes to now. Left out of an arm: this chat for a schedule of your own, the agent's current one for another's."},
+            "where": {"type": "string", "enum": [_HERE, _NEW],
+                      "description": "arm, when the chat already has a schedule: into that chat all the same, or into the "
+                                     "chat of another copy of the agent."},
             "title": {"type": "string", "description": "arm: what the person sees it called."},
             "prompt": {"type": "string", "description": "arm: the message the turn starts with."},
             "run_task": {
@@ -51,7 +57,7 @@ SCHEDULE_MANAGE_SCHEMA: dict[str, Any] = {
             },
             "replace": {"type": "boolean", "description": "arm: overwrite your schedule already under the key. A paused one stays "
                                                            "paused unless enabled is true."},
-            "enabled": {"type": "boolean", "description": "arm: false arms it paused, true turns a paused one on."},
+            "enabled": {"type": "boolean", "description": "arm, move: false arms it paused, true turns a paused one on."},
             "ends": {"type": "object",
                      "description": "arm: {after_fires: <runs, >= 1>, until: <ISO time with offset>} — when it stops."},
             "skip_while_running": {"type": "boolean",
@@ -101,14 +107,59 @@ def _chat_of(instance_id: str, agent: str, session_id: Any) -> str | None:
         return None
 
 
-def _chat_to_start_in(params: dict[str, Any], agent: str, session_id: Any) -> str | None:
-    """:func:`_chat_of` for a new schedule; None for one that is there already, which keeps its own."""
+def _settle_chat(params: dict[str, Any], args: dict[str, Any], agent: str, who: str, session_id: Any) -> dict[str, Any] | None:
+    """Puts the chat an arm's schedule runs in into ``params``. The question to the agent instead, with nothing armed,
+    when a schedule is in that chat already and the agent said nothing of it."""
+    from agent_runtime.work_schedules import schedule_store
+    from agent_runtime.work_schedules.job_chat import chat_to_run_in
+
+    key = str(params["key"] or "").strip()
+    known = schedule_store.load_one(key) if key else None
+    # One that is there keeps its chat unless told, and another's is refused where it is changed.
+    if not key or (known is not None and (known.armed_by != who or not args.get("chat_id"))):
+        return None
+    # Refused before anything is asked, or placed, for it.
+    schedule_store.action_from_wire(params["action"])
+    schedule_store.trigger_from_wire(params["trigger"] if isinstance(params["trigger"], dict) else {"kind": "none"})
+    params["chat_id"] = args.get("chat_id")
+    instance = str(params["action"]["persona_instance_id"])
+    if args.get("where") == _NEW:
+        params["chat_id"] = _new_chat(instance, session_id)
+        return None
+    chat = chat_to_run_in(params["chat_id"] or _chat_of(instance, agent, session_id))
+    params["chat_id"] = chat.chat_id
+    there = [record for record in schedule_store.load_all() if record.chat_id == chat.chat_id and record.key != key]
+    # MUTATION: drop the question and test_the_tool_asks_before_a_second_job_goes_into_a_chat reddens.
+    if not there or args.get("where") == _HERE:
+        return None
+    return {"needs_choice": [_HERE, _NEW], "chat_id": chat.chat_id,
+            "schedules": [{"key": record.key, "title": record.title} for record in there],
+            "warning": "Nothing was armed: that chat already has a schedule, and the two would run one after the other in "
+                       f"one conversation. Arm it again with where: {_HERE}, or where: {_NEW} to give it a copy of the "
+                       "agent with a chat of its own. Ask the person if you do not know which they want."}
+
+
+def _new_chat(instance_id: str, session_id: Any) -> str:
+    """The chat of another copy of the agent, in its workspace: an idle one without schedules, else one placed now, as
+    the ``agent_add_instance`` tool does and within its limits."""
+    from agent_runtime.agent_lifecycle import running_group_chat_seats
+    from agent_runtime.agent_requests import agent_add_instance
+    from agent_runtime.agents import PersonaInstanceStore
+    from agent_runtime.work import Reason, WorkRefused
     from agent_runtime.work_schedules import schedule_store
 
-    key = str(params.get("key") or "")
-    if not key or schedule_store.load_one(key) is not None:
-        return None
-    return _chat_of(str(params["action"]["persona_instance_id"]), agent, session_id)
+    store = PersonaInstanceStore()
+    try:
+        workspace = store.get(instance_id).workspace_id
+    except (OSError, ValueError) as gone:
+        raise WorkRefused(Reason.PERSONA_UNAVAILABLE, instance_id) from gone
+    taken = {record.chat_id for record in schedule_store.load_all()}
+    busy = {copy.id for copy in store.list_all() if not copy.default_chat_session_id or copy.default_chat_session_id in taken}
+    answer = json.loads(agent_add_instance(instance_id, workspace, 1, requested_by_session=session_id,
+                                           seated=lambda install: (running_group_chat_seats(install) or frozenset()) | busy))
+    if not answer.get("instances"):
+        raise WorkRefused(Reason.DENIED, str(answer.get("error") or (answer.get("stopped") or {}).get("message") or ""))
+    return str(answer["instances"][0]["default_chat_session_id"])
 
 
 def _calling_agent() -> str | None:
@@ -126,13 +177,12 @@ def handle_schedule_manage(args: dict[str, Any], **kwargs: Any) -> str:
     from agent_runtime.work_schedules.schedule_ops import execute
 
     op = str(args.get("action") or "")
-    params = {"key": args.get("key"), "trigger": args.get("trigger")}
+    params = {"key": args.get("key"), "trigger": args.get("trigger"), "enabled": args.get("enabled")}
     if op == "arm":
         params["action"] = _arm_action(args)
         params["replace"] = args.get("replace") is True
         params["ends"] = args.get("ends")
         params["skip_while_running"] = args.get("skip_while_running")
-        params["enabled"] = args.get("enabled")
         params["title"] = args.get("title")
     asker = turn_requester()
     try:
@@ -140,14 +190,16 @@ def handle_schedule_manage(args: dict[str, Any], **kwargs: Any) -> str:
         if not turn_is_on_own_account(asker):
             raise accounts_own_refusal()
         # MUTATION: skip this and test_an_agent_uses_the_schedules_for_its_own_account_alone arms one on a chat that is not there.
-        if op == "arm" and (unread := _unread_chat(args, kwargs.get("session_id"))) is not None:
+        if op in ("arm", "move") and (unread := _unread_chat(args, kwargs.get("session_id"))) is not None:
             raise WorkRefused(Reason.SCHEDULE_INVALID, f"{unread} names no saved chat that you can read")
         agent = _calling_agent()
         if agent is None and op != "list":
             raise WorkRefused(Reason.DENIED, "only an agent's own turn sets or changes a schedule")
         who = f"tool:schedule_manage:{agent or '-'}"
-        if op == "arm":
-            params["chat_id"] = args.get("chat_id") or _chat_to_start_in(params, agent, kwargs.get("session_id"))
+        if op == "move":
+            params["chat_id"] = args.get("chat_id")
+        if op == "arm" and (question := _settle_chat(params, args, agent, who, kwargs.get("session_id"))) is not None:
+            return json.dumps(question)
         device = device_note(peer_store_root(), asker.device_id) if asker is not None and asker.device_id else None
         return json.dumps(execute(op, params, armed_by=who, own_only=True, device=device), default=str)
     except WorkRefused as refusal:

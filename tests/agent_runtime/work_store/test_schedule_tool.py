@@ -16,8 +16,9 @@ from types import SimpleNamespace
 
 import pytest
 
+from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.serve_methods import _METHODS, _METHOD_TIERS, refused_frame
-from agent_runtime.vocabulary import LOCAL_CONSOLE, Refusal
+from agent_runtime.vocabulary import LOCAL_CONSOLE, PersonaInstance, Refusal
 from agent_runtime.work_schedules import schedule_store, schedule_tool
 from agent_runtime.work_schedules import handle_schedule_manage
 
@@ -25,7 +26,7 @@ from tests.agent_runtime._serve_rpc_manifest import expected_manifest
 from tests.agent_runtime.job_chats import every_job_has_a_chat
 
 PLUGIN = Path(__file__).resolve().parents[3] / "plugins" / "eternia-harness" / "__init__.py"
-VERBS = ("arm", "disarm", "list", "pause", "resume")
+VERBS = ("arm", "disarm", "list", "pause", "resume", "move")
 PROMPT_ACTION = {"type": "persona_prompt", "persona_instance_id": "inst-1", "prompt": "Say what is READY."}
 
 
@@ -194,7 +195,7 @@ def test_the_tool_pauses_resumes_and_arms_with_an_end():
 def test_an_agent_changes_the_schedules_it_armed_and_lists_the_others(turn_of):
     """Beside its own: the person's, another agent copy's, and one of before, which names the chat it was armed in."""
 
-    prompt = {"persona_instance_id": "inst-1", "prompt": "ping", "trigger": EVERY_HOUR}
+    prompt = {"persona_instance_id": "inst-1", "prompt": "ping", "trigger": EVERY_HOUR, "where": "here"}
     _call("arm", key="person", trigger=EVERY_HOUR, action=PROMPT_ACTION)
     _call("arm", key="older", trigger=EVERY_HOUR, action=PROMPT_ACTION)
     schedule_store.save(schedule_store.load_one("older").evolve(armed_by="tool:schedule_manage:persona_chat_inst-1_0a"))
@@ -220,6 +221,36 @@ def test_an_agent_changes_the_schedules_it_armed_and_lists_the_others(turn_of):
     for key in ("person", "inst-2", "older"):  # the person changes every one
         assert _call("pause", key=key)["result"]["schedule"]["enabled"] is False
         assert _call("disarm", key=key)["result"]["disarmed"] is True
+
+
+def test_the_tool_asks_before_a_second_job_goes_into_a_chat(monkeypatch):
+    """Nothing is armed until the agent says where; another copy is one without a schedule, as ``agent_add_instance`` finds it."""
+    from agent_runtime import agent_requests
+
+    asked = []
+
+    def adds(agent, workspace, count, *, requested_by_session, seated):
+        asked.append((agent, workspace, count, requested_by_session, sorted(seated("install"))))
+        return json.dumps(answers.pop(0))
+    answers = [{"instances": [{"default_chat_session_id": "chat-2"}]}, {"error": "over your budget"}]
+    monkeypatch.setattr(agent_requests, "agent_add_instance", adds)
+    store = PersonaInstanceStore()
+    for name, chat in (("inst-1", "chat-1"), ("inst-3", "chat-3")):
+        store.write(PersonaInstance(id=name, persona_id="neko", role="agent", display_name=name, workspace_id="ws1",
+                                    runtime_root="", default_chat_session_id=chat))
+    prompt = {"persona_instance_id": "inst-1", "prompt": "ping", "trigger": EVERY_HOUR}
+    assert _tool("arm", key="first", title="Morning", **prompt)["schedule"]["chat_id"] == "chat-1"
+    question = _tool("arm", key="second", **prompt)
+    assert question["needs_choice"] == ["here", "new_instance"] and "Nothing was armed" in question["warning"]
+    assert question["schedules"] == [{"key": "first", "title": "Morning"}] and schedule_store.load_one("second") is None
+    assert _tool("arm", key="second", where="here", **prompt)["schedule"]["chat_id"] == "chat-1"
+    assert _tool("arm", key="second", **prompt, replace=True)["schedule"]["chat_id"] == "chat-1"  # its own edit
+    assert _tool("arm", key="bad", where="new_instance", **{**prompt, "trigger": {"kind": "every"}})["error"] and asked == []
+    assert _tool("arm", key="third", where="new_instance", **prompt)["schedule"]["chat_id"] == "chat-2"
+    assert asked == [("inst-1", "ws1", 1, None, ["inst-1"])]
+    assert "over your budget" in _tool("arm", key="fourth", where="new_instance", **prompt)["detail"]
+    assert schedule_store.load_one("fourth") is None
+    assert _tool("move", key="first", chat_id="chat-3")["error"] == "schedule_invalid"  # a chat it may not read
 
 
 def _plugin_tools() -> dict[str, str]:

@@ -1218,7 +1218,7 @@ A slot with none of these is red.
 
 ### Schedule methods — the serve's scheduler
 
-`runtime.schedule.arm`, `.disarm`, `.list`, `.pause` and `.resume` drive `work_schedules/serve_scheduler.py`.
+`runtime.schedule.arm`, `.disarm`, `.list`, `.pause`, `.resume` and `.move` drive `work_schedules/serve_scheduler.py`.
 Upstream's own cron and its `cronjob_manage` tool are something else.
 
 `arm` takes a `key`, a `trigger`, an `action`, the `chat_id` of the saved chat it runs in and, if wanted, a `title`.
@@ -1230,10 +1230,18 @@ the chat then; `action.persona_instance_id` is who held it when it was set or la
 schedule is set or changed and again at each run (`work_schedules/job_chat.py`):
 
 - No chat chosen (`chat_id` null, as in a schedule of before), a chat that was deleted or archived, or one whose copy
-  was removed is `needs_chat`. Setting it is refused; a schedule that stands pauses, and its `last_result` (`paused`)
-  says which.
+  was removed is `needs_chat`. Setting or resuming it is refused; a schedule that stands pauses at once, not first when
+  it is due, and its `last_result` (`paused`) says which.
+- A chat that moves to another copy of its agent takes its schedules along.
 - A chat of another account, or one that names no account while a device of another account is paired, is
   `other_account`. That run is refused; the schedule stays on.
+
+`move {key, chat_id}` puts a schedule into another chat, whose agent then runs it. Its times stay, and a paused one stays
+paused unless `enabled: true` comes with it. The schedules of one chat are those of `list` with its `chat_id`.
+
+An agent's `schedule_manage` names a chat or gets the one it is asked in. When that chat has a schedule already the
+tool arms nothing and answers `needs_choice`: `where: here`, or `where: new_instance` for another copy of the agent, which
+counts against the same limits as `agent_add_instance`.
 
 | Trigger `kind` | Fires |
 | --- | --- |

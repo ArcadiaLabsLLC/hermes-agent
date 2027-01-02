@@ -1,4 +1,4 @@
-"""The schedule verbs — ``arm | disarm | list | pause | resume`` — shared by ``runtime.schedule.*`` and the ``schedule_manage`` tool.
+"""The schedule verbs — ``arm | disarm | list | pause | resume | move`` — shared by ``runtime.schedule.*`` and the ``schedule_manage`` tool.
 
 Dispatcher plan §2.3, §4 (B4). Each verb builds a :class:`ServeTickScheduler` view over the files
 (``schedule_store``) and answers a JSON-able dict; the serve's ticker reads the same files at its next
@@ -16,7 +16,8 @@ nothing until an edit names one (``needs_chat``).
 ``arm`` also takes ``ends`` (``{after_fires: <int >= 1> | null, until: <aware ISO time> | null}``) and
 ``skip_while_running`` (default true for a ``run_task``). ``enabled``: false arms it paused, true turns a paused one on;
 without it a replaced schedule stays paused or on, as it was. ``pause`` / ``resume`` take ``key`` and answer
-``{schedule}``; a key nothing is armed under refuses ``schedule_not_found``. A schedule a paired device armed or
+``{schedule}``, as ``move`` does, which takes the ``chat_id`` it goes to and ``enabled: true`` to turn it on there; a key
+nothing is armed under refuses ``schedule_not_found``. A schedule a paired device armed or
 resumed carries ``device`` and is paused once that device is removed; whoever resumes it, it is theirs. Every answered
 record is ``schedule_store.record_wire``: the stored record plus ``last_result``
 (``RT-SCHEDULE-PAUSE-END-AND-LAST-RESULT``).
@@ -40,7 +41,8 @@ __layer__ = "lanes"
 __all__ = ["SUPPORTS", "execute"]
 
 #: What this scheduler serves, as ``runtime.schedule.list`` says it: ``run_task`` (the action), ``replace``
-#: (``arm``'s overwrite), ``chat`` (``arm``'s ``chat_id`` and ``title``), ``pause`` (the pause and resume verbs), ``ends`` and ``skip_while_running`` (``arm``'s
+#: (``arm``'s overwrite), ``chat`` (``arm``'s ``chat_id`` and ``title``, and ``move``), ``pause`` (the
+#: pause and resume verbs), ``ends`` and ``skip_while_running`` (``arm``'s
 #: fields), ``last_result`` (on every record), ``monitor_readings`` (a ``persona_prompt``'s ``monitor_id``: that Lens
 #: monitor's readings are written into the message at each fire).
 SUPPORTS: tuple[str, ...] = ("run_task", "replace", "chat", "pause", "ends", "skip_while_running", "last_result",
@@ -99,6 +101,11 @@ def _resume(scheduler: ServeTickScheduler, params: Mapping[str, Any], _armed_by:
     return {"schedule": schedule_store.record_wire(scheduler.set_enabled(_schedule_key(params), True))}
 
 
+def _move(scheduler: ServeTickScheduler, params: Mapping[str, Any], _armed_by: str) -> dict[str, Any]:
+    return {"schedule": schedule_store.record_wire(scheduler.move(
+        _schedule_key(params), _words(params, "chat_id"), enabled=_flag(params, "enabled")))}
+
+
 def _disarm(scheduler: ServeTickScheduler, params: Mapping[str, Any], _armed_by: str) -> dict[str, Any]:
     key = _schedule_key(params)
     return {"key": key, "disarmed": scheduler.disarm(key)}
@@ -110,7 +117,7 @@ def _list(scheduler: ServeTickScheduler, _params: Mapping[str, Any], _armed_by: 
 
 
 _OPS: dict[str, Callable[[ServeTickScheduler, Mapping[str, Any], str], dict[str, Any]]] = dict(
-    zip(SCHEDULE_VERBS, (_arm, _disarm, _list, _pause, _resume), strict=True))
+    zip(SCHEDULE_VERBS, (_arm, _disarm, _list, _pause, _resume, _move), strict=True))
 
 
 def execute(op: str, params: Mapping[str, Any] | None, *, armed_by: str,

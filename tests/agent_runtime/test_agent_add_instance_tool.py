@@ -76,6 +76,26 @@ def test_the_tool_places_a_numbered_instance_that_names_the_asking_instance(lead
     assert answer["instances"][0]["persona_instance_id"] == seat.id
 
 
+def test_a_schedule_gets_a_copy_without_schedules(lead, monkeypatch):
+    """``schedule_manage``'s "new_instance": an idle copy whose chat has a schedule is not handed out again."""
+    from types import SimpleNamespace
+
+    from agent_runtime.agent_lifecycle import staff
+    from agent_runtime.work_schedules import schedule_store, schedule_tool
+
+    monkeypatch.setattr(staff, "running_group_chat_seats", _no_seats)
+    monkeypatch.setattr(staff, "_spawn_review", lambda _by: SimpleNamespace(ok=True))
+    asking = lead["default_chat_session_id"]
+    qa = _add(lead, agent="qa")["instances"][0]
+    jobs = []
+    monkeypatch.setattr(schedule_store, "load_all", lambda: [SimpleNamespace(chat_id=chat) for chat in jobs])
+    assert schedule_tool._new_chat(qa["persona_instance_id"], asking) == qa["default_chat_session_id"]  # idle, no schedule
+    jobs.append(qa["default_chat_session_id"])
+    jobs.append(schedule_tool._new_chat(qa["persona_instance_id"], asking))
+    # MUTATION: leave ``seated`` out of ``_new_chat`` and the second one is the first again.
+    assert len(set(jobs)) == 2 == len(_qa_seats())
+
+
 def _history(account: str) -> set[str]:
     from agent_runtime.chat_history import list_instance_conversations
     from agent_runtime.install_roots import ensure_install_identity, roots

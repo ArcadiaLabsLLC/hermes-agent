@@ -55,7 +55,7 @@ def test_the_schedules(devices, monkeypatch):
     every_job_has_a_chat(monkeypatch)
     assert ask(CONSOLE, "runtime.schedule.arm", key="daily", **ARM)["result"]["schedule"]["key"] == "daily"
     verbs = {"list": {}, "pause": {"key": "daily"}, "resume": {"key": "daily"}, "disarm": {"key": "daily"},
-             "arm": {"key": "daily", **ARM, "replace": True}}
+             "arm": {"key": "daily", **ARM, "replace": True}, "move": {"key": "daily", "chat_id": "chat-2"}}
     kept = ask(CONSOLE, "runtime.schedule.list")["result"]
     for device in others:
         for verb, params in verbs.items():
@@ -216,7 +216,7 @@ def test_an_agent_uses_the_schedules_for_its_own_account_alone(persona_turns, se
         assert lists(turn)["error"] == "other_account"
     # A schedule that waits for a chat names one that its agent may read, as a person's own does.
     theirs = link._Link(authority, STRANGER).chat(seat)
-    armed = {root: lists(lambda: mine.turn(chat, text="when it rests"), action="arm", key="rests", prompt="water the plants",
+    armed = {root: lists(lambda: mine.turn(chat, text="when it rests"), action="arm", key="rests", prompt="water the plants", where="here",
                          persona_instance_id=seat, trigger={"kind": "when_idle", "root": root}) for root in (theirs, "sess_none", chat)}
     assert armed[theirs]["error"] == armed["sess_none"]["error"] == "schedule_invalid"
     assert armed[theirs]["detail"] == armed["sess_none"]["detail"] and armed[chat]["schedule"]["trigger"]["root"] == chat

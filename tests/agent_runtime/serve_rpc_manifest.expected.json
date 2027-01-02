@@ -353,6 +353,7 @@
     "runtime.schedule.arm",
     "runtime.schedule.disarm",
     "runtime.schedule.list",
+    "runtime.schedule.move",
     "runtime.schedule.pause",
     "runtime.schedule.resume",
     "runtime.skills.catalog",

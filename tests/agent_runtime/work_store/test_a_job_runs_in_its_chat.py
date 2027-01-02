@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import dataclasses
+import threading
+from contextlib import closing
 from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 
@@ -82,7 +85,7 @@ def test_a_store_that_does_not_open_pauses_no_job(desk, monkeypatch):
 
     desk.arm()
 
-    def unread(_chat):
+    def unread(_chat, **_):
         raise chats.ChatNotFound("session_db_unavailable")
     with monkeypatch.context() as patch:
         patch.setattr(chats, "open_chat", unread)
@@ -132,3 +135,96 @@ def test_one_chat_takes_one_until_done_job(desk):
     desk.arm("second", action={**task, "goal_mode": "none"})
     desk.arm("third", action=task, chat_id=desk.other)
     desk.arm("first", action=task, replace=True)  # its own edit
+
+
+def _paused(desk, key="daily"):
+    [told] = [one for one in execute("list", {}, armed_by="operator")["schedules"] if one["key"] == key]
+    return None if told["enabled"] else (told["last_result"] or {}).get("detail")
+
+
+@pytest.mark.parametrize(("gone", "why"), [("delete", "its chat was deleted"), ("archive", "its chat is archived"),
+                                           ("retire", "the agent copy that had its chat was removed")])
+def test_a_deleted_or_archived_chats_job_pauses_and_says_why(desk, gone, why):
+    desk.arm()
+    desk.arm("elsewhere", chat_id=desk.other)
+    with closing(chat_store(desk.home)) as db:
+        if gone == "delete":
+            db.sessions.delete(desk.chat, media_root=desk.home)
+        elif gone == "archive":
+            db.sessions.set_archived(desk.chat, True)
+        else:
+            PersonaInstanceStore().retire(desk.agent)
+    told = desk.scheduler.tick()  # not first when it is due
+    assert {one["key"] for one in told} == ({"daily", "elsewhere"} if gone == "retire" else {"daily"})
+    assert _paused(desk) == why
+    assert _refused(desk.ask, "resume") is Reason.NEEDS_CHAT and _paused(desk) == why
+    assert desk.hour() == [] if gone == "retire" else len(desk.hour()) == 1
+    if gone == "archive":
+        with closing(chat_store(desk.home)) as db:
+            db.sessions.set_archived(desk.chat, False)
+        assert desk.ask("resume")["last_result"] is None
+
+
+def test_what_takes_a_chat_away_wakes_the_scheduler(desk):
+    from agent_runtime.chat_binding.owner_chat_moves import _tell_moves
+    from agent_runtime.store import RING_SCHEDULES, wake_on
+
+    woken = threading.Event()
+    wake_on(RING_SCHEDULES, woken)
+    for move, wakes in (("renamed", False), ("deleted", True), ("archived", True)):
+        woken.clear()
+        _tell_moves(desk.chat, desk.agent, "neko", None, [move])
+        assert woken.is_set() is wakes, move
+    woken.clear()
+    PersonaInstanceStore().retire(desk.agent)
+    assert woken.is_set()
+
+
+def _second_copy(desk):
+    store = PersonaInstanceStore()
+    store.write(dataclasses.replace(store.get(desk.agent), id="personainst_neko_2", default_chat_session_id=None))
+    return store, "personainst_neko_2"
+
+
+def test_a_moved_chats_job_runs_with_the_copy_that_has_it_now(desk):
+    from agent_runtime.chat_binding.persona_chat_move import move_chat
+    from agent_runtime.chats import open_chat_writer
+
+    desk.arm()
+    store, second = _second_copy(desk)
+    with open_chat_writer(desk.chat) as db:
+        move_chat(session_db=db, session_id=desk.chat, to_instance_id=second, requested_by="operator", store=store)
+    store.retire(desk.agent)
+    [fire] = desk.hour()
+    assert fire["refused"] is None and desk.sent() == [(desk.chat, "water for daily")]
+    assert schedule_store.load_one("daily").action.persona_instance_id == second
+
+
+def test_a_job_moves_to_another_chat(desk):
+    made = desk.arm()
+    _store, second = _second_copy(desk)
+    theirs = desk.owner.create_chat(desk.home, second, title="second", request_id="second")
+    moved = desk.ask("move", chat_id=theirs)
+    assert (moved["chat_id"], moved["action"]["persona_instance_id"]) == (theirs, second)
+    assert moved["next_fire"] == made["next_fire"]
+    assert _refused(desk.ask, "move", chat_id=None) is Reason.NEEDS_CHAT
+    assert _refused(desk.ask, "move", "nope", chat_id=theirs) is Reason.SCHEDULE_NOT_FOUND
+    desk.ask("pause")
+    assert desk.ask("move", chat_id=desk.other)["enabled"] is False
+    assert desk.ask("move", chat_id=desk.chat, enabled=True)["enabled"] is True
+    desk.hour()
+    assert desk.sent() == [(desk.chat, "water for daily")]
+
+
+def test_a_job_moved_while_it_fires_stays_moved(desk, monkeypatch):
+    desk.arm()
+    submit = desk.owner.submit
+
+    def moved_meanwhile(*args, **kwargs):
+        desk.ask("move", chat_id=desk.other)
+        return submit(*args, **kwargs)
+    monkeypatch.setattr(desk.owner, "submit", moved_meanwhile)
+    desk.hour()
+    after = schedule_store.load_one("daily")
+    assert after.chat_id == desk.other and after.next_fire == desk.now + timedelta(hours=1)
+    assert desk.scheduler.tick() == [] and desk.sent() == [(desk.chat, "water for daily")]

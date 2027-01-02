@@ -126,7 +126,10 @@ def _moved_chat(authority: Any, session_id: str) -> tuple[str, str, str | None, 
 
 def _tell_moves(root: str, instance_id: str, persona_id: str | None, account: str | None, moves: list[str]) -> None:
     from agent_runtime.chat_binding.chat_list_moves import announce_chat_deleted, announce_chat_list_move
+    from agent_runtime.store import RING_SCHEDULES, ring
 
+    if not {"deleted", "archived"}.isdisjoint(moves):
+        ring(RING_SCHEDULES)  # those of the chat pause
     for move in moves:
         if move == "deleted":
             announce_chat_deleted(session_id=root, persona_instance_id=instance_id, persona_id=persona_id,

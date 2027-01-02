@@ -604,7 +604,7 @@ from agent_runtime.work_schedules import schedule_ops
 from agent_runtime.work_schedules.serve_scheduler import ServeTickScheduler
 from agent_runtime.work_schedules import serve_scheduler
 from agent_runtime.work_schedules.job_chat import JobChat
-serve_scheduler.chat_to_run_in = lambda _named: JobChat("chat-1", "inst-1", None)
+serve_scheduler.chat_to_run_in = lambda _named, **_: JobChat("chat-1", "inst-1", None)
 now = [datetime(2027, 1, 4, 12, tzinfo=UTC)]
 turns = SimpleNamespace(submit_message=lambda *_a, **_k: SimpleNamespace(run_id="r"))
 scheduler = ServeTickScheduler(executor=turns, clock=lambda: now[0], machine=lambda: "machine-a")

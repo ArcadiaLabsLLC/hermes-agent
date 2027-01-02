@@ -43,6 +43,8 @@ Manual by default: nothing fires unless an operator armed it (``runtime.schedule
 * **A refused fire is never lost** (coordinator 2026-12-21). One refused for now (:data:`_FOR_NOW`: a drain, a chat
   owner that does not answer) stays due under the same fire id, so the next tick's try is the same run. One refused
   for good is that fire's ``last_result``; a schedule with no fire left after it stays, paused, instead of going.
+* **A schedule whose chat is gone** (deleted, archived, its agent copy removed) is paused at the next look and says why;
+  whoever takes a chat or a copy away rings for that look. A chat that moved to another copy takes its schedules along.
 * **WHEN_IDLE** is the Launcher's ``AfterReplyScheduler`` rule: every look for ``settle_seconds`` found the root idle
   (its chat's owner runs no turn of it), else it gives up after 15 minutes (``schedule.abandoned``).
 * **When it looks** (:func:`start_schedule_ticker`): at the next due time, at once when this process changed a
@@ -52,7 +54,7 @@ Manual by default: nothing fires unless an operator armed it (``runtime.schedule
   its row; its outcome goes onto the record as it reads then, so a pause, an edit or a removal made meanwhile stays.
 * **Never during a drain** (``can_dispatch``), and only the owning machine fires a record.
 
-Receipts: ``schedule.arm | disarm | fire | queued | abandoned | pause | resume | ended | skipped``.
+Receipts: ``schedule.arm | disarm | move | fire | queued | abandoned | pause | resume | ended | skipped``.
 
 Pinned by ``tests/agent_runtime/work_store/test_serve_tick_scheduler.py``, ``test_schedule_tool.py`` and
 ``test_engine.py`` (the scheduled-run rows).
@@ -221,6 +223,26 @@ def _per_fire(record: ScheduleRecord) -> Action:
     return RunAssignment(replace(action.assignment, request_id=request_id))
 
 
+def _agent_of(action: Action) -> str:
+    return (action.assignment if isinstance(action, RunAssignment) else action).persona_instance_id
+
+
+def _as_armed(record: ScheduleRecord) -> list[Any]:
+    """What only an edit changes: a move to another chat, which may change its agent, is none."""
+
+    return [getattr(record.evolve(action=_held_by(record.action, "")), name) for name in _ARMED_AS]
+
+
+def _gone_chat(record: ScheduleRecord) -> str | None:
+    """Why the schedule can run in no chat until somebody chooses one; None when it can, or when it is not known."""
+
+    try:
+        chat_to_run_in(record.chat_id, was_with=_agent_of(record.action))
+    except WorkRefused as refused:
+        return refused.detail if refused.reason is Reason.NEEDS_CHAT else None
+    return None
+
+
 def _held_by(action: Action, instance_id: str) -> Action:
     """``action`` with the copy that holds the schedule's chat as its agent."""
 
@@ -336,6 +358,9 @@ class ServeTickScheduler:
                 raise WorkRefused(Reason.SCHEDULE_NOT_FOUND, key)
             self._refuse_anothers(record)
             if record.enabled != enabled:
+                # MUTATION: skip this and test_a_deleted_or_archived_chats_job_pauses_and_says_why resumes it for nothing.
+                if enabled:
+                    chat_to_run_in(record.chat_id)
                 changes: dict[str, Any] = {"enabled": enabled, "held_since": None, "idle_since": None}
                 if enabled:
                     now = self._clock()
@@ -351,6 +376,23 @@ class ServeTickScheduler:
         wake_schedule_ticker()
         receipts.emit("schedule.resume" if enabled else "schedule.pause", key=key, next_fire=record.next_fire)
         return record
+
+    def move(self, key: str, chat_id: str | None, *, enabled: bool | None = None) -> ScheduleRecord:
+        """The schedule under ``key`` runs in ``chat_id`` from now on, with the agent that holds it. A paused one stays
+        paused unless ``enabled`` is True; its times stay."""
+
+        with schedules_lock():
+            record = schedule_store.load_one(key)
+            if record is None:
+                raise WorkRefused(Reason.SCHEDULE_NOT_FOUND, key)
+            self._refuse_anothers(record)
+            chat = chat_to_run_in(chat_id)
+            _refuse_a_second_goal(key, record.action, chat.chat_id)
+            record = record.evolve(chat_id=chat.chat_id, action=_held_by(record.action, chat.instance_id))
+            schedule_store.save(record)
+        wake_schedule_ticker()
+        receipts.emit("schedule.move", key=key, chat_id=record.chat_id)
+        return self.set_enabled(key, True) if enabled and not record.enabled else record
 
     def _refuse_anothers(self, record: ScheduleRecord | None) -> None:
         """Asked under the lock the change is written in."""
@@ -395,6 +437,9 @@ class ServeTickScheduler:
                 # MUTATION: skip this and test_a_removed_devices_schedule_pauses fires on.
                 if record.device and self._device_is_gone(record.device):
                     out += self._pause_itself(record, now, DEVICE_REMOVED, "device_removed")
+                # MUTATION: skip this and test_a_deleted_or_archived_chats_job_pauses_and_says_why waits for its hour.
+                elif (gone := _gone_chat(record)) is not None:
+                    out += self._pause_itself(record, now, gone, Reason.NEEDS_CHAT.value)
                 elif self._ended(record, record.next_fire, now):
                     if schedule_store.change(record, None):
                         out.append(self._say_ended(record))
@@ -532,15 +577,17 @@ class ServeTickScheduler:
             stored = schedule_store.load_one(record.key)
             if stored is None:
                 return False
-            if any(getattr(stored, name) != getattr(record, name) for name in _ARMED_AS):
+            if _as_armed(stored) != _as_armed(record):
                 # Edited: it goes on by its new words and times, and this fire still counts.
                 schedule_store.save(stored.evolve(last_fire=after.last_fire, missed=after.missed,
                                                   fires=stored.fires + after.fires - record.fires))
                 return False
             if over:
                 return schedule_store.remove(record.key)
+            # MUTATION: leave the move out and test_a_job_moved_while_it_fires_stays_moved reddens.
+            moved = {} if stored.chat_id == record.chat_id else {"chat_id": stored.chat_id, "action": stored.action}
             # MUTATION: save ``after`` as it is and test_a_schedule_paused_while_it_fires_stays_paused reddens.
-            schedule_store.save(after.evolve(enabled=after.enabled and stored.enabled, device=stored.device))
+            schedule_store.save(after.evolve(enabled=after.enabled and stored.enabled, device=stored.device, **moved))
             return False
 
     def _fire(self, record: ScheduleRecord, now: datetime) -> list[dict[str, Any]]:
@@ -550,7 +597,7 @@ class ServeTickScheduler:
         running = record
         try:
             # MUTATION: run it with the action as armed and test_a_moved_chats_job_runs_with_the_copy_that_has_it_now reddens.
-            chat = chat_to_run_in(record.chat_id)
+            chat = chat_to_run_in(record.chat_id, was_with=_agent_of(record.action))
             # MUTATION: skip this and test_a_job_has_at_most_one_run_waiting fills the chat's queue.
             if (waiting := _waiting_run(record.key, fire_id)) is not None:
                 raise WorkRefused(Reason.ALREADY_TAKEN, _SKIP_QUEUED, data={"waiting_run": waiting})

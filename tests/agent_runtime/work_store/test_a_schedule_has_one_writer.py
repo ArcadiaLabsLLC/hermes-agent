@@ -31,7 +31,7 @@ from agent_runtime.work_schedules import schedule_tool
 schedule_tool._calling_agent = lambda: "inst-2"
 from agent_runtime.work_schedules import serve_scheduler
 from agent_runtime.work_schedules.job_chat import JobChat
-serve_scheduler.chat_to_run_in = lambda chat: JobChat(chat or "chat-1", "inst-2", None)
+serve_scheduler.chat_to_run_in = lambda chat, **_: JobChat(chat or "chat-1", "inst-2", None)
 print("ready", flush=True)
 for line in sys.stdin:
     env, args = json.loads(line)
